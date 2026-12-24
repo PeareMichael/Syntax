@@ -39,33 +39,50 @@ public final class BrowserEngineSmokeTest {
         Intent intent = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Activity activity = instrumentation.startActivitySync(intent);
         try {
-            if (Build.VERSION.SDK_INT >= 35) {
-                ViewGroup content = activity.findViewById(android.R.id.content);
-                View root = content.getChildAt(0);
-                assertNotNull("Browser root must be present", root);
-                android.view.WindowInsets insets = root.getRootWindowInsets();
-                assertNotNull("Root window insets must be dispatched", insets);
-                float density = activity.getResources().getDisplayMetrics().density;
-                int baseTop = Math.round(8 * density);
-                int baseBottom = Math.round(4 * density);
-                assertTrue("Content must be padded below the status bar",
-                    root.getPaddingTop() >= baseTop + insets.getSystemWindowInsetTop());
-                assertTrue("Content must be padded above the navigation bar",
-                    root.getPaddingBottom() >= baseBottom + insets.getSystemWindowInsetBottom());
-            }
-            WebView webView = activity.findViewById(R.id.browser_view);
-            assertNotNull("Browser WebView must be present", webView);
-            WebSettings settings = webView.getSettings();
-            assertTrue("JavaScript is enabled for normal websites", settings.getJavaScriptEnabled());
-            assertTrue("DOM storage is enabled for normal websites", settings.getDomStorageEnabled());
-            assertFalse("File access must remain disabled", settings.getAllowFileAccess());
-            assertFalse("Content access must remain disabled", settings.getAllowContentAccess());
-            assertFalse("File-to-file access must remain disabled", settings.getAllowFileAccessFromFileURLs());
-            assertFalse("Universal file URL access must remain disabled", settings.getAllowUniversalAccessFromFileURLs());
-            assertEquals("Mixed content must be blocked", WebSettings.MIXED_CONTENT_NEVER_ALLOW, settings.getMixedContentMode());
-            assertTrue("Safe Browsing must be enabled", settings.getSafeBrowsingEnabled());
-            assertFalse("Third-party cookies must be disabled", CookieManager.getInstance().acceptThirdPartyCookies(webView));
+            AtomicReference<WebView> webViewReference = new AtomicReference<>();
+            AtomicReference<Throwable> mainThreadFailure = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= 35) {
+                        ViewGroup content = activity.findViewById(android.R.id.content);
+                        View root = content.getChildAt(0);
+                        assertNotNull("Browser root must be present", root);
+                        android.view.WindowInsets insets = root.getRootWindowInsets();
+                        assertNotNull("Root window insets must be dispatched", insets);
+                        float density = activity.getResources().getDisplayMetrics().density;
+                        int baseTop = Math.round(8 * density);
+                        int baseBottom = Math.round(4 * density);
+                        assertTrue("Content must be padded below the status bar",
+                            root.getPaddingTop() >= baseTop + insets.getSystemWindowInsetTop());
+                        assertTrue("Content must be padded above the navigation bar",
+                            root.getPaddingBottom() >= baseBottom + insets.getSystemWindowInsetBottom());
+                    }
 
+                    WebView webView = activity.findViewById(R.id.browser_view);
+                    assertNotNull("Browser WebView must be present", webView);
+                    webViewReference.set(webView);
+
+                    // Every WebView/WebSettings/CookieManager operation stays on the UI thread.
+                    WebSettings settings = webView.getSettings();
+                    assertTrue("JavaScript is enabled for normal websites", settings.getJavaScriptEnabled());
+                    assertTrue("DOM storage is enabled for normal websites", settings.getDomStorageEnabled());
+                    assertFalse("File access must remain disabled", settings.getAllowFileAccess());
+                    assertFalse("Content access must remain disabled", settings.getAllowContentAccess());
+                    assertFalse("File-to-file access must remain disabled", settings.getAllowFileAccessFromFileURLs());
+                    assertFalse("Universal file URL access must remain disabled", settings.getAllowUniversalAccessFromFileURLs());
+                    assertEquals("Mixed content must be blocked", WebSettings.MIXED_CONTENT_NEVER_ALLOW, settings.getMixedContentMode());
+                    assertTrue("Safe Browsing must be enabled", settings.getSafeBrowsingEnabled());
+                    assertFalse("Third-party cookies must be disabled", CookieManager.getInstance().acceptThirdPartyCookies(webView));
+                } catch (Throwable failure) {
+                    mainThreadFailure.set(failure);
+                }
+            });
+            if (mainThreadFailure.get() != null) {
+                throw new AssertionError("Main-thread browser checks failed", mainThreadFailure.get());
+            }
+
+            WebView webView = webViewReference.get();
+            assertNotNull("Browser WebView must be present", webView);
             PackageInfo provider = WebView.getCurrentWebViewPackage();
             assertNotNull("A system WebView provider must be available", provider);
 
