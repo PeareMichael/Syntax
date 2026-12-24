@@ -366,3 +366,7 @@ The temporary signing-key step in the working-release workflow was also hardened
 - Workflow approval guard and manual-only trigger were verified by fetching the file back from GitHub.
 
 **Verification boundary:** no Gradle task, APK build, signing operation, workflow dispatch, instrumentation rerun, emulator test, installation, merge or release was started during this recovery. The test-thread correction is source-level only and remains unexecuted. The working-release workflow now requires a fresh manual dispatch with the exact approval input before it can build or sign a temporary test APK.
+
+
+
+**Follow-up test-thread correctness check:** `Instrumentation.waitForIdleSync()` remains on the instrumentation thread, before entering `runOnMainSync`; only Android view/WebView operations run on the UI thread. This avoids blocking the main looper while waiting for idleness. Follow-up commit `3e293a371d4c6fafec76b367523c6701a4d8bc40`; test blob read-back `8f1b3c2efafaaf611ccde059524bdc529f7bcf94`. This remains source-level verification only; no test or APK build was run.
