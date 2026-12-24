@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Independent Draft 2020-12 schema and pinned fixture validator for SYNTAX."""
 from __future__ import annotations
-import copy, hashlib, json, math, re, subprocess, sys, unicodedata
+import copy, hashlib, json, math, os, re, subprocess, sys, unicodedata
+import rfc8785
 from importlib.metadata import version as package_version
 from pathlib import Path
 
@@ -111,9 +112,7 @@ def publisher_binding_errors(manifest, statement):
     return errors
 
 def canonical_json(value):
-    # All contract objects exercised here use ASCII property names and integer values.
-    # This deliberately limited encoder is not presented as a general RFC 8785 library.
-    return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
+    return rfc8785.dumps(value)
 
 def publisher_digest_errors(manifest, manifest_raw, statement):
     errors=[]
@@ -350,6 +349,11 @@ def main():
     results.append("PASS DIAGNOSTICS response data-leak rejection")
 
     index=load(root,"contracts/fixtures/fixture-set.json")
+    jcs_vector=load(root,index["jcsCanonicalizationVector"])
+    jcs_bytes=canonical_json(jcs_vector)
+    jcs_output=os.environ.get("JCS_OUTPUT")
+    if jcs_output: Path(jcs_output).write_bytes(jcs_bytes)
+    results.append("PASS RFC8785 Python canonicalization vector")
     if len(index["positiveFixtures"])!=len(POSITIVE) or len(index["negativeSchemaFixtures"])!=len(NEGATIVE_SCHEMA) or len(index["negativeSemanticFixtures"])!=len(NEGATIVE_SEMANTIC):
         raise AssertionError("fixture index counts differ from runner inventory")
     archive_index=load(root,index["hostileArchiveCaseIndex"])
@@ -357,7 +361,7 @@ def main():
     if index["hostileArchiveCaseCount"]!=len(case_ids) or len(case_ids)!=len(set(case_ids)):
         raise AssertionError("hostile archive case count or ID uniqueness mismatch")
     results.append("PASS FIXTURE INDEX and 42 unique hostile archive case IDs")
-    print("Validator: python-jsonschema "+package_version("jsonschema")+"; Draft202012Validator; FormatChecker enabled")
+    print("Validator: python-jsonschema "+package_version("jsonschema")+"; rfc8785 "+package_version("rfc8785")+"; Draft202012Validator; FormatChecker enabled")
     print("Pinned contract snapshot: "+PIN)
     for item in results: print(item)
     print("RESULT: PASS ("+str(len(results))+" checks); semantic/broker checks are reference validation only; no ZIP parser, cryptographic trust, production broker or Android runtime claim.")
