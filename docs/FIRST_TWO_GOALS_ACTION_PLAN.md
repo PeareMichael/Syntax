@@ -1290,8 +1290,9 @@ The immutable contract snapshot `4daa91791995facc8a329270ec3be495f3f05bfe` has n
 - Independent cross-check: Ajv `8.17.1` with `ajv-formats 3.0.1`, Draft 2020-12 strict mode.
 - Four schemas passed official Draft 2020-12 meta-schema validation in both implementations.
 - All six positive fixtures passed; all three negative-schema fixtures were rejected as expected by both implementations.
-- The Python semantic checker caught all three current semantic-negative fixtures (duplicate capability ID, reversed API range and entry absent from inventory), accepted the valid minimal manifest and checked the catalogue default-deny/unique mapping rules.
-- GitHub Actions run [51653419183](https://github.com/PeareMichael/Syntax/actions/runs/51653419183) completed successfully on runner commit `ebdc3dcac9905f0b3ce06af891f09f119ed9e622`.
+- The expanded Python semantic checker passed 28 checks, including the three pinned semantic-negative fixtures; generated unknown-capability, unsupported-capability-version, NFC/case-fold path-collision and unsorted-inventory cases; strict duplicate-key/BOM rejection; publisher identity binding; duplicate method mapping; and the default-deny catalogue checks.
+- Independent Ajv validation again passed all four schemas, six positive fixtures and three negative-schema fixtures.
+- Latest GitHub Actions run [51654082422](https://github.com/PeareMichael/Syntax/actions/runs/51654082422) completed successfully on runner commit `b44b1e377c0d3c0efe5aa0fc6ade9567288cfc73`.
 - Exact test output and limitations are recorded in `docs/contracts/VALIDATION_RESULTS_2026-12-24.md`.
 
 This closes the initial independent schema/meta-schema and indexed fixture-validation task only. The semantic checker covers a limited subset of §2 and is not a complete semantic admission validator. The 42 hostile ZIP cases remain definitions only; no binary corpus or ZIP parser test exists. Publisher trust, cryptographic verification, broker protocol, runtime isolation and physical-device gates remain open. This is not owner acceptance of the draft contract.
