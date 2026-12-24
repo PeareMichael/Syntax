@@ -79,7 +79,7 @@ A plugin crash, timeout, invalid message or resource-limit breach must not crash
 
 The host provides plugin-owned key/value or document storage only through the broker. The namespace is derived from immutable plugin ID and cannot be selected by plugin input. A plugin cannot read another plugin's data or browser-private data.
 
-Every persisted record is validated against the plugin's declared data schema version. Migrations are deterministic, bounded, staged and atomic. The previous data snapshot is retained until migration and plugin activation succeed. On failure, restore the previous data and keep the plugin disabled. Backup/restore re-runs package, publisher, compatibility and permission validation; restoring data never restores trust or grants.
+Every persisted record is validated against the plugin's declared data schema version. Protocol v1 updates must retain the same `dataSchemaVersion`; a change is rejected with `SCHEMA_MISMATCH`. Plugin-authored migrations are not supported in v1. A future migration protocol must define deterministic, bounded, staged and atomic migration before activation. Backup/restore re-runs package, publisher, compatibility and permission validation; restoring data never restores trust or grants.
 
 Clear-data, uninstall retention/deletion and backup inclusion must be explicit host UI decisions. No hidden retention after uninstall.
 
@@ -89,7 +89,7 @@ v1 plugin UI contributions are declarative, bounded panels/cards rendered by the
 
 ## 8. Updates and rollback
 
-An update is a new immutable package version with verified publisher provenance. The host stages and validates it without replacing the active version. Capability expansion requires consent. Data migration runs against a recoverable snapshot. Activation is a transaction: if startup or health validation fails, restore the previous package and data and keep the update disabled. Rollback does not bypass current revocation, trust or compatibility policy.
+An update is a new immutable package version with verified publisher provenance. The host stages and validates it without replacing the active version. Capability expansion requires consent. In v1, updates must retain the same `dataSchemaVersion`; changed data schemas are rejected. Activation is a transaction: if startup or health validation fails, restore the previous package and data and keep the update disabled. Rollback does not bypass current revocation, trust or compatibility policy.
 
 ## 9. Resource and failure policy
 
