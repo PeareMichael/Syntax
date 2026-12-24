@@ -1,0 +1,77 @@
+# SYNTAX — Development APK Signing and GitHub Actions Secrets
+
+**Status:** Preparation instructions only; no key generated and no APK signed.  
+**Purpose:** Produce installable, repeatably updateable development builds for owner testing.  
+**Application ID:** `com.pearemichael.syntax`
+
+## Development signing identity
+
+The first installable test APK should use a dedicated, persistent SYNTAX development signing identity. The same development identity must be used for every subsequent development APK intended to update that installation.
+
+This is distinct from a future production/release identity. Do not use another project's key. Do not treat a development-signed APK as a public production release.
+
+A development APK can be installed on the owner's Android device and updated by later APKs signed with the same development key. Replacing it with a differently signed production APK may require uninstalling the development build first, which can remove app data. Plan that transition deliberately.
+
+## GitHub Actions secrets required
+
+Repository: `PeareMichael/Syntax`  
+Location: **Settings → Secrets and variables → Actions**
+
+Create these four repository Actions secrets:
+
+| Secret name | Value |
+|---|---|
+| `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64` | Base64-encoded PKCS12 keystore bytes |
+| `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD` | PKCS12 keystore password |
+| `SYNTAX_DEV_ANDROID_KEY_ALIAS` | Alias inside the keystore |
+| `SYNTAX_DEV_ANDROID_KEY_PASSWORD` | Private-key password (for PKCS12, use the same password as the store password) |
+
+The release workflow reads these names only. It does not generate a key. If a required secret is absent or invalid, the workflow fails before signing.
+
+For the later plugin-publisher workflow, the separately scoped secret name is `SYNTAX_DEV_PLUGIN_ED25519_PRIVATE_KEY_PKCS8_BASE64`. It is not used by the Android APK workflow and must never be reused as the APK signing key.
+
+## GitHub-based provisioning
+
+Use a private, owner-controlled GitHub Codespace or another trusted GitHub-hosted terminal already authenticated to this repository. Do not paste secret values into chat, commits, issues, terminal transcripts or logs.
+
+1. Generate one PKCS12 keystore for the SYNTAX development identity with `keytool`. Use a dedicated alias such as `syntax-dev`, RSA 3072-bit key material, and a long validity period suitable for ongoing device testing.
+2. Generate a strong random password in the terminal and use that same password for the PKCS12 store and key.
+3. Base64-encode the keystore without line breaks.
+4. Add the four values above as repository Actions secrets using GitHub's secret interface or authenticated GitHub CLI. Supply secret values through standard input rather than command-line arguments where supported.
+5. Keep a user-controlled copy of the exact keystore file and its password in a safe place if future device updates must remain compatible. Do not regenerate the key for routine troubleshooting.
+6. Verify only non-secret facts: the secret names exist, the keystore opens, the alias exists, and the certificate SHA-256 fingerprint can be recorded. Never print or expose the private key or passwords.
+7. Remove temporary plaintext/base64 working files from the Codespace after successful provisioning.
+
+The GitHub repository connection available to this assistant does not expose Actions secret values or provide a secret-write action. Therefore these four values must be entered through GitHub by the owner; their contents must never be sent in this chat.
+
+## Workflow and approval
+
+Workflow: `.github/workflows/android-release-only.yml`
+
+It is manual-only and requires the exact dispatch input:
+
+`I explicitly approve one signed SYNTAX development release APK build and release unit tests`
+
+The workflow:
+- Checks out the exact dispatched commit.
+- Runs `testReleaseUnitTest` and `assembleRelease`, without debug APK or debug test tasks.
+- Uses the four development signing secrets to sign the release-variant APK.
+- Verifies package ID and APK signature, records signer certificate metadata and APK SHA-256, and uploads the signed APK plus test evidence.
+- Deletes the temporary keystore copy from the runner when the signing step exits.
+
+The exact workflow/branch/commit and signing plan must still be explicitly approved in chat before dispatch. The workflow's approval input is an additional gate, not a substitute for that approval.
+
+## Current state
+
+- [x] Development signing workflow source prepared.
+- [x] Workflow source read back from GitHub.
+- [ ] Development keystore generated.
+- [ ] Four Android Actions secrets populated.
+- [ ] Secret names and keystore alias/fingerprint checked (without revealing values).
+- [ ] Exact build/signing plan approved in chat.
+- [ ] Release unit tests passed on the approved commit.
+- [ ] Signed APK generated and signature verified.
+- [ ] APK installed and browser runtime tested on the Android device.
+- [ ] Same-key update tested with a subsequent development APK.
+
+No key generation, secret creation, Gradle execution, APK build, signing, installation, publication or merge has been performed as part of this preparation.
