@@ -499,3 +499,52 @@ The machine-readable draft now includes a host-contract descriptor, protocol env
 The SYNTAX host contract now has a detailed validation plan, fixed protocol/storage/health result shapes, a strict v1 migration boundary, a capability catalogue schema and a machine-readable fixture-set index. The hostile ZIP case index contains 42 named vectors; the binary corpus remains ungenerated.
 
 See `docs/contracts/CONTRACT_VALIDATION_PLAN.md` and action plan §23.2. Current documentation snapshot for cross-review: `4daa91791995facc8a329270ec3be495f3f05bfe`. This is not owner acceptance or implementation approval. Independent schema validation, semantic testing, hostile ZIP corpus, publisher trust and Android runtime evidence remain open.
+
+## 11. Immediate priority — development signing keys and update readiness
+
+**Priority:** This work must be completed before resuming the general goal-directed APK/browser roadmap.
+**Status:** Approved to create development-only keys and store them in GitHub Actions repository secrets. Provisioning is not yet complete.
+
+### 11.1 Required development identities
+
+Create two independent development-only identities:
+
+1. Android development keystore for controlled APK update-continuity testing.
+2. Ed25519 development publisher key for plugin package signature testing.
+
+These are development identities only, not production/personal-use release keys. The Android debug key remains separate.
+
+### 11.2 GitHub Actions secrets
+
+Configure these exact repository secrets in `PeareMichael/Syntax` → Settings → Secrets and variables → Actions:
+
+- `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64` — base64-encoded PKCS12 keystore bytes.
+- `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD` — generated keystore password.
+- `SYNTAX_DEV_ANDROID_KEY_ALIAS` — generated key alias.
+- `SYNTAX_DEV_ANDROID_KEY_PASSWORD` — generated private-key password.
+- `SYNTAX_DEV_PLUGIN_ED25519_PRIVATE_KEY_PKCS8_BASE64` — Ed25519 private key as PKCS#8 DER, base64 encoded.
+
+The Android keystore format is standardised here as PKCS12. The generated alias and passwords must match the keystore. Never substitute placeholders.
+
+### 11.3 Completion sequence
+
+1. Prepare a practical key-generation and provisioning method that works with the user's current GitHub Actions secrets page and does not require Termux.
+2. Generate the Android PKCS12 development keystore and the independent Ed25519 keypair.
+3. Transfer the four Android values and one Ed25519 private-key value into the exact GitHub Actions secret names above.
+4. Derive and record the Ed25519 public key and SHA-256 fingerprint as non-secret repository data.
+5. Verify the five secret entries are present and that the values decode to the expected formats without printing secret values.
+6. Verify the Android keystore can be opened and its alias/certificate metadata read; verify the Ed25519 private key parses and matches the recorded public key.
+7. Update the development signing plan and this roadmap with verified evidence and exact commit references.
+8. Only after this priority is complete, resume the broader browser update and APK goal.
+
+### 11.4 Boundaries and truthful status
+
+- Development-key creation and storage in GitHub Actions secrets are approved.
+- The available GitHub repository connector cannot write Actions secrets or perform GitHub's required public-key encryption operation. Do not claim it can.
+- Do not commit private material, expose it in chat, print it in logs, or upload it as a workflow artifact.
+- Do not treat key provisioning as a build or signing approval.
+- Any build and each actual APK/plugin signing operation remain separately approval-gated.
+- Production-key creation, production custody, merge, release, publication and deployment remain separate approval gates.
+- Do not claim completion until secret presence and key-format checks have been verified.
+
+**Exit criteria:** Both development identities exist, all five exact Actions secrets are configured, key formats and matching public-key metadata are verified without disclosing private values, and GitHub roadmap/decision records are read-back verified.
