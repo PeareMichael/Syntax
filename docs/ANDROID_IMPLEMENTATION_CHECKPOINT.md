@@ -251,3 +251,24 @@ Expanded the four browser navigation controls from 42dp to 48dp high, meeting th
 Updated the edge-to-edge root inset listener to use `WindowInsets.Type.systemBars()` and `android.graphics.Insets` on API 30+, retaining the legacy inset accessors only for API 26–29. Kept display-cutout safe-inset handling. Updated the API 35 instrumentation assertions to use the modern system-bars API and verify left/right as well as top/bottom content padding.
 
 **Verification boundary:** source and instrumentation changes committed; test execution is pending. No Gradle build, CI run, APK generation, emulator test, physical-device test, merge or release was started. The build approval gate remains active.
+
+
+## Fresh source review — first reviewable APK readiness — 24 December 2026
+
+**Reviewed branch:** `improvements/browser-p1-hardening`  
+**Reviewed commit:** `768c8fb5a5723c75149f2707ab7c1ccecfa49033`
+
+Re-read the current Activity, address resolver, navigation policy, manifest, app build configuration, theme, JVM regression tests, Android instrumentation smoke test and Android CI workflow at this exact commit.
+
+Review conclusions:
+- The HTTPS-only navigation policy is shared by production WebView wiring and JVM regression tests; typed HTTP addresses are upgraded to HTTPS.
+- WebView file/content access, file-URL access, mixed content and third-party cookies remain restricted; Safe Browsing is enabled and SSL errors are cancelled.
+- Browser session restoration synchronises address and navigation controls; renderer-exit recovery recreates the Activity.
+- The API 35 edge-to-edge path uses modern system-bar insets, with a legacy API 26–29 path and display-cutout safe insets.
+- The four navigation controls have 48dp layout heights, with instrumentation assertions.
+- Resolver and policy tests cover IDN hosts, encoded URL components, unsupported schemes, credentials, malformed/empty/out-of-range ports and whitespace.
+- No additional source change was justified by this static review; changing lifecycle, inset or error handling without runtime evidence would be speculative.
+
+**Verification boundary:** this was a source/configuration review and GitHub read-back only. No test command, Gradle build, CI run, APK generation, emulator or physical-device test was started. The latest instrumentation additions remain unexecuted. No merge, release, signing or deployment occurred.
+
+**Next gate:** obtain explicit user approval for the exact build/test plan before running the Gradle unit tests, assembling the debug APK, verifying its metadata/signature or starting API 35 instrumentation tests. Do not start a build or CI workflow without that approval.
