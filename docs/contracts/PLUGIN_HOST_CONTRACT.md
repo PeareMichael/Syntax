@@ -119,6 +119,6 @@ Until those gates pass, `0.1.0-draft` is a design baseline only. No runtime, API
 
 ## 12. Machine-readable companion registry
 
-The canonical draft descriptor is `contracts/host-contract.json`. It points to the manifest, protocol and publisher-statement schemas, capability catalogue, package specification and fixture set. The protocol envelope schema is `schemas/plugin-protocol.schema.json`; the machine-readable capability allowlist is `contracts/plugin-capabilities.json`.
+The canonical draft descriptor is `../../contracts/host-contract.json`. It points to the manifest, protocol and publisher-statement schemas, capability catalogue, package specification and fixture set. The protocol envelope schema is `../../schemas/plugin-protocol.schema.json`; the machine-readable capability allowlist is `../../contracts/plugin-capabilities.json`.
 
 The descriptor and schemas are versioned draft artefacts. Hosts must validate both schema shape and additional semantic/security rules. JSON Schema does not establish publisher trust, signature validity, archive safety, session identity, current grants or runtime isolation. Those checks remain host responsibilities and acceptance gates.
