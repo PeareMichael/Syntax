@@ -20,7 +20,7 @@ Request:
   "type": "request",
   "id": "r-000001",
   "method": "ui.panel.present",
-  "params": { "title": "Diagnostics", "body": "Checks completed." }
+  "params": { "title": "Diagnostics", "body": "Checks completed.", "severity": "info", "actions": [] }
 }
 ```
 
@@ -82,7 +82,6 @@ Host-to-plugin events:
 - `lifecycle.stop`: includes a bounded reason; plugin must stop timers/tasks and release resources.
 - `lifecycle.permission_changed`: reports grant/revocation changes; revoked methods are already blocked before delivery.
 - `lifecycle.host_state_changed`: optional coarse state only; no browsing content.
-- `lifecycle.storage_migration`: host-controlled migration request with old/new schema versions and bounded migration input.
 - `lifecycle.update_pending`: informs the plugin that it is being stopped for staged update; it does not authorise update.
 
 Events are ordered per session. The host may terminate a runtime after the stop deadline. Events are not proof that an operation succeeded; plugin code must use request responses.
@@ -118,7 +117,7 @@ Clients branch on codes, never message text. Unknown error codes are treated as 
   "actions": []
 }
 ```
-Allowed severity values: `info`, `success`, `warning`, `error`. `actions` is an array of at most three host-defined action identifiers with bounded labels; v1 defines no destructive plugin actions. No HTML, URL, script, style, arbitrary native view or executable callback is accepted. The host escapes all text and owns rendering, accessibility and dismissal.
+Allowed severity values: `info`, `success`, `warning`, `error`. In protocol v1, `actions` MUST be an empty array. Interactive panel actions are deferred until a future protocol defines a callback event and cancellation semantics. No HTML, URL, script, style, arbitrary native view or executable callback is accepted. The host escapes all text and owns rendering, accessibility and dismissal.
 
 ## 7. Cancellation, deadlines and limits
 
@@ -143,7 +142,6 @@ The protocol schema now constrains the required payload fields for each v1 lifec
 - `lifecycle.stop`: enumerated stop reason.
 - `lifecycle.permission_changed`: capability ID, version and grant state.
 - `lifecycle.host_state_changed`: coarse host state only.
-- `lifecycle.storage_migration`: migration ID and old/new data-schema versions; the host controls migration sequencing.
 - `lifecycle.update_pending`: target plugin version.
 
 The host must still authenticate session binding and lifecycle ordering outside JSON Schema. The schema is at `../../schemas/plugin-protocol.schema.json`; it is a draft contract and requires independent conformance validation.
