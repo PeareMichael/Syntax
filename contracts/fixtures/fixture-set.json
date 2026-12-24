@@ -1,9 +1,9 @@
 {
   "fixtureSetId": "syntax.plugin-contract",
-  "version": "0.1.0-draft",
+  "version": "0.2.0-draft",
   "status": "draft",
   "contractId": "syntax.plugin-host",
-  "contractVersion": "0.1.0-draft",
+  "contractVersion": "0.2.0-draft",
   "protocol": "syntax.plugin/1",
   "schemas": [
     "schemas/plugin-manifest.schema.json",
@@ -18,7 +18,9 @@
     "contracts/fixtures/protocol.request-storage-put.json",
     "contracts/fixtures/protocol.response-health-summary.json",
     "contracts/fixtures/protocol.error-permission-denied.json",
-    "contracts/fixtures/publisher-statement.shape-only.json"
+    "contracts/fixtures/publisher-statement.shape-only.json",
+    "contracts/fixtures/protocol.request-diagnostics-report.json",
+    "contracts/fixtures/protocol.response-diagnostics-report.json"
   ],
   "negativeSchemaFixtures": [
     "contracts/fixtures/manifest.invalid-unknown-field.json",
