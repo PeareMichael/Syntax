@@ -286,3 +286,22 @@ Extended the API 35 browser-engine instrumentation smoke test to assert three ex
 These assertions cover configuration already present in `MainActivity` and `AndroidManifest.xml`; no production behaviour or dependencies were changed. This is a test-only hardening step to make the first APK review's security evidence more complete.
 
 **Verification boundary:** test source committed and read back from GitHub. The test has not been executed; no Gradle/JUnit command, Android instrumentation run, build, CI dispatch or APK generation was started. No merge, release, signing or deployment occurred.
+
+
+## Follow-up review after security-test hardening — 24 December 2026
+
+**Reviewed commit:** `118edf07759b830f8e8a338c29552768234e3709`  
+**Branch:** `improvements/browser-p1-hardening`
+
+Re-read the address resolver and its JVM tests, HTTPS navigation policy and tests, app manifest, WebView configuration, API 35 instrumentation smoke test, Android resources, Gradle configuration and CI workflow.
+
+Review findings:
+- Address resolution consistently upgrades explicit HTTP input to HTTPS, defaults bare hosts to HTTPS, converts international DNS names to ASCII while preserving raw URL components, and turns unsupported or malformed input into an encoded search query.
+- Navigation policy rejects non-HTTPS schemes, missing hosts, credentials, malformed authorities and invalid ports.
+- Instrumentation now directly asserts JavaScript popup and multiple-window restrictions and the absence of the cleartext-traffic application flag, in addition to existing WebView restrictions, local-page rendering, HTTPS-link blocking, touch-target and session-restore checks.
+- Manifest cleartext traffic is explicitly disabled; the app requests only internet permission.
+- No further source change was justified by this static pass. The remaining uncertainty is runtime behaviour, so additional speculative source edits would not be a better next step than executing the existing test plan.
+
+**Verification boundary:** static source/configuration review and GitHub read-back only. No Gradle task, unit test, instrumentation test, CI workflow, build, APK generation, emulator or physical-device test was run. No merge, release, signing or deployment occurred.
+
+**Next gate:** obtain explicit approval for the exact build and test plan before any build, CI dispatch, APK generation or emulator instrumentation execution.
