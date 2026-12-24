@@ -1294,9 +1294,9 @@ Remaining acceptance gates:
 |---|---|---|---|
 | Initial contract validator | `validation/draft-2020-12` | `26c50870987cd4919b977a0e1decceb7805e228f` | 43-check Python reference run and Ajv cross-check; immutable original snapshot |
 | Android engine evaluation | `architecture/engine-evaluation` | `2ea7b01f44a5c857d94e496cc696b9e034609be5` | Current WebView/GeckoView/API26/JavaScriptSandbox comparison and Maven size/CVE probe; no final engine choice |
-| Architecture correction | `architecture/readiness-decisions` | `c2fe96571961274fa30fb8e517ce11a0e70d9349` | Corrected premature GeckoView/API-26 wording to evaluation-only |
-| Contract 0.2.0 and package-security proof | `contract/diagnostics-report-v1` | `1302cf12066ea5fbdd05d37f6ddd587a625e26c4` | Draft schemas, report capability, trust/update design, 80-check JCS/schema suite, 42-case ZIP reference probes; not owner-accepted |
-| EXTENZA compatibility cross-review | `syntax/validation-cross-review` in `PeareMichael/-Adim-diagnostics-plugin` | `cf3a075fd5c0ecd85c985e71f3f48e5559437aeb` | Documentation-only; EXTENZA source and signing material unchanged |
+| Architecture correction | `architecture/readiness-decisions` | `69153bce240146e05c5c8f2056703fbebad3e768` | Corrected premature GeckoView/API-26 wording; API26 remains test point only |
+| Contract 0.2.0 and package-security proof | `contract/diagnostics-report-v1` | `279d571e084d4ee4a0b5f43b9bdf76338b724296` | Draft schemas, report capability, trust/update design, 80-check JCS/schema suite, 42-case ZIP reference probes and browser defaults; not owner-accepted |
+| EXTENZA compatibility cross-review | `syntax/validation-cross-review` in `PeareMichael/-Adim-diagnostics-plugin` | `018e346b6a032b3cc560146d452d7e87aa493f82` | Documentation-only; EXTENZA source and signing material unchanged |
 
 No branch has been merged. Main's app-source scan found no Android app source/build tree; the current main repository remains a documentation/contract baseline, not an installable browser implementation.
 
@@ -1324,7 +1324,7 @@ Detailed results: `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md`.
 
 ### Current estimate and remaining gates
 
-**Estimated overall completion: 23%.** This reflects completed decision capture, contract design, independent schema/fixture validation and reference package-security tests. It does not count documentation as a working browser or plugin runtime.
+**Estimated overall completion: 24%.** This reflects completed decision capture, contract design, independent schema/fixture validation and reference package-security tests. It does not count documentation as a working browser or plugin runtime.
 
 Still open:
 - [ ] Owner acceptance of the exact revised 0.2.0 contract snapshot before treating it as the implementation contract.
@@ -1350,3 +1350,16 @@ The separate engine-evaluation branch now records a read-only Maven probe: [GitH
 - GeckoView's POM path and JavaScriptEngine's POM both declare Guava versions affected by CVE-2026-102554; fixed Guava version is 33.7.2-android. A tested dependency override and final resolved graph scan are mandatory before either candidate is used.
 
 This strongly favors WebView on app footprint, but the final engine choice remains open pending real rendering/memory/startup/tab/download/permission/recovery testing. No app dependency or APK was built, signed or installed.
+
+
+### 23.5 Engine dependency measurement and compatibility review — 24 December 2026
+
+Read-only Maven probe: [51659471053 — success](https://github.com/PeareMichael/Syntax/actions/runs/51659471053). GeckoView 162.0.20261218144139 aggregate AAR is 251,108,842 bytes and arm64 AAR is 94,011,155 bytes; AndroidX WebKit 1.18.0 is 295,710 bytes; AndroidX JavaScriptEngine 1.1.1 is 104,765 bytes. Both GeckoView's Media3 path and JavaScriptEngine declare Guava versions affected by CVE-2026-102554; require a tested override to Guava 33.7.2-android or later and a resolved dependency scan.
+
+This favors WebView on package footprint, but the final engine is not chosen until feature/performance/physical-device tests. API26 is a compatibility test point, not a final minSdk selection.
+
+### 23.6 Product defaults and plugin repository layout
+
+The assistant-selected routine defaults are recorded in `docs/architecture/BROWSER_PRODUCT_DEFAULTS.md` on `contract/diagnostics-report-v1`: local new-tab page, DuckDuckGo default search, local-only/no telemetry, ephemeral private sessions, per-origin permissions, safe downloads, stable-only user-initiated updates, and the existing SYNTAX monorepo for independently packaged plugins.
+
+The two plugin IDs are `com.pearemichael.syntax.plugins.universal-diagnostics` and `com.pearemichael.syntax.plugins.sandbox-self-test`. Real publisher identity/key custody remains unselected and approval-gated.
