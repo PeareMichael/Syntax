@@ -87,6 +87,10 @@ The following must never be committed to GitHub:
 
 Use ignored local configuration or a secure secret-injection mechanism if a later build workflow needs signing. Keep sample configuration limited to variable names and placeholders. Scan commits and artifacts for accidental secret exposure before publishing.
 
+## 9. Confirmed SYNTAX application ID
+
+The owner confirmed on 24 December 2026 that the permanent SYNTAX Android application ID is `com.pearemichael.syntax`. Retain this exact ID for the first release and compatible future updates. This decision does not authorize key creation, APK signing, building, publication or installation. Version code/name and Android API support policy must still be finalised before the first release build.
+
 ## 8. Approval gates and acceptance checklist
 
 - [ ] Application ID selected and frozen before first release.
