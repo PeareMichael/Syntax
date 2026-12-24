@@ -1386,7 +1386,9 @@ This is a design record only. Actual publisher key creation, custody, signing, r
 ## 31. Deterministic hostile ZIP corpus generation checkpoint — 24 December 2026
 
 **Generator:** `tools/generate_hostile_zip_corpus.py`  
-**GitHub Actions:** [51656500709 — success](https://github.com/PeareMichael/Syntax/actions/runs/51656500709)
+**Immutable snapshot:** `17c250fa37a966c8877d43b498a2c2bf46481456`  
+**Runner/workflow commit:** `3f284fe335ea72e68bf94c021f4a7d9cbca5c119`  
+**GitHub Actions:** [51656770770 — success](https://github.com/PeareMichael/Syntax/actions/runs/51656770770)
 
 - All 42 indexed hostile ZIP cases were generated as binary archives.
 - Each case was generated twice and its SHA-256 compared to prove deterministic output.
@@ -1395,7 +1397,7 @@ This is a design record only. Actual publisher key creation, custody, signing, r
 - The vectors include path traversal/normalization, duplicate entries, symlink/special files, encrypted/unsupported compression, local/central mismatch, overlapping offsets, duplicate manifest, undeclared/missing/tampered/oversized payloads, expansion ratio, publisher trust states, API/capability mismatch, ZIP64/multi-disk/truncation/out-of-bounds, CRC/UTF-8/flags/trailing data, reserved names, inventory ambiguity, data-schema change and publisher statement/signature errors.
 - All ZIPs existed only in the GitHub runner's temporary directory; they were not uploaded or committed. Signature bytes are zero-filled placeholders; trust-state vectors use a test stub. No real keys or signatures were created.
 
-This closes deterministic binary vector generation only. No hardened ZIP parser, extractor, package admission or expected rejection diagnostic has been run against the corpus. That is the next package-security gate.
+This run also passed the 48-check Python schema/semantic suite, independent Ajv validation and Python/Node RFC 8785 cross-check. This closes deterministic binary vector generation only. The ZIPs were ephemeral CI files and were not uploaded or committed. No hardened ZIP parser, extractor, package admission or expected rejection diagnostic has been run against the corpus. That is the next package-security gate.
 
 
 ---
