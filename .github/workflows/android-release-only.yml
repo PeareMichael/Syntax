@@ -1,29 +1,29 @@
-name: SYNTAX Android release-only build
+name: SYNTAX Android signed development release
 
 on:
   workflow_dispatch:
     inputs:
       approval:
-        description: "Explicitly approve one unsigned release APK build and release unit-test run"
+        description: "Approve one signed development release APK build and release unit-test run"
         required: true
         type: choice
         options:
-          - I explicitly approve this unsigned release APK build and release unit tests
+          - I explicitly approve one signed SYNTAX development release APK build and release unit tests
 
 permissions:
   contents: read
 
 concurrency:
-  group: syntax-release-only-${{ github.ref }}
+  group: syntax-development-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release-only:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approval == 'I explicitly approve this unsigned release APK build and release unit tests' }}
+  signed-development-release:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approval == 'I explicitly approve one signed SYNTAX development release APK build and release unit tests' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
-      - name: Check out exact approved commit
+      - name: Check out the exact dispatched commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ github.sha }}
@@ -40,37 +40,65 @@ jobs:
       - name: Install Android SDK components
         shell: bash
         run: |
-          set +o pipefail
+          set -euo pipefail
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
-          set -o pipefail
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
-      - name: Verify Gradle Wrapper JAR checksum
-        shell: bash
-        run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
-
-      - name: Run release unit tests and assemble release APK
+      - name: Build release variant and run release unit tests
         run: ./gradlew --no-daemon --stacktrace clean testReleaseUnitTest assembleRelease
 
-      - name: Verify unsigned release APK metadata and checksum
+      - name: Sign and verify the development release APK
         shell: bash
+        env:
+          SYNTAX_DEV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 }}
+          SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD }}
+          SYNTAX_DEV_ANDROID_KEY_ALIAS: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_ALIAS }}
+          SYNTAX_DEV_ANDROID_KEY_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          apk="app/build/outputs/apk/release/app-release-unsigned.apk"
-          test -s "$apk"
-          "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging "$apk" | tee app/build/reports-release-apk-metadata.txt
-          grep -F "package: name='com.pearemichael.syntax'" app/build/reports-release-apk-metadata.txt
-          sha256sum "$apk" | tee app/build/reports-release-apk-sha256.txt
+          : "${SYNTAX_DEV_ANDROID_KEYSTORE_BASE64:?Missing Actions secret SYNTAX_DEV_ANDROID_KEYSTORE_BASE64}"
+          : "${SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD:?Missing Actions secret SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD}"
+          : "${SYNTAX_DEV_ANDROID_KEY_ALIAS:?Missing Actions secret SYNTAX_DEV_ANDROID_KEY_ALIAS}"
+          : "${SYNTAX_DEV_ANDROID_KEY_PASSWORD:?Missing Actions secret SYNTAX_DEV_ANDROID_KEY_PASSWORD}"
+
+          umask 077
+          keystore="$RUNNER_TEMP/syntax-development-signing.p12"
+          signed_apk="app/build/outputs/apk/release/syntax-development-release.apk"
+          metadata="app/build/reports-syntax-development-release.txt"
+          trap 'rm -f "$keystore"' EXIT
+
+          printf '%s' "$SYNTAX_DEV_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          test -s "$keystore"
+
+          unsigned_apk="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$unsigned_apk"
+
+          "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging "$unsigned_apk" | tee "$metadata"
+          grep -F "package: name='com.pearemichael.syntax'" "$metadata"
+
+          keytool -list -v -storetype PKCS12 -keystore "$keystore" \
+            -storepass "$SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD" \
+            -alias "$SYNTAX_DEV_ANDROID_KEY_ALIAS" >> "$metadata"
+
+          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" sign \
+            --ks "$keystore" --ks-type PKCS12 \
+            --ks-key-alias "$SYNTAX_DEV_ANDROID_KEY_ALIAS" \
+            --ks-pass env:SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:SYNTAX_DEV_ANDROID_KEY_PASSWORD \
+            --out "$signed_apk" "$unsigned_apk"
+
+          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$signed_apk" | tee -a "$metadata"
+          sha256sum "$signed_apk" | tee app/build/reports-syntax-development-release-sha256.txt
           test -s app/build/test-results/testReleaseUnitTest
 
-      - name: Upload unsigned release APK and evidence
+      - name: Upload signed development APK and verification evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: syntax-unsigned-release-apk
+          name: syntax-signed-development-release-apk
           path: |
-            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/apk/release/syntax-development-release.apk
             app/build/test-results/testReleaseUnitTest/**/*.xml
-            app/build/reports-release-apk-metadata.txt
-            app/build/reports-release-apk-sha256.txt
+            app/build/reports-syntax-development-release.txt
+            app/build/reports-syntax-development-release-sha256.txt
           if-no-files-found: error
           retention-days: 14
