@@ -1,0 +1,97 @@
+# SYNTAX Plugin Package Specification
+
+**Format:** `syntax-plugin-zip/1`  
+**Status:** Draft; paired with `PLUGIN_HOST_CONTRACT.md` `0.1.0-draft`.
+
+## 1. Archive layout
+
+A v1 package is one ZIP file with exactly these root-level items:
+
+```text
+syntax-plugin.zip
+├── manifest.json
+├── plugin/
+│   └── ... declared regular payload files ...
+└── META-INF/
+    └── syntax/
+        ├── publisher.json
+        └── publisher.sig
+```
+
+No directory entries are required. No undeclared file, symlink, device, FIFO, encrypted entry, executable native library, nested archive, alternate manifest, duplicate path or unsupported compression method is permitted. Payload paths must begin with `plugin/`. The manifest, signature envelope and signature file are not listed as payload files in `manifest.files`; their integrity is covered by the signed package statement.
+
+## 2. Manifest and inventory
+
+The root `manifest.json` must validate against `schemas/plugin-manifest.schema.json` and semantic rules in the host contract. It declares immutable plugin and publisher IDs, version, display metadata, entry path, runtime, host API compatibility range, requested capabilities, dependencies, data schema version and exact payload inventory.
+
+Every inventory record has a canonical relative path, byte length and lowercase SHA-256 digest. Inventory paths are unique after Unicode NFC normalisation and case folding. The inventory must contain the entry point. The archive's actual payload file set must equal the declared inventory exactly. The host verifies byte length and digest after safe extraction and before activation.
+
+v1 dependencies must be an empty array. There is no remote dependency resolution or code download after installation.
+
+## 3. Signature and publisher statement
+
+`publisher.json` is a canonical JSON statement containing:
+- `format`: `syntax-publisher-statement/1`;
+- `pluginId`, `pluginVersion`, `publisherId`;
+- `manifestSha256`;
+- `payloadInventorySha256`;
+- `packageFormat`;
+- `keyId`;
+- `createdAt` (UTC RFC 3339);
+- `signatureAlgorithm`: `Ed25519`.
+
+`publisher.sig` contains the detached Ed25519 signature over the UTF-8 bytes of the RFC 8785 JSON Canonicalization Scheme representation of `publisher.json` with the signature field absent (the statement itself contains no signature field). The inventory digest is SHA-256 over the canonical JSON representation of the sorted `manifest.files` array. The manifest digest is SHA-256 over the exact raw UTF-8 manifest bytes. The signature authenticates the statement; the statement binds the manifest and payload inventory.
+
+This is a proposed cryptographic profile, not a completed trust system. Before implementation, specify publisher key enrolment, trust-anchor distribution, proof of control, key rotation, revocation, compromise response, recovery and timestamp/rollback policy. A valid signature from an untrusted or revoked key is not trusted. Never treat a repository URL or checksum as publisher authentication.
+
+## 4. Safe archive parser requirements
+
+The installer must validate both ZIP central-directory and local-file metadata and reject disagreement. Reject:
+- absolute paths, drive-letter paths, UNC paths, backslashes, NUL bytes, empty/dot/dot-dot path segments and paths outside the staging root;
+- duplicate names, case-fold or Unicode-normalisation collisions, alternate separators and ambiguous encodings;
+- symlinks, hard links, special files, encrypted entries, unsupported compression, multi-disk archives and malformed headers;
+- overlapping data ranges, local-header/central-directory name mismatch, unexpected trailing data or multiple manifests/signature files;
+- undeclared files, missing inventory entries, directory/file collisions and nested archives;
+- decompression bombs and entries exceeding limits.
+
+Extraction occurs only in a newly created private staging directory. Resolve and validate every destination against the canonical staging root immediately before file creation. Create files exclusively without following links. Do not overwrite an existing path. On any error, delete the staging directory as one host-controlled cleanup operation and leave the installed version untouched.
+
+## 5. Initial resource ceilings — proposal for device validation
+
+| Limit | Draft ceiling |
+|---|---:|
+| Compressed package | 25 MiB |
+| Payload file count | 200 |
+| Individual expanded file | 5 MiB |
+| Total expanded payload | 50 MiB |
+| Expansion ratio per entry | 100:1 |
+| Manifest | 64 KiB |
+| Publisher statement | 16 KiB |
+| Protocol message | 64 KiB |
+| Host-rendered panel text | 8 KiB |
+| Outstanding requests per plugin | 16 |
+
+The parser must enforce limits while streaming, not trust ZIP metadata alone. These are initial product ceilings, not proven security controls. Device and adversarial tests may require lower values. The host must fail closed when a limit cannot be measured or enforced.
+
+## 6. Installation transaction
+
+1. Download to a temporary private file; preserve source URL only as untrusted provenance metadata.
+2. Validate compressed size and archive structure.
+3. Extract into isolated staging under strict limits.
+4. Validate manifest, inventory and signature.
+5. Check trusted publisher state, revocation, API compatibility, runtime support and capability policy.
+6. Show user the exact publisher, plugin identity, version, requested/granted capabilities and update changes.
+7. Obtain consent; stage plugin disabled.
+8. Migrate plugin data transactionally if updating.
+9. Activate in isolated runtime; require bounded startup success.
+10. Commit new active version only after host health checks; otherwise restore previous package/data and leave disabled.
+
+The existing package remains untouched until the new package is fully validated and staged. No plugin code runs during admission. Android APK installation is separate and never performed by this plugin package installer.
+
+## 7. Reproducibility and release metadata
+
+Each published package must be traceable to an immutable source commit and build workflow. Release metadata records repository, commit SHA, tag, package format, contract version, manifest digest, package SHA-256, publisher key ID and build provenance. The release tag must resolve to the exact source commit used to build the artifact. Rebuilding from that commit must reproduce the package bytes or document deterministic-build exceptions. Validation workflows receive no signing or publication credentials.
+
+## 8. Package rejection and rollback
+
+Any invalid archive, signature, publisher state, manifest, file inventory, hash, capability, API range or runtime support check rejects the package before activation. No partial permissions or data migration survive. Updates are staged; rollback restores package and data but re-evaluates current trust, revocation and permissions. Backup restoration never bypasses admission checks.
