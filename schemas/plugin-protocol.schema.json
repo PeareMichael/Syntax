@@ -85,26 +85,7 @@
         },
         "actions": {
           "type": "array",
-          "maxItems": 3,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "id",
-              "label"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9._-]{0,47}$"
-              },
-              "label": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 48
-              }
-            }
-          }
+          "maxItems": 0
         }
       }
     },
@@ -182,9 +163,7 @@
                 ],
                 "properties": {
                   "key": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 128
+                    "$ref": "#/$defs/storageKey"
                   }
                 }
               }
@@ -213,11 +192,11 @@
                 ],
                 "properties": {
                   "key": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 128
+                    "$ref": "#/$defs/storageKey"
                   },
-                  "value": {}
+                  "value": {
+                    "$ref": "#/$defs/jsonValue"
+                  }
                 }
               }
             }
@@ -244,9 +223,7 @@
                 ],
                 "properties": {
                   "key": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 128
+                    "$ref": "#/$defs/storageKey"
                   }
                 }
               }
@@ -299,7 +276,7 @@
           "const": true
         },
         "result": {
-          "type": "object"
+          "$ref": "#/$defs/successResult"
         }
       }
     },
@@ -381,7 +358,12 @@
                     "properties": {
                       "id": {
                         "type": "string",
-                        "maxLength": 96
+                        "maxLength": 96,
+                        "enum": [
+                          "ui.panel.present",
+                          "storage.private",
+                          "health.summary.read"
+                        ]
                       },
                       "version": {
                         "type": "integer",
@@ -393,7 +375,8 @@
                 "sessionContext": {
                   "type": "string",
                   "minLength": 16,
-                  "maxLength": 256
+                  "maxLength": 256,
+                  "description": "Host-generated non-authorizing correlation nonce. Never a bearer credential or permission token."
                 }
               }
             }
@@ -470,7 +453,12 @@
               "properties": {
                 "capabilityId": {
                   "type": "string",
-                  "maxLength": 96
+                  "maxLength": 96,
+                  "enum": [
+                    "ui.panel.present",
+                    "storage.private",
+                    "health.summary.read"
+                  ]
                 },
                 "version": {
                   "type": "integer",
@@ -538,51 +526,6 @@
               "const": "event"
             },
             "event": {
-              "const": "lifecycle.storage_migration"
-            },
-            "params": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "migrationId",
-                "fromSchemaVersion",
-                "toSchemaVersion"
-              ],
-              "properties": {
-                "migrationId": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 64
-                },
-                "fromSchemaVersion": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "toSchemaVersion": {
-                  "type": "integer",
-                  "minimum": 1
-                }
-              }
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "protocol",
-            "type",
-            "event",
-            "params"
-          ],
-          "properties": {
-            "protocol": {
-              "const": "syntax.plugin/1"
-            },
-            "type": {
-              "const": "event"
-            },
-            "event": {
               "const": "lifecycle.update_pending"
             },
             "params": {
@@ -603,7 +546,200 @@
     },
     "semver": {
       "type": "string",
-      "pattern": "^(0|[1-9][0-9]*)\\\\.(0|[1-9][0-9]*)\\\\.(0|[1-9][0-9]*)$"
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "storageKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "jsonValue": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "maxLength": 16384
+        },
+        {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/jsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "maxProperties": 256,
+          "additionalProperties": {
+            "$ref": "#/$defs/jsonValue"
+          }
+        }
+      ]
+    },
+    "healthSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "checkedAt",
+        "overallStatus",
+        "subsystems"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "checkedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "overallStatus": {
+          "enum": [
+            "ok",
+            "degraded",
+            "unavailable",
+            "unknown"
+          ]
+        },
+        "subsystems": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "enum": [
+                  "browser",
+                  "update",
+                  "plugin_runtime",
+                  "plugin_storage",
+                  "network"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "degraded",
+                  "unavailable",
+                  "unknown"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "panelResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "panelId",
+        "presentation"
+      ],
+      "properties": {
+        "panelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "presentation": {
+          "const": "accepted"
+        }
+      }
+    },
+    "storageGetResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "found"
+          ],
+          "properties": {
+            "found": {
+              "const": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "found",
+            "value"
+          ],
+          "properties": {
+            "found": {
+              "const": true
+            },
+            "value": {
+              "$ref": "#/$defs/jsonValue"
+            }
+          }
+        }
+      ]
+    },
+    "storagePutResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stored"
+      ],
+      "properties": {
+        "stored": {
+          "const": true
+        }
+      }
+    },
+    "storageDeleteResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deleted"
+      ],
+      "properties": {
+        "deleted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "healthSummaryResult": {
+      "$ref": "#/$defs/healthSummary"
+    },
+    "successResult": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/panelResult"
+        },
+        {
+          "$ref": "#/$defs/storageGetResult"
+        },
+        {
+          "$ref": "#/$defs/storagePutResult"
+        },
+        {
+          "$ref": "#/$defs/storageDeleteResult"
+        },
+        {
+          "$ref": "#/$defs/healthSummaryResult"
+        }
+      ]
     }
   }
 }
