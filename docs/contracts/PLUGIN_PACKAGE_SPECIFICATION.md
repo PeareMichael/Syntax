@@ -18,13 +18,13 @@ syntax-plugin.zip
         └── publisher.sig
 ```
 
-No directory entries are required. No undeclared file, symlink, device, FIFO, encrypted entry, executable native library, nested archive, alternate manifest, duplicate path or unsupported compression method is permitted. Payload paths must begin with `plugin/`. The manifest, signature envelope and signature file are not listed as payload files in `manifest.files`; their integrity is covered by the signed package statement.
+No directory entries are required. No undeclared file, symlink, device, FIFO, encrypted entry, executable native library, nested archive, alternate manifest, duplicate path or unsupported compression method is permitted. Payload paths must begin with `plugin/`. The manifest, signature envelope and signature file are not listed as payload files in `manifest.files`; their integrity is covered by the signed package statement. The manifest must be strict UTF-8 without a BOM or duplicate object keys. Its SHA-256 is computed over the exact raw UTF-8 bytes.
 
 ## 2. Manifest and inventory
 
 The root `manifest.json` must validate against `schemas/plugin-manifest.schema.json` and semantic rules in the host contract. It declares immutable plugin and publisher IDs, version, display metadata, entry path, runtime, host API compatibility range, requested capabilities, dependencies, data schema version and exact payload inventory.
 
-Every inventory record has a canonical relative path, byte length and lowercase SHA-256 digest. Inventory paths are unique after Unicode NFC normalisation and case folding. The inventory must contain the entry point. The archive's actual payload file set must equal the declared inventory exactly. The host verifies byte length and digest after safe extraction and before activation.
+Every inventory record has a canonical relative path, byte length and lowercase SHA-256 digest. Payload paths use the ASCII path alphabet only. Inventory records are sorted by ascending ASCII byte order of the canonical path. Paths are unique after Unicode NFC normalisation and case folding. The inventory must contain the entry point. The archive's actual payload file set must equal the declared inventory exactly. The host verifies byte length and digest after safe extraction and before activation.
 
 v1 dependencies must be an empty array. There is no remote dependency resolution or code download after installation.
 
@@ -40,7 +40,7 @@ v1 dependencies must be an empty array. There is no remote dependency resolution
 - `createdAt` (UTC RFC 3339);
 - `signatureAlgorithm`: `Ed25519`.
 
-`publisher.sig` contains the detached Ed25519 signature over the UTF-8 bytes of the RFC 8785 JSON Canonicalization Scheme representation of `publisher.json` with the signature field absent (the statement itself contains no signature field). The inventory digest is SHA-256 over the canonical JSON representation of the sorted `manifest.files` array. The manifest digest is SHA-256 over the exact raw UTF-8 manifest bytes. The signature authenticates the statement; the statement binds the manifest and payload inventory.
+`publisher.sig` contains the detached Ed25519 signature over the UTF-8 bytes of the RFC 8785 JSON Canonicalization Scheme representation of `publisher.json` with the signature field absent (the statement itself contains no signature field). The inventory digest is SHA-256 over the RFC 8785 canonical JSON representation of the `manifest.files` array after sorting records by ascending ASCII byte order of their canonical `path` values. The manifest's `entry` must equal exactly one inventory path. The publisher statement's plugin ID, version and publisher ID must exactly equal the manifest's `id`, `version` and `publisher.id`. The manifest digest is SHA-256 over the exact raw UTF-8 manifest bytes. The signature authenticates the statement; the statement binds the manifest and payload inventory. Reject duplicate JSON keys before canonicalization. The publisher statement is strict UTF-8 JSON with no BOM; `createdAt` must be valid RFC 3339 UTC with a trailing `Z`. The verifier MUST enable JSON Schema format assertion for date-time and independently enforce the UTC-only rule.
 
 This is a proposed cryptographic profile, not a completed trust system. Before implementation, specify publisher key enrolment, trust-anchor distribution, proof of control, key rotation, revocation, compromise response, recovery and timestamp/rollback policy. A valid signature from an untrusted or revoked key is not trusted. Never treat a repository URL or checksum as publisher authentication.
 
@@ -82,7 +82,7 @@ The parser must enforce limits while streaming, not trust ZIP metadata alone. Th
 5. Check trusted publisher state, revocation, API compatibility, runtime support and capability policy.
 6. Show user the exact publisher, plugin identity, version, requested/granted capabilities and update changes.
 7. Obtain consent; stage plugin disabled.
-8. Migrate plugin data transactionally if updating.
+8. Require the same `dataSchemaVersion` as the installed version; reject a changed value with `SCHEMA_MISMATCH` (protocol v1 has no migration callback).
 9. Activate in isolated runtime; require bounded startup success.
 10. Commit new active version only after host health checks; otherwise restore previous package/data and leave disabled.
 
