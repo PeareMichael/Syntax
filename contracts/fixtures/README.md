@@ -40,3 +40,6 @@ Additional protocol and semantic vectors:
 - `package.rejection-cases.json` — 42 named archive rejection vectors; binary cases remain future test deliverables.
 
 The protocol schema also defines method-specific success result shapes, strict storage key/value structures and the fixed health-summary result. In v1 panel actions must be empty and data-schema migration is unsupported.
+
+
+Machine-readable index: `fixture-set.json`. It enumerates schema files, positive/negative fixtures, the 42-case hostile ZIP rejection index and the not-yet-generated binary corpus.
