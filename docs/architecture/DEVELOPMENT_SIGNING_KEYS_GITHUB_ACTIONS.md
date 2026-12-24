@@ -1,6 +1,6 @@
 # SYNTAX — Development Signing Keys and GitHub Actions Secrets
 
-**Status:** Approved development-only preparation plan; keys and secrets not yet created.
+**Status:** Development identities generated and locally validated; GitHub Actions secret provisioning pending.
 **Date:** 24 December 2026
 **Repository:** `PeareMichael/Syntax`
 **Scope:** Disposable development identities for validating update and plugin signing workflows. These are not production/personal-use release identities.
@@ -34,7 +34,7 @@ The workflow integration should use these exact names unless a reviewed implemen
 - `SYNTAX_DEV_ANDROID_KEY_ALIAS` — key alias.
 - `SYNTAX_DEV_ANDROID_KEY_PASSWORD` — key password.
 
-The keystore format, alias and passwords must be generated together and recorded only in encrypted repository secrets. The workflow must decode the keystore into a runner-temporary path, set restrictive file permissions, and delete it in an unconditional cleanup step. It must never upload the keystore, print its contents, or echo passwords.
+The Android development keystore is PKCS12 with alias `syntax-dev-apk`; the key and keystore passwords are identical generated values. The secret values are prepared for direct entry into GitHub Actions. Do not put private values in this repository. The workflow must decode the keystore into a runner-temporary path, set restrictive file permissions, and delete it in an unconditional cleanup step. It must never upload the keystore, print its contents, or echo passwords.
 
 ### Plugin development identity
 
@@ -63,9 +63,10 @@ Do not create placeholder secrets or a workflow that prints generated private ke
 
 ## 6. Current state
 
-- No development keypair or keystore has been generated.
-- No GitHub Actions secret has been created or changed.
-- No workflow has been modified to consume these secrets.
+- Android PKCS12 development keystore generated and locally opened successfully; alias and certificate metadata verified.
+- Ed25519 PKCS#8 DER development private key generated and parsed; matching public key and SHA-256 fingerprint derived.
+- Five secret values prepared for manual entry; GitHub Actions secret presence is not yet verified.
+- No workflow has yet been modified to consume these secrets.
 - No build, APK signing operation, merge, release or deployment has occurred.
 
 The Android updater and plugin signing implementations remain unfinished. This document records the approved development-key boundary and the exact intended secret interface; it does not claim either feature works.
