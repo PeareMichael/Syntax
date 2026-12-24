@@ -911,3 +911,114 @@ This plan is an expanded planning baseline, not evidence that the browser or plu
 **Next action:** complete the Phase A audit and reconcile the existing SYNTAX architecture, signing and update documents with the expanded first-two-goals plan. Then write the detailed browser architecture, security/threat model, Plugin API and test strategy specifications, cross-review the SYNTAX-specific plugin plan, and obtain a consistent documented contract before implementation.
 
 **No app implementation, key generation, signing or public release is authorised by this plan.**
+
+
+---
+
+## 20. Phase A audit results and integrated architecture readiness review — 24 December 2026
+
+**Review status:** GitHub-visible baseline audit completed. Architecture reviewed and recommended, but implementation readiness is **not yet granted**. This section records observed evidence and the recommended design direction; it does not claim any source implementation, device test, key creation, signing or release approval.
+
+### 20.1 Exact repository baseline
+
+**Browser repository — `PeareMichael/Syntax`**
+- Default branch: `main`.
+- Audited HEAD after the rulebook/roadmap documentation commits: `3cab1013f2bf5c4ee7c6b0c5ef4137fdd436a4ab`.
+- Tracked tree contains only `docs/` and five Markdown files: `DEVELOPMENT_RULES.md`, `FIRST_TWO_GOALS_ACTION_PLAN.md`, `MASTER_ROADMAP.md`, `SIGNING_AND_KEY_CUSTODY.md`, and `UPDATE_SYSTEM.md`.
+- No Android source, Gradle wrapper/build files, application modules, tests, README, CI workflow or release artifact was present in the audited tree.
+- Branch protection is disabled on `main`; no required status checks are configured.
+- Therefore SYNTAX remains a documentation foundation. No browser APK, runtime, updater, plugin manager or host implementation is present or verified.
+
+**Diagnostics repository — `PeareMichael/-Adim-diagnostics-plugin`**
+- `main` HEAD: `912cae4bca2606c4cecb1f22cd50479dbed61658`.
+- `work/v0.1-diagnostics-starter` HEAD: `a9da4d9f6be6606c5fe82a4195b60702e340f579`.
+- GitHub comparison reports the starter branch as 31 commits ahead and one behind `main`, with merge base `656d36cbb29460c15a8d19273ce935760df66e58`. The branches have diverged; neither is a safe drop-in replacement for the other.
+- Branch protection is disabled on both inspected branches.
+- `main` contains the EXTENZA source/docs but no `package.json`, test suite, validator or Actions workflows.
+- The starter branch adds `package.json`, 15 automated tests, strict source-manifest validation, `docs/PROGRESS.md`, a test report and two GitHub Actions workflows. It also changes the manifest, plugin entry point and README. These changes are EXTENZA-specific and remain on the starter branch.
+- Do not merge, reset, force-push or replace either branch as part of SYNTAX migration. Preserve both histories and the existing EXTENZA project.
+
+### 20.2 Starter tests, workflows and release provenance
+
+Observed GitHub Actions evidence:
+- Validation run [51480341164](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51480341164), on source commit `b2dcf456322842831b166b6901171f2bfcd3ca3e`, completed successfully. Its test and package-validation steps both succeeded. The checked-in report records 15 tests passed, zero failed, and `npm run validate` passed.
+- Package/release run [51502255745](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51502255745), on starter HEAD `a9da4d9f6be6606c5fe82a4195b60702e340f579`, completed successfully. Its source validation, ZIP creation and release-publication steps succeeded.
+- GitHub lists release `v0.1.0` with asset `Admin-Diagnostics-plugin.zip`, size 3,394 bytes and SHA-256 `b6710c1937bc6c6623c68ad445aad07081811a1bbeadc166a4ed3a51c3443f9c`.
+- **Release provenance discrepancy:** the `v0.1.0` Git tag resolves to merge-base commit `656d36cbb29460c15a8d19273ce935760df66e58`, not the starter source commit used by the successful package workflow. The workflow's release command does not specify `--target "$GITHUB_SHA"`; the release tag therefore does not identify the source commit from which the ZIP was built. Do not treat the tag as reproducible provenance for the asset until this is corrected in a separately approved EXTENZA release operation.
+- The release description identifies the package as an EXTENZA Admin Diagnostics plugin. The starter manifest uses ID `com.extenza.admin-diagnostics`, publisher claim `com.extenza.samples`, runtime `extenza-js` API 1 and only the `ui.panel.show` capability. It is not a SYNTAX plugin.
+- The package is a ZIP asset, not evidence of a cryptographically publisher-signed package. The report explicitly says no signed package or device installation had been completed. No physical-device installation/runtime evidence was found.
+- The starter README and progress report still contain statements that no public release ZIP exists. Those statements are now stale because the release asset exists. This addendum supersedes those statements for the current audit date; it does not imply the asset is signed, device-tested or SYNTAX-compatible.
+- The source validator tests source-tree file inventory, hashes, manifest fields and unsafe filesystem paths. The packaging workflow runs `unzip -t`, but this is not a complete hostile-archive security test. SYNTAX must independently validate archive entry paths, duplicate normalized paths, symlinks, compression/size limits, file inventory and extraction boundaries before activation.
+- The successful EXTENZA tests are useful evidence of test discipline and reusable validation ideas only. They do not test the SYNTAX host contract, runtime, Android integration or security boundary.
+
+### 20.3 Requirements and document reconciliation
+
+The existing SYNTAX roadmap, action plan, update specification, signing/custody specification and development rulebook are mutually consistent on the two-goal scope, Android installer handoff, separation of browser/plugin trust, data preservation, least privilege, explicit approvals and evidence-based acceptance.
+
+Clarifications now binding for execution:
+1. The detailed action-plan Phase D is the **browser update/release design specification** stage. Implementation of browser and plugin update flows remains in the Master Roadmap's later update phase, after the plugin foundation and Diagnostics/template proof. This reconciles apparent ordering differences.
+2. A GitHub URL or checksum alone is not publisher authentication. Browser APK trust must include Android package/signer continuity; plugin trust needs an independently authenticated publisher/signature model plus compatibility and user permission review.
+3. A successful source validator, ZIP integrity check or CI run is not proof of package authenticity, device installation or runtime behaviour.
+4. The existing EXTENZA diagnostics and template documents remain EXTENZA-owned source material. SYNTAX may reuse general patterns only after reimplementation against the SYNTAX host contract.
+5. The action plan is the execution sequence; this review is an evidence/decision addendum, not a competing roadmap.
+
+### 20.4 Integrated architecture recommendation
+
+The following is the recommended baseline for the first two goals. It is suitable for detailed specification and small proof-of-concept work, not yet permission to begin substantial application implementation.
+
+**Native application and browser engine**
+- Use a native Kotlin Android application with Android-owned browser chrome and management UI.
+- Preferred first engine: Android System WebView behind a small internal rendering-engine adapter, using AndroidX WebKit for supported modern controls. Keep GeckoView as the evaluated fallback only if a documented must-have cannot be met by WebView.
+- Rationale: SYNTAX's plugins are a separate host-controlled plugin platform, not Firefox/Chromium browser extensions. The first two goals do not require Gecko extension compatibility. System WebView reduces embedded engine packaging and update burden while remaining an Android-native rendering component.
+- Security constraints: never expose a broad `addJavascriptInterface` bridge to arbitrary websites or frames; keep browser chrome and plugin UI native and separate; use origin-restricted messaging only for explicitly trusted app-owned content; keep TLS errors, mixed content, file/content URLs, external intents, downloads and site permissions under explicit host policy.
+- Retain an engine adapter so a future evidence-based engine change does not require rewriting browser features.
+- This recommendation still requires a target-device proof covering WebView version/support, tabs, downloads, file chooser, media, permissions, process death, memory and accessibility before Gate B is accepted.
+
+**Plugin execution and isolation**
+- Preferred proof-of-concept: AndroidX `JavaScriptSandbox` / `JavaScriptIsolate` for non-native JavaScript plugins, with all privileged operations mediated by a native capability broker.
+- The official AndroidX contract says the sandbox is an isolated process and code has no access to app data unless the host explicitly passes it. It also permits only one sandbox process per app; isolates within that process have only a moderate boundary from each other. Therefore do not run mutually untrusted plugins concurrently in separate isolates and claim strong plugin-to-plugin isolation.
+- Recommended v1 safety constraint: multiple plugins may be installed and independently managed, but execute one plugin runtime session at a time. Close/terminate the sandbox process before starting another plugin so plugin sessions do not share a live runtime process. Persist only explicitly granted, namespaced data through the host broker. If concurrent plugin execution becomes a must-have, reopen the runtime architecture and prove a separate per-plugin process boundary before implementation.
+- Check `JavaScriptSandbox.isSupported()` and every required feature at runtime. Android documentation describes support on API 26+ when the installed WebView implementation supports it; unsupported devices must fail closed for plugin execution. Do not silently fall back to in-process JavaScript or website WebView execution.
+- No plugin receives direct Android APIs, filesystem, arbitrary network, browser internals, cookies, credentials, full history or page DOM. Use narrow, typed, size-bounded, timeout-bounded request/response messages. Permission revocation must be enforced by the native broker.
+- This is a recommended architecture direction, not a completed sandbox implementation. Prove termination, timeouts, memory/resource limits, host-process separation, message validation, permission revocation and crash recovery on the target device before calling it a sandbox or accepting Gate E.
+
+**Plugin API, package and UI**
+- Browser repository owns the versioned host API, manifest schema, capability catalogue, package validator and compatibility policy.
+- Use a non-native plugin package with immutable plugin ID, publisher identity, explicit API compatibility range, entry point, data schema version, canonical file inventory and per-file hashes.
+- Keep plugin UI declarative and host-rendered through documented UI contribution types. Browser-owned trust warnings, permission prompts, address/navigation chrome and update/install surfaces must never be plugin-controlled.
+- Reject unknown mandatory schema fields, unsupported API ranges, path traversal, duplicate normalized paths, symlinks, archive bombs, undeclared files, malformed metadata and unsupported executable content.
+- Require explicit user approval for first install, permission expansion and publisher identity changes. Updates must stage separately, validate completely, migrate data recoverably and activate atomically where supported.
+
+**Data and storage**
+- Keep browser data and plugin data separate. Use transactional structured storage for browser records; namespace plugin storage by immutable plugin ID and schema version. Define quotas, retention, clear-data and uninstall behaviour before coding.
+- Treat migrations as recoverable transactions; preserve the previous known-good data/package until the candidate passes activation and health checks.
+- Do not expose browsing data to diagnostics or plugins by default.
+
+**Updates and trust**
+- Browser APK updates: public GitHub release metadata, strict schema/source validation, controlled staging, SHA-256, package/application ID validation, signer continuity, then Android installer handoff and post-install verification.
+- Plugin updates: package integrity plus authenticated publisher provenance/signature, host API compatibility, capability-diff review, explicit approval, staged activation and rollback.
+- Never treat a checksum published beside an asset on the same mutable GitHub release as sufficient publisher authentication.
+- Keep browser APK signing identity and plugin publisher identity separate. Existing signing document remains design-only; no key is created or used by this review.
+
+### 20.5 Open architecture gates and dependencies
+
+The architecture review identifies these items as gates before substantial implementation:
+- **A1 — target Android policy:** choose minimum supported Android version, target SDK policy and physical test-device matrix. API 26 is the provisional lower bound if the selected JavaScriptSandbox runtime is required; verify actual WebView support on the target device before freezing.
+- **A2 — engine proof:** verify the WebView recommendation on the actual target device and document any feature gap that would justify GeckoView.
+- **A3 — plugin runtime proof:** demonstrate JavaScriptSandbox support, process termination, one-plugin-at-a-time lifecycle, message boundary, resource limits and failure recovery. Confirm that serial runtime execution meets the first-release product requirement.
+- **A4 — publisher trust:** specify the plugin publisher signature format, trust-anchor/enrolment and revocation/recovery model. Do not create keys as part of this design task.
+- **A5 — data contract:** settle browser database schema/ownership, plugin namespaced storage, migration, quota and uninstall semantics.
+- **A6 — package parser:** specify hostile ZIP validation and test fixtures independently of source-tree validation.
+- **A7 — release provenance:** define authenticated release metadata/provenance and make release tags identify the exact source commit that produced each asset.
+- **A8 — repository controls:** decide branch protection/required checks and safe CI permissions. Both repositories currently have branch protection disabled; no repository settings were changed during this audit.
+- **A9 — cross-repository API:** publish one browser-owned machine-readable host API/manifest schema and shared contract fixtures before the plugin repository begins SYNTAX implementation.
+
+### 20.6 Phase A status and implementation readiness
+
+**Completed in this audit:** GitHub-visible trees, branch heads, branch divergence, branch protection state, starter workflows/tests, reported CI run evidence, release asset metadata, release tag/source mismatch, key documentation and cross-document sequence reconciliation were inspected.
+
+**Not completed / not evidenced:** a local Android build environment inventory, physical target-device test, Android engine proof, plugin runtime proof, minimum/target SDK decision, final publisher trust model, final data schemas, archive-parser implementation, branch protection configuration or SYNTAX source/test/CI implementation.
+
+**Gate status:** Phase A repository inventory is complete for the available GitHub state, but the requirements freeze is still open on A1/A8 and the architecture dependencies above. Gates B, C, E and F are not accepted. No substantial app or plugin implementation should begin until the target-device/runtime proofs and versioned cross-repository contracts are reviewed.
+
+**Next action:** produce the browser-owned architecture, threat-model, data, package/manifest, host API and test-contract specifications using the recommendations above; resolve A1–A9 with evidence; cross-review the contract in both repositories; then conduct a final architecture readiness review before implementation.
