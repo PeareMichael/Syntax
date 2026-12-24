@@ -93,8 +93,8 @@ public final class MainActivity extends Activity {
   nav.setPadding(0,dp(7),0,dp(7));
   back=button("‹",false); back.setId(R.id.browser_back); back.setContentDescription("Back");
   forward=button("›",false); forward.setId(R.id.browser_forward); forward.setContentDescription("Forward");
-  Button reload=button("↻",false); reload.setContentDescription("Reload");
-  Button home=button("⌂",false); home.setContentDescription("Home");
+  Button reload=button("↻",false); reload.setId(R.id.browser_reload); reload.setContentDescription("Reload");
+  Button home=button("⌂",false); home.setId(R.id.browser_home); home.setContentDescription("Home");
   addNav(nav,back); addNav(nav,forward); addNav(nav,reload); addNav(nav,home);
   root.addView(nav);
 
@@ -215,7 +215,7 @@ public final class MainActivity extends Activity {
   return b;
  }
  private void addNav(LinearLayout row,Button b){
-  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(42),1f);p.rightMargin=dp(6);row.addView(b,p);
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1f);p.rightMargin=dp(6);row.addView(b,p);
  }
  private GradientDrawable rounded(int color,int radius){
   GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
