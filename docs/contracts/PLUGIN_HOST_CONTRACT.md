@@ -122,3 +122,48 @@ Until those gates pass, `0.1.0-draft` is a design baseline only. No runtime, API
 The canonical draft descriptor is `../../contracts/host-contract.json`. It points to the manifest, protocol and publisher-statement schemas, capability catalogue, package specification and fixture set. The protocol envelope schema is `../../schemas/plugin-protocol.schema.json`; the machine-readable capability allowlist is `../../contracts/plugin-capabilities.json`.
 
 The descriptor and schemas are versioned draft artefacts. Hosts must validate both schema shape and additional semantic/security rules. JSON Schema does not establish publisher trust, signature validity, archive safety, session identity, current grants or runtime isolation. Those checks remain host responsibilities and acceptance gates.
+
+
+## 13. Normative v1 storage and migration contract
+
+### 13.1 Storage records
+
+The v1 broker exposes only `storage.get`, `storage.put` and `storage.delete`. The host derives the namespace from the authenticated plugin ID; no namespace, path or database name is accepted from plugin input.
+
+- Key: 1–128 ASCII characters matching `^[a-z0-9][a-z0-9._-]*$`.
+- Value: one JSON value (null, boolean, finite number, string, array or object). No binary values, executable objects, references or host-native types.
+- Per-value limit: 16 KiB after UTF-8 JSON serialization.
+- Per-plugin quota: 256 KiB total serialized values and 512 keys.
+- Nested values: maximum 16 levels; arrays and objects have at most 256 immediate members each.
+- Put is atomic: a failed quota or serialization check leaves the previous value unchanged.
+- Get returns `{found:false}` or `{found:true,value:...}`; delete returns `{deleted:boolean}`. Missing keys are not errors.
+- Keys and values are treated as untrusted data. No object is merged into privileged host configuration. Prototype-sensitive property names remain ordinary data keys and must not affect host objects.
+
+These are draft product limits. The host must enforce actual UTF-8 byte counts and depth while parsing/serializing; JSON Schema length/count keywords are not substitutes for byte quotas.
+
+### 13.2 Data schema version and update policy
+
+The manifest's positive integer `dataSchemaVersion` identifies the plugin's persisted value format. In v1, an update MUST keep the same data schema version. If an update changes it, the host rejects the update as `SCHEMA_MISMATCH`; it must not guess or attempt an undocumented migration.
+
+Plugin-authored migration code and the `lifecycle.storage_migration` event are not part of protocol v1. A future migration protocol must define a staged copy, old/new store isolation, bounded migration execution, atomic commit/rollback and fixtures before being added. The host retains the old package and data until a same-schema update has passed activation checks.
+
+Uninstall, clear-data, backup and restore are separate host-owned operations. Restore never restores publisher trust or capability grants. The host must clearly disclose whether plugin data is retained or erased before uninstall.
+
+## 14. Privacy-filtered health summary v1
+
+`health.summary.read` returns a fixed-shape summary only:
+
+- `schemaVersion`: integer constant 1.
+- `checkedAt`: UTC RFC 3339 timestamp.
+- `overallStatus`: `ok`, `degraded`, `unavailable` or `unknown`.
+- `subsystems`: up to five entries, each with a fixed `id` (`browser`, `update`, `plugin_runtime`, `plugin_storage`, `network`) and `status` from the same status set.
+
+Each subsystem ID appears at most once. No free-form message, stack trace, URL, origin, tab title, browsing history, cookie, download name, filesystem path, profile/account identifier, precise network endpoint or private-session information is returned. The host may omit a subsystem only when it is not applicable; it must not fabricate a status. A plugin must not infer a detailed cause from a coarse status.
+
+The health summary is informational and read-only. It does not authorize repair, settings changes, permission changes or package operations. Those remain host-owned and require separate explicit user confirmation.
+
+## 15. Protocol response and panel action decisions
+
+Every successful response has a method-specific result shape defined in `schemas/plugin-protocol.schema.json`. A pending request table binds response ID to its originating method and authenticated session; the broker rejects a result shape that does not match that method.
+
+The v1 panel is display-only. Its `actions` array MUST be empty. Action buttons are deferred until a future protocol version defines action registration, host-to-plugin action events, lifecycle and cancellation semantics. This avoids presenting controls that have no defined callback path.
