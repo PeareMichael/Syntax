@@ -23,7 +23,8 @@
   },
   "capabilityCatalogue": {
     "version": "1.0.0-draft",
-    "path": "contracts/plugin-capabilities.json"
+    "path": "contracts/plugin-capabilities.json",
+    "schema": "schemas/plugin-capability-catalogue.schema.json"
   },
   "publisherStatement": {
     "schema": "schemas/publisher-statement.schema.json",
@@ -49,5 +50,6 @@
   "hostApi": {
     "version": "1.0.0",
     "compatibilityRange": "manifest.hostApi.minimum..maximumExclusive"
-  }
+  },
+  "validationPlan": "docs/contracts/CONTRACT_VALIDATION_PLAN.md"
 }
