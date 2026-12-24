@@ -450,6 +450,10 @@ The detailed plan supersedes no existing security or approval boundary. In parti
 7. Implement and verify the browser foundation and minimal plugin host.
 8. Adapt/build Universal Diagnostics against the agreed contract, verify it end-to-end, then freeze the master template.
 
+## 12. Development rulebook and AUTO SUGGEST
+
+The governing working standard is [`docs/DEVELOPMENT_RULES.md`](DEVELOPMENT_RULES.md). It defines checkpoint recovery, autonomous execution, foundation and anti-rework controls, evidence-based testing, repository integrity, approval boundaries and the user-facing **AUTO SUGGEST** button. AUTO SUGGEST analyses the latest verified SYNTAX state and recommends the single best exact next message for the user to send; it does not start work or run in the background. The detailed execution sequence and acceptance criteria remain in [`docs/FIRST_TWO_GOALS_ACTION_PLAN.md`](FIRST_TWO_GOALS_ACTION_PLAN.md).
+
 ---
 
 **Current status:** Roadmap baseline recorded. No application features, build, APK, signing operation, plugin runtime or update flow are implied to be implemented by this document. Each phase must be verified independently before being marked complete.
