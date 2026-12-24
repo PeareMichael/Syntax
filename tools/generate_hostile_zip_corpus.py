@@ -266,7 +266,7 @@ def case_data(case_id):
         manifest["files"].sort(key=lambda x:x["path"].encode("ascii"))
         archive=build_zip(base,manifest=manifest)
     elif case_id=="tampered-payload":
-        manifest=make_manifest(base); tampered=[payload("plugin/main.js",b"// tampered fixture\n")]
+        manifest=make_manifest(base); tampered=[payload("plugin/main.js",b"// synthetic plugin test altered\n")]
         archive=build_zip(tampered,manifest=manifest)
     elif case_id=="oversized-entry":
         data=b"A"*(5*1024*1024+1); huge=[payload("plugin/main.js",data)]
