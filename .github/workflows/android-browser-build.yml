@@ -3,6 +3,13 @@ on:
  push:
   branches: [implementation/android-browser-foundation]
  workflow_dispatch:
+  inputs:
+   approval:
+    description: 'Explicitly approve one Android debug APK build'
+    required: true
+    type: choice
+    options:
+     - I explicitly approve this debug APK build
 permissions:
  contents: read
 concurrency:
@@ -10,6 +17,7 @@ concurrency:
  cancel-in-progress: true
 jobs:
  android-debug:
+  if: ${{ github.event_name == 'workflow_dispatch' && inputs.approval == 'I explicitly approve this debug APK build' }}
   runs-on: ubuntu-24.04
   timeout-minutes: 40
   steps:
