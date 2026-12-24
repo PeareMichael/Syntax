@@ -1,0 +1,14 @@
+# Gradle and Android build outputs
+.gradle/
+**/build/
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.externalNativeBuild/
+.cxx/
+
+# Local machine and transient files
+.DS_Store
+*.log

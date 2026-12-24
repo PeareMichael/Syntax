@@ -20,7 +20,9 @@
 - [ ] Debug APK installed and smoke-tested on a physical Android 15 device.
 - [ ] GeckoView comparison; final engine choice remains open.
 - [ ] Final min/target SDK policy and compatibility matrix.
-- [ ] Standard Gradle Wrapper and distribution checksum committed; CI currently provisions pinned Gradle directly.
+- [x] Standard Gradle 9.6.0 Wrapper scripts/JAR committed from upstream `v9.6.0`; distribution checksum pinned to the official release value.
+- [x] CI checks the official Wrapper JAR SHA-256 and uses the Wrapper for build/test tasks.
+- [ ] Exact commit's Wrapper-based CI run passes (pending).
 
 ## Verified CI evidence
 

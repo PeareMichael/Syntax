@@ -17,10 +17,8 @@ jobs:
      with:
       distribution: temurin
       java-version: '17'
-   - name: Set up pinned Gradle
+   - name: Set up Gradle Wrapper validation and caching
      uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
-     with:
-      gradle-version: '9.6.0'
    - name: Install pinned Android SDK components
      shell: bash
      run: |
@@ -28,8 +26,12 @@ jobs:
       yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
       set -o pipefail
       "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
-   - name: Run unit tests and assemble debug APK
-     run: gradle --no-daemon clean testDebugUnitTest assembleDebug
+   - name: Verify official Gradle Wrapper JAR checksum
+     shell: bash
+     run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+
+   - name: Run unit tests and assemble debug APK through the verified Wrapper
+     run: ./gradlew --no-daemon --stacktrace clean testDebugUnitTest assembleDebug
    - name: Verify APK package metadata and debug signature
      shell: bash
      run: |
