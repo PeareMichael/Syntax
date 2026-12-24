@@ -6,7 +6,7 @@ import rfc8785
 from importlib.metadata import version as package_version
 from pathlib import Path
 
-PIN = "976054894a36e74fc82be4067c90dde6d38aad82"
+PIN = "106ce5d99fb353eb02d017f53f7c941576d7bca3"
 HOST_API = "1.0.0"
 SCHEMAS = ["schemas/plugin-manifest.schema.json", "schemas/plugin-protocol.schema.json", "schemas/publisher-statement.schema.json", "schemas/plugin-capability-catalogue.schema.json"]
 POSITIVE = {
