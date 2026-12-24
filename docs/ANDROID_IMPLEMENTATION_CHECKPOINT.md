@@ -455,3 +455,12 @@ Required Actions secrets are documented in `docs/DEVELOPMENT_SIGNING_AND_ACTIONS
 
 
 **Codespaces provisioning follow-up:** the development signing instructions now include owner-run GitHub Codespaces commands to generate the PKCS12 development key, populate the four Actions secrets through authenticated `gh secret set` standard-input flows, list secret names without revealing values, and inspect the public certificate SHA-256 fingerprint. The exact keystore file must be downloaded from Codespaces before the Codespace is deleted if same-key updates are to remain possible. Documentation blob after read-back: `3ae17eea99694637df7f14c6881eefeb79247782`. This is instruction-only; no Codespace, key or secret was created by the assistant.
+
+## Owner-reported development Actions secrets setup — 24 December 2026
+
+The owner has now reported in chat that the four Android development signing Actions secrets have been created. This supersedes the earlier owner-setup-pending wording above. The repository connector cannot inspect secret presence or values, so this is recorded as an owner report, not independently verified evidence. No secret values were requested or received.
+
+- Reported setup: `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD`, `SYNTAX_DEV_ANDROID_KEY_ALIAS`, and `SYNTAX_DEV_ANDROID_KEY_PASSWORD`.
+- Still unverified: secret availability to Actions, keystore decoding, alias/password validity, and certificate fingerprint.
+- No workflow dispatch, Gradle task, APK build, signing operation, installation, merge or publication has been performed.
+- The exact signed development APK build plan still requires explicit chat approval and a manual workflow dispatch. The workflow remains on this draft branch; no PR merge is authorised.
