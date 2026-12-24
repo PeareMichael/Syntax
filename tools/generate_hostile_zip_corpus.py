@@ -275,7 +275,7 @@ def case_data(case_id):
     elif case_id=="expansion-bomb":
         data=b"A"*(1024*1024); bomb=[payload("plugin/main.js",data,REGULAR,zipfile.ZIP_DEFLATED)]
         archive=build_zip(bomb)
-        context={"expectedCompressionRatioOver":100}
+        context.update({"expectedCompressionRatioOver":100})
     elif case_id in ("untrusted-publisher","revoked-key"):
         publisher=make_publisher(manifest,compact(manifest))
         publisher["keyId"]="untrusted-test-key" if case_id=="untrusted-publisher" else "revoked-test-key"
