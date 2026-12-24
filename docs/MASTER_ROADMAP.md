@@ -454,6 +454,18 @@ The detailed plan supersedes no existing security or approval boundary. In parti
 
 The governing working standard is [`docs/DEVELOPMENT_RULES.md`](DEVELOPMENT_RULES.md). It defines checkpoint recovery, autonomous execution, foundation and anti-rework controls, evidence-based testing, repository integrity, approval boundaries and the user-facing **AUTO SUGGEST** button. AUTO SUGGEST analyses the latest verified SYNTAX state and recommends the single best exact next message for the user to send; it does not start work or run in the background. The detailed execution sequence and acceptance criteria remain in [`docs/FIRST_TWO_GOALS_ACTION_PLAN.md`](FIRST_TWO_GOALS_ACTION_PLAN.md).
 
+## 11. Immediate next actions
+
+1. Use the Phase A and architecture-readiness addendum in `FIRST_TWO_GOALS_ACTION_PLAN.md` as the current checkpoint.
+2. Complete the target Android/device policy, browser-engine proof and plugin-runtime proof before accepting the architecture.
+3. Specify the browser-owned versioned plugin API, manifest/package format, threat model, data/migration contract and test fixtures.
+4. Record the same SYNTAX contract version and compatibility range in the separate plugin repository without merging or replacing EXTENZA history.
+5. Review the complete architecture and compatibility contract before substantial implementation.
+6. Only after those gates pass, begin the smallest native browser foundation and minimum plugin-host proof.
+
+The existing EXTENZA branch divergence and release provenance discrepancy are recorded in the companion plugin compatibility plan. Do not merge the divergent branches as a shortcut.
+
+---
 ---
 
 **Current status:** Roadmap baseline recorded. No application features, build, APK, signing operation, plugin runtime or update flow are implied to be implemented by this document. Each phase must be verified independently before being marked complete.
