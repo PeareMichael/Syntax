@@ -65,6 +65,23 @@ Efficiency rules: check workflow status before polling; use bounded progressive 
 
 **Critical APK gate:** Never start any APK build without the user's explicit approval for that build. A CONTINUE request, generic autonomous-work instruction, recommendation, menu press or prior approval for a different operation is not APK-build approval. Before requesting approval, show the exact workflow, branch/commit, build variant, purpose, expected outputs and any material side effects. Wait for explicit approval. Do not trigger a build merely to calculate progress.
 
+
+#### CONTINUE execution-depth requirement (user-confirmed)
+
+CONTINUE is not satisfied by recovering context, reading documentation, producing a recommendation, or completing one isolated administrative action. Those are preparation steps, not the development outcome.
+
+After recovery, it must pursue a coherent chain of real project work in the same activation:
+- Inspect the actual implementation, tests, CI evidence and relevant failure logs—not documentation alone.
+- Choose a meaningful approved product/engineering objective and carry it through implementation, integration and verification as far as the active session permits.
+- Prefer completing a whole dependency-connected feature slice or resolving a real blocker over accumulating tiny unrelated edits.
+- When CI or other asynchronous evidence is pending, continue with independent safe implementation, test design, source/log analysis or documentation that advances the same objective; do not idle or repeatedly poll without useful work.
+- Do not count repository browsing, repeated status checks, planning-only output, or contract/documentation edits as substantive product implementation.
+- If the next meaningful task is blocked, work on other independent approved tasks where possible. If no safe work remains, report the precise blocker, evidence, approval/input needed and verified checkpoint.
+- Before ending, provide a compact execution record: substantive files/code changed (or explain why none could safely be changed), tests actually run and results, exact GitHub branch/commit/read-back evidence, remaining work, and the next dependency-ready action.
+- Never imply that the project advanced toward a product goal when the activation only inspected or documented state. Be explicit when a session/tool limit—not project completion—stopped execution.
+
+The target is sustained progress toward completion of both approved product goals, not merely progress through the menu's wording. All existing scope, build, merge, signing and other approval gates remain unchanged.
+
 ### 3.2 RECOMMENDED NEXT STEP — autonomous goal-directed work loop
 This is an execution control, not merely a suggestion. Each activation:
 1. Inspect the latest verified GitHub state and authoritative project records.
