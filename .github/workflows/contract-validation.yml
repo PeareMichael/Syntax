@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - contract/diagnostics-report-v1
+      - fix/zip-probe-maven-invocation
   workflow_dispatch:
 
 permissions:
