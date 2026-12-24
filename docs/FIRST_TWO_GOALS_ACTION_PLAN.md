@@ -1379,3 +1379,20 @@ The draft establishes:
 - Browser APK update verification remains subject to Android package identity/certificate continuity and Android installer handoff.
 
 This is a design record only. Actual publisher key creation, custody, signing, rotation, revocation and release operations remain separate explicit approval gates.
+
+
+---
+
+## 31. Deterministic hostile ZIP corpus generation checkpoint — 24 December 2026
+
+**Generator:** `tools/generate_hostile_zip_corpus.py`  
+**GitHub Actions:** [51656500709 — success](https://github.com/PeareMichael/Syntax/actions/runs/51656500709)
+
+- All 42 indexed hostile ZIP cases were generated as binary archives.
+- Each case was generated twice and its SHA-256 compared to prove deterministic output.
+- The positive-control ZIP passed the standard-library CRC/open check.
+- The generated corpus manifest recorded case ID, expected rejection phase, mutation description, context and archive digest.
+- The vectors include path traversal/normalization, duplicate entries, symlink/special files, encrypted/unsupported compression, local/central mismatch, overlapping offsets, duplicate manifest, undeclared/missing/tampered/oversized payloads, expansion ratio, publisher trust states, API/capability mismatch, ZIP64/multi-disk/truncation/out-of-bounds, CRC/UTF-8/flags/trailing data, reserved names, inventory ambiguity, data-schema change and publisher statement/signature errors.
+- All ZIPs existed only in the GitHub runner's temporary directory; they were not uploaded or committed. Signature bytes are zero-filled placeholders; trust-state vectors use a test stub. No real keys or signatures were created.
+
+This closes deterministic binary vector generation only. No hardened ZIP parser, extractor, package admission or expected rejection diagnostic has been run against the corpus. That is the next package-security gate.
