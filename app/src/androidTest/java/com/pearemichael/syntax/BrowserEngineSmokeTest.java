@@ -62,10 +62,16 @@ public final class BrowserEngineSmokeTest {
                 float density = activity.getResources().getDisplayMetrics().density;
                 int baseTop = Math.round(8 * density);
                 int baseBottom = Math.round(4 * density);
+                android.graphics.Insets systemBars = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars());
                 assertTrue("Content must be padded below the status bar",
-                    root.getPaddingTop() >= baseTop + insets.getSystemWindowInsetTop());
+                    root.getPaddingTop() >= baseTop + systemBars.top);
                 assertTrue("Content must be padded above the navigation bar",
-                    root.getPaddingBottom() >= baseBottom + insets.getSystemWindowInsetBottom());
+                    root.getPaddingBottom() >= baseBottom + systemBars.bottom);
+                assertTrue("Content must respect the left system-bar inset",
+                    root.getPaddingLeft() >= Math.round(10 * density) + systemBars.left);
+                assertTrue("Content must respect the right system-bar inset",
+                    root.getPaddingRight() >= Math.round(10 * density) + systemBars.right);
             }
             WebView webView = activity.findViewById(R.id.browser_view);
             assertNotNull("Browser WebView must be present", webView);
