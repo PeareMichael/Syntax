@@ -464,3 +464,33 @@ The owner has now reported in chat that the four Android development signing Act
 - Still unverified: secret availability to Actions, keystore decoding, alias/password validity, and certificate fingerprint.
 - No workflow dispatch, Gradle task, APK build, signing operation, installation, merge or publication has been performed.
 - The exact signed development APK build plan still requires explicit chat approval and a manual workflow dispatch. The workflow remains on this draft branch; no PR merge is authorised.
+
+## Autonomous continuation — source and release-workflow review — 24 December 2026
+
+**Reviewed branch head before this documentation update:** `b4c63bc703f6cd47dd6f7c436465fdc6860a53d0`.  
+**Review type:** read-only source and workflow inspection; no Gradle task, test run, Actions dispatch, APK build, signing, installation, merge or publication.
+
+### Source review
+
+Read back the Android application module, manifest, browser activity, address resolver, navigation policy, JVM regression tests and API 35 instrumentation smoke test from the recovery branch. The review confirmed:
+- The package identity remains `com.pearemichael.syntax`.
+- Typed HTTP addresses are upgraded to HTTPS; production top-level navigation rejects non-HTTPS, malformed and credential-bearing URLs.
+- WebView file/content access and third-party cookies remain disabled; mixed content is blocked; Safe Browsing is enabled; no native JavaScript bridge is present.
+- The recovered instrumentation test performs WebView/settings/view access on the Android UI thread and propagates captured assertion failures to the test thread.
+- Address-resolution and navigation-policy regression tests cover common malformed inputs, unsupported schemes, credentials, port errors, IDN and IPv6 cases.
+
+No production-source change was justified by this static review. The instrumentation changes and current unit-test sources remain unexecuted on this exact branch head; source inspection is not a test pass. The native browser is still a foundation: tabs, bookmarks, persistent history, downloads, settings/data controls, updater and plugin host/runtime are not yet implemented (see `docs/ANDROID_BROWSER_FOUNDATION.md`).
+
+### Release workflow review
+
+Read back `.github/workflows/android-release-only.yml` and `app/build.gradle`. The workflow is manual-only, has a required exact approval choice, runs only `clean testReleaseUnitTest assembleRelease`, uses the four dedicated development signing secrets, verifies package ID and APK signature, records SHA-256 and uploads test evidence. The Gradle release build has no configured Gradle signing identity; the workflow signs the unsigned release APK afterward using the persistent development PKCS12 secret. No debug APK task is included.
+
+The workflow is not yet dispatchable through the normal repository Actions UI while it exists only on this recovery branch: GitHub requires a `workflow_dispatch` workflow to be present on the default branch. PR #6 currently targets `improvements/browser-p1-hardening`, not default branch `main`. A deliberate, owner-approved integration path to `main` remains necessary; no retarget or merge was performed.
+
+### Current verification boundary
+
+- Source and workflow review: completed by GitHub read-back.
+- Latest Android unit/instrumentation test outcome for this exact recovery head: not run / unverified.
+- Development signing secrets: owner-reported as created; presence, keystore validity, alias and certificate fingerprint not independently verified.
+- Release build, signing, workflow dispatch, APK install/device test, PR merge and publication: not performed.
+- No new production code was changed during this continuation; this entry records the review and precise next gates only.
