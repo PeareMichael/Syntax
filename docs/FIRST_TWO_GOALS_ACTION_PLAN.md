@@ -1375,3 +1375,8 @@ The dated, verified readiness baseline and hard evidence gates are maintained in
 ## 25. Development buttons and code quality workflow
 
 Use [DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md](DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md) as the operating specification for CONTINUE, REVIEW & IMPROVE, IMPLEMENT IMPROVEMENTS and CLEAN & OPTIMISE, including the coordinated development cycle, regression safeguards and quality report. This workflow does not change the approved product scope or approval boundaries.
+
+
+## 26. Native Android browser foundation — initial implementation
+
+The isolated branch `implementation/android-browser-foundation` starts the first native Android app scaffold from the verified documentation baseline. The source checkpoint and provisional build/engine decisions are recorded in [Android Browser Foundation](ANDROID_BROWSER_FOUNDATION.md) and [Android Implementation Checkpoint](ANDROID_IMPLEMENTATION_CHECKPOINT.md). The first prototype provides a Java 17 Android app, restrained purple browser chrome, address/search resolution, back/forward/reload/home controls and a WebView-backed browsing candidate with restrictive defaults. The branch-scoped CI runs address resolver unit tests and assembles a debug APK using pinned Gradle/AGP/JDK/SDK versions. The WebView candidate, minSdk 26 and targetSdk 35 are provisional only; the user-approved WebView-versus-GeckoView decision and final Android support policy remain open. Do not claim a successful build until CI succeeds for the exact commit, and do not claim installation/device acceptance without physical-device evidence.
