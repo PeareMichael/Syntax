@@ -131,3 +131,14 @@ Before the first real release key is created, the owner must explicitly approve 
 4. Implement the updater verifier with disposable test keys and test APKs only.
 5. Test all positive and negative cases, including signer mismatch, rollback and interrupted downloads.
 6. Only after the app architecture and release path are ready, seek explicit approval for real key creation/custody and separately for each signing operation.
+
+
+## 11. Development-key exception and production-key custody clarification
+
+The owner-approved development-key plan is a narrowly scoped exception to the production custody requirements in section 5:
+
+- Disposable **development** Android and plugin keys may be stored in the specifically named GitHub Actions encrypted repository secrets for controlled validation only.
+- This exception does not authorise a production/personal-use APK signing key in GitHub, nor does it change the requirement for owner-controlled production custody, backup and recovery.
+- The development Android keystore format is standardised as PKCS12; the keytool generation command must explicitly select PKCS12 and use a single strong password for both store and key.
+- The development plugin Ed25519 key remains a distinct PKCS#8 private key. Its public key/fingerprint is a non-secret test trust anchor only.
+- Creating or storing these development keys is not itself permission to run a build or perform an actual signing operation. Those remain separate approval gates.
