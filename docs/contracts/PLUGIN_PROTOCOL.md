@@ -68,7 +68,8 @@ The v1 draft allowlist is intentionally small:
 | `storage.get` | `storage.private` v1 | Read own namespaced persisted value |
 | `storage.put` | `storage.private` v1 | Write own namespaced persisted value |
 | `storage.delete` | `storage.private` v1 | Delete own namespaced persisted value |
-| `health.summary.read` | `health.summary.read` v1 | Read the privacy-filtered host health summary |
+| `health.summary.read` | `health.summary.read` v1 | Read the coarse privacy-filtered host health summary |
+| `diagnostics.report.present` | `diagnostics.report.present` v1 | Ask the host to display its own privacy-filtered diagnostics report; report data is not returned to the plugin |
 
 A method is unavailable unless the manifest requests its corresponding capability and the user grants it. The broker checks the grant for every request. There is no generic filesystem, network, browser-history, cookie, DOM, arbitrary intent, shell, native-code, or reflection method in v1.
 
@@ -155,7 +156,8 @@ Successful response result objects are method-specific and constrained by `schem
 - `storage.get`: either `{found:false}` or `{found:true,value}`.
 - `storage.put`: `{stored:true}`.
 - `storage.delete`: `{deleted:boolean}`.
-- `health.summary.read`: the fixed health-summary object described below.
+- `health.summary.read`: the fixed coarse health-summary object described below.
+- `diagnostics.report.present`: `{reportId, presentation:"accepted"}`; the host generates and renders the report, and returns no report data to plugin code.
 
 The host binds every pending request ID to its method and runtime session. A response must match both. The schema validates the union of result shapes; the broker additionally checks the response against the specific pending method. It rejects mismatches, duplicates, late replies and cross-session messages.
 
@@ -193,3 +195,20 @@ The summary is read-only and cannot trigger repair or change settings, permissio
 Protocol v1 supports `lifecycle.start`, `lifecycle.stop`, `lifecycle.permission_changed`, `lifecycle.host_state_changed` and `lifecycle.update_pending`. The previously described `lifecycle.storage_migration` event is removed from v1 because no safe, complete migration transaction was specified. Data-schema changes are rejected until a later protocol defines migration end-to-end.
 
 The `sessionContext` in `lifecycle.start` is an opaque, non-authorizing correlation nonce only. It is not a bearer token, credential, capability grant or proof of identity. The broker binds identity and grants out-of-band to the runtime session.
+
+
+## 13. Host-generated Universal Diagnostics report
+
+The additional `diagnostics.report.present` request accepts exactly `{ "detailLevel": "overview" | "detailed" }`. It is a host UI request, not a data-read API. The host generates the report from its own authoritative state, renders it in native SYNTAX UI, and returns only an opaque `reportId` and `presentation:"accepted"`. No diagnostic records, plugin inventory, permission state, update metadata or error data are returned to the plugin runtime.
+
+The request is available only to a plugin that declares and receives the default-deny `diagnostics.report.present` v1 capability. The broker also requires a foreground, user-initiated plugin launch; no background, scheduled or repeated report generation is allowed. The host rate-limits to one report per explicit launch. Capability revocation blocks subsequent requests.
+
+The host report supports:
+- **Overview:** overall status, browser/engine status, Android compatibility, update state, plugin runtime state and aggregate plugin/permission/error counts.
+- **Detailed:** the overview plus per-plugin install/compatibility state, capability grant states, publisher trust category, bounded update verification status and recent error categories/counters/timestamps.
+
+The report must not contain visited URLs, page content, search queries, tab titles, browsing history, cookies, credentials, download names, filesystem paths, account identifiers, hardware serials, precise network endpoints, raw logs, exception text, stack traces, publisher private material or signing keys. Error details use fixed host-owned codes and bounded counters only. Unknown/unavailable fields are labelled as such, never fabricated.
+
+The report is read-only. It cannot repair, change settings, grant/revoke permissions, install/uninstall plugins or alter update state. Copy and export controls are rendered and executed by the host only after a separate user tap. Export uses the Android system document picker; the plugin cannot choose a path or write a file. The plugin cannot access the copied/exported content, clipboard or report model.
+
+The full field allowlist, consent wording and negative privacy vectors are specified in `DIAGNOSTICS_REPORT_SPECIFICATION.md`. This is a draft contract addition and remains subject to owner acceptance and privacy/security review.
