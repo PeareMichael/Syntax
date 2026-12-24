@@ -13,6 +13,7 @@ This directory contains the browser-owned draft host contract for the first two 
 | [Package specification](PLUGIN_PACKAGE_SPECIFICATION.md) | ZIP layout, publisher statement proposal, archive safety and provenance |
 | [Diagnostics report](DIAGNOSTICS_REPORT_SPECIFICATION.md) | Host-generated overview/detailed report, privacy allowlist, user-controlled copy/export |
 | [Publisher trust and update security](PUBLISHER_TRUST_AND_UPDATE_SECURITY.md) | First trust, key rotation/revocation, anti-rollback and GitHub transport boundaries |
+| [ZIP parser candidate/profile](ZIP_PARSER_CANDIDATE_AND_STRICT_PROFILE.md) | Commons Compress candidate, strict ZIP preflight and bounded streaming requirements |
 
 Machine-readable companion files:
 - `../../schemas/plugin-manifest.schema.json` — Draft 2020-12 manifest schema.
