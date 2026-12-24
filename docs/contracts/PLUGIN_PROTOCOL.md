@@ -131,6 +131,6 @@ A plugin must negotiate the protocol version declared by its manifest and host A
 
 ## 9. Machine-readable envelope schema
 
-The draft JSON Schema for request, success response, error response and lifecycle event envelopes is `schemas/plugin-protocol.schema.json`. Method-specific parameters are constrained where defined. Session binding, request/response correlation, deadlines, capability authorization and ordering remain runtime broker checks and cannot be proven by validating one JSON message in isolation.
+The draft JSON Schema for request, success response, error response and lifecycle event envelopes is `../../schemas/plugin-protocol.schema.json`. Method-specific parameters are constrained where defined. Session binding, request/response correlation, deadlines, capability authorization and ordering remain runtime broker checks and cannot be proven by validating one JSON message in isolation.
 
 The schema is a draft and must pass independent Draft 2020-12 validation before it is treated as an executable contract.
