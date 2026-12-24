@@ -153,3 +153,8 @@ At meaningful checkpoints, preserve a concise record of:
 - The single best next action.
 
 When work pauses, provide a clear resume instruction/button where supported. Continue from the verified checkpoint rather than restarting. Provide a final evidence-based report when the requested goal is complete or a genuine blocker/approval boundary requires stopping.
+
+
+## 11. User-facing development buttons and code quality
+
+The four permanent actions and their operating rules are defined in [DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md](DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md): CONTINUE, REVIEW & IMPROVE, IMPLEMENT IMPROVEMENTS and CLEAN & OPTIMISE. Use the coordinated cycle and quality-report requirements there. CLEAN & OPTIMISE is behaviour-preserving by default; do not refactor without evidence or run it merely for cosmetic churn.
