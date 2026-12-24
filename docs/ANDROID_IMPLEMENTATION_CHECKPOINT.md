@@ -341,3 +341,28 @@ A minimal source correction changes only `restoreBrowserState(Bundle)` from priv
 
 
 The temporary signing-key step in the working-release workflow was also hardened with a restrictive umask and an EXIT cleanup trap, so the ephemeral keystore is removed even when key generation, APK signing or verification fails. This changes workflow source only; the workflow has not been rerun.
+
+
+
+## Recovery checkpoint — working-release workflow and API 35 instrumentation — 24 December 2026
+
+### Recovered workflow attempts
+
+- [Run 51673344430](https://github.com/PeareMichael/Syntax/actions/runs/51673344430) was cancelled during Android SDK installation; no APK assembly or signing step ran.
+- [Run 51673373449](https://github.com/PeareMichael/Syntax/actions/runs/51673373449) passed JVM tests and release APK assembly but failed at the temporary PKCS12 signing step. The log showed a key-password/store-password mismatch while the workflow still used separate values and a JKS path. The subsequent workflow change standardised on PKCS12 and one password.
+- [Run 51673731852](https://github.com/PeareMichael/Syntax/actions/runs/51673731852) passed release APK assembly, temporary signing and APK signature verification, then failed while compiling the instrumentation test: `restoreBrowserState(Bundle)` was private. The descendant branch `fix/browser-session-restore-test-access` already corrected this to package-private for same-package test access. The run did not reach emulator tests or release APK installation.
+
+### New recovery changes
+
+**Branch:** `recovery/browser-p1-test-and-build-gates`
+
+1. Updated `BrowserEngineSmokeTest` so root view/insets access, WebView lookup, navigation view access, WebSettings reads and third-party-cookie checks execute on the Android main UI thread. Assertion failures are captured on the UI thread and rethrown as a test failure on the instrumentation thread. Existing touch-target, navigation-policy, HTTPS-link blocking and session-restore checks are retained.
+2. Changed `.github/workflows/android-working-release.yml` to remove its automatic push trigger. The workflow now runs only by manual dispatch with a required explicit approval choice, and the job-level condition checks that exact approval value. The existing temporary-key restrictive umask and unconditional cleanup trap are retained.
+3. The existing session-restore visibility correction is preserved from the parent branch; no public API is introduced.
+
+**Read-back evidence:**
+- Instrumentation test blob: `efa0dda9b6eab3cfec1f47d33899e8ffdcb9ddde`.
+- Working-release workflow blob: `cad529b2e505fd7d343b4105fbe6784dc8011bdf`.
+- Workflow approval guard and manual-only trigger were verified by fetching the file back from GitHub.
+
+**Verification boundary:** no Gradle task, APK build, signing operation, workflow dispatch, instrumentation rerun, emulator test, installation, merge or release was started during this recovery. The test-thread correction is source-level only and remains unexecuted. The working-release workflow now requires a fresh manual dispatch with the exact approval input before it can build or sign a temporary test APK.
