@@ -39,7 +39,8 @@ public final class BrowserAddressResolver {
             URI uri = normalizeInternationalHost(new URI(candidate));
             if ("https".equalsIgnoreCase(uri.getScheme())
                     && uri.getHost() != null
-                    && uri.getUserInfo() == null) {
+                    && uri.getUserInfo() == null
+                    && (uri.getPort() == -1 || uri.getPort() <= 65535)) {
                 return uri.toASCIIString();
             }
         } catch (Exception ignored) {

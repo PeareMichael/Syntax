@@ -125,7 +125,7 @@ The API 35 emulator's previous failure was explicit: `-accel off` requires `ANDR
 ## Browser P1 hardening — 24 December 2026
 
 **Implementation branch:** `improvements/browser-p1-hardening`  
-**Source commit:** `07c1e2476f31da040aa0c5e09cd5e1b64e233381`  
+**Initial P1 implementation commit:** `07c1e2476f31da040aa0c5e09cd5e1b64e233381`  
 **Parent:** `a8074e7348ca6f239a08cf443eee7ed4431de24d`
 
 Implemented the three highest-priority findings from the source review:
@@ -134,7 +134,7 @@ Implemented the three highest-priority findings from the source review:
 - **Production navigation test coverage:** the API 35 smoke test no longer replaces the app's production `WebViewClient`. A shared `BrowserNavigationPolicy` is used by production navigation and dedicated JVM regression tests for HTTPS, HTTP, file, content, JavaScript, intent, credentials and malformed URLs.
 - **Session restoration:** restored WebView history now synchronises the address field and Back/Forward controls. Instrumentation coverage saves a multi-page session, navigates away, restores it and checks the restored URL and Back availability.
 
-Eight implementation/source/documentation paths were committed and read back from GitHub with matching blob SHAs. This checkpoint record is the ninth changed path; its update commit is `b3562ebbbcaacae778e65867109abcd606d0f473`. The final branch head was verified at that commit.
+Eight implementation/source/documentation paths were committed and read back from GitHub with matching blob SHAs. This checkpoint record is the ninth changed path; its update commit is `b3562ebbbcaacae778e65867109abcd606d0f473`. The P1-only checkpoint was verified at `b3562ebbbcaacae778e65867109abcd606d0f473`; follow-on crash handling and IDN changes were committed later. See the optimisation/cleanup checkpoint below for the current branch head.
 
 **Verification boundary:** source read-back and static assertions passed. JVM tests, Android instrumentation tests and APK build have **not** been run for this commit. The existing Android build run `51669645751` is tied to parent commit `a8074e7...`; this work is on a separate branch to avoid triggering another build before the user is notified. No build was started, no PR was merged, and no release/signing action occurred.
 
@@ -178,3 +178,6 @@ Eight implementation/source/documentation paths were committed and read back fro
 - Normalised instrumentation-test imports and removed fully-qualified Instrumentation references.
 
 **Verification boundary:** these are source and test changes only. No build, JVM test execution, emulator test, APK generation, merge or release was started. GitHub read-back is required after commit; runtime behaviour remains unverified until an approved build/test run.
+
+
+The cleanup pass also rejects out-of-range numeric ports at address-entry resolution, with a regression case for port 65536. The shared navigation policy independently enforces the same upper bound.

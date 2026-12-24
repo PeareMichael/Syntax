@@ -103,6 +103,13 @@ public class BrowserAddressResolverTest {
     }
 
     @Test
+    public void outOfRangePortBecomesSearch() {
+        assertEquals(
+                "https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A65536%2F",
+                BrowserAddressResolver.resolve("https://example.com:65536/"));
+    }
+
+    @Test
     public void malformedPortBecomesSearch() {
         assertEquals(
                 "https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3Abad",
