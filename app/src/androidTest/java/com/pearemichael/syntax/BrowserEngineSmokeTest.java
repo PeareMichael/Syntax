@@ -12,6 +12,8 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.os.Build;
 import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -37,6 +39,20 @@ public final class BrowserEngineSmokeTest {
         Intent intent = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Activity activity = instrumentation.startActivitySync(intent);
         try {
+            if (Build.VERSION.SDK_INT >= 35) {
+                ViewGroup content = activity.findViewById(android.R.id.content);
+                View root = content.getChildAt(0);
+                assertNotNull("Browser root must be present", root);
+                android.view.WindowInsets insets = root.getRootWindowInsets();
+                assertNotNull("Root window insets must be dispatched", insets);
+                float density = activity.getResources().getDisplayMetrics().density;
+                int baseTop = Math.round(8 * density);
+                int baseBottom = Math.round(4 * density);
+                assertTrue("Content must be padded below the status bar",
+                    root.getPaddingTop() >= baseTop + insets.getSystemWindowInsetTop());
+                assertTrue("Content must be padded above the navigation bar",
+                    root.getPaddingBottom() >= baseBottom + insets.getSystemWindowInsetBottom());
+            }
             WebView webView = activity.findViewById(R.id.browser_view);
             assertNotNull("Browser WebView must be present", webView);
             WebSettings settings = webView.getSettings();
