@@ -100,3 +100,41 @@ Any invalid archive, signature, publisher state, manifest, file inventory, hash,
 ## 9. Detached signature byte encoding clarification
 
 For the proposed profile, `publisher.sig` is exactly 64 raw bytes containing the Ed25519 detached signature; it is not PEM, hexadecimal text or base64. Reject any other length or encoding. The signature input remains the exact UTF-8 RFC 8785 canonical representation of `publisher.json`. This byte-level definition removes an archive-format ambiguity but does not resolve publisher trust enrolment, key distribution, rotation, revocation or recovery.
+
+
+## 10. Normative ZIP profile and hostile archive vectors
+
+### 10.1 Accepted ZIP subset
+
+The v1 profile accepts only single-disk, non-encrypted ZIP archives using Stored or Deflate compression. ZIP64, split archives, unsupported general-purpose flags, encrypted entries, symlinks and special-file modes are rejected. Directory entries are optional and ignored only when they are safe, non-colliding directory markers; they never count as payload files. Data descriptors may be present only when local/central metadata and CRC/size values agree after streaming verification.
+
+The parser must validate EOCD, central-directory bounds, every local header, filename bytes/encoding, compression method, flags, CRC-32, compressed/uncompressed sizes and data offsets. Reject overlapping entry data ranges, duplicate local-header offsets, central/local name or metadata disagreement, multi-disk fields, truncated structures, trailing polyglot payloads and ambiguous filename encodings. Enforce compressed, expanded, count and ratio limits from the first byte streamed; ZIP metadata is untrusted.
+
+ZIP entry names must be valid UTF-8, use forward slashes, be relative, and match the exact ASCII manifest path after canonicalization. v1 payload path alphabet is ASCII only. Reject NUL, control characters, backslashes, colon, drive/UNC prefixes, empty segments, `.`, `..`, trailing dot/space segments, reserved device names, percent-encoded separator ambiguity and NFC/case-fold collisions. Reject ZIP64 rather than attempting partial ZIP64 support.
+
+### 10.2 Normative rejection corpus
+
+The JSON index `contracts/fixtures/package.rejection-cases.json` defines required case IDs. The binary corpus is a future test deliverable, not present in this documentation-only milestone. Each binary test archive must be generated deterministically from a minimal known-good package and exactly one named mutation, with its SHA-256, generator version, expected rejection phase and parser diagnostic class recorded in a separate corpus manifest. No case may contain executable plugin payload that is run.
+
+Add the following required vectors to the existing index:
+
+- `zip64-eocd`: ZIP64 EOCD/locator present; reject before extraction.
+- `multi-disk`: non-zero disk numbers or split-volume markers; reject before extraction.
+- `truncated-eocd`: missing/truncated EOCD; reject before extraction.
+- `central-directory-out-of-bounds`: central directory offset/size outside archive; reject before extraction.
+- `duplicate-local-offset`: two central records reference one local header; reject before extraction.
+- `crc-mismatch`: streamed payload CRC differs; reject before activation.
+- `invalid-utf8-name`: invalid UTF-8 entry name; reject before extraction.
+- `unsupported-flags`: unsupported general-purpose bit set; reject before extraction.
+- `trailing-polyglot-data`: appended data after accepted archive end; reject before extraction.
+- `reserved-device-name`: path contains a reserved device segment; reject before extraction.
+- `trailing-dot-space`: path segment ends in dot or space; reject before extraction.
+- `file-directory-collision`: a path is both a file and a parent directory; reject before extraction.
+- `entry-point-not-in-inventory`: manifest entry is not an exact inventory member; reject before activation.
+- `inventory-order-ambiguity`: inventory is not canonical sorted order; reject before activation.
+- `data-schema-version-change`: update changes dataSchemaVersion in v1; reject before activation.
+- `signature-statement-mismatch`: publisher statement does not bind exact manifest/inventory; reject before activation.
+- `signature-length-invalid`: signature is not exactly 64 raw bytes; reject before activation.
+- `publisher-time-not-utc`: statement timestamp is not UTC Z form; reject before activation.
+
+For every rejected package, assert: no plugin code executed; no installed package or user data changed; no capability grant was created; staging is cleaned safely; the rejection is bounded and does not disclose secrets.
