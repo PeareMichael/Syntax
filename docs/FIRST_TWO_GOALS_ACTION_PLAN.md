@@ -1416,3 +1416,20 @@ This run also passed the 48-check Python schema/semantic suite, independent Ajv 
 - No automatic download/install, permission expansion, repair, telemetry or destructive cleanup.
 
 The actual release signer, signing operation, key custody, publication and deployment remain separate explicit approval gates.
+
+
+---
+
+## 33. ZIP parser candidate and strict admission profile — 24 December 2026
+
+**Design:** `docs/contracts/ZIP_PARSER_CANDIDATE_AND_STRICT_PROFILE.md`  
+**Status:** Candidate selected for a disposable JVM proof; not a production dependency decision.
+
+- Leading candidate: Apache Commons Compress `1.28.0`, using file-backed `ZipFile` for central-directory-first metadata.
+- The candidate exposes raw names, flags, external attributes, disk numbers, local/data offsets, methods and sizes required by a strict wrapper.
+- A SYNTAX-owned preflight must inspect raw EOCD/local headers, reject duplicate/overlapping ranges and compare local/central metadata. Do not use convenience extraction.
+- ZIP64, multi-disk, encryption, symlinks/special files, unsupported methods/flags, ambiguous paths, comments/trailing data and malformed extras are rejected.
+- Streaming is bounded by per-file, total-size and compression-ratio limits and computes SHA-256/CRC-32 before activation.
+- Zip4j was not selected as first candidate because recent archive-parser/extraction issues affected versions through 2.11.6; 2.12.0 contains fixes, but Commons Compress better exposes the metadata needed for the strict profile.
+
+Next: build a disposable JVM proof using the generated corpus, verify each expected rejection phase, inspect the dependency tree/license and measure Android compatibility/size. No production dependency or app code is added by this design.
