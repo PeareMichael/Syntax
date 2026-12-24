@@ -1280,3 +1280,26 @@ Remaining acceptance gates:
 - [ ] Complete publisher trust lifecycle and authenticated release provenance.
 - [ ] Prove runtime isolation/resource enforcement on target Android devices.
 - [ ] Obtain explicit owner acceptance before treating this draft as an implementation contract.
+
+
+---
+
+## 26. Browser engine and Android support evaluation baseline — 24 December 2026
+
+**Evidence record:** `docs/architecture/BROWSER_ENGINE_AND_ANDROID_SUPPORT_EVALUATION.md`  
+**Status:** Comparative evaluation protocol complete; no final engine or minimum Android API selected.
+
+This resolves how to evaluate the user-delegated choices without guessing:
+
+- Android System WebView and GeckoView are evaluated against the same native browser shell and test workload.
+- The comparison scores security (25%), everyday browser completeness (20%), compatibility (15%), reliability/recovery (10%), performance/memory (10%), artifact/storage footprint (10%) and maintenance/update burden (10%).
+- Critical security or core feature failures are hard blockers; a weighted score cannot average away a security failure.
+- API 26, 28, 29, 31 and 35 are test points, not support promises. The widest reliably supportable range is frozen only after dependency metadata and emulator/physical-device results.
+- AndroidX JavaScriptEngine 1.1.1 remains the leading stable proof candidate; its provider-dependent support and effective isolation must be tested. 1.2.0-alpha01 concurrency APIs are not selected for production v1.
+- No engine, minSdk, runtime isolation or physical-device compatibility claim is made by documentation alone.
+
+Official Android, Mozilla and AndroidX sources are linked in the evaluation record. The previous GeckoView/API-26 selection language on branch `architecture/readiness-decisions` was corrected to evaluation-only wording; this evaluation record is the clearer comparison baseline.
+
+**Next evidence task:** build a disposable common-shell engine comparison harness only after the browser-owned draft contract and security boundaries have been reviewed; test on API-level emulators and the user's actual Android device. Keep the production dependency list unchanged until a winner is supported by evidence.
+
+No signing, key changes, publication, deployment, merge, spending or destructive operation occurred.
