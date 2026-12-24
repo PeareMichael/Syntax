@@ -69,7 +69,7 @@ def semantic_errors(manifest, catalogue):
     cat={x["id"]:x["version"] for x in catalogue["capabilities"]}
     absent=set(catalogue["explicitlyAbsent"])
     for item in caps:
-        if item["id"] in absent: errors.append("requested capability is explicitly absent: "+item["id"])
+        if item["id"].split(".")[0] in absent: errors.append("requested capability is explicitly absent: "+item["id"])
         elif item["id"] not in cat: errors.append("unknown capability ID: "+item["id"])
         elif item["version"]!=cat[item["id"]]: errors.append("unsupported capability version: "+item["id"])
     try:
@@ -95,7 +95,7 @@ def catalogue_errors(catalogue, protocol_schema=None):
     methods=[m for x in catalogue["capabilities"] for m in x["methods"]]
     if len(methods)!=len(set(methods)): errors.append("method maps to more than one capability")
     if any(x["defaultGrant"] is not False for x in catalogue["capabilities"]): errors.append("capability is not default-deny")
-    if set(ids).intersection(catalogue["explicitlyAbsent"]): errors.append("capability is both active and explicitly absent")
+    if set(x.split(".")[0] for x in ids).intersection(catalogue["explicitlyAbsent"]): errors.append("capability category is both active and explicitly absent")
     if protocol_schema:
         protocol_methods=set(protocol_schema["$defs"]["request"]["properties"]["method"]["enum"])
         if set(methods)!=protocol_methods: errors.append("catalogue methods do not exactly match protocol request allowlist")
@@ -233,9 +233,9 @@ def main():
         got=semantic_errors(candidate,catalogue)
         if not any(expected in item for item in got): raise AssertionError(label+" did not trigger "+expected+"; got "+str(got))
         results.append("PASS GENERATED-SEMANTIC-REJECTION "+label)
-    unknown=copy.deepcopy(valid); unknown["requestedCapabilities"][0]["id"]="network.access"
+    unknown=copy.deepcopy(valid); unknown["requestedCapabilities"][0]["id"]="unknown.feature"
     expect_semantic("unknown capability",unknown,"unknown capability ID")
-    absent=copy.deepcopy(valid); absent["requestedCapabilities"][0]["id"]="network"
+    absent=copy.deepcopy(valid); absent["requestedCapabilities"][0]["id"]="network.access"
     expect_semantic("explicitly absent capability",absent,"explicitly absent")
     capver=copy.deepcopy(valid); capver["requestedCapabilities"][0]["version"]=99
     expect_semantic("unsupported capability version",capver,"unsupported capability version")
