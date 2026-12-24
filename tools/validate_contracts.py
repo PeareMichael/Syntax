@@ -301,7 +301,7 @@ def main():
 
     health=load(root,"contracts/fixtures/protocol.response-health-summary.json")["result"]
     if health_summary_errors(health): raise AssertionError("valid health summary failed semantic checks")
-    dup_health=copy.deepcopy(health); dup_health["subsystems"].append(copy.deepcopy(dup_health["subsystems"][0]))
+    dup_health=copy.deepcopy(health); dup_health["subsystems"][-1]["id"]=dup_health["subsystems"][0]["id"]
     assert_schema({"protocol":"syntax.plugin/1","type":"response","id":"health-1","ok":True,"result":dup_health},protocol_schema,"duplicate health subsystem",validators["schemas/plugin-protocol.schema.json"])
     if not any("not unique" in x for x in health_summary_errors(dup_health)): raise AssertionError("duplicate health subsystem was not detected")
     results.append("PASS HEALTH unique subsystem IDs")
