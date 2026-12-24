@@ -83,7 +83,12 @@ public final class BrowserAddressResolver {
                 .append(asciiHost)
                 .append(portSuffix);
 
-        appendIfPresent(normalized, uri.getRawPath());
+        String rawPath = uri.getRawPath();
+        if (rawPath == null || rawPath.isEmpty()) {
+            normalized.append('/');
+        } else {
+            normalized.append(rawPath);
+        }
         if (uri.getRawQuery() != null) {
             normalized.append('?').append(uri.getRawQuery());
         }

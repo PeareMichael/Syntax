@@ -181,3 +181,6 @@ Eight implementation/source/documentation paths were committed and read back fro
 
 
 The cleanup pass also rejects out-of-range numeric ports at address-entry resolution, with a regression case for port 65536. The shared navigation policy independently enforces the same upper bound.
+
+
+A standalone Java 21 compilation/probe caught and corrected a compatibility detail during cleanup: Unicode host normalisation now retains the resolver's existing trailing-slash output when the input has no path. The probe also checks preservation of encoded path/query/fragment separators and port boundaries. This is a local pure-Java check, not an Android/Gradle build or CI test run.
