@@ -41,12 +41,12 @@ This corrects the earlier premature GeckoView selection: the user's accepted mas
 
 ## Android version policy
 
-- Set `minSdk = 26` provisionally. Mozilla's GeckoView project records the move of GeckoView to API 26 / Android 8.0; its Fenix/Focus browser projects also moved to API 26.
-- This is a technical baseline, not a claim that every API-26 device/provider supports all SYNTAX features.
+- API 26 is a candidate compatibility test point because current GeckoView and AndroidX JavaScriptSandbox requirements both converge there. It is not a selected `minSdk` and does not imply that every API-26 WebView provider supports the plugin sandbox.
+- Compare API 24/26 support if WebView is selected, and decide whether browser-only support below API 26 is worth the additional product complexity.
 - Freeze `minSdk` only after dependency manifest inspection, clean builds and a real API-26 emulator/device compatibility pass.
 - Set `compileSdk` and `targetSdk` to the latest stable Android SDK supported by the build toolchain at implementation freeze; document the exact versions in the build evidence. Do not chase preview SDKs.
 - Primary physical acceptance device: the user's Samsung Galaxy A14 4G on Android 15 / API 35. Record exact build fingerprint, WebView provider package/version, storage and memory state during tests.
-- Emulator matrix: API 26 minimum, API 35 target-device parity, and the latest stable Android API available at the time of final acceptance.
+- Emulator matrix: API 24 and API 26 comparison points, API 35 target-device parity, and the latest stable Android API available at final acceptance. The minimum supported API remains undecided.
 - API 26 minimum does not imply JavaScriptSandbox availability. That feature is provider-dependent and must be probed independently.
 
 ## Plugin runtime decision
@@ -102,3 +102,14 @@ This record does not claim that GeckoView or JavaScriptSandbox has been built, i
 ## Decision-governance correction — 24 December 2026
 
 The master user decision record `docs/USER_DECISIONS/MASTER_DECISIONS_2026-12-24.md` selects comparative evaluation for the browser engine and the widest reliably supportable Android range. Therefore, any earlier wording in this file that appeared to select GeckoView or API 26 as final is superseded. GeckoView and API 26 are evaluation candidates only. The engine and minimum API remain open until evidence-based comparison and device tests are recorded. AndroidX JavaScriptEngine 1.1.1 remains a candidate proof target, not an accepted security boundary.
+
+
+## 9. Updated dependency-footprint evidence
+
+The separate `architecture/engine-evaluation` branch records read-only Maven metadata run [51659471053](https://github.com/PeareMichael/Syntax/actions/runs/51659471053):
+- GeckoView 162.0.20261218144139 aggregate AAR: 251,108,842 bytes; arm64-v8a AAR: 94,011,155 bytes.
+- AndroidX WebKit 1.18.0 AAR: 295,710 bytes.
+- AndroidX JavaScriptEngine 1.1.1 AAR: 104,765 bytes.
+- Both GeckoView's Media3 dependency path and JavaScriptEngine 1.1.1 declare Guava versions affected by CVE-2026-102554. Any app candidate must constrain Guava to 33.7.2-android or later after compatibility and dependency-graph testing.
+
+This materially favors WebView for app footprint, but no engine is selected without real feature/performance tests. No app dependency or APK was added.
