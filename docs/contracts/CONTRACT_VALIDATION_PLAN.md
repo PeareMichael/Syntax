@@ -1,9 +1,9 @@
 # SYNTAX Contract Validation Plan
 
-Contract: syntax.plugin-host 0.1.0-draft
+Contract: syntax.plugin-host 0.2.0-draft
 Protocol: syntax.plugin/1
-Fixture set: syntax.plugin-contract/0.1.0-draft
-Status: Validation design only. No implementation or validation pipeline is claimed.
+Fixture set: syntax.plugin-contract/0.2.0-draft
+Status: Draft 0.2.0 validation plan; independent schema/semantic validation is in progress. ZIP parser, publisher trust, production broker and Android runtime remain unimplemented.
 
 This plan is normative for preparing contract acceptance evidence. The browser repository remains the single source of truth. A successful schema check is necessary but never sufficient for package admission or runtime trust.
 
