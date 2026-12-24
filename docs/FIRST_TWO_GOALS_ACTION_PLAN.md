@@ -1433,3 +1433,17 @@ The actual release signer, signing operation, key custody, publication and deplo
 - Zip4j was not selected as first candidate because recent archive-parser/extraction issues affected versions through 2.11.6; 2.12.0 contains fixes, but Commons Compress better exposes the metadata needed for the strict profile.
 
 Next: build a disposable JVM proof using the generated corpus, verify each expected rejection phase, inspect the dependency tree/license and measure Android compatibility/size. No production dependency or app code is added by this design.
+
+
+### §33.1 Commons Compress structural probe result — 24 December 2026
+
+**GitHub Actions:** [51657408249 — success](https://github.com/PeareMichael/Syntax/actions/runs/51657408249)  
+**Probe:** `tools/zip-parser-probe/`  
+**Library:** Apache Commons Compress `1.28.0`, Java 17.
+
+- Positive control passed strict structural preflight.
+- 26/26 cases expected to reject before extraction were rejected.
+- 16 cases were structurally accepted and correctly deferred to the later package/streaming layer.
+- No payload extraction, plugin execution, signature verification or Android runtime occurred.
+
+This is a successful candidate probe, not production parser acceptance. The 16 deferred cases still require manifest/publisher/trust/API/data-migration/CRC/size/ratio checks. Android compatibility and performance remain open.
