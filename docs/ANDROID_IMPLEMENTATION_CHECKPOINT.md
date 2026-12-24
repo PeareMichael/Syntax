@@ -120,5 +120,5 @@ Multiple push-triggered Android workflow runs were concurrently installing the s
 - Workflow optimisation commit: `4c37b4584f4249593177c42f154994aeaee8c197`.
 - Workflow read-back blob: `65c95b1ca95bd02f825f6cac5a99b613796fa420`.
 
-The API 35 emulator's previous failure was independently explicit: `-accel off` requires `ANDROID_I_WANT_MY_TCG=yes`; the workflow now sets that documented emulator override. The next run must prove that software emulation can boot and execute the smoke test. No emulator pass is claimed.
+The API 35 emulator's previous failure was explicit: `-accel off` requires `ANDROID_I_WANT_MY_TCG=yes`. Although that override was briefly added, GitHub documents hardware acceleration support on hosted Linux runners, and the Android emulator CI reference recommends enabling KVM. The current workflow therefore uses a dedicated KVM setup step (udev permissions plus `/dev/kvm` checks) and launches with `-accel on` rather than slow TCG software emulation. This is the preferred fast path; the next run must prove KVM availability, emulator boot and the smoke test. No emulator pass is claimed.
 
