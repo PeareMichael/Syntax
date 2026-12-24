@@ -1462,3 +1462,15 @@ This is a successful candidate probe, not production parser acceptance. The 16 d
 - Payloads were read in bounded memory streams; no archive-controlled path was extracted to disk.
 
 This closes the reference corpus expectation checks, not production package admission. Signature verification remains stubbed, the binary corpus remains ephemeral, and no Android implementation/device test has occurred. The production parser, actual Ed25519 trust, filesystem staging/atomic replacement, fuzzing and Android dependency/performance acceptance remain open.
+
+
+---
+
+## 34. RFC 8785 official/reference vector expansion — 24 December 2026
+
+The JCS test set now includes:
+- Six verbatim canonicalization input/output pairs from `cyberphone/json-canonicalization` at immutable upstream commit `32a48195b9b20fe67b1795e39e4509f14d860b45`, the reference data linked by RFC 8785 Appendix I.
+- All 26 RFC 8785 Appendix B number serialization samples, including minus zero, smallest subnormals, largest finite values, integer/exponent boundaries, rounding cases and NaN/Infinity rejection.
+- Both Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` run against the same imported fixtures and compare exact canonical output.
+
+The upstream 100-million-number test file exceeds 3 GB and is intentionally not downloaded or committed. The bounded Appendix B sample set is used instead. CI evidence is pending for this expanded corpus.
