@@ -18,9 +18,15 @@ public final class BrowserNavigationPolicy {
             return "https".equalsIgnoreCase(uri.getScheme())
                     && uri.getHost() != null
                     && uri.getUserInfo() == null
+                    && !hasExplicitEmptyPort(uri)
                     && (port == -1 || (port >= 0 && port <= 65535));
         } catch (Exception ignored) {
             return false;
         }
+    }
+
+    private static boolean hasExplicitEmptyPort(URI uri) {
+        String authority = uri.getRawAuthority();
+        return authority != null && authority.endsWith(":");
     }
 }

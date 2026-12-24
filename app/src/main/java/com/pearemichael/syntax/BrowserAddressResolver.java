@@ -40,6 +40,7 @@ public final class BrowserAddressResolver {
             if ("https".equalsIgnoreCase(uri.getScheme())
                     && uri.getHost() != null
                     && uri.getUserInfo() == null
+                    && !hasExplicitEmptyPort(uri)
                     && (uri.getPort() == -1 || uri.getPort() <= 65535)) {
                 return uri.toASCIIString();
             }
@@ -96,6 +97,11 @@ public final class BrowserAddressResolver {
             normalized.append('#').append(uri.getRawFragment());
         }
         return new URI(normalized.toString());
+    }
+
+    private static boolean hasExplicitEmptyPort(URI uri) {
+        String authority = uri.getRawAuthority();
+        return authority != null && authority.endsWith(":");
     }
 
     private static boolean containsWhitespace(String value) {
