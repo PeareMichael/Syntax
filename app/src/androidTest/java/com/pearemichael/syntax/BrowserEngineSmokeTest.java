@@ -103,9 +103,25 @@ public final class BrowserEngineSmokeTest {
             awaitTitle(instrumentation, webView, "SYNTAX first");
             instrumentation.runOnMainSync(() -> webView.loadDataWithBaseURL(
                 "https://syntax.invalid/second",
-                "<!doctype html><html><head><title>SYNTAX second</title></head><body>Second page</body></html>",
+                "<!doctype html><html><head><title>SYNTAX second</title></head><body>"
+                    + "<a id='blocked' href='http://syntax.invalid/insecure'>Insecure link</a>"
+                    + "Second page</body></html>",
                 "text/html", "UTF-8", null));
             awaitTitle(instrumentation, webView, "SYNTAX second");
+
+            instrumentation.runOnMainSync(() ->
+                webView.evaluateJavascript("document.getElementById('blocked').click()", null));
+            AtomicReference<String> afterBlockedNavigation = new AtomicReference<>();
+            for (int attempt = 0; attempt < 10; attempt++) {
+                Thread.sleep(100);
+                instrumentation.runOnMainSync(() ->
+                    afterBlockedNavigation.set(webView.getUrl()));
+                if (!"https://syntax.invalid/second".equals(afterBlockedNavigation.get())) {
+                    break;
+                }
+            }
+            assertEquals("Production WebViewClient must block clicked cleartext links",
+                "https://syntax.invalid/second", afterBlockedNavigation.get());
 
             Bundle savedState = new Bundle();
             instrumentation.runOnMainSync(() -> {
