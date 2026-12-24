@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
+import canonicalize from "canonicalize";
 const root=path.resolve(process.argv[2]||".");
 const schemas=["schemas/plugin-manifest.schema.json","schemas/plugin-protocol.schema.json","schemas/publisher-statement.schema.json","schemas/plugin-capability-catalogue.schema.json"];
 const positive={
@@ -45,5 +46,12 @@ for(const [fixture,schema] of Object.entries(negative)){
  if(validate(readJson(fixture))) throw new Error("negative fixture unexpectedly passed "+fixture);
  console.log("PASS AJV EXPECTED-REJECTION "+fixture);
 }
-console.log("Validator: Ajv 8.17.1 + ajv-formats 3.0.1; Draft 2020-12");
+const vector=readJson("contracts/fixtures/jcs-cross-language-vector.json");
+const jsCanonical=canonicalize(vector);
+const output=process.env.JCS_OUTPUT;
+if(!output) throw new Error("JCS_OUTPUT is required for Python/JavaScript canonicalization cross-check");
+const pyCanonical=fs.readFileSync(output,"utf8");
+if(jsCanonical!==pyCanonical) throw new Error("Python rfc8785 and JavaScript canonicalize outputs differ");
+console.log("PASS RFC8785 cross-language canonicalization (Python rfc8785 0.1.4 == canonicalize 5.1.0)");
+console.log("Validator: Ajv 8.17.1 + ajv-formats 3.0.1 + canonicalize 5.1.0; Draft 2020-12");
 console.log("RESULT: PASS; independent schema/meta-schema cross-check. Semantic rules separately exercised by Python runner.");
