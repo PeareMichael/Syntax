@@ -127,3 +127,10 @@ Every request is bounded by host-defined message/output limits and a deadline. L
 ## 8. Compatibility rules
 
 A plugin must negotiate the protocol version declared by its manifest and host API compatibility range. Unsupported major protocol versions reject activation. Minor additive changes are permitted only through explicit schema evolution rules. Unknown methods and fields fail closed. No implicit fallback to an EXTENZA bridge or undocumented host API is permitted.
+
+
+## 9. Machine-readable envelope schema
+
+The draft JSON Schema for request, success response, error response and lifecycle event envelopes is `schemas/plugin-protocol.schema.json`. Method-specific parameters are constrained where defined. Session binding, request/response correlation, deadlines, capability authorization and ordering remain runtime broker checks and cannot be proven by validating one JSON message in isolation.
+
+The schema is a draft and must pass independent Draft 2020-12 validation before it is treated as an executable contract.
