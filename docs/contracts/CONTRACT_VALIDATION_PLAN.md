@@ -144,3 +144,10 @@ CI must validate schema files themselves, positive/negative fixtures, capability
 - Storage, health summary, panel and response semantics match the protocol schema exactly.
 - Browser and plugin repositories consume the same immutable contract/fixture snapshot and record the same fixture-set SHA.
 - Owner explicitly accepts the contract version; target-device, trust and archive evidence gates remain separate.
+
+
+## 7. Executed initial validation checkpoint — 24 December 2026
+
+The immutable snapshot `4daa91791995facc8a329270ec3be495f3f05bfe` passed two independent validators. Python `jsonschema 4.26.0` passed 43 schema/semantic/reference checks; Ajv `8.17.1` plus `ajv-formats 3.0.1` independently passed all four schema meta-checks, six positive fixtures and three negative-schema fixtures. The exact run is [51654821792](https://github.com/PeareMichael/Syntax/actions/runs/51654821792), runner commit `c7e4d62f57ab3d0870f800342372b90ee737530b`.
+
+Detailed outputs, what the run proves and its limits are recorded in `docs/contracts/VALIDATION_RESULTS_2026-12-24.md`. This checkpoint does not close §3–§6 acceptance criteria: the binary ZIP corpus, ZIP parser, general RFC 8785 implementation, cryptographic publisher trust, production broker, runtime and device tests remain open.
