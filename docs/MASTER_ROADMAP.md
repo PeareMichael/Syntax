@@ -577,3 +577,22 @@ A manual, non-build verification workflow has been added:
 - It does not build an APK, perform APK/plugin signing, upload artifacts, publish a release, or print secret values.
 
 **Next required action:** manually run **Actions → Verify development signing secrets → Run workflow** in GitHub. The workflow run result must be read back before provisioning can be marked verified. The available connector cannot dispatch this workflow. No build or signing approval is implied by this verification step.
+
+
+## Development secret verification diagnostic — 24 December 2026
+
+The first manual verification run was read back from GitHub Actions:
+- Run: `51680534705`
+- Job: `159754605562`
+- Result: failed.
+- Verified output: all five required secret values were available to the workflow; decoding the Android keystore Base64 value then failed with invalid input. The Android keystore, passwords/alias and Ed25519 key therefore remain unverified. No build, APK/plugin signing, artifact upload or release occurred.
+
+The verification workflow was corrected and read back from `main`:
+- File: `.github/workflows/verify-development-secrets.yml`
+- Commit: `4e376d0956f077e1c2369f99f649a59b0d6bdb24`
+- Blob SHA: `47048b879049809e665e459ba2e0ce76e17b6606`
+- It now strips whitespace from Base64 inputs, validates each encoded value separately, and reports the exact secret name if a value is malformed without printing the value.
+
+**Next action:** rerun the manual **Verify development signing secrets** workflow. If it identifies `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, replace only that secret with the complete Base64-encoded PKCS12 value (without a label, quotes or omitted characters), then rerun. Do not paste any secret value into chat. Once Android validation passes, the workflow will continue to verify the Ed25519 key against the recorded public key.
+
+The key-provisioning priority remains open until a successful workflow run is independently read back. General browser/APK work remains paused behind this priority, and build/signing approval gates remain unchanged.
