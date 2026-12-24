@@ -16,8 +16,8 @@ SYNTAX is an Android browser and reusable plugin platform. It will provide a rel
 
 The project has two primary product goals:
 
-1. **SYNTAX Browser:** a usable Android browser with a secure GitHub-based browser update flow and GitHub-based plugin discovery, download, installation, update and removal.
-2. **Universal Diagnostics Plugin Template:** a complete reference plugin and cloneable foundation for future plugins, designed to reduce duplicated work and make independently developed plugins compatible with the browser.
+1. **SYNTAX Browser:** a native Android application with a secure GitHub-based browser update flow and GitHub-based plugin discovery, download, installation, update and removal. The initial rendering engine will be selected through an explicit technical evaluation; the browser application itself is not a website wrapped in an APK.
+2. **Universal Diagnostics Plugin and Master Template:** a complete reference plugin and cloneable foundation for future plugins, developed in a separate plugin repository against the browser's versioned host contract. The browser and plugin are co-designed and tested together, while remaining independently versioned and installable.
 
 The browser and plugin foundation must be designed and tested together. The first complete plugin will be a diagnostics/admin plugin based on the universal template. It will serve as the end-to-end proof that the browser, plugin host, permissions, lifecycle, UI and package/update mechanisms work together.
 
@@ -385,16 +385,57 @@ Syntax/
     └── workflows/
 ```
 
-The dedicated `Syntax-plugin-foundation` repository is intended to hold the reusable Universal Diagnostics Plugin Template once its contract and initial implementation are ready. The browser repository remains the source of truth for the host API and compatibility requirements.
+The browser repository (`PeareMichael/Syntax`) is the source of truth for the SYNTAX host API, compatibility requirements, permission broker, runtime and browser-owned management surfaces.
+
+The separate existing diagnostics repository is `PeareMichael/-Adim-diagnostics-plugin`. Its current README and shared diagnostics design explicitly target EXTENZA, including EXTENZA-specific runtime calls, capabilities and lifecycle behaviour. It is therefore a reference/source repository only at this checkpoint, not a verified SYNTAX plugin and not yet a SYNTAX master template. Before using it for SYNTAX, inspect its complete source and deliberately separate reusable diagnostics concepts from EXTENZA-specific code. Do not copy EXTENZA host calls, package assumptions, publisher identities, signing keys or permissions into SYNTAX. The repository's role as the SYNTAX plugin/template home must be confirmed by that compatibility review and documented in both repositories.
+
+The two repositories must be co-designed through versioned interface specifications and cross-repository compatibility tests. The browser owns and versions the host contract; the plugin repository declares the exact supported SYNTAX API range and tests against it. Changes to either side that affect the contract must be reviewed against the other side before implementation is considered compatible. Neither repository may depend on the other's private implementation details.
+
+
+## 10.1 Cross-repository co-design and compatibility governance
+
+The browser and plugin are separate deliverables but one coordinated system:
+
+- **Browser repository:** `PeareMichael/Syntax` — owns the native Android browser, host API, plugin manager, permission broker, runtime, package validation requirements and compatibility policy.
+- **Diagnostics/plugin repository:** `PeareMichael/-Adim-diagnostics-plugin` — existing repository currently documented for EXTENZA. Its future SYNTAX role is conditional on a source audit and deliberate migration to the SYNTAX contract. Until then, it is not approved as a SYNTAX installable plugin or template.
+
+### Shared contract process
+
+1. Specify the SYNTAX plugin manifest, package format, API versioning, capability identifiers, permission semantics, lifecycle events, storage namespace, UI contribution model, error/result model and compatibility policy in the browser repository.
+2. Review the contract against the plugin repository before either side implements dependent behaviour.
+3. Record the same contract version and compatibility decisions in both repositories, with the browser specification authoritative for host behaviour.
+4. Implement the smallest end-to-end SYNTAX test plugin and host-side contract tests before building the full diagnostics feature set.
+5. Build Universal Diagnostics as the first complete SYNTAX reference plugin. It must communicate only through documented host APIs and must not depend on EXTENZA.
+6. Verify installation, permission grant/revocation, start/stop, browser communication, storage isolation, update, disable, uninstall and failure recovery against a real SYNTAX host build.
+7. Extract/freeze the reusable master template only after the diagnostics plugin passes those tests. Then create a second independent sample plugin from the template to prove it is reusable.
+8. For every host API change, assess plugin compatibility; for every plugin change, run the declared host-contract and package tests. Breaking API changes require an explicit version transition and migration plan.
+
+### Native browser and plugin execution boundary
+
+The SYNTAX browser is a native Android application. Website rendering may use an Android-compatible embedded engine selected during architecture evaluation. The browser owns privileged native functions and trusted management UI. Plugins use a constrained, versioned API and least-privilege capabilities; they must not inject arbitrary content into privileged browser chrome or receive unrestricted access to browser data. The chosen runtime and its actual isolation guarantees must be technically enforced and tested before being described as a sandbox. Prefer independently installable plugin packages that do not require executing arbitrary downloaded native Android code; any alternative requires a separate security review and explicit architecture decision.
+
+### Cross-repository acceptance gate
+
+- [ ] Host API and plugin manifest/package contracts are versioned and documented.
+- [ ] Both repositories agree on the same contract version and compatibility range.
+- [ ] A minimal plugin installs and communicates with the matching browser build.
+- [ ] Invalid packages, incompatible APIs and denied permissions are handled safely.
+- [ ] Diagnostics passes its lifecycle, permissions, storage, update and recovery tests.
+- [ ] A second plugin created from the master template passes the same contract tests.
+- [ ] Evidence identifies both repository commits and the tested host/plugin version pair.
+
+No cross-repository compatibility claim is complete based solely on documentation or a successful build of one repository.
 
 ## 11. Immediate next actions
 
 1. Verify and record repository access, branch and Actions configuration.
 2. Establish the project development/prevention standard in GitHub.
-3. Create the architecture and plugin-contract specifications.
-4. Review the architecture before beginning browser implementation.
-5. Implement and verify the browser foundation.
-6. Implement the plugin host and Universal Diagnostics template against the agreed contract.
+3. Create the browser architecture and versioned plugin-contract specifications in SYNTAX.
+4. Audit the separate diagnostics repository and identify EXTENZA-specific code versus reusable concepts.
+5. Cross-review and record the same SYNTAX compatibility contract in both repositories before dependent implementation.
+6. Review the architecture before beginning browser implementation.
+7. Implement and verify the browser foundation and minimal plugin host.
+8. Adapt/build Universal Diagnostics against the agreed contract, verify it end-to-end, then freeze the master template.
 
 ---
 
