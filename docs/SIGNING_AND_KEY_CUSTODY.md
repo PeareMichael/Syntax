@@ -102,4 +102,4 @@ Use ignored local configuration or a secure secret-injection mechanism if a late
 - [ ] User explicitly approves each APK signing operation.
 - [ ] Signed APK signature and fingerprint verified after each approved operation.
 
-**Current state:** Design only. No SYNTAX key has been generated, copied, backed up, restored or used. No APK has been signed.
+**Current state:** This document governs the production/personal-use release-signing identity, which remains design-only. No production release key has been generated, copied, backed up, restored or used, and no release APK has been signed. A separate development-only Android keystore is documented in `docs/keys/SYNTAX_DEV_ANDROID_CERTIFICATE.md`; its GitHub secret presence and format were validated by workflow run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730). That validation did not perform an APK signing operation and does not authorise release-key creation or signing.
