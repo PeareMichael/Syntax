@@ -1320,3 +1320,21 @@ These are architecture decisions within the user's accepted first-two-goals scop
 4. Complete publisher trust/provenance, general RFC 8785 and hostile ZIP parser/corpus gates.
 5. Complete WebView-vs-GeckoView and JavaScriptSandbox target-device proof; select the widest supported Android range from evidence.
 6. Obtain explicit owner acceptance of the exact revised contract snapshot before production host/plugin implementation.
+
+
+---
+
+## 28. Draft 0.2.0 independent validation checkpoint — 24 December 2026
+
+**Immutable draft snapshot:** `976054894a36e74fc82be4067c90dde6d38aad82`  
+**Runner/workflow commit:** `0a3acfa2f4ad173e6ba701dcea7c05e483fe7613`  
+**GitHub Actions:** [51655578847 — success](https://github.com/PeareMichael/Syntax/actions/runs/51655578847)
+
+- Python `jsonschema 4.26.0`: 47 checks passed, including all four Draft 2020-12 schema meta-checks, eight positive fixtures, three negative-schema fixtures, semantic reference tests and diagnostics no-data response checks.
+- Ajv `8.17.1` + `ajv-formats 3.0.1`: all four schemas, eight positive fixtures and three negative-schema fixtures passed.
+- New `diagnostics.report.present` v1 method is included in the capability catalogue/protocol method parity. Its success response contains only an opaque report ID and presentation status; report data is not returned to plugin code.
+- Draft contract is now `syntax.plugin-host 0.2.0-draft`, host API `1.1.0`, fixture set `0.2.0-draft`, capability catalogue `1.1.0-draft`.
+
+Exact results: `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md`.
+
+This closes the initial independent schema/fixture validation task for the revised draft only. It does not close publisher trust, general RFC 8785, binary ZIP corpus/parser, production broker, runtime/device, diagnostics UI/privacy implementation or owner acceptance. The branch is not merged; no signing, key creation, publication, deployment, release or destructive operation occurred.
