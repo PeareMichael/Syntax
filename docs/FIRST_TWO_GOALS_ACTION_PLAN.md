@@ -1474,3 +1474,21 @@ The JCS test set now includes:
 - Both Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` run against the same imported fixtures and compare exact canonical output.
 
 The upstream 100-million-number test file exceeds 3 GB and is intentionally not downloaded or committed. The bounded Appendix B sample set is used instead. GitHub Actions run [51658834316 — success](https://github.com/PeareMichael/Syntax/actions/runs/51658834316), immutable snapshot `6748b0c9f2f159388da0913f5f19c0be0290353b`, runner/workflow commit `d2542e10716155457e422857b5708d22e3871903`: both Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` passed all six imported reference pairs and all 26 Appendix B number vectors. The same run passed the 80-check Python suite, independent Ajv schemas/fixtures and both ZIP reference stages.
+
+
+---
+
+## 35. Browser product defaults and plugin monorepo layout — 24 December 2026
+
+**Decision record:** `docs/architecture/BROWSER_PRODUCT_DEFAULTS.md`
+
+Routine defaults are now set without further user input:
+- App name SYNTAX; application ID `com.pearemichael.syntax`; dark UI with restrained purple accents.
+- Local new-tab page; DuckDuckGo default search, user-changeable; local-only browsing data and no telemetry/sync.
+- Ephemeral private sessions; third-party cookies blocked by default; per-origin permission prompts; TLS errors and active mixed content fail closed.
+- Full download manager; no automatic opening; 15-tab soft warning and memory-pressure unloading.
+- Stable-only update channel; launch/24-hour automatic checks, but download/install remain user-initiated.
+- Host, plugins and master template remain in the existing SYNTAX monorepo; separate plugin packages and release tag streams provide independent install/update.
+- Plugin IDs: `com.pearemichael.syntax.plugins.universal-diagnostics` and `com.pearemichael.syntax.plugins.sandbox-self-test`.
+
+The real publisher ID, signing key custody and recovery arrangement remain unselected and require explicit approval. No keys, packages or releases are created by these defaults.
