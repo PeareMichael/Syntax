@@ -209,3 +209,39 @@ Sources:
 6. Keep the JavaScriptSandbox plugin runtime separate from whichever browser engine is selected.
 
 **Current status:** Research has narrowed the full-feature baseline to API 26 if both goals are co-supported. It has not selected GeckoView or WebView. No dependency has been added to the app and no APK has been built or signed.
+
+
+---
+
+## 7. Dependency footprint and transitive-vulnerability probe — 24 December 2026
+
+A read-only GitHub Actions metadata probe ran successfully: [51659471053](https://github.com/PeareMichael/Syntax/actions/runs/51659471053), runner commit `9dfb492e91b19a10cecc6cee1d1af31b840a970f`.
+
+### Exact artifact sizes from Maven Content-Length
+
+| Artifact | Download size |
+|---|---:|
+| GeckoView 162.0.20261218144139 aggregate AAR | 251,108,842 bytes (239.5 MiB) |
+| GeckoView arm64-v8a AAR | 94,011,155 bytes (89.7 MiB) |
+| GeckoView armeabi-v7a AAR | 91,037,705 bytes (86.8 MiB) |
+| AndroidX WebKit 1.18.0 AAR | 295,710 bytes (0.28 MiB) |
+| AndroidX JavaScriptEngine 1.1.1 AAR | 104,765 bytes (0.10 MiB) |
+
+These are AAR download sizes, not final APK sizes. A final GeckoView APK may be smaller when only one ABI is packaged, but it still adds a substantial native engine payload. A split arm64 build is the relevant comparison for the primary device; no final APK was built.
+
+### Transitive dependency finding
+
+The pinned POMs show:
+- GeckoView 162.0.20261218144139 brings Media3 1.11.1, which brings Guava 33.3.1-android.
+- AndroidX JavaScriptEngine 1.1.1 declares Guava 32.0.1-android.
+- CVE-2026-102554 affects Guava versions through 33.7.1 and is fixed in 33.7.2-android. Maven dependency listings flag the GeckoView path; the JS Engine POM independently declares an older affected version.
+
+**Required mitigation before either candidate enters the app:** enforce a tested dependency constraint for `com.google.guava:guava:33.7.2-android` (or a later verified fixed release), inspect the resolved runtime graph, run compatibility tests and scan the final graph. Do not accept the upstream POM defaults as-is. This is a dependency-resolution requirement, not an app dependency change yet.
+
+### Updated trade-off
+
+- GeckoView gives a browser-focused, bundled engine and consistent engine versioning, but its arm64 AAR alone is about 90 MiB and it increases APK size, memory pressure and the responsibility to ship engine security updates.
+- WebView + AndroidX WebKit has a tiny app-side library footprint and receives engine updates from the installed provider. It has provider/API variability and still requires a native browser shell and feature-specific compatibility handling.
+- Both options still require the separate JavaScriptSandbox plugin runtime, which depends on a sufficiently recent system WebView provider. Browser engine choice does not remove that requirement.
+
+**Evaluation status:** The measured dependency footprint materially favors WebView for a small personal-use APK and a low-memory phone, while GeckoView remains viable if browser feature/control tests justify the extra size. No engine is selected until rendering, memory, startup, tabs, downloads, permission, crash-recovery and compatibility tests are run.
