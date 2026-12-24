@@ -1492,3 +1492,24 @@ Routine defaults are now set without further user input:
 - Plugin IDs: `com.pearemichael.syntax.plugins.universal-diagnostics` and `com.pearemichael.syntax.plugins.sandbox-self-test`.
 
 The real publisher ID, signing key custody and recovery arrangement remain unselected and require explicit approval. No keys, packages or releases are created by these defaults.
+
+
+---
+
+## 36. Maven ZIP-probe workflow repair verified — 24 December 2026
+
+**Workflow:** Contract validation (Draft 2020-12)  
+**GitHub Actions run:** [51665029678 — success](https://github.com/PeareMichael/Syntax/actions/runs/51665029678)  
+**Workflow-fix commit:** `ee9b883222d68df38ed39dedd1d263a45fd3893f`  
+**Changed file:** `.github/workflows/contract-validation.yml`
+
+The Maven exec-plugin prefix invocation was replaced with the explicit pinned goal `org.codehaus.mojo:exec-maven-plugin:3.5.1:java`. The exact fix commit completed the full workflow successfully:
+- Python Draft 2020-12 and semantic validation.
+- Independent Ajv schema and fixture validation.
+- Deterministic hostile ZIP corpus generation.
+- Commons Compress strict structural ZIP probe.
+- Deferred package and streaming reference validation.
+
+All 12 substantive workflow steps completed successfully. This closes the CI invocation blocker and verifies the reference-validation pipeline at this commit. It does **not** establish production package admission, real publisher signature verification, a production extractor, Android integration, plugin runtime isolation or device acceptance. The workflow fix remains on the isolated `contract/diagnostics-report-v1` branch; no merge, release, signing, key creation or deployment occurred.
+
+**Next:** continue the approved browser foundation work on its isolated implementation branch, keeping the rendering-engine choice and Android support policy provisional until target-device/security/performance evidence exists. Do not merge the draft browser PR without explicit approval.
