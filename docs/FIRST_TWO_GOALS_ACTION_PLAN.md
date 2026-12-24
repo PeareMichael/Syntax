@@ -1408,3 +1408,49 @@ The artifact confirms all 12 JVM unit tests passed, and the earlier workflow's d
 **Verification boundary:** GitHub read-back confirms the updated test file blob `9dd1729b6c9d63d5c17ad56191c44de5911926e3`. No Gradle task, APK build, connected instrumentation rerun, signing operation, merge or release was started during this recovery. The corrected instrumentation test still needs execution under an explicitly approved APK build/test workflow before the API 35 smoke-test gate can be closed.
 
 **Other open recovery/approval checkpoints:** draft PR #2 contains a KVM-only workflow change and does not address this confirmed test-thread failure; draft PR #3 proposes an explicit manual APK-build approval gate; draft PR #4 consolidates the Work Menu contract. All remain unmerged. PR merges remain subject to explicit owner approval. The development-only GitHub secret presence/format validation is recorded separately in run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730); it did not compare the Android certificate fingerprint to the keystore certificate and did not perform an APK build or signing operation.
+
+
+
+## 38. Interrupted-work inventory — 24 December 2026
+
+### Current browser-test recovery
+
+- Implementation branch `implementation/android-browser-foundation` remains at `2c7229ac8b6d1802db7e06fb096e19924181385d`.
+- Draft PR #5 (`fix/api35-webview-main-thread-smoke-test`) contains the confirmed API 35 WebView test-thread correction and this recovery checkpoint. It is unmerged and the corrected instrumentation test has not been executed.
+- The advanced P1 branch `improvements/browser-p1-hardening` has its own descendant recovery proposal in draft PR #6. That proposal includes the earlier session-restore test-access correction, temporary PKCS12 cleanup, the API 35 main-thread correction and a manual-only approval gate for its working-release workflow.
+- No APK build, signing operation, workflow dispatch, instrumentation rerun or merge was started during this recovery session.
+
+### Open draft pull requests and disposition
+
+| PR | Purpose | Current disposition |
+|---|---|---|
+| [#1](https://github.com/PeareMichael/Syntax/pull/1) | Initial native browser foundation | Draft; owner review/merge approval required. Its CI status is updated to identify run 51682603387 and the separate test fix. |
+| [#2](https://github.com/PeareMichael/Syntax/pull/2) | KVM emulator acceleration | Optional performance/runner proposal only. Run 51682603387 booted using TCG and reached instrumentation; KVM is not the cause of the confirmed failure. |
+| [#3](https://github.com/PeareMichael/Syntax/pull/3) | Manual approval gate for the implementation branch Android debug workflow | Draft; required before integrating code into the push-triggered implementation branch. |
+| [#4](https://github.com/PeareMichael/Syntax/pull/4) | Canonical nine-control Work Menu and operating contract | Draft; includes FIX INTERRUPTED ACTIONS and the current nine-control layout. |
+| [#5](https://github.com/PeareMichael/Syntax/pull/5) | API 35 main-thread correction on the implementation branch | Draft; source-level fix not yet executed. |
+| [#6](https://github.com/PeareMichael/Syntax/pull/6) | Advanced P1 test correction and manual-only working-release workflow | Draft; targets the advanced P1 branch, not the implementation branch. |
+
+No pull request has been merged. All merges remain subject to explicit owner approval.
+
+### Other parked branches
+
+- `architecture/engine-evaluation`: dependency-size/CVE evidence recorded; browser engine selection remains open.
+- `architecture/readiness-decisions`: Android minimum/API and runtime decisions remain provisional; target-device evidence is still required.
+- `architecture/update-signing-trust` and `docs/development-signing-scope-clarification`: development-versus-production key and trust boundaries are documented. Development-secret presence/format validation succeeded in run 51682328730; certificate-to-keystore fingerprint comparison and any APK signing operation were not performed.
+- `contract/diagnostics-report-v1` and `validation/draft-2020-12`: isolated schema/fixture/ZIP reference-validation work has successful workflow evidence. It remains a draft contract/reference-validation track, not an implemented plugin runtime or production package-admission system.
+- `fix/address-bar-host-port`: resolver correction and regression cases are present on an isolated branch; the broader P1 branch contains the later IDN/host/port hardening. Do not duplicate or cherry-pick the older branch without a fresh diff review.
+- `fix/browser-session-restore-test-access`: advanced browser branch descendant; its private-to-package-private test access and temporary-key cleanup corrections are included in draft PR #6.
+- `fix/zip-probe-maven-invocation`: related to the successful contract validation track; do not treat it as a separate unresolved production ZIP parser.
+- `improvements/readiness-and-contract-reconciliation`: no commits ahead of the current implementation branch; it is stale rather than an executable unfinished change.
+- `improvements/browser-p1-hardening`: advanced browser implementation with historical failed/cancelled working-release runs; draft PR #6 now carries its identified recovery changes and removes its automatic push-triggered working-release workflow.
+
+### Remaining approval and verification gates
+
+1. The corrected instrumentation tests on PRs #5 and #6 still require execution. This requires a new, explicitly approved APK build/test workflow; no rerun is authorised by this recovery request.
+2. The Android debug workflow on the implementation branch still has its manual approval-gate change in draft PR #3. Do not merge code into the push-triggered implementation branch until that gate is owner-approved and integrated.
+3. The advanced P1 branch's working-release workflow has a manual approval-only correction in PR #6. It has not been dispatched after that change.
+4. PR #1–#6 remain drafts. Do not merge any of them without explicit approval.
+5. Browser engine choice, minimum Android support, physical-device acceptance, browser updater, plugin host/runtime, Universal Diagnostics and the independent second-plugin proof remain unfinished. The schema/reference validation branches do not close those product gates.
+
+**Next safe action:** owner review of the draft recovery/safety PRs. The next technical verification requires a separate exact approval for the named workflow, branch/commit, build variant and test scope.
