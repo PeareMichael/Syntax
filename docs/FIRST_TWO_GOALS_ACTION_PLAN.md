@@ -1284,27 +1284,28 @@ Remaining acceptance gates:
 
 ---
 
-## 24. A1–A3 Android engine and plugin runtime technical direction — 24 December 2026
+## 24. A1–A3 Android engine and plugin runtime evaluation direction — 24 December 2026
 
 **Decision record:** `docs/architecture/ANDROID_ENGINE_AND_PLUGIN_RUNTIME_DECISION.md`  
-**Status:** Technical direction selected for implementation proof; physical-device and performance acceptance remain open.
+**Status:** Evaluation plan only; engine and minimum Android API selection remain open.
 
 ### Decisions
 
-1. GeckoView stable is selected as the browser engine for the first implementation proof, behind a narrow internal `BrowserEngine` adapter. This supersedes the earlier WebView-first preference in §20.4/§22. Mozilla documents GeckoView as browser-suited, self-contained and standards compliant; its documentation notes WebView provider variation and browser feature limitations.
-2. `minSdk 26` / Android 8 is the provisional floor. Mozilla's GeckoView and Fenix/Focus project records show the minimum was raised to API 26. Freeze only after dependency metadata inspection and API-26 tests.
+1. The browser engine is **not yet selected**. The user's master decision #2 requires comparison of Android System WebView and GeckoView, followed by device testing. GeckoView is browser-oriented and bundled; WebView is system-provided and smaller, but provider-dependent. Compare real feature coverage, update burden, security settings, APK size, memory, performance and compatibility before selection.
+2. The minimum Android API is **not yet selected**. The user's master decision #6 requires the widest reliably supportable range after research and testing. API 26 is only a candidate test point, not a frozen minimum.
 3. AndroidX JavaScriptEngine stable `1.1.1` is the selected plugin runtime candidate. v1 remains serial: one plugin session at a time, closing the sandbox process between sessions. Runtime support and feature flags are checked on the actual installed WebView provider.
 4. JavaScriptEngine `1.2.0-alpha01` concurrent-sandbox APIs are not selected for v1. No alpha runtime API or concurrent plugin execution is assumed.
 5. GeckoView web rendering and AndroidX JavaScriptSandbox plugin execution are separate security domains. Plugins must never execute inside website WebView/GeckoView content, and website scripts never receive plugin broker access.
 
 ### Rationale and constraints
 
-- GeckoView is selected because the product is a full browser rather than a web wrapper; consistent bundled engine behaviour and browser-oriented APIs outweigh the APK-size and update-cadence costs pending measurement.
-- WebView remains a documented alternative only if device performance, compatibility or a concrete feature gap demonstrates GeckoView is unsuitable. Do not implement dual engines speculatively.
+- GeckoView's browser-oriented API and bundled engine consistency are advantages; its APK-size and engine-update burden are costs.
+- WebView's smaller artifact and system-managed updates are advantages; provider variation and browser-feature constraints are costs.
+- Neither engine wins without measured feature, compatibility, performance, memory, security and maintenance evidence on the target device.
 - JavaScriptSandbox availability depends on the installed WebView provider, not merely Android API level. Unsupported devices fail closed for plugin execution while browsing remains available.
 - Native browser chrome, permissions, downloads, updater, plugin manager and trust UI remain host-owned. No broad website JavaScript bridge.
 
-### Required evidence still open
+### Required comparative evidence still open
 
 - [ ] GeckoView stable build, APK size, startup/memory/performance on API 26 and the user's API 35 Samsung Galaxy A14 4G.
 - [ ] Browser feature, download, permission, crash and recovery tests on physical device.
@@ -1347,3 +1348,8 @@ A read-only compatibility evidence addendum was recorded on plugin branch `synta
 3. Obtain explicit owner acceptance of a versioned contract snapshot.
 4. Confirm the separate SYNTAX plugin repository placement before plugin implementation.
 5. Only then begin the smallest native browser vertical slice and plugin host implementation, with all existing approval gates preserved.
+
+
+### §24.1 User-decision alignment correction
+
+The master decision record at `docs/USER_DECISIONS/MASTER_DECISIONS_2026-12-24.md` is authoritative. It selected **evaluate Android System WebView and GeckoView, then choose after comparative testing**, and **the widest reliably supportable Android range after research and testing**. Therefore this branch's earlier GeckoView/API-26 selection wording is superseded by the evaluation-only wording above. No final engine or minSdk decision is made until the comparison and tests are complete.
