@@ -53,6 +53,7 @@ public final class BrowserEngineSmokeTest {
         Intent intent = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Activity activity = instrumentation.startActivitySync(intent);
         try {
+            instrumentation.waitForIdleSync();
             AtomicReference<WebView> webViewReference = new AtomicReference<>();
             AtomicReference<Throwable> mainThreadFailure = new AtomicReference<>();
             instrumentation.runOnMainSync(() -> {
@@ -82,7 +83,6 @@ public final class BrowserEngineSmokeTest {
                     assertNotNull("Browser WebView must be present", webView);
                     webViewReference.set(webView);
 
-                    instrumentation.waitForIdleSync();
                     int[] navigationHeights = new int[4];
                     navigationHeights[0] = activity.findViewById(R.id.browser_back).getHeight();
                     navigationHeights[1] = activity.findViewById(R.id.browser_forward).getHeight();
