@@ -1136,3 +1136,56 @@ A gate cannot pass on documentation alone. Distinguish static review, unit test,
 - [ ] Cross-repository contract and fixtures reviewed against the same version.
 
 **Gate status:** These requirements are now part of the planning baseline. They do not close the open device/runtime, publisher trust, data-schema, hostile-archive, provenance or repository-governance gates. No substantial browser or plugin implementation is authorised by this documentation update alone.
+
+
+---
+
+## 22. Integrated architecture review outcome — 24 December 2026
+
+**Review outcome: architecture direction is coherent enough to carry into proof and contract-definition work, but the architecture is NOT signed off for substantial implementation.** This is a conditional readiness review, not a release, security certification or device-compatibility claim.
+
+### Coherent baseline decisions
+
+1. Native Kotlin Android application with Android-owned browser chrome; Android System WebView through an internal engine adapter is the preferred first proof. GeckoView remains an alternative only if a documented requirement cannot be met safely by WebView.
+2. Website content is untrusted and isolated from browser chrome and plugin privileges. No broad JavaScript bridge is exposed to arbitrary websites or frames.
+3. Plugins are separately packaged, declarative-UI contributors running through a host-controlled JavaScript runtime and native capability broker. No arbitrary plugin native code.
+4. JavaScriptSandbox/JavaScriptIsolate is the preferred runtime proof, with one active plugin runtime session at a time for v1. Runtime support is detected on-device; unsupported devices fail closed. No in-process JavaScript or website-WebView fallback.
+5. The browser owns API, manifest/package, capability, permission, storage, lifecycle, UI, error and health contracts. Plugin repository mirrors exact versions and consumes shared fixtures.
+6. Browser-private data and plugin namespaces are separated. Plugin storage is explicitly granted, namespaced, quota-bound and migrated under host control.
+7. Browser APK trust/signing and plugin publisher trust are separate systems. Hashes provide integrity only when expected metadata is trusted; publisher authentication and source/artifact provenance are separately required.
+8. Host-owned Health and Recovery is narrow, privacy-filtered and non-destructive. Diagnostics is an ordinary least-privilege consumer, not a privileged browser administrator.
+9. GitHub validation, packaging, signing and publication are separate trust boundaries. CI is least-privilege and does not receive signing secrets for ordinary validation.
+
+### Open gates and required evidence
+
+| Gate | Still unresolved | Evidence required to close |
+|---|---|---|
+| A1 — Android support policy | Minimum/target SDK and supported device matrix | Decide after WebView/runtime checks; record actual physical devices, API levels and provider versions |
+| A2 — WebView proof | Provider variation, security settings, renderer lifecycle and performance | Device tests for navigation, TLS/mixed content, downloads, permissions, crashes, memory and accessibility |
+| A3 — plugin runtime proof | JavaScriptSandbox support and effective isolation/resource controls | Physical-device support check, termination, serial lifecycle, timeouts, resource exhaustion, crash recovery and fail-closed tests |
+| A4 — publisher trust | Signature format, trust-anchor enrolment, rotation, revocation and recovery | Threat model and protocol decision; test vectors and verification tests; no key creation or signing without separate approval |
+| A5 — data semantics | Complete schemas, quotas, retention, backup/restore and migration details | Versioned schemas, ownership matrix, migration/rollback plan and corruption/interruption tests |
+| A6 — hostile package validation | Exact ZIP parser limits and canonicalization rules | Written parser specification plus malicious archive fixtures and rejection tests |
+| A7 — release provenance | Authenticated release metadata and tag/source/artifact alignment | Reproducible provenance model, immutable source commit binding, trusted metadata and tamper tests |
+| A8 — repository governance | Branch protection and CI permission settings | Configure only after deliberate review; read back exact settings and prove required checks |
+| A9 — shared host contract | Machine-readable manifest/API schemas and shared fixtures | Browser-owned versioned schemas, compatibility policy, fixture set and cross-repository review against pinned commits |
+
+### Dependency order before substantial implementation
+
+1. Close A1 policy decisions using A2/A3 target-device evidence; do not freeze API support based on assumptions.
+2. Complete threat model and decide publisher trust/provenance (A4/A7) without generating or using keys.
+3. Complete data and archive specifications (A5/A6).
+4. Publish browser-owned versioned machine-readable host contract and fixtures (A9), then cross-review the plugin plan.
+5. Review CI permissions and branch protection (A8) before code integration.
+6. Hold a final architecture sign-off against all evidence, then begin the smallest vertical implementation slice.
+
+### Explicit non-acceptance
+
+- No minSdk/targetSdk promise is frozen.
+- No physical device compatibility or sandbox isolation is claimed.
+- No publisher key, trust anchor, APK signing key or plugin signing key has been created, changed or used.
+- No API schema is yet implementation-ready merely because its requirements are documented.
+- No existing EXTENZA package, branch or release is accepted as a SYNTAX artifact.
+- No browser or plugin application implementation, release publication, merge or destructive repository operation is authorised by this review.
+
+**Next work item:** define the browser-owned machine-readable contract and detailed testable specifications while preserving the A1–A8 evidence gates; then cross-review those contracts in the plugin repository. Substantial implementation remains gated until the target-device/runtime and trust foundations are evidenced and the architecture is explicitly accepted.
