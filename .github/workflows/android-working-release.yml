@@ -1,9 +1,14 @@
 name: SYNTAX Android working release validation
 
 on:
-  push:
-    branches: [improvements/browser-p1-hardening]
   workflow_dispatch:
+    inputs:
+      approval:
+        description: "Explicitly approve this working release APK build and temporary signing validation"
+        required: true
+        type: choice
+        options:
+          - I explicitly approve this working release APK build and signing validation
 
 permissions:
   contents: read
@@ -14,6 +19,7 @@ concurrency:
 
 jobs:
   working-release:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approval == 'I explicitly approve this working release APK build and signing validation' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
