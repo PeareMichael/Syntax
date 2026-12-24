@@ -19,6 +19,11 @@
 
 The repository includes the official Gradle 9.6.0 Wrapper scripts and JAR. The Wrapper distribution URL is pinned to the official HTTPS Gradle service and its SHA-256 is pinned in `gradle/wrapper/gradle-wrapper.properties`. The Wrapper JAR is sourced from the Gradle `v9.6.0` repository tag and its official SHA-256 is checked in CI; Gradle Setup Action v4 validates the Wrapper JAR on each run. Local builds require JDK 17 and Android SDK platform 36 / Build Tools 36.0.0. Run `./gradlew --version` to bootstrap and verify the distribution before building.
 
+## Address-bar correction — 24 December 2026
+The resolver previously treated bare host-and-port input such as `localhost:3000` or `example.com:8080/path` as an unsupported URI scheme, sending it to search instead of opening the address. The resolver now recognises a valid bare host/port authority and applies HTTPS, while retaining the rejection of unsupported schemes and out-of-range ports. Regression cases cover domain, localhost and IPv4 host/port inputs plus an out-of-range port.
+
+**Validation status:** source and regression tests are committed on the isolated fix branch. Gradle tests and builds have not been run; explicit approval is still required before starting a build. No APK was created.
+
 ## Not yet implemented
 Tabs, bookmarks, persistent history, downloads, file chooser, site permission prompts, private profiles, settings/data controls, browser updater, plugin host/runtime, publisher trust, production package validation, GeckoView comparison harness, release signing and device acceptance.
 
