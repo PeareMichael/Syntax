@@ -109,7 +109,7 @@ The correction is committed and read back. Its CI result is pending; do not clai
 
 ## CI validation diagnosis and run de-duplication — 24 December 2026
 
-The unit-test step in run `51667990287` failed after the 12-case resolver test expansion. GitHub's job-log download returned `BlobNotFound`, so the exact failing assertion could not be recovered from CI output. A local JDK URI probe confirmed that Java serializes `new URI("https://[2001:db8::1]").toASCIIString()` as `https://[2001:db8::1]` (without a trailing slash); the IPv6 test had expected an extra slash. Corrected the expected value without changing production code.
+The unit-test step failed after the 12-case resolver test expansion. The workflow job-log endpoint returned `BlobNotFound`, but the CI artifact JUnit XML provided exact evidence: 12 tests ran, 1 failed, and the failing test was `ipv6LiteralAddressIsAccepted`; JUnit reported expected `https://[2001:db8::1]/` but actual `https://[2001:db8::1]`. The artifact was `17802040626` from run `51668028620` (SHA-256 `5e63d2537069310e13c1025ec787255d241ed1a9617fd8c5900719bbf89be92b`). A local JDK URI probe independently confirmed the actual serialization. Corrected the test expectation without changing production code.
 
 - Test correction commit: `0630b0770fad3335a7694296700a2b8fc03f456f`.
 - Test file read-back blob: `46f8bafb1c7fe21242f0a06fd5778d7a834cc5b7`.
