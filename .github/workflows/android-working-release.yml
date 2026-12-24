@@ -1,9 +1,14 @@
 name: SYNTAX Android working release validation
 
 on:
-  push:
-    branches: [improvements/browser-p1-hardening]
   workflow_dispatch:
+    inputs:
+      approval:
+        description: "Explicitly approve this working release APK build and temporary signing validation"
+        required: true
+        type: choice
+        options:
+          - I explicitly approve this working release APK build and signing validation
 
 permissions:
   contents: read
@@ -14,6 +19,7 @@ concurrency:
 
 jobs:
   working-release:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approval == 'I explicitly approve this working release APK build and signing validation' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -54,14 +60,15 @@ jobs:
           set -euo pipefail
           unsigned_apk="app/build/outputs/apk/release/app-release-unsigned.apk"
           test -s "$unsigned_apk"
+          umask 077
           temporary_keystore="$RUNNER_TEMP/syntax-temporary-test-key.p12"
+          trap 'rm -f "$temporary_keystore"' EXIT
           store_password="$(openssl rand -hex 24)"
           keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$temporary_keystore" -storepass "$store_password" -keypass "$store_password" -alias syntax-test -keyalg RSA -keysize 2048 -validity 2 -dname "CN=SYNTAX Temporary Test Build"
           release_apk="app/build/outputs/apk/release/syntax-working-release.apk"
           "${ANDROID_HOME}/build-tools/36.0.0/apksigner" sign --ks "$temporary_keystore" --ks-key-alias syntax-test --ks-pass "pass:$store_password" --key-pass "pass:$store_password" --out "$release_apk" "$unsigned_apk"
           "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging "$release_apk"
           "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose "$release_apk"
-          rm -f "$temporary_keystore"
           test -s "$release_apk"
 
       - name: Select Android emulator acceleration

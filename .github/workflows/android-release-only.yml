@@ -1,0 +1,120 @@
+name: SYNTAX Android signed development release
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: "Approve one signed development release APK build and release unit-test run"
+        required: true
+        type: choice
+        options:
+          - I explicitly approve one signed SYNTAX development release APK build and release unit tests
+
+permissions:
+  contents: read
+
+concurrency:
+  group: syntax-development-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  signed-development-release:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approval == 'I explicitly approve one signed SYNTAX development release APK build and release unit tests' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the exact dispatched commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4.5.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
+          set -o pipefail
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Check required development signing secrets are present
+        shell: bash
+        env:
+          SYNTAX_DEV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 }}
+          SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD }}
+          SYNTAX_DEV_ANDROID_KEY_ALIAS: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_ALIAS }}
+          SYNTAX_DEV_ANDROID_KEY_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${SYNTAX_DEV_ANDROID_KEYSTORE_BASE64:?Missing Actions secret SYNTAX_DEV_ANDROID_KEYSTORE_BASE64}"
+          : "${SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD:?Missing Actions secret SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD}"
+          : "${SYNTAX_DEV_ANDROID_KEY_ALIAS:?Missing Actions secret SYNTAX_DEV_ANDROID_KEY_ALIAS}"
+          : "${SYNTAX_DEV_ANDROID_KEY_PASSWORD:?Missing Actions secret SYNTAX_DEV_ANDROID_KEY_PASSWORD}"
+
+      - name: Build release variant and run release unit tests
+        run: ./gradlew --no-daemon --stacktrace clean testReleaseUnitTest assembleRelease
+
+      - name: Sign and verify the development release APK
+        shell: bash
+        env:
+          SYNTAX_DEV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 }}
+          SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD }}
+          SYNTAX_DEV_ANDROID_KEY_ALIAS: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_ALIAS }}
+          SYNTAX_DEV_ANDROID_KEY_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${SYNTAX_DEV_ANDROID_KEYSTORE_BASE64:?Missing Actions secret SYNTAX_DEV_ANDROID_KEYSTORE_BASE64}"
+          : "${SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD:?Missing Actions secret SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD}"
+          : "${SYNTAX_DEV_ANDROID_KEY_ALIAS:?Missing Actions secret SYNTAX_DEV_ANDROID_KEY_ALIAS}"
+          : "${SYNTAX_DEV_ANDROID_KEY_PASSWORD:?Missing Actions secret SYNTAX_DEV_ANDROID_KEY_PASSWORD}"
+
+          umask 077
+          keystore="$RUNNER_TEMP/syntax-development-signing.p12"
+          signed_apk="app/build/outputs/apk/release/syntax-development-release.apk"
+          metadata="app/build/reports-syntax-development-release.txt"
+          trap 'rm -f "$keystore"' EXIT
+
+          printf '%s' "$SYNTAX_DEV_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          test -s "$keystore"
+
+          unsigned_apk="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$unsigned_apk"
+
+          "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging "$unsigned_apk" | tee "$metadata"
+          grep -F "package: name='com.pearemichael.syntax'" "$metadata"
+
+          keytool -list -v -storetype PKCS12 -keystore "$keystore" \
+            -storepass "$SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD" \
+            -alias "$SYNTAX_DEV_ANDROID_KEY_ALIAS" >> "$metadata"
+
+          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" sign \
+            --ks "$keystore" --ks-type PKCS12 \
+            --ks-key-alias "$SYNTAX_DEV_ANDROID_KEY_ALIAS" \
+            --ks-pass env:SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:SYNTAX_DEV_ANDROID_KEY_PASSWORD \
+            --out "$signed_apk" "$unsigned_apk"
+
+          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$signed_apk" | tee -a "$metadata"
+          sha256sum "$signed_apk" | tee app/build/reports-syntax-development-release-sha256.txt
+          find app/build/test-results/testReleaseUnitTest -type f -name 'TEST-*.xml' -print -quit | grep -q .
+
+      - name: Upload signed development APK and verification evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: syntax-signed-development-release-apk
+          path: |
+            app/build/outputs/apk/release/syntax-development-release.apk
+            app/build/test-results/testReleaseUnitTest/**/*.xml
+            app/build/reports-syntax-development-release.txt
+            app/build/reports-syntax-development-release-sha256.txt
+          if-no-files-found: error
+          retention-days: 14

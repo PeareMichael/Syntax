@@ -326,3 +326,177 @@ Workflow plan:
 The workflow has read-only repository permissions. It does not publish, deploy, create a GitHub release, merge a pull request, or use production signing credentials. The resulting APK is a working test build and is not suitable for Play Store distribution or upgrades signed with any future production key.
 
 **Execution evidence at documentation time:** workflow file committed and read back; workflow registered as active by GitHub; no workflow run had yet appeared in the Actions run list. Build/test outcome remains pending and must not be represented as passed until the run and artifacts are inspected.
+
+
+## Instrumentation test compilation correction — 24 December 2026
+
+**Source baseline:** `8f21c7880a71f562fa1d958250fa5be692f01441`  
+**Workflow run:** [51673731852](https://github.com/PeareMichael/Syntax/actions/runs/51673731852)
+
+The latest working-release workflow completed the JVM tests, release assembly and temporary test-key APK signing/verification, but Android instrumentation-test compilation failed because `BrowserEngineSmokeTest` calls `MainActivity.restoreBrowserState(Bundle)` while that method was private. The emulator install/launch step was therefore skipped. The uploaded artifact is not evidence of an installable, runtime-tested APK.
+
+A minimal source correction changes only `restoreBrowserState(Bundle)` from private to package-private. This keeps the method unavailable outside the application package while allowing the instrumentation test, which is in the same package, to exercise the existing session-restore path. No runtime logic or public API is changed.
+
+**Verification boundary:** source change and documentation only. No Gradle task, build, CI workflow, APK generation, signing operation, emulator test, installation, merge or release was run after this correction. The next validation still requires the user's explicit approval to start a build/test workflow.
+
+
+The temporary signing-key step in the working-release workflow was also hardened with a restrictive umask and an EXIT cleanup trap, so the ephemeral keystore is removed even when key generation, APK signing or verification fails. This changes workflow source only; the workflow has not been rerun.
+
+
+
+## Recovery checkpoint — working-release workflow and API 35 instrumentation — 24 December 2026
+
+### Recovered workflow attempts
+
+- [Run 51673344430](https://github.com/PeareMichael/Syntax/actions/runs/51673344430) was cancelled during Android SDK installation; no APK assembly or signing step ran.
+- [Run 51673373449](https://github.com/PeareMichael/Syntax/actions/runs/51673373449) passed JVM tests and release APK assembly but failed at the temporary PKCS12 signing step. The log showed a key-password/store-password mismatch while the workflow still used separate values and a JKS path. The subsequent workflow change standardised on PKCS12 and one password.
+- [Run 51673731852](https://github.com/PeareMichael/Syntax/actions/runs/51673731852) passed release APK assembly, temporary signing and APK signature verification, then failed while compiling the instrumentation test: `restoreBrowserState(Bundle)` was private. The descendant branch `fix/browser-session-restore-test-access` already corrected this to package-private for same-package test access. The run did not reach emulator tests or release APK installation.
+
+### New recovery changes
+
+**Branch:** `recovery/browser-p1-test-and-build-gates`
+
+1. Updated `BrowserEngineSmokeTest` so root view/insets access, WebView lookup, navigation view access, WebSettings reads and third-party-cookie checks execute on the Android main UI thread. Assertion failures are captured on the UI thread and rethrown as a test failure on the instrumentation thread. Existing touch-target, navigation-policy, HTTPS-link blocking and session-restore checks are retained.
+2. Changed `.github/workflows/android-working-release.yml` to remove its automatic push trigger. The workflow now runs only by manual dispatch with a required explicit approval choice, and the job-level condition checks that exact approval value. The existing temporary-key restrictive umask and unconditional cleanup trap are retained.
+3. The existing session-restore visibility correction is preserved from the parent branch; no public API is introduced.
+
+**Read-back evidence:**
+- Instrumentation test blob: `efa0dda9b6eab3cfec1f47d33899e8ffdcb9ddde`.
+- Working-release workflow blob: `cad529b2e505fd7d343b4105fbe6784dc8011bdf`.
+- Workflow approval guard and manual-only trigger were verified by fetching the file back from GitHub.
+
+**Verification boundary:** no Gradle task, APK build, signing operation, workflow dispatch, instrumentation rerun, emulator test, installation, merge or release was started during this recovery. The test-thread correction is source-level only and remains unexecuted. The working-release workflow now requires a fresh manual dispatch with the exact approval input before it can build or sign a temporary test APK.
+
+
+
+**Follow-up test-thread correctness check:** `Instrumentation.waitForIdleSync()` remains on the instrumentation thread, before entering `runOnMainSync`; only Android view/WebView operations run on the UI thread. This avoids blocking the main looper while waiting for idleness. Follow-up commit `3e293a371d4c6fafec76b367523c6701a4d8bc40`; test blob read-back `8f1b3c2efafaaf611ccde059524bdc529f7bcf94`. This remains source-level verification only; no test or APK build was run.
+
+
+## Release-first readiness audit — 24 December 2026
+
+**Reviewed branch:** `recovery/browser-p1-test-and-build-gates`  
+**Reviewed source commit:** `5d093e3948a212a1e88f9edcf90a747d10b60379`  
+**Review type:** GitHub source/workflow read-only inspection only. No Gradle task, Actions dispatch, APK build, signing, installation or merge was performed.
+
+The owner has approved proceeding toward the first proper release APK and explicitly rejected unnecessary debug APK builds. The release/signing safeguards remain in force: this approval does not authorise production key creation or any signing operation without the separate, exact approval required by `docs/SIGNING_AND_KEY_CUSTODY.md`.
+
+### Findings that block the current workflow from being the approved release run
+
+1. `.github/workflows/android-working-release.yml` currently runs `testDebugUnitTest` and later `connectedDebugAndroidTest`. These tasks build and install the debug app variant, contrary to the owner's release-only/no-debug-build instruction. This workflow must not be dispatched in its current form.
+2. The workflow creates an ephemeral two-day test PKCS12 key and signs the output with it. That certificate is not a persistent SYNTAX release identity and cannot provide signing continuity for future updates. It is not a suitable first user release APK.
+3. The same workflow runs debug instrumentation before installing the ephemeral-key-signed release APK. The debug app and temporary-key release app have different signing certificates; the workflow must explicitly account for uninstall/reinstall between variants if that testing structure is retained. This is an additional workflow integration issue, not a test result.
+4. `app/build.gradle` still declares application ID `com.pearemichael.syntax`, versionCode 1 and versionName `0.1.0-foundation`; the Android compatibility policy remains provisional (minSdk 26, targetSdk 35). The signing policy requires the application ID to be frozen before the first release-signed APK. Confirming/finalising these release identity values is therefore a prerequisite.
+5. `docs/SIGNING_AND_KEY_CUSTODY.md` says the dedicated SYNTAX production signing identity is design-only and has not been created. It requires user-controlled encrypted custody and backups, public certificate fingerprint recording, and explicit approval before key creation and each signing operation. No production signing key may be substituted with an EXTENZA key, development certificate or temporary CI key.
+6. The API 35 instrumentation-thread correction and session-restore access correction in this branch are source-level changes only. They have not been executed on this exact commit. Earlier runs failed at separate points; they do not validate this recovered source revision.
+
+### Safe release preparation sequence
+
+- Complete the remaining static source/workflow review and reconcile the minimum first-release scope against the approved roadmap.
+- Freeze the package/application ID, versionCode/versionName and supported Android API policy before creating the first release identity.
+- Prepare a release-only workflow that does not invoke debug APK tasks, does not use push triggers, and does not expose signing secrets to untrusted pull-request workflows. Consolidate release assembly and required release-variant tests into one deliberate run where technically supported.
+- Keep the production signing operation separate until the exact source commit, variant, package metadata, signing identity fingerprint, output path and secret-safe signing environment are presented and the owner explicitly approves that operation.
+- Only after source/workflow readiness and the required approvals are satisfied, use one planned Actions run. Preserve the run, per-step outcomes, artifact checksum, package metadata and signer fingerprint as evidence.
+
+**Current decision:** do not dispatch the existing working-release workflow. It is not compliant with the no-debug-build instruction and it produces only a temporary-key test artifact. Continue safe preparation; no build or signing has been authorised by this audit.
+
+
+## Release identity decision — application ID frozen
+
+**Owner confirmation:** 24 December 2026. The permanent SYNTAX Android application ID is `com.pearemichael.syntax`.
+
+- This is a project identity decision, not an approval to create/use a signing key, sign an APK, start a build, publish or install an APK.
+- `app/build.gradle` on this branch already declares `applicationId 'com.pearemichael.syntax'`; the existing value is retained. No package rename or source edit is required for this decision.
+- Keep the package ID stable for all future SYNTAX updates. Do not reuse another project's package ID.
+- Version code/name and the supported Android API policy remain to be reviewed and frozen before the first release build.
+- The first production signing identity remains uncreated and requires the separate explicit key-creation approval. Each signing operation still requires its own exact approval.
+
+
+## Release-only workflow preparation — 24 December 2026
+
+**Branch:** `recovery/browser-p1-test-and-build-gates`  
+**Workflow preparation commit:** `360c2a02861a468dbe2f6a20b9ccad5e90d2d38b`  
+**Workflow:** `.github/workflows/android-release-only.yml`
+
+A separate manual-only release workflow was added so the existing debug-oriented working-release workflow remains untouched and is not dispatched.
+
+The new workflow:
+- Has no push, pull-request or schedule trigger; it can only be manually dispatched.
+- Requires the exact approval input: `I explicitly approve this unsigned release APK build and release unit tests`.
+- Runs `testReleaseUnitTest` and `assembleRelease`; it does not invoke debug build or debug test tasks.
+- Produces an unsigned release APK, verifies its package ID is `com.pearemichael.syntax`, records its SHA-256 checksum and uploads the APK plus test evidence.
+- Does not create/use a signing key, sign the APK, run an emulator, install the app, publish a release or merge a pull request.
+
+**Important limitation:** the output is an unsigned APK and cannot be installed as a normal Android app. This workflow validates the release build variant and produces a reviewable artifact; a separately approved signing operation is still needed for an installable APK.
+
+**Verification boundary:** workflow source was committed. No Gradle task, workflow dispatch, APK build, signing, emulator run, installation, merge or release was started. The new workflow has not yet been executed. Its first run requires the exact approval input above.
+
+
+## Signed development APK workflow preparation — 24 December 2026
+
+**Workflow:** `.github/workflows/android-release-only.yml`  
+**Workflow source commit:** `575ca5cbe7c5c743abadfa3758e67e0d872ce8bc`  
+**Workflow blob read-back:** `4b4f848fc8cc943e96fc10ec6dec9f65fbc59b5f`  
+**Development signing instructions:** `docs/DEVELOPMENT_SIGNING_AND_ACTIONS_SECRETS.md`  
+**Instructions blob read-back:** `46f36bafb9500378a4007298fb63fd5587c2fe5a`
+
+The earlier unsigned-only workflow was superseded by a manual-only signed development release workflow. This is the intended route to the first installable test APK, using a dedicated persistent SYNTAX development key rather than an ephemeral temporary key. It remains distinct from any future production release identity.
+
+The workflow:
+- Requires a manual dispatch with exact approval input: `I explicitly approve one signed SYNTAX development release APK build and release unit tests`.
+- Checks that the four required Actions secrets are present before Gradle build work.
+- Runs `testReleaseUnitTest` and `assembleRelease`; it contains no debug APK or debug test task.
+- Signs the release-variant APK using the dedicated development PKCS12 key supplied through Actions secrets.
+- Verifies package ID `com.pearemichael.syntax`, APK signature and certificate metadata; records SHA-256; uploads the signed development APK and test evidence.
+- Removes the temporary runner keystore file on exit.
+
+Required Actions secrets are documented in `docs/DEVELOPMENT_SIGNING_AND_ACTIONS_SECRETS.md`. The repository connector cannot write GitHub Actions secrets, so the owner must populate those values through GitHub. No secret values are requested in chat.
+
+**Approval and verification boundary:** the workflow source and instructions were committed and read back from GitHub. No development key has been generated, no Actions secret has been created, no Gradle task/build/signing/dispatch has been performed, and no APK has been installed. The workflow requires both populated secrets and exact approval in chat before dispatch. This section supersedes the preceding note that described an unsigned-only workflow as the current plan.
+
+
+**Codespaces provisioning follow-up:** the development signing instructions now include owner-run GitHub Codespaces commands to generate the PKCS12 development key, populate the four Actions secrets through authenticated `gh secret set` standard-input flows, list secret names without revealing values, and inspect the public certificate SHA-256 fingerprint. The exact keystore file must be downloaded from Codespaces before the Codespace is deleted if same-key updates are to remain possible. Documentation blob after read-back: `3ae17eea99694637df7f14c6881eefeb79247782`. This is instruction-only; no Codespace, key or secret was created by the assistant.
+
+## Owner-reported development Actions secrets setup — 24 December 2026
+
+The owner has now reported in chat that the four Android development signing Actions secrets have been created. This supersedes the earlier owner-setup-pending wording above. The repository connector cannot inspect secret presence or values, so this is recorded as an owner report, not independently verified evidence. No secret values were requested or received.
+
+- Reported setup: `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD`, `SYNTAX_DEV_ANDROID_KEY_ALIAS`, and `SYNTAX_DEV_ANDROID_KEY_PASSWORD`.
+- Still unverified: secret availability to Actions, keystore decoding, alias/password validity, and certificate fingerprint.
+- No workflow dispatch, Gradle task, APK build, signing operation, installation, merge or publication has been performed.
+- The exact signed development APK build plan still requires explicit chat approval and a manual workflow dispatch. The workflow remains on this draft branch; no PR merge is authorised.
+
+## Autonomous continuation — source and release-workflow review — 24 December 2026
+
+**Reviewed branch head before this documentation update:** `b4c63bc703f6cd47dd6f7c436465fdc6860a53d0`.  
+**Review type:** read-only source and workflow inspection; no Gradle task, test run, Actions dispatch, APK build, signing, installation, merge or publication.
+
+### Source review
+
+Read back the Android application module, manifest, browser activity, address resolver, navigation policy, JVM regression tests and API 35 instrumentation smoke test from the recovery branch. The review confirmed:
+- The package identity remains `com.pearemichael.syntax`.
+- Typed HTTP addresses are upgraded to HTTPS; production top-level navigation rejects non-HTTPS, malformed and credential-bearing URLs.
+- WebView file/content access and third-party cookies remain disabled; mixed content is blocked; Safe Browsing is enabled; no native JavaScript bridge is present.
+- The recovered instrumentation test performs WebView/settings/view access on the Android UI thread and propagates captured assertion failures to the test thread.
+- Address-resolution and navigation-policy regression tests cover common malformed inputs, unsupported schemes, credentials, port errors, IDN and IPv6 cases.
+
+No production-source change was justified by this static review. The instrumentation changes and current unit-test sources remain unexecuted on this exact branch head; source inspection is not a test pass. The native browser is still a foundation: tabs, bookmarks, persistent history, downloads, settings/data controls, updater and plugin host/runtime are not yet implemented (see `docs/ANDROID_BROWSER_FOUNDATION.md`).
+
+### Release workflow review
+
+Read back `.github/workflows/android-release-only.yml` and `app/build.gradle`. The workflow is manual-only, has a required exact approval choice, runs only `clean testReleaseUnitTest assembleRelease`, uses the four dedicated development signing secrets, verifies package ID and APK signature, records SHA-256 and uploads test evidence. The Gradle release build has no configured Gradle signing identity; the workflow signs the unsigned release APK afterward using the persistent development PKCS12 secret. No debug APK task is included.
+
+The workflow is not yet dispatchable through the normal repository Actions UI while it exists only on this recovery branch: GitHub requires a `workflow_dispatch` workflow to be present on the default branch. PR #6 currently targets `improvements/browser-p1-hardening`, not default branch `main`. A deliberate, owner-approved integration path to `main` remains necessary; no retarget or merge was performed.
+
+### Current verification boundary
+
+- Source and workflow review: completed by GitHub read-back.
+- Latest Android unit/instrumentation test outcome for this exact recovery head: not run / unverified.
+- Development signing secrets: owner-reported as created; presence, keystore validity, alias and certificate fingerprint not independently verified.
+- Release build, signing, workflow dispatch, APK install/device test, PR merge and publication: not performed.
+- No new production code was changed during this continuation; this entry records the review and precise next gates only.
+
+## Focused local JVM policy probe — 24 December 2026
+
+To obtain test evidence without starting an Android Gradle build or any APK workflow, the exact `BrowserAddressResolver.java` and `BrowserNavigationPolicy.java` source contents were read back from branch commit `29693fdcac9b4aae7aa4daacb886fb3568431ac5` and compiled with the available local JDK. A temporary, uncommitted assertion harness exercised 24 focused cases covering blank input, HTTPS defaults, IDN conversion and raw path/query/fragment preservation, ports, HTTP upgrade, unsupported schemes, file URLs, credential-bearing URLs, IPv6, malformed ports, HTTPS policy, uppercase schemes, and rejection of HTTP/file/content/JavaScript/intent/credential/invalid URLs.
+
+**Result:** 24/24 focused JVM assertions passed. This is a local source-level probe, not the repository's JUnit suite, not Android instrumentation, not a Gradle run, and not a CI result. It does not verify WebView behaviour or the full app. No repository source code was changed by the probe; no APK build, signing or workflow dispatch occurred.
