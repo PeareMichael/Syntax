@@ -139,3 +139,15 @@ Eight implementation/source/documentation paths were committed and read back fro
 **Verification boundary:** source read-back and static assertions passed. JVM tests, Android instrumentation tests and APK build have **not** been run for this commit. The existing Android build run `51669645751` is tied to parent commit `a8074e7...`; this work is on a separate branch to avoid triggering another build before the user is notified. No build was started, no PR was merged, and no release/signing action occurred.
 
 **Next gate:** inspect the exact changes, then ask the user before starting a CI build for this implementation branch or transferring these changes to the build-triggering implementation branch.
+
+
+## WebView failure handling — prepared on isolated improvement branch
+
+**Commit:** pending  
+**Parent:** `ef5dfd5aad68a7d7a2fd3c78309e8f5d58b9d956`
+
+- Added explicit SSL-error cancellation. SYNTAX never proceeds through an untrusted certificate; users receive a clear warning.
+- Added WebView renderer-exit recovery for API 26+: remove the failed WebView from its parent, stop and destroy it, then recreate the Activity so a fresh browser view is constructed.
+- Preserved file/content access restrictions, mixed-content blocking, Safe Browsing and HTTPS-only navigation.
+
+**Verification boundary:** source-level change only. No JVM test, instrumentation test, APK build or physical-device test has run for this change. Renderer termination is an Android platform lifecycle event and still needs an emulator/device regression test. The SSL cancellation path needs a test harness or controlled invalid-certificate test before being called fully verified.

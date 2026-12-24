@@ -19,6 +19,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebBackForwardList;
 import android.webkit.WebViewClient;
+import android.webkit.SslErrorHandler;
+import android.net.http.SslError;
+import android.webkit.RenderProcessGoneDetail;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -152,12 +156,33 @@ public final class MainActivity extends Activity {
    @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
     if(request.isForMainFrame())Toast.makeText(MainActivity.this,"Page could not be loaded.",Toast.LENGTH_SHORT).show();
    }
+   @Override public void onReceivedSslError(WebView view,SslErrorHandler handler,SslError error){
+    handler.cancel();
+    Toast.makeText(MainActivity.this,"Secure connection could not be verified.",Toast.LENGTH_SHORT).show();
+   }
+   @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
+    recoverFromRendererExit(view);
+    return true;
+   }
   });
   browser.setWebChromeClient(new WebChromeClient(){
    @Override public void onProgressChanged(WebView view,int value){
     progress.setProgress(value);progress.setVisibility(value>=100?View.GONE:View.VISIBLE);
    }
   });
+ }
+ private void recoverFromRendererExit(WebView failedView){
+  if(failedView==null)return;
+  if(failedView.getParent() instanceof ViewGroup){
+   ((ViewGroup)failedView.getParent()).removeView(failedView);
+  }
+  failedView.stopLoading();
+  failedView.setWebChromeClient(null);
+  failedView.setWebViewClient(null);
+  failedView.destroy();
+  if(browser==failedView)browser=null;
+  Toast.makeText(this,"The page stopped unexpectedly. Reloading the browser.",Toast.LENGTH_LONG).show();
+  recreate();
  }
  private boolean restoreBrowserState(Bundle saved){
   if(saved==null)return false;
