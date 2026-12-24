@@ -429,3 +429,26 @@ The new workflow:
 **Important limitation:** the output is an unsigned APK and cannot be installed as a normal Android app. This workflow validates the release build variant and produces a reviewable artifact; a separately approved signing operation is still needed for an installable APK.
 
 **Verification boundary:** workflow source was committed. No Gradle task, workflow dispatch, APK build, signing, emulator run, installation, merge or release was started. The new workflow has not yet been executed. Its first run requires the exact approval input above.
+
+
+## Signed development APK workflow preparation — 24 December 2026
+
+**Workflow:** `.github/workflows/android-release-only.yml`  
+**Workflow source commit:** `575ca5cbe7c5c743abadfa3758e67e0d872ce8bc`  
+**Workflow blob read-back:** `4b4f848fc8cc943e96fc10ec6dec9f65fbc59b5f`  
+**Development signing instructions:** `docs/DEVELOPMENT_SIGNING_AND_ACTIONS_SECRETS.md`  
+**Instructions blob read-back:** `46f36bafb9500378a4007298fb63fd5587c2fe5a`
+
+The earlier unsigned-only workflow was superseded by a manual-only signed development release workflow. This is the intended route to the first installable test APK, using a dedicated persistent SYNTAX development key rather than an ephemeral temporary key. It remains distinct from any future production release identity.
+
+The workflow:
+- Requires a manual dispatch with exact approval input: `I explicitly approve one signed SYNTAX development release APK build and release unit tests`.
+- Checks that the four required Actions secrets are present before Gradle build work.
+- Runs `testReleaseUnitTest` and `assembleRelease`; it contains no debug APK or debug test task.
+- Signs the release-variant APK using the dedicated development PKCS12 key supplied through Actions secrets.
+- Verifies package ID `com.pearemichael.syntax`, APK signature and certificate metadata; records SHA-256; uploads the signed development APK and test evidence.
+- Removes the temporary runner keystore file on exit.
+
+Required Actions secrets are documented in `docs/DEVELOPMENT_SIGNING_AND_ACTIONS_SECRETS.md`. The repository connector cannot write GitHub Actions secrets, so the owner must populate those values through GitHub. No secret values are requested in chat.
+
+**Approval and verification boundary:** the workflow source and instructions were committed and read back from GitHub. No development key has been generated, no Actions secret has been created, no Gradle task/build/signing/dispatch has been performed, and no APK has been installed. The workflow requires both populated secrets and exact approval in chat before dispatch. This section supersedes the preceding note that described an unsigned-only workflow as the current plan.
