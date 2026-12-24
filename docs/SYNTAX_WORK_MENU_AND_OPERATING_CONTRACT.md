@@ -25,7 +25,7 @@ If records conflict, follow the latest explicit user decision and applicable app
 
 ## 2. Permanent Work Menu — exact layout
 
-There are exactly eight controls, in this order:
+There are exactly nine controls, in this order:
 
 1. **CONTINUE SYNTAX** — full-width, prominent muted-green control at the top.
 2. **RECOMMENDED NEXT STEP** — compact blue control, left half of the second row.
@@ -35,12 +35,13 @@ There are exactly eight controls, in this order:
 6. **OPTIMISE & CLEAN** — full-width control.
 7. **RECOVER LAST CHAT** — small, centred control directly beneath the six main controls.
 8. **PROGRESS** — small, centred control directly beneath RECOVER LAST CHAT.
+9. **FIX INTERRUPTED ACTIONS** — small, centred control directly beneath PROGRESS.
 
 Visual rules:
 - Compact near-black/dark presentation, subdued grey dividers/borders, rounded controls and restrained muted colours.
 - CONTINUE is muted green; RECOMMENDED NEXT STEP and UPDATE are muted blue; remaining controls use subdued neutral styling.
 - Preserve order, relative widths, positions and hierarchy. Do not redesign, reorder, omit or add controls unless explicitly requested.
-- RECOVER LAST CHAT and PROGRESS are smaller than the six main controls.
+- RECOVER LAST CHAT, PROGRESS and FIX INTERRUPTED ACTIONS are smaller than the six main controls.
 - Do not move PROGRESS or replace the menu with an older layout.
 
 Show this exact menu immediately after every UPDATE/status report. Also show it whenever a user decision, clarification, essential input or approval is needed. A visible button must perform the action it advertises. A menu does not imply approval has been granted. Do not interrupt autonomous work for routine status announcements.
@@ -144,6 +145,25 @@ It must:
 - State when no relevant run exists or when evidence is unavailable; do not invent a percentage.
 - Never trigger or rerun an APK build to obtain a progress figure. Explicit user approval is required before any APK build is started.
 
+
+### 3.9 FIX INTERRUPTED ACTIONS — recover and finish incomplete work
+This is an execution control. It finds project actions that were interrupted, abandoned, partially completed, failed or left in an uncertain state, then safely resumes them from the last verified checkpoint.
+
+For each candidate action:
+1. Discover it from current GitHub state and authoritative project records: open/incomplete task records, partial commits, workflow runs/jobs, failed checks, draft/open PR work, unfinished implementation slices and recorded blockers.
+2. Verify the current repository, branch, commit, changed files, workflow/job state and any available logs or artifacts. Distinguish a genuinely interrupted action from work that completed successfully.
+3. Reconstruct the last known-good checkpoint and identify exactly what remains. Check for duplicate commits, duplicate workflow runs, already-applied changes and side effects before resuming.
+4. Diagnose the interruption or failure using evidence. Do not assume every failure is transient; fix confirmed root causes where safe.
+5. Resume from the verified checkpoint, preserving valid completed work. Do not restart the whole task unless evidence shows that is necessary.
+6. Complete the remaining approved work, run appropriate tests, verify exact GitHub read-back and update the existing authoritative records.
+7. Reassess and proceed through other recoverable interrupted actions in priority order during the active session. Avoid repeated polling and do useful independent work while asynchronous checks are pending.
+8. If an action cannot safely continue, record its exact checkpoint, evidence, cause or uncertainty, required user input/approval and next safe recovery action.
+
+This control must not duplicate or overwrite valid work, silently discard partial work, or treat an old failed workflow as permission to rerun it. It obeys all existing approval boundaries. In particular, **it must never start or rerun an APK build without explicit user approval for that exact build**, and it must not merge PRs, sign APKs, change keys/secrets, deploy, spend money or perform destructive/irreversible actions without the applicable explicit approval.
+
+The button is distinct from CONTINUE SYNTAX: CONTINUE advances the broader approved product roadmap; FIX INTERRUPTED ACTIONS specifically prioritises recovery and completion of work that was interrupted or left incomplete. It may then continue to the next recoverable interrupted action, but it does not silently convert into unrestricted roadmap execution.
+
+
 ## 4. AUTO SUGGEST — recommendation-only command helper
 
 AUTO SUGGEST is a separate helper, not one of the eight permanent Work Menu controls and not an execution control. Do not silently add it to the approved eight-control layout. If the user asks for it or it is otherwise explicitly surfaced, its behaviour is:
@@ -201,7 +221,7 @@ Use Android's supported installer handoff and required user confirmation; never 
 
 ## 7. Current control-state clarifications
 
-- The permanent Work Menu is the eight-control layout in section 2.
+- The permanent Work Menu is the nine-control layout in section 2, with FIX INTERRUPTED ACTIONS directly beneath PROGRESS.
 - AUTO SUGGEST is retained as a separate recommendation-only helper; it is not an extra permanent menu button and never executes its proposed message.
 - UPDATE is read-only and always followed by the Work Menu.
 - REVIEW & IMPROVE is review-only; no file or repository changes.
