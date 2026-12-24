@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent Draft 2020-12 schema and pinned fixture validator for SYNTAX."""
 from __future__ import annotations
-import copy, hashlib, json, math, os, re, subprocess, sys, unicodedata
+import copy, hashlib, json, math, os, re, struct, subprocess, sys, unicodedata
 import rfc8785
 from importlib.metadata import version as package_version
 from pathlib import Path
@@ -354,6 +354,25 @@ def main():
     jcs_output=os.environ.get("JCS_OUTPUT")
     if jcs_output: Path(jcs_output).write_bytes(jcs_bytes)
     results.append("PASS RFC8785 Python canonicalization vector")
+    ref_vectors=load(root,index["jcsReferenceVectors"])
+    for vector in ref_vectors["vectors"]:
+        parsed=parse_strict(vector["input"],"RFC8785 reference "+vector["id"])
+        actual=canonical_json(parsed).decode("utf-8")
+        if actual!=vector["expectedCanonical"]: raise AssertionError("RFC8785 reference mismatch: "+vector["id"])
+        results.append("PASS RFC8785 REFERENCE "+vector["id"])
+    number_vectors=load(root,index["jcsNumberSerializationVectors"])
+    for vector in number_vectors["vectors"]:
+        number=struct.unpack(">d",bytes.fromhex(vector["ieee754Hex"]))[0]
+        try: actual=canonical_json({"n":number}).decode("utf-8")
+        except Exception:
+            if vector["expected"] is not None: raise AssertionError("RFC8785 number unexpectedly rejected: "+vector["id"])
+            results.append("PASS RFC8785 NUMBER-REJECT "+vector["id"])
+        else:
+            expected='{"n":'+vector["expected"]+'}'
+            if vector["expected"] is None or actual!=expected: raise AssertionError("RFC8785 number mismatch: "+vector["id"]+" got "+actual)
+            results.append("PASS RFC8785 NUMBER "+vector["id"])
+    if len(ref_vectors["vectors"])!=index["jcsReferenceVectorCount"] or len(number_vectors["vectors"])!=index["jcsNumberSerializationVectorCount"]:
+        raise AssertionError("RFC8785 vector index counts mismatch")
     if len(index["positiveFixtures"])!=len(POSITIVE) or len(index["negativeSchemaFixtures"])!=len(NEGATIVE_SCHEMA) or len(index["negativeSemanticFixtures"])!=len(NEGATIVE_SEMANTIC):
         raise AssertionError("fixture index counts differ from runner inventory")
     archive_index=load(root,index["hostileArchiveCaseIndex"])
