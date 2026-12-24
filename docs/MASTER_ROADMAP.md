@@ -492,3 +492,10 @@ No Android implementation, runtime, signing key, package signature, release, mer
 
 
 The machine-readable draft now includes a host-contract descriptor, protocol envelope schema, publisher-statement schema and capability catalogue JSON, with positive/negative protocol and publisher-shape fixtures. See `docs/contracts/README.md` and action plan §23.1. These files are draft inputs for independent validation, not proof of an accepted or implemented host API.
+
+
+## Contract validation design checkpoint — 24 December 2026
+
+The SYNTAX host contract now has a detailed validation plan, fixed protocol/storage/health result shapes, a strict v1 migration boundary, a capability catalogue schema and a machine-readable fixture-set index. The hostile ZIP case index contains 42 named vectors; the binary corpus remains ungenerated.
+
+See `docs/contracts/CONTRACT_VALIDATION_PLAN.md` and action plan §23.2. Current documentation snapshot for cross-review: `7b05ff71e4c8de67ea0f9fb3817fea18fe7fe03c`. This is not owner acceptance or implementation approval. Independent schema validation, semantic testing, hostile ZIP corpus, publisher trust and Android runtime evidence remain open.
