@@ -4,14 +4,15 @@
 
 ## Reproducible inputs
 
-- Latest full ZIP structural + package-stage run: [51658121764](https://github.com/PeareMichael/Syntax/actions/runs/51658121764), runner/workflow commit `3b2baea570181d27ac6bc199f35461ec9e744ab2`.
+- Latest full schema/JCS/ZIP structural + package-stage run: [51658834316](https://github.com/PeareMichael/Syntax/actions/runs/51658834316), runner/workflow commit `d2542e10716155457e422857b5708d22e3871903`.
+- Previous ZIP structural + package-stage run: [51658121764](https://github.com/PeareMichael/Syntax/actions/runs/51658121764).
 - Earlier structural-only run: [51657408249](https://github.com/PeareMichael/Syntax/actions/runs/51657408249).
 - Parser probe: Apache Commons Compress `1.28.0`, Java 17, isolated under `tools/zip-parser-probe/`.
 
 - Repository: `PeareMichael/Syntax`
 - Draft branch: `contract/diagnostics-report-v1`
 - Runner/workflow commit tested: `3f284fe335ea72e68bf94c021f4a7d9cbca5c119`
-- Immutable contract/fixture snapshot: `17c250fa37a966c8877d43b498a2c2bf46481456`
+- Immutable contract/fixture snapshot: `6748b0c9f2f159388da0913f5f19c0be0290353b`
 - GitHub Actions run: [51656770770](https://github.com/PeareMichael/Syntax/actions/runs/51656770770)
 - Job: `schema-and-fixtures`
 - Result: **success**
@@ -27,7 +28,7 @@
 
 ## Results
 
-### Schema and semantic validation
+### Schema, semantic and RFC 8785 validation
 
 - 4/4 schemas passed Draft 2020-12 meta-schema validation in Python and Ajv.
 - Capability catalogue passed schema validation and exact protocol-method parity; IDs/methods are unique and grants remain default-deny.
@@ -39,9 +40,11 @@
 - Publisher identity binding and exact raw-manifest/inventory digest checks passed; a tampered digest was rejected.
 - Protocol capability declaration, storage depth/UTF-8 quota, health-summary uniqueness/UTC and broker-model correlation tests passed.
 - Diagnostics report tests verified capability declaration, default-deny request gating, response shape and that no report data is returned to plugin code.
-- Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` produced byte-identical canonical UTF-8 output for the shared Unicode/control-character/nested-order/numeric vector.
-- Primary Python suite: **48 checks passed**.
-- Independent Ajv suite: all four schemas, eight positive fixtures and three negative-schema fixtures passed.
+- Six imported reference pairs from `cyberphone/json-canonicalization` matched their canonical output exactly in both Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0`.
+- All 26 RFC 8785 Appendix B number samples matched in both implementations, including required NaN/Infinity rejection.
+- The Python/Node shared Unicode/control-character/nested-order/numeric vector produced byte-identical canonical UTF-8 output.
+- Primary Python suite: **80 checks passed**.
+- Independent Ajv suite: all four schemas, eight positive fixtures, three negative-schema fixtures, six RFC 8785 reference pairs and 26 Appendix B number vectors passed.
 
 ### Hostile ZIP vector generation and reference admission probes
 
@@ -59,12 +62,12 @@
 
 ## Interpretation and remaining limitations
 
-**Proven:** the four schemas in immutable snapshot `17c250fa37a966c8877d43b498a2c2bf46481456` pass two independent Draft 2020-12 implementations; indexed fixtures behave as expected; JCS implementations match for the shared vector; all 42 binary ZIP vectors generate reproducibly; and the two reference probes reject all 42 at their expected phase.
+**Proven:** the four schemas in immutable snapshot `6748b0c9f2f159388da0913f5f19c0be0290353b` pass two independent Draft 2020-12 implementations; indexed fixtures behave as expected; JCS implementations match for the shared vector; all 42 binary ZIP vectors generate reproducibly; and the two reference probes reject all 42 at their expected phase.
 
 **Not proven:**
 - The Commons Compress and Python package harnesses are disposable reference probes, not production package admission code. The 16 deferred cases are covered by a test model, not a production broker/extractor.
 - Semantic/broker tests are reference validation only, not production host code.
-- The JCS cross-check is not a full official RFC 8785 vector-suite certification.
+- The imported six reference pairs and Appendix B number samples are not the entire 100-million-number upstream dataset (over 3 GB); the full random-number corpus was intentionally not downloaded.
 - No cryptographic publisher signature verification, real key lifecycle, trust/revocation or anti-rollback implementation exists.
 - No Android host app, plugin runtime, isolation/resource enforcement, install/update, emulator or physical-device test exists.
 - The diagnostics report is a specification only; its host UI, privacy filtering and user-triggered copy/export are not implemented or device-tested.
