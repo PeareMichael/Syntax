@@ -2,7 +2,7 @@
 
 This directory contains the browser-owned draft host contract for the first two SYNTAX goals.
 
-**Current draft:** `syntax.plugin-host 0.1.0-draft`  
+**Current draft:** `syntax.plugin-host 0.2.0-draft`  
 **Status:** Documentation baseline only; pending owner acceptance, independent schema validation, threat review and Android device evidence.
 
 | Document | Purpose |
@@ -48,3 +48,8 @@ Additional shared vectors:
 ## Contract validation plan
 
 See [Contract Validation Plan](CONTRACT_VALIDATION_PLAN.md) for schema/semantic validation, storage and health-summary rules, protocol result matching, hostile ZIP corpus design and acceptance criteria. The machine-readable fixture-set index is `../../contracts/fixtures/fixture-set.json`.
+
+
+## Draft 0.2.0 diagnostics extension
+
+Draft 0.2.0 adds the default-deny `diagnostics.report.present` capability and host-generated report request. The host renders an overview or detailed privacy-filtered report; no report data is returned to plugin code. The exact field allowlist and Copy/Export interaction are defined in [Diagnostics Report Specification](DIAGNOSTICS_REPORT_SPECIFICATION.md). Host API version is 1.1.0; protocol major remains `syntax.plugin/1`.
