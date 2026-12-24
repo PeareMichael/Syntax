@@ -95,3 +95,8 @@ Each published package must be traceable to an immutable source commit and build
 ## 8. Package rejection and rollback
 
 Any invalid archive, signature, publisher state, manifest, file inventory, hash, capability, API range or runtime support check rejects the package before activation. No partial permissions or data migration survive. Updates are staged; rollback restores package and data but re-evaluates current trust, revocation and permissions. Backup restoration never bypasses admission checks.
+
+
+## 9. Detached signature byte encoding clarification
+
+For the proposed profile, `publisher.sig` is exactly 64 raw bytes containing the Ed25519 detached signature; it is not PEM, hexadecimal text or base64. Reject any other length or encoding. The signature input remains the exact UTF-8 RFC 8785 canonical representation of `publisher.json`. This byte-level definition removes an archive-format ambiguity but does not resolve publisher trust enrolment, key distribution, rotation, revocation or recovery.
