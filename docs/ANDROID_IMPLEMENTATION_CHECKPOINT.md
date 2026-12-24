@@ -40,3 +40,12 @@
 ## Evidence boundaries
 
 A successful build does not prove browser behaviour on a physical device. The APK uses the standard Gradle debug signing configuration, not a user-controlled release key. No release signing, key creation/change, publishing, deployment or merge occurred. The pull request remains draft and must not be merged without required approval.
+
+
+## Current workflow verification boundary — 24 December 2026
+
+The current branch workflow `.github/workflows/android-browser-build.yml` now includes additional gates beyond the earlier successful run: official Gradle Wrapper JAR checksum verification, Wrapper-based build/test execution, and an API 35 emulator smoke test that checks the WebView provider, restrictive settings and local-page rendering.
+
+The earlier run [51664129595](https://github.com/PeareMichael/Syntax/actions/runs/51664129595) succeeded for source commit `90ec7d273c9d58827530faa49dfb5b8ecafdab09`, but its recorded job steps show direct pinned-Gradle build/test, APK metadata/signature verification and artifact upload only. It did **not** execute the newer Wrapper checksum or emulator smoke-test steps. Those newer workflow gates remain pending until a run on the current workflow revision completes successfully.
+
+No physical-device installation or test is established by an emulator run. WebView remains a prototype candidate; GeckoView comparison and final Android support policy remain open. This checkpoint does not authorise merging the draft PR.
