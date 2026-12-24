@@ -47,3 +47,9 @@ jobs:
           JCS_OUTPUT: ${{ runner.temp }}/syntax-jcs-python.bin
       - name: Generate deterministic hostile ZIP corpus
         run: python runner/tools/generate_hostile_zip_corpus.py pinned "${{ runner.temp }}/syntax-hostile-zip-corpus"
+
+      - name: Run Commons Compress strict ZIP structural probe
+        run: |
+          java -version
+          mvn -version
+          mvn -f runner/tools/zip-parser-probe/pom.xml -q compile exec:java -Dexec.mainClass=org.syntax.probe.ZipStructureProbe -Dexec.args="pinned ${{ runner.temp }}/syntax-hostile-zip-corpus"
