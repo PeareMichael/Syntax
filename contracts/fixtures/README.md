@@ -1,6 +1,6 @@
 # SYNTAX Shared Contract Fixtures
 
-**Fixture set:** `syntax.plugin-contract/0.1.0-draft`  
+**Fixture set:** `syntax.plugin-contract/0.2.0-draft`  
 **Authority:** Browser repository.  
 **Consumers:** Browser schema/host tests and independently maintained plugin contract tests.
 
