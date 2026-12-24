@@ -126,10 +126,11 @@ The test runner must record separately: schema pass/fail, semantic pass/fail, pa
 ## 5. Validator reproducibility and evidence
 
 Before acceptance, choose and pin:
-- one primary Draft 2020-12 validator and exact version;
-- an independent second validator for cross-checking;
-- format assertion configuration and supported format registry;
+- primary Draft 2020-12 validator: Python `jsonschema 4.26.0` / `Draft202012Validator`;
+- independent schema validator: Ajv `8.17.1` + `ajv-formats 3.0.1`;
+- format assertion configuration: `FormatChecker` / Ajv formats enabled;
 - strict duplicate-key JSON parser configuration;
+- JCS implementations: Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0`, with cross-language vectors;
 - semantic validator version;
 - ZIP parser implementation/version and fuzz corpus revision.
 
@@ -166,3 +167,10 @@ Immutable draft snapshot: `976054894a36e74fc82be4067c90dde6d38aad82`. Python `js
 The new diagnostics report request/response is structurally validated and reference tests confirm that the response contains no report model. The report itself remains a host UI/privacy implementation requirement, not a tested feature. Full results and limitations: `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md`.
 
 The remaining layers in §§3–6 are not closed: no binary ZIP corpus/parser, general RFC 8785 implementation, publisher trust/signature lifecycle, production broker, runtime isolation or Android device evidence has been completed.
+
+
+## 8.1 RFC 8785 implementation checkpoint
+
+The inventory digest reference now uses Python `rfc8785 0.1.4`. The same pinned JSON vector is canonicalized in Node by `canonicalize 5.1.0`; CI compares the resulting UTF-8 bytes exactly. The vector covers Unicode, control characters, nested key ordering and numeric edge values. Successful run: [51656039200](https://github.com/PeareMichael/Syntax/actions/runs/51656039200), pinned snapshot `106ce5d99fb353eb02d017f53f7c941576d7bca3`.
+
+This establishes a selected and cross-checked JCS implementation for the current vector and manifest inventory digest. It does not constitute full certification against every official RFC 8785 vector; that broader suite remains a pre-trust acceptance task.
