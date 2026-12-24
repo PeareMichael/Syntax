@@ -1338,3 +1338,23 @@ These are architecture decisions within the user's accepted first-two-goals scop
 Exact results: `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md`.
 
 This closes the initial independent schema/fixture validation task for the revised draft only. It does not close publisher trust, general RFC 8785, binary ZIP corpus/parser, production broker, runtime/device, diagnostics UI/privacy implementation or owner acceptance. The branch is not merged; no signing, key creation, publication, deployment, release or destructive operation occurred.
+
+
+---
+
+## 29. RFC 8785 cross-language canonicalization checkpoint — 24 December 2026
+
+**Immutable contract/fixture snapshot:** `106ce5d99fb353eb02d017f53f7c941576d7bca3`  
+**Runner/workflow commit:** `9c63ff85cefacf7cf890ce7e7378f2b8005b387b`  
+**GitHub Actions:** [51656039200 — success](https://github.com/PeareMichael/Syntax/actions/runs/51656039200)
+
+- Primary JSON Schema validator: Python `jsonschema 4.26.0`, Draft202012Validator, FormatChecker.
+- Independent schema validator: Ajv `8.17.1` + `ajv-formats 3.0.1`.
+- Python JCS implementation: `rfc8785 0.1.4`.
+- Node JCS implementation: `canonicalize 5.1.0`.
+- Python suite passed 48 checks; Ajv passed four schemas, eight positive fixtures and three negative-schema fixtures.
+- Python and Node produced byte-identical canonical UTF-8 output for the shared vector containing Unicode, control characters, nested object ordering and numeric edge values. The manifest inventory digest reference now uses the standards-based Python JCS library.
+
+This closes selection and initial cross-check of the JCS implementation for the current vector. It does not constitute a complete run of every official RFC 8785 vector. The ZIP corpus/parser, publisher trust/signature lifecycle, production broker, runtime/device and diagnostics UI gates remain open.
+
+Full results: `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md`.
