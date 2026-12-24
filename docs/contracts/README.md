@@ -54,3 +54,8 @@ See [Contract Validation Plan](CONTRACT_VALIDATION_PLAN.md) for schema/semantic 
 ## Draft 0.2.0 diagnostics extension
 
 Draft 0.2.0 adds the default-deny `diagnostics.report.present` capability and host-generated report request. The host renders an overview or detailed privacy-filtered report; no report data is returned to plugin code. The exact field allowlist and Copy/Export interaction are defined in [Diagnostics Report Specification](DIAGNOSTICS_REPORT_SPECIFICATION.md). Host API version is 1.1.0; protocol major remains `syntax.plugin/1`.
+
+
+## Draft 0.2.0 validation evidence
+
+The immutable draft snapshot `976054894a36e74fc82be4067c90dde6d38aad82` passed independent Draft 2020-12 schema and indexed fixture validation. See [Validation Results — Draft 0.2.0](VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md) and [GitHub Actions run 51655578847](https://github.com/PeareMichael/Syntax/actions/runs/51655578847). This is schema/fixture evidence only, not owner acceptance, publisher trust, ZIP safety, production broker, runtime isolation or device acceptance.
