@@ -272,3 +272,17 @@ Review conclusions:
 **Verification boundary:** this was a source/configuration review and GitHub read-back only. No test command, Gradle build, CI run, APK generation, emulator or physical-device test was started. The latest instrumentation additions remain unexecuted. No merge, release, signing or deployment occurred.
 
 **Next gate:** obtain explicit user approval for the exact build/test plan before running the Gradle unit tests, assembling the debug APK, verifying its metadata/signature or starting API 35 instrumentation tests. Do not start a build or CI workflow without that approval.
+
+
+## Additional Android browser security assertions — 24 December 2026
+
+**Commit:** `6bea381fe174189fd771f28c2cccfe56800e9b8a`
+
+Extended the API 35 browser-engine instrumentation smoke test to assert three existing production safeguards directly on the running app:
+- JavaScript cannot open windows automatically.
+- Multiple WebView windows are disabled.
+- The application does not opt into cleartext traffic in its manifest/application flags.
+
+These assertions cover configuration already present in `MainActivity` and `AndroidManifest.xml`; no production behaviour or dependencies were changed. This is a test-only hardening step to make the first APK review's security evidence more complete.
+
+**Verification boundary:** test source committed and read back from GitHub. The test has not been executed; no Gradle/JUnit command, Android instrumentation run, build, CI dispatch or APK generation was started. No merge, release, signing or deployment occurred.
