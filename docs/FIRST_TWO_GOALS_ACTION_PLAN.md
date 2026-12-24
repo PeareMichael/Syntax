@@ -1237,3 +1237,19 @@ A browser-owned draft contract has now been written in `docs/contracts/` and the
 No Android source, runtime, installer, cryptographic key, signature, plugin implementation, release or branch integration is created by this documentation milestone. Existing EXTENZA identities, branches, files and releases remain unchanged. No signing, publication, merge, destructive action or scope expansion is authorised.
 
 **Next safe work:** cross-review this exact draft in the plugin compatibility plan, resolve schema/protocol ambiguities, and plan validation tooling. Physical runtime, trust and device gates remain prerequisites to substantial implementation.
+
+
+### §23.1 Machine-readable registry extension
+
+The draft now includes:
+- `contracts/host-contract.json` — machine-readable descriptor linking all draft surfaces.
+- `schemas/plugin-protocol.schema.json` — request, response, error and event envelopes.
+- `schemas/publisher-statement.schema.json` — publisher statement structure.
+- `contracts/plugin-capabilities.json` — machine-readable closed capability catalogue.
+
+The contract index in `docs/contracts/README.md` links these files. The publisher signature encoding is clarified as a 64-byte raw Ed25519 signature. These additions make the draft easier to consume from independent implementations; they do not establish schema conformance, semantic validation, cryptographic trust or device support.
+
+- [ ] Run independent Draft 2020-12 validation over every schema.
+- [ ] Add protocol and publisher-statement positive/negative fixtures.
+- [ ] Add semantic tests for duplicate JSON keys, normalized path collisions, SemVer ordering, capability/method mapping and package inventory equality.
+- [ ] Cross-review the new registry files against the plugin repository plan and pin the exact descriptor/fixture commit after owner acceptance.
