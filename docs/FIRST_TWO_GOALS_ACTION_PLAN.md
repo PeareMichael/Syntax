@@ -1280,3 +1280,70 @@ Remaining acceptance gates:
 - [ ] Complete publisher trust lifecycle and authenticated release provenance.
 - [ ] Prove runtime isolation/resource enforcement on target Android devices.
 - [ ] Obtain explicit owner acceptance before treating this draft as an implementation contract.
+
+
+---
+
+## 24. A1–A3 Android engine and plugin runtime technical direction — 24 December 2026
+
+**Decision record:** `docs/architecture/ANDROID_ENGINE_AND_PLUGIN_RUNTIME_DECISION.md`  
+**Status:** Technical direction selected for implementation proof; physical-device and performance acceptance remain open.
+
+### Decisions
+
+1. GeckoView stable is selected as the browser engine for the first implementation proof, behind a narrow internal `BrowserEngine` adapter. This supersedes the earlier WebView-first preference in §20.4/§22. Mozilla documents GeckoView as browser-suited, self-contained and standards compliant; its documentation notes WebView provider variation and browser feature limitations.
+2. `minSdk 26` / Android 8 is the provisional floor. Mozilla's GeckoView and Fenix/Focus project records show the minimum was raised to API 26. Freeze only after dependency metadata inspection and API-26 tests.
+3. AndroidX JavaScriptEngine stable `1.1.1` is the selected plugin runtime candidate. v1 remains serial: one plugin session at a time, closing the sandbox process between sessions. Runtime support and feature flags are checked on the actual installed WebView provider.
+4. JavaScriptEngine `1.2.0-alpha01` concurrent-sandbox APIs are not selected for v1. No alpha runtime API or concurrent plugin execution is assumed.
+5. GeckoView web rendering and AndroidX JavaScriptSandbox plugin execution are separate security domains. Plugins must never execute inside website WebView/GeckoView content, and website scripts never receive plugin broker access.
+
+### Rationale and constraints
+
+- GeckoView is selected because the product is a full browser rather than a web wrapper; consistent bundled engine behaviour and browser-oriented APIs outweigh the APK-size and update-cadence costs pending measurement.
+- WebView remains a documented alternative only if device performance, compatibility or a concrete feature gap demonstrates GeckoView is unsuitable. Do not implement dual engines speculatively.
+- JavaScriptSandbox availability depends on the installed WebView provider, not merely Android API level. Unsupported devices fail closed for plugin execution while browsing remains available.
+- Native browser chrome, permissions, downloads, updater, plugin manager and trust UI remain host-owned. No broad website JavaScript bridge.
+
+### Required evidence still open
+
+- [ ] GeckoView stable build, APK size, startup/memory/performance on API 26 and the user's API 35 Samsung Galaxy A14 4G.
+- [ ] Browser feature, download, permission, crash and recovery tests on physical device.
+- [ ] Installed WebView provider version and JavaScriptSandbox support/feature detection on the physical device.
+- [ ] Plugin sandbox lifecycle, forced termination, serial switching, timeout, resource-limit and unsupported-provider tests.
+- [ ] Final minSdk/targetSdk freeze after exact dependency and device evidence.
+
+No browser or plugin source implementation, signing, key, publication, merge or deployment is performed by this decision record.
+
+---
+
+## 25. Contract validation and plugin-side cross-review evidence — 24 December 2026
+
+### Browser-owned pinned contract
+
+- Immutable schema/fixture snapshot: `4daa91791995facc8a329270ec3be495f3f05bfe`.
+- Successful validation workflow: [51653419183](https://github.com/PeareMichael/Syntax/actions/runs/51653419183).
+- Runner/workflow commit tested: `ebdc3dcac9905f0b3ce06af891f09f119ed9e622` on `validation/draft-2020-12`.
+- Python `jsonschema 4.26.0` / Draft202012Validator / FormatChecker and independent Ajv `8.17.1` + `ajv-formats 3.0.1`.
+- 4/4 schemas passed meta-schema validation in both validators; 6/6 positive fixtures passed; 3/3 negative-schema fixtures rejected as expected in both; 3/3 semantic-negative vectors caught by the initial Python semantic checker.
+- Full result and limitations: `docs/contracts/VALIDATION_RESULTS_2026-12-24.md` on `validation/draft-2020-12`.
+
+This is initial schema/fixture evidence only. The semantic checker covers a subset of §2. Binary ZIP corpus, ZIP parser, publisher trust, cryptographic verification, broker integration, runtime isolation and physical-device proof remain open. The draft remains unaccepted until explicit owner acceptance.
+
+### Plugin-side cross-review
+
+The existing `PeareMichael/-Adim-diagnostics-plugin` remains EXTENZA-owned source and is not a SYNTAX implementation. Current inspected heads:
+- `main`: `bbf7168a66530d5a1de3249b8b2da593860c0289`.
+- `work/v0.1-diagnostics-starter`: `b815fea967df0b0136aec14450e29601fa811365`.
+- Compare result: diverged; starter 35 ahead / 7 behind; merge base `656d36cbb29460c15a8d19273ce935760df66e58`.
+
+A read-only compatibility evidence addendum was recorded on plugin branch `syntax/validation-cross-review`, commit `24c7fe8d40a5c05bf5a3b970b6431635aeef0e3a`, path `docs/SYNTAX_PLUGIN_COMPATIBILITY_PLAN.md`. It preserves the EXTENZA source, manifests, releases and divergent histories. No plugin implementation or package was created.
+
+**Repository-placement gate remains open:** do not repurpose EXTENZA files or branches. Confirm the long-term home for SYNTAX Diagnostics/template before creating SYNTAX source or publisher identity. No repository was created as part of this cross-review.
+
+### Next sequence
+
+1. Expand semantic contract coverage and deterministic hostile ZIP test generation.
+2. Complete target-device engine/runtime proof and final data/trust specifications.
+3. Obtain explicit owner acceptance of a versioned contract snapshot.
+4. Confirm the separate SYNTAX plugin repository placement before plugin implementation.
+5. Only then begin the smallest native browser vertical slice and plugin host implementation, with all existing approval gates preserved.
