@@ -92,3 +92,18 @@ Expanded the pure JVM unit-test suite from 7 to 12 cases without changing produc
 
 The concurrent workflow run `51667880440` is still executing the earlier documentation commit `183486e23d0912d5dc02d4aa769632a3ef87915f`; its SDK installation and Wrapper checksum steps passed and the Gradle unit-test/build step is in progress. That run cannot verify the later test-only commit.
 
+## API 35 emulator acceleration correction — 24 December 2026
+
+The API 35 AVD path correction succeeded in run [51667078458](https://github.com/PeareMichael/Syntax/actions/runs/51667078458): the AVD was created and registered at `$HOME/.android/avd/syntax-api35.avd`. The run also passed the Wrapper checksum, all then-current JVM unit tests, debug APK assembly, APK metadata and debug-signature verification, and artifact upload.
+
+The emulator then exited before boot with an explicit runner error: software CPU emulation using `-accel off` is not enabled unless `ANDROID_I_WANT_MY_TCG=yes` is set. No application-level emulator test ran.
+
+Evidence-backed workflow correction:
+- Commit: `ffc3f7144db294627ee98d3a8ad286449c9b0ede`.
+- Export `ANDROID_I_WANT_MY_TCG=yes` before launching the emulator with `-accel off`.
+- Add `-no-metrics` so the CI emulator does not prompt for usage-metrics configuration.
+- Increase the ADB connection wait to 300 seconds and the boot-completion polling budget to 15 minutes to account for slower software emulation.
+- Workflow read-back blob: `1f0884cbccaa522522abbdb6c1006aeb9d3a1fcd`.
+
+The correction is committed and read back. Its CI result is pending; do not claim emulator boot or smoke-test success until a run on this exact workflow revision completes.
+
