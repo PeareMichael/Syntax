@@ -166,7 +166,7 @@ The button is distinct from CONTINUE SYNTAX: CONTINUE advances the broader appro
 
 ## 4. AUTO SUGGEST — recommendation-only command helper
 
-AUTO SUGGEST is a separate helper, not one of the eight permanent Work Menu controls and not an execution control. Do not silently add it to the approved eight-control layout. If the user asks for it or it is otherwise explicitly surfaced, its behaviour is:
+AUTO SUGGEST is a separate helper, not one of the nine permanent Work Menu controls and not an execution control. Do not silently add it to the approved nine-control layout. If the user asks for it or it is otherwise explicitly surfaced, its behaviour is:
 
 1. Recover the latest SYNTAX context from the conversation and authoritative GitHub records.
 2. Inspect live repository state, action plan, roadmap, operating contract, progress/evidence, decisions, blockers and approval boundaries.
