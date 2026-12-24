@@ -147,3 +147,51 @@ The protocol schema now constrains the required payload fields for each v1 lifec
 - `lifecycle.update_pending`: target plugin version.
 
 The host must still authenticate session binding and lifecycle ordering outside JSON Schema. The schema is at `../../schemas/plugin-protocol.schema.json`; it is a draft contract and requires independent conformance validation.
+
+
+## 11. Method result contracts and session safety
+
+Successful response result objects are method-specific and constrained by `schemas/plugin-protocol.schema.json`:
+
+- `ui.panel.present`: `{panelId, presentation:"accepted"}`. Panel actions are not supported in v1; `actions` must be empty.
+- `storage.get`: either `{found:false}` or `{found:true,value}`.
+- `storage.put`: `{stored:true}`.
+- `storage.delete`: `{deleted:boolean}`.
+- `health.summary.read`: the fixed health-summary object described below.
+
+The host binds every pending request ID to its method and runtime session. A response must match both. The schema validates the union of result shapes; the broker additionally checks the response against the specific pending method. It rejects mismatches, duplicates, late replies and cross-session messages.
+
+### 11.1 Storage v1
+
+Keys are 1–128 ASCII characters matching `^[a-z0-9][a-z0-9._-]*$`. Values are JSON values only, with a 16 KiB UTF-8 serialized per-value ceiling. The per-plugin store is limited to 256 KiB serialized total and 512 keys. Values are limited to 16 nesting levels and 256 immediate members per object/array. Host enforcement measures serialized bytes and nesting while parsing; schema character counts do not replace byte accounting.
+
+The namespace is the authenticated plugin ID. There is no caller-supplied namespace. Put is atomic; quota/validation failure preserves the previous value. Get and delete use the result shapes above. Missing keys return `found:false` or `deleted:false`, not an error.
+
+In protocol v1, `dataSchemaVersion` must remain unchanged across updates. A version change is rejected with `SCHEMA_MISMATCH`. There is no plugin-authored migration callback or `lifecycle.storage_migration` event in v1. A future migration design must specify staged old/new stores, bounded execution, commit/rollback and fixtures before introduction.
+
+### 11.2 Health summary v1
+
+`health.summary.read` takes an empty params object and returns:
+```json
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-24T12:00:00Z",
+  "overallStatus": "ok",
+  "subsystems": [
+    {"id": "browser", "status": "ok"},
+    {"id": "update", "status": "unknown"},
+    {"id": "plugin_runtime", "status": "ok"},
+    {"id": "plugin_storage", "status": "ok"},
+    {"id": "network", "status": "degraded"}
+  ]
+}
+```
+Subsystem IDs are unique and drawn only from `browser`, `update`, `plugin_runtime`, `plugin_storage` and `network`. Status values are `ok`, `degraded`, `unavailable` and `unknown`. No free-form diagnostics, browsing data, URLs, origins, tab titles, cookies, download names, file paths, account identifiers, endpoint addresses, stack traces or private-session information is exposed. The schema shape is defined in the protocol schema; uniqueness and timestamp UTC/format enforcement are semantic checks.
+
+The summary is read-only and cannot trigger repair or change settings, permissions or packages.
+
+## 12. Lifecycle event boundary
+
+Protocol v1 supports `lifecycle.start`, `lifecycle.stop`, `lifecycle.permission_changed`, `lifecycle.host_state_changed` and `lifecycle.update_pending`. The previously described `lifecycle.storage_migration` event is removed from v1 because no safe, complete migration transaction was specified. Data-schema changes are rejected until a later protocol defines migration end-to-end.
+
+The `sessionContext` in `lifecycle.start` is an opaque, non-authorizing correlation nonce only. It is not a bearer token, credential, capability grant or proof of identity. The broker binds identity and grants out-of-band to the runtime session.
