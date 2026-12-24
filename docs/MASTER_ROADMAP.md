@@ -548,3 +548,17 @@ The Android keystore format is standardised here as PKCS12. The generated alias 
 - Do not claim completion until secret presence and key-format checks have been verified.
 
 **Exit criteria:** Both development identities exist, all five exact Actions secrets are configured, key formats and matching public-key metadata are verified without disclosing private values, and GitHub roadmap/decision records are read-back verified.
+
+### 11.5 Generated development identity metadata — 24 December 2026
+
+Both development identities have now been generated and locally validated. This does not mean the GitHub Actions secrets have been populated.
+
+- Android development keystore: PKCS12, alias `syntax-dev-apk`, RSA 3072-bit certificate.
+- Android certificate SHA-256 fingerprint: `03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC`.
+- Ed25519 private key: PKCS#8 DER, base64 secret value prepared for `SYNTAX_DEV_PLUGIN_ED25519_PRIVATE_KEY_PKCS8_BASE64`.
+- Ed25519 public-key SHA-256 fingerprint: `252ec5ce1f1d2e7b4f5881281e670b2064a214328d51cf997adad0b23310b4f6`.
+- Ed25519 public key (SubjectPublicKeyInfo DER, base64): `MCowBQYDK2VwAyEAb/EZt8LLHVr7xHymViNKK/Pvilm92uA6GqjZHtBzsTY=`.
+
+Non-secret public metadata is recorded in `docs/keys/SYNTAX_DEV_ANDROID_CERTIFICATE.md` and `docs/keys/SYNTAX_DEV_PLUGIN_PUBLISHER_PUBLIC_KEY.md`. Private material is not committed.
+
+**Current stage:** Key generation and local format validation complete; manual entry of the five prepared values into GitHub Actions repository secrets is the remaining provisioning step. Secret presence cannot be verified through the current GitHub connector.
