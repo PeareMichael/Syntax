@@ -1253,3 +1253,30 @@ The contract index in `docs/contracts/README.md` links these files. The publishe
 - [ ] Add protocol and publisher-statement positive/negative fixtures.
 - [ ] Add semantic tests for duplicate JSON keys, normalized path collisions, SemVer ordering, capability/method mapping and package inventory equality.
 - [ ] Cross-review the new registry files against the plugin repository plan and pin the exact descriptor/fixture commit after owner acceptance.
+
+
+### §23.2 Contract validation design completed — documentation checkpoint
+
+The draft contract has been reconciled across the manifest, protocol, capability catalogue, publisher statement, package rules and shared fixtures.
+
+Resolved draft ambiguities:
+- Corrected the protocol SemVer regular expression so it matches the same strict MAJOR.MINOR.PATCH subset as the manifest schema.
+- Added method-specific successful response shapes and broker-side method/request/session correlation requirements.
+- Restricted v1 panel actions to an empty array because no action callback event exists.
+- Defined storage key/value shape, quotas, atomic put and deterministic missing-key responses.
+- Chose the safer v1 migration boundary: dataSchemaVersion must remain unchanged on update; changed versions reject with SCHEMA_MISMATCH. No storage migration event or plugin migration callback exists in v1.
+- Defined the fixed privacy-filtered health summary and UTC timestamp rules.
+- Added the capability catalogue schema and a machine-readable fixture-set index.
+- Expanded hostile ZIP rejection definitions from 24 to 42 named cases and specified deterministic binary-corpus generation requirements.
+
+The validation plan is authoritative at `docs/contracts/CONTRACT_VALIDATION_PLAN.md`. The binary hostile ZIP corpus is not generated. No schema conformance run, ZIP parser test, signature verification, runtime or device test is claimed.
+
+**Current documentation snapshot to cross-review:** `7b05ff71e4c8de67ea0f9fb3817fea18fe7fe03c` (SYNTAX main). This is a review pin only, not owner acceptance.
+
+Remaining acceptance gates:
+- [ ] Run independent Draft 2020-12 schema/meta-schema validation with format assertion enabled.
+- [ ] Run strict parser and semantic fixtures, including duplicate JSON keys, capability ID uniqueness, SemVer range ordering and inventory equality.
+- [ ] Generate and test the 42 binary hostile ZIP cases when parser testing is authorised.
+- [ ] Complete publisher trust lifecycle and authenticated release provenance.
+- [ ] Prove runtime isolation/resource enforcement on target Android devices.
+- [ ] Obtain explicit owner acceptance before treating this draft as an implementation contract.
