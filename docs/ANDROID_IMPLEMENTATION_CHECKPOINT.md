@@ -338,3 +338,6 @@ The latest working-release workflow completed the JVM tests, release assembly an
 A minimal source correction changes only `restoreBrowserState(Bundle)` from private to package-private. This keeps the method unavailable outside the application package while allowing the instrumentation test, which is in the same package, to exercise the existing session-restore path. No runtime logic or public API is changed.
 
 **Verification boundary:** source change and documentation only. No Gradle task, build, CI workflow, APK generation, signing operation, emulator test, installation, merge or release was run after this correction. The next validation still requires the user's explicit approval to start a build/test workflow.
+
+
+The temporary signing-key step in the working-release workflow was also hardened with a restrictive umask and an EXIT cleanup trap, so the ephemeral keystore is removed even when key generation, APK signing or verification fails. This changes workflow source only; the workflow has not been rerun.
