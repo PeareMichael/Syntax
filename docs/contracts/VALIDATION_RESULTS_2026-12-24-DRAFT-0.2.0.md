@@ -1,73 +1,81 @@
 # SYNTAX Contract 0.2.0-draft Validation Results — 2026-12-24
 
-**Status:** The immutable draft 0.2.0 schemas and indexed fixtures passed two independent Draft 2020-12 validators. The expanded Python reference semantic suite passed 48 checks, including an RFC 8785 cross-language canonicalization check. This is not owner acceptance and does not establish production broker, package, publisher, runtime or device security.
+**Status:** The immutable draft 0.2.0 schemas and indexed fixtures passed two independent Draft 2020-12 validators. The expanded Python reference semantic suite passed 48 checks, RFC 8785 canonicalization matched across Python/Node, and all 42 indexed hostile ZIP vectors were generated twice with matching hashes. This is not owner acceptance and does not establish production broker, package parser, publisher trust, runtime or device security.
 
 ## Reproducible inputs
 
 - Repository: `PeareMichael/Syntax`
 - Draft branch: `contract/diagnostics-report-v1`
-- Runner/workflow commit tested: `9c63ff85cefacf7cf890ce7e7378f2b8005b387b`
-- Immutable contract/fixture snapshot: `106ce5d99fb353eb02d017f53f7c941576d7bca3`
-- GitHub Actions run: [51656039200](https://github.com/PeareMichael/Syntax/actions/runs/51656039200)
+- Runner/workflow commit tested: `3f284fe335ea72e68bf94c021f4a7d9cbca5c119`
+- Immutable contract/fixture snapshot: `17c250fa37a966c8877d43b498a2c2bf46481456`
+- GitHub Actions run: [51656770770](https://github.com/PeareMichael/Syntax/actions/runs/51656770770)
 - Job: `schema-and-fixtures`
 - Result: **success**
 
-## Validators
+## Validators and generator
 
-1. Python `jsonschema 4.26.0`, `Draft202012Validator.check_schema`, `iter_errors` and `FormatChecker`.
-2. Python JCS: `rfc8785 0.1.4`.
-3. Independent Node JCS: `canonicalize 5.1.0`.
-4. Independent schema validator: Ajv `8.17.1` + `ajv-formats 3.0.1`, Draft 2020-12, strict mode, schema validation and format validation.
-5. CI: Ubuntu 24.04, CPython 3.12.16 and Node.js 22.23.5.
+1. Python `jsonschema 4.26.0`, Draft202012Validator and FormatChecker.
+2. Ajv `8.17.1` + `ajv-formats 3.0.1`, Draft 2020-12 strict mode.
+3. Python JCS `rfc8785 0.1.4`.
+4. Node JCS `canonicalize 5.1.0`.
+5. Hostile ZIP generator `syntax-hostile-zip-generator/0.1.0`, Python standard library plus the pinned JCS dependency.
+6. CI: Ubuntu 24.04, CPython 3.12.16 and Node.js 22.23.5.
 
 ## Results
 
-### Python primary validator — 48 checks passed
+### Schema and semantic validation
 
-- 4/4 schemas passed Draft 2020-12 meta-schema checking.
+- 4/4 schemas passed Draft 2020-12 meta-schema validation in Python and Ajv.
 - Capability catalogue passed schema validation and exact protocol-method parity; IDs/methods are unique and grants remain default-deny.
-- 8/8 positive fixtures passed, including diagnostics report request and response.
-- 3/3 negative-schema fixtures were rejected as expected.
-- 3/3 indexed semantic-negative manifest fixtures were rejected by the semantic checker.
-- Generated semantic vectors rejected unknown/absent capability categories, unsupported capability versions, path collisions and unsorted inventories.
-- Strict parsing rejected duplicate keys, BOM, invalid UTF-8 and NaN.
-- Publisher identity binding and exact raw-manifest/inventory digest checks passed; a tampered digest was rejected. Inventory canonicalization now uses the pinned RFC 8785 Python implementation rather than a local limited serializer.
-- Protocol capability declaration, storage depth/UTF-8 quota, health-summary uniqueness/UTC and broker-model correlation tests passed.
-- Diagnostics report tests verified capability declaration, default-deny request gating, response shape and that no report data is returned to plugin code.
-- Python RFC 8785 canonicalization vector passed and emitted the canonical UTF-8 bytes for the independent Node comparison.
-- Fixture index counts matched the runner inventory; all 42 hostile ZIP case IDs are unique.
-
-### Independent Ajv and JCS validator
-
-- 4/4 schemas passed Draft 2020-12 meta-schema validation/compilation.
-- Capability catalogue passed.
 - 8/8 positive fixtures passed.
 - 3/3 negative-schema fixtures were rejected as expected.
-- Node `canonicalize 5.1.0` produced byte-for-byte identical canonical JSON to Python `rfc8785 0.1.4` for the shared vector containing Unicode, control characters, nested object ordering and numeric edge values.
+- 3/3 indexed semantic-negative manifest fixtures were rejected.
+- Generated semantic vectors rejected unknown/absent capability categories, unsupported capability versions, path collisions and unsorted inventories.
+- Strict parsing rejected duplicate keys, BOM, invalid UTF-8 and NaN.
+- Publisher identity binding and exact raw-manifest/inventory digest checks passed; a tampered digest was rejected.
+- Protocol capability declaration, storage depth/UTF-8 quota, health-summary uniqueness/UTC and broker-model correlation tests passed.
+- Diagnostics report tests verified capability declaration, default-deny request gating, response shape and that no report data is returned to plugin code.
+- Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` produced byte-identical canonical UTF-8 output for the shared Unicode/control-character/nested-order/numeric vector.
+- Primary Python suite: **48 checks passed**.
+- Independent Ajv suite: all four schemas, eight positive fixtures and three negative-schema fixtures passed.
+
+### Hostile ZIP vector generation
+
+- All 42 indexed cases were generated as binary ZIP archives.
+- Each archive was generated twice and its SHA-256 compared; all pairs matched.
+- Positive-control ZIP SHA-256: `5a066e5ba90e25ee9e27e0c40f1c10b2db020e24495138369db79f7fea2fe98e`.
+- Positive control opened with the standard-library ZIP reader and passed its CRC check.
+- Cases cover path traversal/normalization, duplicate entries, symlink/special files, encryption/compression, local/central mismatch, overlapping offsets, missing/undeclared/tampered/oversized payloads, expansion ratio, publisher trust states, API/capability mismatch, ZIP64/multi-disk/truncation/out-of-bounds, CRC/UTF-8/flags/trailing data, reserved names, inventory ambiguity, data-schema change and publisher statement/signature errors.
+- The generated manifest records every case ID, expected rejection phase, mutation description, context and archive digest.
+
+**Important:** the ZIPs existed only in the GitHub runner's temporary directory. They were not uploaded or committed. The generator does not parse/extract the hostile archives and does not execute plugin code.
 
 ## Interpretation and remaining limitations
 
-**Proven:** the four schemas in immutable draft snapshot `106ce5d99fb353eb02d017f53f7c941576d7bca3` are accepted by two independent Draft 2020-12 implementations. All eight positive and three negative-schema fixtures behave as expected. The current publisher inventory digest uses a standards-based RFC 8785 implementation, and the Python/Node canonicalization outputs match for the shared vector.
+**Proven:** the four schemas in immutable snapshot `17c250fa37a966c8877d43b498a2c2bf46481456` pass two independent Draft 2020-12 implementations; indexed fixtures behave as expected; JCS implementations match for the shared vector; and all 42 binary ZIP vectors can be generated reproducibly.
 
 **Not proven:**
-- The semantic and broker checks are reference validation only, not production package admission or broker implementation.
-- The RFC 8785 check is a cross-implementation vector, not a full official RFC test-suite certification.
-- No binary hostile ZIP corpus or ZIP parser test exists; the 42 entries remain definitions.
-- No cryptographic publisher signature verification, key lifecycle, trust/revocation or anti-rollback implementation exists.
+- No selected hardened ZIP parser or package admission implementation has been run against the 42 vectors.
+- Semantic/broker tests are reference validation only, not production host code.
+- The JCS cross-check is not a full official RFC 8785 vector-suite certification.
+- No cryptographic publisher signature verification, real key lifecycle, trust/revocation or anti-rollback implementation exists.
 - No Android host app, plugin runtime, isolation/resource enforcement, install/update, emulator or physical-device test exists.
 - The diagnostics report is a specification only; its host UI, privacy filtering and user-triggered copy/export are not implemented or device-tested.
-- The report fixture contains no diagnostic data; the response intentionally contains only a report handle and presentation status.
+- Signature bytes in corpus packages are zero-filled placeholders; unknown/revoked trust cases use test-context stubs. No real key or signature was created.
 
 ## Safety boundary
 
-No signing, key creation/change, publisher enrolment, publication, deployment, merge, release, spending or destructive action occurred. CI has read-only repository permission and no signing or publication secrets. The draft branch is not merged.
+No signing, key creation/change, publisher enrolment, publication, deployment, merge, release, spending or destructive action occurred. CI has read-only repository permission and no signing or publication secrets. No generated ZIP was published or persisted. The draft branch is not merged.
 
 ## Key files
 
 - Schemas: `schemas/plugin-protocol.schema.json`, `schemas/plugin-capability-catalogue.schema.json`
 - Catalogue/descriptor: `contracts/plugin-capabilities.json`, `contracts/host-contract.json`
-- Fixtures: `contracts/fixtures/fixture-set.json`, `contracts/fixtures/protocol.request-diagnostics-report.json`, `contracts/fixtures/protocol.response-diagnostics-report.json`, `contracts/fixtures/jcs-cross-language-vector.json`
+- Fixtures: `contracts/fixtures/fixture-set.json`, diagnostics request/response fixtures and `jcs-cross-language-vector.json`
+- ZIP case index: `contracts/fixtures/package.rejection-cases.json`
+- ZIP generator: `tools/generate_hostile_zip_corpus.py`
 - Diagnostics spec: `docs/contracts/DIAGNOSTICS_REPORT_SPECIFICATION.md`
-- Architecture: `docs/architecture/REFERENCE_PLUGINS_AND_MASTER_TEMPLATE.md`
-- Validators: `tools/validate_contracts.py`, `tools/validate_contracts-ajv.mjs`
-- Workflow: `.github/workflows/contract-validation.yml`
+- Publisher trust design: `docs/contracts/PUBLISHER_TRUST_AND_UPDATE_SECURITY.md`
+- Plugin design: `docs/architecture/REFERENCE_PLUGINS_AND_MASTER_TEMPLATE.md`
+- Update flow: `docs/architecture/BROWSER_AND_PLUGIN_UPDATE_FLOW.md`
+- Validators/workflow: `tools/validate_contracts.py`, `tools/validate_contracts-ajv.mjs`, `.github/workflows/contract-validation.yml`
