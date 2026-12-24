@@ -1290,9 +1290,9 @@ The immutable contract snapshot `4daa91791995facc8a329270ec3be495f3f05bfe` has n
 - Independent cross-check: Ajv `8.17.1` with `ajv-formats 3.0.1`, Draft 2020-12 strict mode.
 - Four schemas passed official Draft 2020-12 meta-schema validation in both implementations.
 - All six positive fixtures passed; all three negative-schema fixtures were rejected as expected by both implementations.
-- The expanded Python semantic checker passed 28 checks, including the three pinned semantic-negative fixtures; generated unknown-capability, unsupported-capability-version, NFC/case-fold path-collision and unsorted-inventory cases; strict duplicate-key/BOM rejection; publisher identity binding; duplicate method mapping; and the default-deny catalogue checks.
+- The expanded Python semantic checker passed 43 checks, including the three pinned semantic-negative fixtures; generated unknown/absent capability, unsupported-version, NFC/case-fold collision and inventory-order cases; strict duplicate-key/BOM/invalid-UTF8/NaN rejection; publisher identity and synthetic digest binding; storage byte/depth quotas; health-summary uniqueness/UTC; method/capability and response/session correlation; duplicate method mapping; and default-deny catalogue checks.
 - Independent Ajv validation again passed all four schemas, six positive fixtures and three negative-schema fixtures.
-- Latest GitHub Actions run [51654082422](https://github.com/PeareMichael/Syntax/actions/runs/51654082422) completed successfully on runner commit `b44b1e377c0d3c0efe5aa0fc6ade9567288cfc73`.
+- Latest GitHub Actions run [51654821792](https://github.com/PeareMichael/Syntax/actions/runs/51654821792) completed successfully on runner commit `c7e4d62f57ab3d0870f800342372b90ee737530b`.
 - Exact test output and limitations are recorded in `docs/contracts/VALIDATION_RESULTS_2026-12-24.md`.
 
 This closes the initial independent schema/meta-schema and indexed fixture-validation task only. The semantic checker covers a limited subset of §2 and is not a complete semantic admission validator. The 42 hostile ZIP cases remain definitions only; no binary corpus or ZIP parser test exists. Publisher trust, cryptographic verification, broker protocol, runtime isolation and physical-device gates remain open. This is not owner acceptance of the draft contract.
@@ -1300,3 +1300,12 @@ This closes the initial independent schema/meta-schema and indexed fixture-valid
 The runner and read-only workflow are isolated on branch `validation/draft-2020-12`; no merge or change to `main` occurred. No signing, key, release, deployment or destructive action occurred.
 
 **Next work:** expand semantic coverage and deterministic hostile-archive test generation; complete the Android engine/runtime and data/trust architecture evidence; then cross-review the exact browser-owned contract with the separate plugin implementation plan. Do not begin substantial runtime implementation until the remaining architecture gates are evidenced and the contract is explicitly accepted.
+
+
+### §23.4 Expanded semantic and broker-model reference validation — 24 December 2026
+
+The pinned Draft 2020-12 schema/fixture run now has 43 passing primary Python checks plus the independent Ajv schema/fixture cross-check. Added reference vectors cover strict UTF-8/JSON parsing, capability category and method mapping, exact manifest/payload-inventory digest binding over the constrained fixture subset, storage serialized-byte/depth limits, health-summary uniqueness and UTC, method-specific response matching, session binding and duplicate outstanding request IDs.
+
+The tests are model/reference checks only. They do not implement or prove a production broker, storage engine, package admission pipeline, general RFC 8785 canonicalizer, cryptographic signature verifier or runtime. The exact report is `docs/contracts/VALIDATION_RESULTS_2026-12-24.md`; the latest successful run is [51654821792](https://github.com/PeareMichael/Syntax/actions/runs/51654821792).
+
+Remaining contract validation work: implement/verify a general RFC 8785 canonicalization profile with cross-implementation vectors; generate reproducible binary hostile ZIP vectors for all 42 case IDs; select and test a ZIP parser; complete publisher trust/provenance and production broker tests; and prove Android runtime/device behaviour. Do not collapse these independent layers into a single package-valid flag.
