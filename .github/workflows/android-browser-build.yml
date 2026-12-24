@@ -25,9 +25,11 @@ jobs:
       set +o pipefail
       yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
       set -o pipefail
-      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
       echo "${ANDROID_HOME}/platform-tools" >> "$GITHUB_PATH"
       echo "${ANDROID_HOME}/emulator" >> "$GITHUB_PATH"
+      test -x "${ANDROID_HOME}/platform-tools/adb"
+      test -x "${ANDROID_HOME}/emulator/emulator"
    - name: Verify official Gradle Wrapper JAR checksum
      shell: bash
      run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
