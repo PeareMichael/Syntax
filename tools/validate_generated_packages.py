@@ -117,6 +117,9 @@ def main():
     if len(sys.argv)!=3: raise SystemExit("usage: validate_generated_packages.py PINNED_ROOT CORPUS_DIR")
     root=Path(sys.argv[1]).resolve(); corpus=Path(sys.argv[2]).resolve()
     index=json.loads((corpus/"corpus-manifest.json").read_text("utf-8"))
+    positive=corpus/index["positiveControlArchive"]
+    validate_package(positive,{"signatureVerifierStub":"accept-for-test-only","noRealSignature":True,"trustState":"trusted-for-test-only"},root)
+    print("PASS PACKAGE-SHAPE positive-control (signature stub only)")
     early=0; streaming=0
     for item in index["cases"]:
         expected=item["expectedRejection"]
