@@ -489,3 +489,6 @@ Next actions:
 4. Keep the architecture freeze open until those evidence gates pass.
 
 No Android implementation, runtime, signing key, package signature, release, merge or destructive repository operation is implied or authorised.
+
+
+The machine-readable draft now includes a host-contract descriptor, protocol envelope schema, publisher-statement schema and capability catalogue JSON, with positive/negative protocol and publisher-shape fixtures. See `docs/contracts/README.md` and action plan §23.1. These files are draft inputs for independent validation, not proof of an accepted or implemented host API.
