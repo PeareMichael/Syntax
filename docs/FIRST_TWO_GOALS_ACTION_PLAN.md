@@ -1370,3 +1370,8 @@ The two plugin IDs are `com.pearemichael.syntax.plugins.universal-diagnostics` a
 ## 24. Implementation readiness and contract reconciliation
 
 The dated, verified readiness baseline and hard evidence gates are maintained in [Implementation Readiness and Contract Reconciliation](IMPLEMENTATION_READINESS_GATE.md). It records the main-branch 0.1.0 draft versus the unmerged 0.2.0 candidate, the validation workflow's branch-only status, and the evidence required for Android engine, plugin runtime, publisher trust, production ZIP admission, storage/recovery and CI integration. Recheck live repository state before acting; this record does not authorize merges, signing, key changes, publication or deployment.
+
+
+## 25. Development buttons and code quality workflow
+
+Use [DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md](DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md) as the operating specification for CONTINUE, REVIEW & IMPROVE, IMPLEMENT IMPROVEMENTS and CLEAN & OPTIMISE, including the coordinated development cycle, regression safeguards and quality report. This workflow does not change the approved product scope or approval boundaries.
