@@ -63,8 +63,15 @@ jobs:
       ./gradlew --no-daemon connectedDebugAndroidTest
    - name: Capture emulator engine probe log
      if: always()
+     timeout-minutes: 1
      shell: bash
-     run: mkdir -p app/build/reports && timeout 10s adb logcat -d -s SYNTAX_ENGINE_PROBE:I > app/build/reports/syntax-engine-probe-logcat.txt || true
+     run: |
+      mkdir -p app/build/reports
+      if command -v adb >/dev/null 2>&1; then
+       timeout --signal=TERM --kill-after=5s 10s adb logcat -d -s SYNTAX_ENGINE_PROBE:I > app/build/reports/syntax-engine-probe-logcat.txt 2>&1 || true
+      else
+       echo "adb unavailable; no emulator probe log was captured" > app/build/reports/syntax-engine-probe-logcat.txt
+      fi
 
    - name: Upload debug APK and browser test reports (CI artifacts only)
      if: always()
