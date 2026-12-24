@@ -99,12 +99,12 @@ The exact workflow/branch/commit and signing plan must still be explicitly appro
 - [x] Development signing workflow source prepared.
 - [x] Workflow source read back from GitHub.
 - [ ] Development keystore generated.
-- [ ] Four Android Actions secrets populated.
-- [ ] Secret names and keystore alias/fingerprint checked (without revealing values).
+- [x] Four Android Actions secrets reported populated by the owner (not independently inspectable through the repository connection).
+- [ ] Secret names and keystore alias/fingerprint independently checked (without revealing values).
 - [ ] Exact build/signing plan approved in chat.
 - [ ] Release unit tests passed on the approved commit.
 - [ ] Signed APK generated and signature verified.
 - [ ] APK installed and browser runtime tested on the Android device.
 - [ ] Same-key update tested with a subsequent development APK.
 
-No key generation, secret creation, Gradle execution, APK build, signing, installation, publication or merge has been performed as part of this preparation.
+The owner reports that the four Android Actions secrets have now been created. The assistant cannot inspect secret presence or values, so this remains an owner-reported state. No Gradle execution, APK build, signing, installation, publication or merge has been performed as part of this preparation.
