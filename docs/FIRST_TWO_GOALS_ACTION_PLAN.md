@@ -1189,3 +1189,51 @@ A gate cannot pass on documentation alone. Distinguish static review, unit test,
 - No browser or plugin application implementation, release publication, merge or destructive repository operation is authorised by this review.
 
 **Next work item:** define the browser-owned machine-readable contract and detailed testable specifications while preserving the A1–A8 evidence gates; then cross-review those contracts in the plugin repository. Substantial implementation remains gated until the target-device/runtime and trust foundations are evidenced and the architecture is explicitly accepted.
+
+
+---
+
+## 23. Browser-owned plugin contract baseline — 24 December 2026
+
+A browser-owned draft contract has now been written in `docs/contracts/` and the JSON Schema and shared fixtures have been added. This closes the documentation-definition task for the initial host contract baseline, but does **not** close architecture readiness or approve implementation.
+
+### Authoritative contract files
+
+- [Contract index](contracts/README.md)
+- [Host contract and trust/lifecycle/storage rules](contracts/PLUGIN_HOST_CONTRACT.md)
+- [Message protocol and error semantics](contracts/PLUGIN_PROTOCOL.md)
+- [Capability catalogue](contracts/PLUGIN_CAPABILITY_CATALOGUE.md)
+- [ZIP package, archive validation and provenance specification](contracts/PLUGIN_PACKAGE_SPECIFICATION.md)
+- [Manifest JSON Schema](../schemas/plugin-manifest.schema.json)
+- [Shared fixture guidance and test vectors](../contracts/fixtures/README.md)
+
+**Draft identifier:** `syntax.plugin-host` `0.1.0-draft`; protocol `syntax.plugin/1`; package `syntax-plugin-zip/1`; manifest schema v1; capability catalogue `1.0.0-draft`.
+
+### Contract decisions captured
+
+- Browser repository is the sole authority for host API, manifest, package, protocol and capability semantics.
+- Plugins are untrusted and use a narrow host-mediated protocol; website JavaScript receives no plugin API.
+- Runtime identifier is proposed as `syntax-js-sandbox`; AndroidX JavaScriptSandbox remains an unproven implementation candidate, not a device-support claim.
+- v1 capabilities are restricted to host-rendered panel presentation, own namespaced storage and privacy-filtered health summary. No general network, filesystem, page DOM, history, cookies, native code or arbitrary intents.
+- Package admission requires exact inventory, hashes, strict archive parsing, publisher authentication, compatibility checks, explicit consent and staged activation.
+- The package specification proposes Ed25519 detached publisher statements and RFC 8785 canonical JSON. This is a profile proposal only; publisher enrolment, trust anchors, rotation, revocation, compromise recovery and anti-rollback remain open.
+- Initial archive/message/resource ceilings are draft values requiring adversarial and physical-device validation.
+- Shared JSON fixtures include valid/invalid manifest examples, protocol examples and a hostile-package rejection case list. These are test vectors, not an implemented ZIP parser or cryptographic verifier.
+
+### Remaining gates — do not mark complete
+
+- [ ] Owner accepts or revises the draft contract and its versioning.
+- [ ] Resolve A1–A3: Android minimum/target policy, WebView proof and JavaScriptSandbox support/isolation/termination/resource proof on target devices.
+- [ ] Resolve A4/A7: publisher trust lifecycle, trust-anchor distribution, key rotation/revocation/recovery, authenticated release metadata and source-to-artifact provenance.
+- [ ] Resolve A5: exact storage schemas, quotas, retention, backup/restore and migration/rollback semantics.
+- [ ] Resolve A6: select/validate an archive parser, build actual hostile ZIP binary fixtures, fuzz and verify safe extraction.
+- [ ] Validate JSON Schema with an independent Draft 2020-12 validator and add semantic validation tests (including duplicate JSON keys, path canonicalization and SemVer range ordering).
+- [ ] Define precise panel action semantics, lifecycle payload schemas, storage record format, health-summary schema and diagnostics result schema.
+- [ ] Cross-review the exact draft against the plugin compatibility plan and pin fixture version/commit for both repositories.
+- [ ] Review branch protection and CI permission controls before code integration.
+
+### Implementation boundary
+
+No Android source, runtime, installer, cryptographic key, signature, plugin implementation, release or branch integration is created by this documentation milestone. Existing EXTENZA identities, branches, files and releases remain unchanged. No signing, publication, merge, destructive action or scope expansion is authorised.
+
+**Next safe work:** cross-review this exact draft in the plugin compatibility plan, resolve schema/protocol ambiguities, and plan validation tooling. Physical runtime, trust and device gates remain prerequisites to substantial implementation.
