@@ -233,3 +233,12 @@ Expanded resolver and navigation-policy regression coverage for uppercase scheme
 Extended the API 35 instrumentation smoke test to click an HTTP link from a locally rendered HTTPS-origin page and assert that the production WebView remains on the original HTTPS page. Unlike the existing pure-JVM policy tests, this exercises the WebViewClient actually installed by `MainActivity`, closing a gap between policy-unit coverage and app wiring.
 
 **Verification boundary:** test source was committed and read back from GitHub (blob `177891e15d796799ecf3f5ea03ff43b0ecf007d6`). The test has not been executed. No Gradle build, CI run, APK generation, emulator test, physical-device test, merge or release was started. The user's build approval gate remains active.
+
+
+## Browser navigation touch-target improvement — 24 December 2026
+
+**Commits:** `dc8cb536fc34eff4d827d5ccc52d7328347161ca`, `e895f177f2863246cd6a02eccf6b827d415928bd`, `39dad08944c510d8c08fc4e0bceb3ab2dd7f3c78`
+
+Expanded the four browser navigation controls from 42dp to 48dp high, meeting the common Android minimum touch-target recommendation. Added stable IDs for Reload and Home, and instrumentation assertions that all four navigation controls render at least 48dp high.
+
+**Verification boundary:** source and test changes committed; execution is pending. No Gradle build, CI run, APK generation, emulator test, physical-device test, merge or release was started. The build approval gate remains active.
