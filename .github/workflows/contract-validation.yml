@@ -45,3 +45,5 @@ jobs:
         run: node runner/tools/validate_contracts-ajv.mjs pinned
         env:
           JCS_OUTPUT: ${{ runner.temp }}/syntax-jcs-python.bin
+      - name: Generate deterministic hostile ZIP corpus
+        run: python runner/tools/generate_hostile_zip_corpus.py pinned "${{ runner.temp }}/syntax-hostile-zip-corpus"
