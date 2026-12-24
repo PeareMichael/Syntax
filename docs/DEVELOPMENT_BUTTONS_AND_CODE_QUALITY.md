@@ -6,14 +6,30 @@
 
 ## 1. The four permanent development actions
 
-### CONTINUE
-Purpose: advance the approved development plan from the latest verified checkpoint.
+### CONTINUE SYNTAX
+Purpose: the primary execution engine. One activation advances all currently executable, already-approved work rather than stopping after one small task.
 
-- Re-read the current authoritative plan and inspect live GitHub state before acting.
-- Select the highest-priority dependency-ready task already within approved scope.
-- Implement, test and record it; do not redo completed work without evidence.
-- Continue autonomously through routine decisions. Pause only for genuine blockers or approval boundaries.
-- Report completion or a blocker with exact branch, commit, evidence and next action.
+**Autonomous execution loop:**
+1. Recover and verify the live repository, branch, commit, rules, roadmap, first-two-goals plan, progress, pull requests, workflows and latest checkpoint.
+2. Select the highest-priority dependency-ready task within approved scope. Prioritise blockers, correctness/security defects, integration and acceptance gates, then useful implementation and quality work.
+3. Plan coherent work units and parallelise independent tasks where there are no shared-file, branch, resource or dependency conflicts.
+4. Make routine technical and sequencing decisions, implement the smallest complete change, and integrate with real dependent components early.
+5. Run focused tests, relevant regressions and builds. Diagnose failures from actual evidence, fix confirmed root causes and rerun affected checks. Never weaken tests.
+6. Save to an appropriate isolated branch. Read every changed file back from GitHub and verify repository, branch, commit, paths and blob IDs. Update existing authoritative progress/checkpoint records.
+7. Immediately select the next dependency-ready approved task and repeat without routine check-ins or completion pauses.
+8. Continue until approved executable work is exhausted, an essential decision/approval is needed, a genuine dependency blocker remains, or the active session/tool limit is reached.
+
+**Efficiency rules:**
+- Do useful independent work while CI is running; do not let one slow workflow idle the entire session.
+- Check status before polling and use bounded progressive backoff. Avoid repeated requests when the job has not changed.
+- Retrieve logs when available; record unavailable logs honestly and never guess a failure cause.
+- Use bounded retries and change diagnostic strategy after repeated failures.
+- Avoid duplicate discovery, unnecessary builds, micro-commits, speculative rewrites and cosmetic churn.
+- Continue only in the active session; do not claim background execution after it ends.
+
+**Interrupt only when essential:** ask for a specific user decision or missing information only when work cannot safely proceed without it. Preserve the checkpoint and resume after the answer. Stop for all existing approval boundaries: signing/key operations, merge, release/publication/deployment, spending, credentials/sensitive access, destructive or irreversible actions, and material scope/security/privacy changes. CONTINUE is not blanket approval.
+
+The three project controls remain available: CONTINUE SYNTAX executes; REVIEW & IMPROVE diagnoses and recommends without implementation; OPTIMISE & CLEAN performs evidence-backed, behaviour-preserving improvements.
 
 ### REVIEW & IMPROVE
 Purpose: inspect and diagnose without changing project files.
