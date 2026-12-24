@@ -31,3 +31,8 @@ These documents do not establish a working Android runtime, package installer, s
 - `contracts/plugin-capabilities.json` — closed draft capability allowlist.
 
 The JSON Schema files target JSON Schema Draft 2020-12. JSON syntax/read-back checks have been performed; independent JSON Schema conformance validation and semantic validation remain open gates. The host must additionally enforce rules that JSON Schema cannot express, including duplicate object keys, canonicalized path uniqueness, semantic version range ordering, exact ZIP inventory, cryptographic trust and safe extraction.
+
+
+Additional shared vectors:
+- `publisher-statement.shape-only.json` — publisher statement shape only; no signature or trust is implied.
+- `protocol.invalid-unknown-method.json` — must fail the protocol schema because the method is not in the allowlist.
