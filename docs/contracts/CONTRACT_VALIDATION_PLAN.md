@@ -200,3 +200,8 @@ The validation suite now includes six verbatim input/output pairs from the `cybe
 Both Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` must match all reference output bytes and number serializations. The upstream repository also hosts a 100-million-number dataset exceeding 3 GB; that dataset is intentionally not downloaded or vendored. The curated Appendix B vectors are the bounded committed edge suite.
 
 Sources: RFC 8785 Appendix B/I: https://www.rfc-editor.org/rfc/rfc8785.html#appendix-B and https://www.rfc-editor.org/rfc/rfc8785.html#appendix-I; reference data commit: https://github.com/cyberphone/json-canonicalization/tree/32a48195b9b20fe67b1795e39e4509f14d860b45/testdata.
+
+
+## 8.3 RFC 8785 reference corpus execution result
+
+GitHub Actions run [51658834316](https://github.com/PeareMichael/Syntax/actions/runs/51658834316), immutable snapshot `6748b0c9f2f159388da0913f5f19c0be0290353b`, runner/workflow commit `d2542e10716155457e422857b5708d22e3871903`, passed all 80 Python checks. Both Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` matched all six imported reference input/output pairs and all 26 RFC 8785 Appendix B number vectors, including rejection of NaN and Infinity. The 100-million-number upstream dataset (>3 GB) remains intentionally excluded. The same run passed the four schemas, eight positive fixtures, three negative-schema fixtures and both ZIP reference stages (26 structural + 16 later-stage expected rejections).
