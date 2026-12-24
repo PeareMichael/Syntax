@@ -118,28 +118,9 @@ Follow the detailed action plan rather than inventing a competing roadmap. In br
 
 Do not skip dependencies or mark a gate complete because documentation exists.
 
-## 11. AUTO SUGGEST button — user-facing command helper
+## 11. Button and AUTO SUGGEST authority
 
-**Purpose:** AUTO SUGGEST helps the user choose the best next message to send. It is a recommendation button, not an execution or background-work button.
-
-When activated, it must:
-1. Recover the latest available SYNTAX context from the current conversation and authoritative GitHub records.
-2. Inspect the current verified repository state, action plan, roadmap, rulebook, progress, decisions, blockers and approval boundaries. Do not rely on stale conversation summaries when live verification is available.
-3. Identify the single highest-value next action that advances the two approved goals efficiently and safely.
-4. Account for dependencies, existing work, known failures, test evidence, architecture decisions and the user's autonomy preferences.
-5. Avoid duplicate work, unnecessary restarts, speculative changes and reopening settled decisions without new evidence.
-6. Produce one concise recommendation and the exact ready-to-send message the user should write next. The message must be specific enough to trigger the intended work without requiring the user to rewrite it.
-7. Explain briefly why this is the best next step and identify any approval boundary it would encounter.
-8. Re-evaluate from the latest state each time; never keep suggesting a stale instruction after project progress changes.
-
-**Interaction contract:**
-- Button label: **AUTO SUGGEST**.
-- Its output is the recommended next user message, not a command that silently starts work.
-- The user chooses whether to send/use the suggested message.
-- The suggested message must preserve all SYNTAX rules and approval boundaries.
-- If there is a genuine blocker or approval needed, recommend the smallest unblock/approval message rather than pretending normal work can proceed.
-- If both goals are complete, recommend a verification/closeout message or state that no further implementation instruction is needed.
-- The button operates in the active ChatGPT conversation only. It does not run in the background, guarantee persistent UI availability, or create a real shell command.
+All current button and AUTO SUGGEST behaviours are defined only in [SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md](SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md). This canonical contract supersedes the older helper instructions; do not maintain duplicate definitions here.
 
 ## 12. Continuity and completion
 
@@ -155,7 +136,7 @@ At meaningful checkpoints, preserve a concise record of:
 When work pauses, provide a clear resume instruction/button where supported. Continue from the verified checkpoint rather than restarting. Provide a final evidence-based report when the requested goal is complete or a genuine blocker/approval boundary requires stopping.
 
 
-## 11. User-facing controls and operating contract
+## 13. User-facing controls and operating contract
 
 The canonical and current ChatGPT-facing Work Menu, AUTO SUGGEST behaviour, autonomy model, reporting rules, progress calculation and approval boundaries are maintained in [SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md](SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md).
 
