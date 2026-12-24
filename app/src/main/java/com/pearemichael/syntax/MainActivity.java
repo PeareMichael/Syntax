@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -33,12 +34,32 @@ public final class MainActivity extends Activity {
 
  @Override protected void onCreate(Bundle state) {
   super.onCreate(state);
-  getWindow().setStatusBarColor(BG);
-  getWindow().setNavigationBarColor(BG);
+  if(Build.VERSION.SDK_INT>=35){
+   getWindow().setStatusBarColor(Color.TRANSPARENT);
+   getWindow().setNavigationBarColor(Color.TRANSPARENT);
+  }else{
+   getWindow().setStatusBarColor(BG);
+   getWindow().setNavigationBarColor(BG);
+  }
   LinearLayout root=new LinearLayout(this);
   root.setOrientation(LinearLayout.VERTICAL);
   root.setBackgroundColor(BG);
   root.setPadding(dp(10),dp(8),dp(10),dp(4));
+  root.setOnApplyWindowInsetsListener((view,insets)->{
+   int left=insets.getSystemWindowInsetLeft();
+   int top=insets.getSystemWindowInsetTop();
+   int right=insets.getSystemWindowInsetRight();
+   int bottom=insets.getSystemWindowInsetBottom();
+   if(Build.VERSION.SDK_INT>=28&&insets.getDisplayCutout()!=null){
+    android.view.DisplayCutout cutout=insets.getDisplayCutout();
+    left=Math.max(left,cutout.getSafeInsetLeft());
+    top=Math.max(top,cutout.getSafeInsetTop());
+    right=Math.max(right,cutout.getSafeInsetRight());
+    bottom=Math.max(bottom,cutout.getSafeInsetBottom());
+   }
+   view.setPadding(dp(10)+left,dp(8)+top,dp(10)+right,dp(4)+bottom);
+   return insets;
+  });
 
   LinearLayout addressRow=new LinearLayout(this);
   addressRow.setGravity(Gravity.CENTER_VERTICAL);
