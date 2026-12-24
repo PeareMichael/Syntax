@@ -326,3 +326,15 @@ Workflow plan:
 The workflow has read-only repository permissions. It does not publish, deploy, create a GitHub release, merge a pull request, or use production signing credentials. The resulting APK is a working test build and is not suitable for Play Store distribution or upgrades signed with any future production key.
 
 **Execution evidence at documentation time:** workflow file committed and read back; workflow registered as active by GitHub; no workflow run had yet appeared in the Actions run list. Build/test outcome remains pending and must not be represented as passed until the run and artifacts are inspected.
+
+
+## Instrumentation test compilation correction — 24 December 2026
+
+**Source baseline:** `8f21c7880a71f562fa1d958250fa5be692f01441`  
+**Workflow run:** [51673731852](https://github.com/PeareMichael/Syntax/actions/runs/51673731852)
+
+The latest working-release workflow completed the JVM tests, release assembly and temporary test-key APK signing/verification, but Android instrumentation-test compilation failed because `BrowserEngineSmokeTest` calls `MainActivity.restoreBrowserState(Bundle)` while that method was private. The emulator install/launch step was therefore skipped. The uploaded artifact is not evidence of an installable, runtime-tested APK.
+
+A minimal source correction changes only `restoreBrowserState(Bundle)` from private to package-private. This keeps the method unavailable outside the application package while allowing the instrumentation test, which is in the same package, to exercise the existing session-restore path. No runtime logic or public API is changed.
+
+**Verification boundary:** source change and documentation only. No Gradle task, build, CI workflow, APK generation, signing operation, emulator test, installation, merge or release was run after this correction. The next validation still requires the user's explicit approval to start a build/test workflow.
