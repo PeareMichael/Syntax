@@ -426,6 +426,19 @@ The SYNTAX browser is a native Android application. Website rendering may use an
 
 No cross-repository compatibility claim is complete based solely on documentation or a successful build of one repository.
 
+## 10.2 First two goals — comprehensive execution plan
+
+The detailed, binding action sequence for the first two product goals is maintained in [`docs/FIRST_TWO_GOALS_ACTION_PLAN.md`](FIRST_TWO_GOALS_ACTION_PLAN.md). It expands the roadmap into baseline audit, browser architecture, data/storage/migration, GitHub browser updates, signing/release integrity, plugin threat model, versioned host API, package validation, permissions, runtime/lifecycle, plugin updates, Universal Diagnostics, master-template extraction, second-plugin proof, CI, regression, device acceptance and evidence gates.
+
+The plan is deliberately limited to:
+1. A reliable native Android browser with GitHub-based browser updates.
+2. An independently installable plugin platform, proven by Universal Diagnostics and a second plugin generated from the master template.
+
+The separate plugin repository has a companion planning document at [`docs/SYNTAX_PLUGIN_COMPATIBILITY_PLAN.md`](https://github.com/PeareMichael/-Adim-diagnostics-plugin/blob/main/docs/SYNTAX_PLUGIN_COMPATIBILITY_PLAN.md). Its existing EXTENZA implementation and approved project plan remain intact. The companion document is a SYNTAX planning track only; it does not assert that the current plugin is SYNTAX-compatible.
+
+The detailed plan supersedes no existing security or approval boundary. In particular, no signing-key creation/change or signing operation is authorised by planning; each still requires explicit approval. Browser installation must use Android's supported installer flow, and the plan does not promise silent self-installation.
+
+
 ## 11. Immediate next actions
 
 1. Verify and record repository access, branch and Actions configuration.
