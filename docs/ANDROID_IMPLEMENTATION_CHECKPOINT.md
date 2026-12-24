@@ -49,3 +49,15 @@ The current branch workflow `.github/workflows/android-browser-build.yml` now in
 The earlier run [51664129595](https://github.com/PeareMichael/Syntax/actions/runs/51664129595) succeeded for source commit `90ec7d273c9d58827530faa49dfb5b8ecafdab09`, but its recorded job steps show direct pinned-Gradle build/test, APK metadata/signature verification and artifact upload only. It did **not** execute the newer Wrapper checksum or emulator smoke-test steps. Those newer workflow gates remain pending until a run on the current workflow revision completes successfully.
 
 No physical-device installation or test is established by an emulator run. WebView remains a prototype candidate; GeckoView comparison and final Android support policy remain open. This checkpoint does not authorise merging the draft PR.
+
+
+## API 35 emulator CI failure and runner-tooling correction — 24 December 2026
+
+**Workflow run:** [51665423637 — failure](https://github.com/PeareMichael/Syntax/actions/runs/51665423637)  
+**Tested workflow/source checkpoint:** previous branch revision before the current Android SDK setup correction.
+
+The run verified the Gradle Wrapper JAR checksum, completed `clean testDebugUnitTest assembleDebug`, and passed APK package metadata plus debug-signature verification. The API 35 emulator step failed before emulator boot or instrumentation tests began: the shell reported `adb: command not found`. This is a CI runner PATH/tool installation defect, not evidence of an application/WebView test failure. The subsequent log-capture command also could not find `adb`; artifact upload succeeded.
+
+The current branch workflow has been corrected to explicitly install the Android `platform-tools` package, add both `$ANDROID_HOME/platform-tools` and `$ANDROID_HOME/emulator` to the GitHub Actions PATH, and assert that the `adb` and emulator executables exist before continuing. The current workflow file was read back and verified at blob `1b639d88399e97c28a9e4649bb6b4bcc15165f76`; the prior tested revision's workflow blob `dd2a94e987dcef013992aa6cfbccf02e4988d2f2` lacked this setup.
+
+**Status:** CI tooling correction is present in the current branch file. It is not yet validated by a successful rerun. The emulator test remains pending; no API 35 emulator behaviour result and no physical-device test may be claimed from run 51665423637.
