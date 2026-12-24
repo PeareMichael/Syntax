@@ -159,18 +159,45 @@ When work pauses, provide a clear resume instruction/button where supported. Con
 
 The four permanent actions and their operating rules are defined in [DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md](DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md): CONTINUE, REVIEW & IMPROVE, IMPLEMENT IMPROVEMENTS and CLEAN & OPTIMISE. Use the coordinated cycle and quality-report requirements there. CLEAN & OPTIMISE is behaviour-preserving by default; do not refactor without evidence or run it merely for cosmetic churn.
 
-## 13. CONTINUE button — maximum practical autonomy
+## 13. CONTINUE button — continuous autonomous execution
 
-**Purpose:** CONTINUE is the execution control for approved SYNTAX work. It should do as much useful work as safely possible without routine user input.
+**Purpose:** CONTINUE is SYNTAX's primary execution engine. One activation should advance all currently executable, already-approved work efficiently, not merely complete one small task and stop.
 
-When CONTINUE is selected:
-1. Recover and verify the latest repository, branch, commit, project rules, action plan, progress records, workflow results and exact checkpoint before acting.
-2. Continue the highest-priority unfinished task already authorised by the first-two-goals plan. Do not ask the user to choose routine technical, implementation, testing, troubleshooting or sequencing details.
-3. Independently make ordinary engineering decisions, implement in-scope changes, run relevant tests, diagnose evidence-backed failures, fix confirmed causes, rerun regression checks and document the outcome.
-4. When a task passes its evidence gate, proceed directly to the next dependency-ready approved task in the same active work session. Do not stop merely to announce routine completion or request permission for an already-approved next step.
-5. Keep the user-facing project controls available at checkpoints: CONTINUE SYNTAX, REVIEW & IMPROVE, and OPTIMISE & CLEAN. CONTINUE remains the autonomous execution action; review/recommendation actions do not silently implement unapproved proposals.
-6. Ask for input only when a specific decision genuinely belongs to the user or work cannot safely proceed without missing information. State the exact decision, why it matters, and the smallest required response. After the user answers, resume from the recorded checkpoint without restarting.
-7. Pause for all approval boundaries in section 8, including signing/key operations, merge, release/publication/deployment, spending, sensitive access, destructive/irreversible actions and material scope changes. CONTINUE does not grant blanket approval for these actions.
-8. Do not imply background execution or continuous monitoring after the active session ends. Work only while the active interaction and available tools permit; report pending work accurately.
+### Execution cycle
 
-**Default:** If no user input or approval is required, keep working autonomously through the approved plan. No routine check-in is required between safe, in-scope tasks.
+On activation:
+
+1. **Recover:** verify the live repository, active branch, latest commit, rulebook, roadmap, first-two-goals action plan, progress/evidence records, open pull requests, workflow runs and latest checkpoint. Reconcile stale records before acting.
+2. **Prioritise:** select the highest-value dependency-ready task within the two approved goals. Prefer critical blockers, correctness/security defects, integration failures, acceptance-gate work, then useful implementation and quality improvements. Do not invent scope or redo verified work.
+3. **Plan efficiently:** split work into coherent, verifiable units. Identify independent tasks that can safely proceed in parallel; parallelise only when they do not contend for the same files, branch state, mutable resources or dependent decisions. Sequence dependent work explicitly.
+4. **Execute:** make routine engineering, architecture, sequencing, implementation and testing decisions autonomously. Implement the smallest complete change, integrate real dependencies early, and avoid speculative rewrites or unnecessary micro-commits.
+5. **Verify:** run focused tests first, then relevant regression checks and builds. Test the exact commit being reported. Diagnose failures from logs/output, fix confirmed root causes, and rerun affected checks. Never weaken tests to obtain a pass.
+6. **Save and reconcile:** commit safe in-scope changes to an appropriate isolated branch; read every changed file back from GitHub; verify repository, branch, commit, paths and blob SHAs; update the existing authoritative progress/checkpoint records. Do not claim a save without read-back evidence.
+7. **Repeat:** after each verified task, immediately choose the next dependency-ready approved task in the same active session. Do not pause for routine completion announcements or ask the user to select ordinary next steps.
+8. **Close the active cycle:** continue until all currently executable approved tasks are complete, the next task depends on an unresolved prerequisite, an approval/input boundary is reached, or the active session/tool limits prevent further work. Report the exact state and best next action.
+
+### Efficient orchestration and waiting
+
+- Prefer useful parallel work over idle waiting when independent approved tasks exist.
+- For CI and external operations, check current status before polling. Use bounded, progressively longer backoff; do not repeatedly fetch an unchanged running job.
+- While a workflow is running, work on independent approved tasks where safe, then return to inspect its result.
+- Retrieve logs when available. If logs are temporarily unavailable, record that fact and use other verifiable evidence; do not invent a failure cause.
+- Set sensible time/resource limits for retries and diagnostics. After a repeated failure, change the diagnostic approach rather than blindly repeating it.
+- Preserve the last known-good checkpoint and failure evidence. Avoid unnecessary builds, duplicate discovery, broad refactors and repeated documentation.
+- Never claim background execution or continuous monitoring after the active interaction ends. Continue only while the active session and available tools permit.
+
+### User interruptions and approval boundaries
+
+- Do not ask routine questions about implementation details, technical choices, task order, test selection or ordinary in-scope fixes.
+- Ask only when a specific user decision or missing information is genuinely essential. State the exact decision, why it matters, the safe default if one exists, and the smallest response needed. Save the checkpoint and resume from it after the user answers.
+- Stop for every approval boundary in section 8: signing/key creation or custody changes and each signing operation; merge; release/publication/deployment; spending; credentials or sensitive access; destructive/materially irreversible actions; material scope expansion or significant unapproved security/privacy trade-offs.
+- A CONTINUE request is not blanket approval for restricted actions.
+
+### User-facing controls
+
+Keep the three project controls available:
+- **CONTINUE SYNTAX** — autonomous execution described here.
+- **REVIEW & IMPROVE** — inspect and recommend; do not silently implement recommendations.
+- **OPTIMISE & CLEAN** — make evidence-backed, behaviour-preserving quality improvements within approved scope.
+
+**Default:** Work continuously through all currently executable, approved tasks with maximum practical speed and minimum interruption. Stop only at a genuine blocker, essential user decision, explicit approval boundary, exhausted approved work, or active-session/tool limit.
