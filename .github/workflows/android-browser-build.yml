@@ -5,6 +5,9 @@ on:
  workflow_dispatch:
 permissions:
  contents: read
+concurrency:
+ group: syntax-android-browser-${{ github.ref }}
+ cancel-in-progress: true
 jobs:
  android-debug:
   runs-on: ubuntu-24.04
