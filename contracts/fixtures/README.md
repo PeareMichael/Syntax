@@ -50,3 +50,6 @@ Draft 0.2.0 adds:
 - `protocol.response-diagnostics-report.json` — response contains only an opaque report ID and presentation status.
 
 The diagnostics report field allowlist, privacy exclusions and host-owned Copy/Export controls are defined in `docs/contracts/DIAGNOSTICS_REPORT_SPECIFICATION.md`.
+
+
+- `jcs-cross-language-vector.json` — RFC 8785 canonicalization vector shared by the Python and Node validation runners. It covers Unicode, control characters, nested key ordering and numeric edge values.
