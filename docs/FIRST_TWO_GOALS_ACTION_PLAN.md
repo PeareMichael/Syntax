@@ -1390,3 +1390,21 @@ The first native Android foundation build completed successfully in GitHub Actio
 ## 28. Verified Gradle Wrapper implementation — 24 December 2026
 
 The Android foundation branch now includes the official Gradle 9.6.0 Wrapper scripts and JAR sourced from the Gradle upstream `v9.6.0` tag. `gradle/wrapper/gradle-wrapper.properties` pins the official HTTPS distribution URL and published distribution SHA-256 `bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01`. The Wrapper JAR's published SHA-256 is `497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7`; CI verifies it explicitly and uses `./gradlew` for the build. Gradle Setup Action v4 performs automatic Wrapper validation. The exact Wrapper-based CI result remains pending. See [Android Browser Foundation](ANDROID_BROWSER_FOUNDATION.md) and [Android Implementation Checkpoint](ANDROID_IMPLEMENTATION_CHECKPOINT.md).
+
+
+
+## 37. API 35 browser smoke-test recovery checkpoint — 24 December 2026
+
+**Failed workflow:** [Run 51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387)  
+**Failed job:** `android-debug`, job ID `159761455055`  
+**Source commit under test:** `2c7229ac8b6d1802db7e06fb096e19924181385d`  
+**Evidence artifact:** `syntax-browser-debug-and-tests`, artifact ID `17808665757`  
+**Failure:** `BrowserEngineSmokeTest.appWebViewUsesRestrictedSettingsAndRendersLocalPage` failed because `WebView.getSettings()` was called from the Android instrumentation thread rather than the main UI thread. The exact XML report identifies `BrowserEngineSmokeTest.java:58`; the stack trace is an Android WebView thread-affinity exception, not evidence of a browser navigation/rendering failure.
+
+The artifact confirms all 12 JVM unit tests passed, and the earlier workflow's debug APK assembly and metadata/signature checks passed. The connected API 35 smoke test did not complete, so browser engine rendering/security settings are not yet verified by this run. The engine probe log was empty.
+
+**Recovery change:** isolated branch `fix/api35-webview-main-thread-smoke-test`, commit `619a9648a31c046cdd4ff601694ad55d31a33a97`. The smoke test now performs root-view/insets inspection, WebView lookup, WebSettings reads and third-party-cookie verification inside `Instrumentation.runOnMainSync`, propagates assertion failures to the test thread, and retains main-thread navigation/rendering operations. No production application code was changed.
+
+**Verification boundary:** GitHub read-back confirms the updated test file blob `9dd1729b6c9d63d5c17ad56191c44de5911926e3`. No Gradle task, APK build, connected instrumentation rerun, signing operation, merge or release was started during this recovery. The corrected instrumentation test still needs execution under an explicitly approved APK build/test workflow before the API 35 smoke-test gate can be closed.
+
+**Other open recovery/approval checkpoints:** draft PR #2 contains a KVM-only workflow change and does not address this confirmed test-thread failure; draft PR #3 proposes an explicit manual APK-build approval gate; draft PR #4 consolidates the Work Menu contract. All remain unmerged. PR merges remain subject to explicit owner approval. The development-only GitHub secret presence/format validation is recorded separately in run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730); it did not compare the Android certificate fingerprint to the keystore certificate and did not perform an APK build or signing operation.
