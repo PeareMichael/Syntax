@@ -562,3 +562,18 @@ Both development identities have now been generated and locally validated. This 
 Non-secret public metadata is recorded in `docs/keys/SYNTAX_DEV_ANDROID_CERTIFICATE.md` and `docs/keys/SYNTAX_DEV_PLUGIN_PUBLISHER_PUBLIC_KEY.md`. Private material is not committed.
 
 **Current stage:** Key generation and local format validation complete; manual entry of the five prepared values into GitHub Actions repository secrets is the remaining provisioning step. Secret presence cannot be verified through the current GitHub connector.
+
+
+## Development secret provisioning checkpoint — 24 December 2026
+
+The user confirmed that all five development signing values have been entered in the GitHub Actions repository secrets page. This is user-reported completion of manual entry; the GitHub connector cannot read secret values or independently enumerate repository secrets, so presence and correctness are not yet verified.
+
+A manual, non-build verification workflow has been added:
+- Path: `.github/workflows/verify-development-secrets.yml`
+- Commit: `fb04b3b39e7a01bbab692d703fa149e27e289c10`
+- Read-back blob SHA on `main`: `fe0ace0a697b86d0c5a1977a8be53035265b7d13`
+- Trigger: manual `workflow_dispatch` only.
+- Checks: all five secrets are non-empty; the Android PKCS12 store opens with the configured password and alias and contains a valid private-key entry; the Ed25519 PKCS#8 key parses and derives the exact public key already recorded above.
+- It does not build an APK, perform APK/plugin signing, upload artifacts, publish a release, or print secret values.
+
+**Next required action:** manually run **Actions → Verify development signing secrets → Run workflow** in GitHub. The workflow run result must be read back before provisioning can be marked verified. The available connector cannot dispatch this workflow. No build or signing approval is implied by this verification step.
