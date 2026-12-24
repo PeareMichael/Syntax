@@ -62,3 +62,10 @@ No exact visited URL, title, search query, page text, account identity, credenti
 ## 6. Change control
 
 Capability IDs are permanent and never repurposed. Breaking semantics require a new capability version; removed capabilities remain reserved and are rejected by new hosts. A catalogue change must update the manifest schema where needed, protocol method table, shared fixtures, security review and plugin compatibility plan. This catalogue is a draft until owner acceptance.
+
+
+## 7. Machine-readable catalogue schema and method mapping
+
+The authoritative JSON catalogue is `../../contracts/plugin-capabilities.json`; its structural schema is `../../schemas/plugin-capability-catalogue.schema.json`. The protocol schema repeats the closed capability ID set where lifecycle grant events need it. Contract validation must compare the two sources and fail if IDs, versions, methods or default-grant values differ.
+
+The catalogue is still draft. A schema-valid catalogue does not create grants or prove that the host implements any method.
