@@ -45,16 +45,18 @@ jobs:
       "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk
       "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
 
-   - name: Enable KVM hardware acceleration for Android emulator
+   - name: Select available Android emulator acceleration
+     id: emulator_accel
      shell: bash
      run: |
-      echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-      sudo udevadm control --reload-rules
-      sudo udevadm trigger --name-match=kvm
-      test -e /dev/kvm
-      test -r /dev/kvm
-      test -w /dev/kvm
-      ls -l /dev/kvm
+      if [ -e /dev/kvm ] && [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+       echo "mode=kvm" >> "$GITHUB_OUTPUT"
+       ls -l /dev/kvm
+       echo "KVM acceleration available."
+      else
+       echo "mode=tcg" >> "$GITHUB_OUTPUT"
+       echo "::warning::/dev/kvm is unavailable on this runner; using the explicitly enabled Android Emulator TCG fallback."
+      fi
 
    - name: Run API 35 emulator browser-engine smoke tests
      shell: bash
@@ -65,8 +67,14 @@ jobs:
       test -f "$ANDROID_AVD_HOME/syntax-api35.ini"
       test -f "$ANDROID_AVD_HOME/syntax-api35.avd/config.ini"
       "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" list avd
-      emulator -avd syntax-api35 -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect -no-snapshot -accel on > /tmp/syntax-emulator.log 2>&1 &
-      if ! timeout 300s adb wait-for-device; then
+      if [ "${{ steps.emulator_accel.outputs.mode }}" = "kvm" ]; then
+       ACCEL_ARGS=(-accel on)
+      else
+       export ANDROID_I_WANT_MY_TCG=yes
+       ACCEL_ARGS=(-accel off)
+      fi
+      emulator -avd syntax-api35 -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect -no-snapshot "${ACCEL_ARGS[@]}" > /tmp/syntax-emulator.log 2>&1 &
+      if ! timeout 900s adb wait-for-device; then
        cat /tmp/syntax-emulator.log
        exit 1
       fi
