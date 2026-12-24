@@ -1271,7 +1271,7 @@ Resolved draft ambiguities:
 
 The validation plan is authoritative at `docs/contracts/CONTRACT_VALIDATION_PLAN.md`. The binary hostile ZIP corpus is not generated. No schema conformance run, ZIP parser test, signature verification, runtime or device test is claimed.
 
-**Current documentation snapshot to cross-review:** `7b05ff71e4c8de67ea0f9fb3817fea18fe7fe03c` (SYNTAX main). This is a review pin only, not owner acceptance.
+**Current documentation snapshot to cross-review:** `4daa91791995facc8a329270ec3be495f3f05bfe` (SYNTAX main). This is a review pin only, not owner acceptance.
 
 Remaining acceptance gates:
 - [ ] Run independent Draft 2020-12 schema/meta-schema validation with format assertion enabled.
