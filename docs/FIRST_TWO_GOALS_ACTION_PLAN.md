@@ -1022,3 +1022,117 @@ The architecture review identifies these items as gates before substantial imple
 **Gate status:** Phase A repository inventory is complete for the available GitHub state, but the requirements freeze is still open on A1/A8 and the architecture dependencies above. Gates B, C, E and F are not accepted. No substantial app or plugin implementation should begin until the target-device/runtime proofs and versioned cross-repository contracts are reviewed.
 
 **Next action:** produce the browser-owned architecture, threat-model, data, package/manifest, host API and test-contract specifications using the recommendations above; resolve A1–A9 with evidence; cross-review the contract in both repositories; then conduct a final architecture readiness review before implementation.
+
+
+---
+
+## 21. Final resilience, privacy, compatibility and usability requirements — 24 December 2026
+
+**Status:** Approved planning requirements within Goals 1 and 2; documentation only. These strengthen the existing browser and plugin goals and do not add a third product goal. They are requirements, not claims of implementation or device verification.
+
+### 21.1 Browser resilience and everyday usability
+
+The browser acceptance baseline must include:
+
+- **Session recovery:** persist a bounded, privacy-aware tab/session snapshot; restore after ordinary restart and process death; handle corrupted or stale snapshots without blocking startup. Private/incognito sessions must not be restored into ordinary history or persisted beyond their explicitly defined private-session lifetime.
+- **Download lifecycle:** show progress and destination; support cancellation; handle interrupted/resumed transfers only where the source and HTTP semantics permit; validate destination and file type; prevent path traversal and unsafe overwrite; clean abandoned temporary files safely. Do not auto-open downloaded files.
+- **Site permission controls:** maintain per-origin grants/denials for supported permissions, honour Android runtime permission state, provide revocation and clear-data controls, and never turn a website permission into a plugin capability.
+- **Safe navigation:** handle TLS errors without bypass, mixed content, redirects, external intents, custom schemes, file/content URLs, pop-ups and downloads through explicit host policy. Treat website content and URLs as untrusted; do not expose privileged browser or plugin APIs to page scripts.
+- **Update continuity:** preserve compatible user data and installed plugin records across browser upgrades; validate migrations before activation; retain a recoverable prior state where technically possible. Explain that Android controls package installation and may require user confirmation.
+- **Offline and degraded network:** browser shell, settings and installed plugin manager remain usable offline; browsing reports understandable network failures; update discovery/download clearly reports offline, rate-limit and server errors. Do not claim online functions work offline.
+- **Accessibility:** define testable requirements for screen readers, touch target sizes, focus order, contrast, text scaling, keyboard/switch navigation where supported, and clear error/recovery wording.
+- **Resource discipline:** bound tabs, renderer/process pressure, caches, download concurrency, retries, background work and log volume. Define behaviour under low memory, low storage, battery restrictions and process recreation.
+
+### 21.2 Plugin management and failure containment
+
+The host-owned plugin control centre must expose, per installed plugin:
+
+- Stable identity, publisher, version, declared host API range and compatibility state.
+- Enable/disable, uninstall and update controls.
+- Requested versus granted capabilities, purpose text and revocation.
+- Namespaced storage usage, quota status and explicit clear-data action.
+- Last activation/health state and actionable failure explanation without exposing sensitive data.
+
+Runtime and lifecycle requirements:
+
+- A plugin crash, timeout, malformed message or resource-limit breach must not crash the browser process or corrupt another plugin's state.
+- Enforce bounded execution time, message size, output size, memory/resource policy and cancellation/termination.
+- Treat every plugin message, return value, diagnostic result and persisted value as untrusted; validate schema, type, size and state transition at the host boundary.
+- Permission revocation must take effect for subsequent operations and terminate or constrain active work as necessary; an update cannot silently add capabilities.
+- Stage updates separately, validate them before activation, preserve the last known-good installed version until activation succeeds where feasible, and define rollback/recovery behaviour.
+- Uninstall must remove executable package and registration while applying the explicitly documented data-retention choice; never delete another plugin's namespace.
+- Universal Diagnostics may report host/plugin health only through documented, least-privilege APIs. It must not read page DOM, passwords, cookies, full browsing history or arbitrary private browser data. No telemetry or automatic repair by default.
+
+### 21.3 Shared Health and Recovery boundary
+
+Add a browser-owned Health and Recovery service boundary, not a new product or a privileged plugin.
+
+It may expose a narrow, versioned, privacy-filtered set of health events and status codes for startup, renderer, runtime, plugin lifecycle, storage/migration, downloads and update failures. The host retains control of sensitive logs and remediation.
+
+- Plugins receive only explicitly documented, redacted health summaries needed for their function.
+- No raw browsing history, credentials, cookies, page contents, full URLs or private-session data are exposed.
+- Diagnostics must distinguish pass, fail, warning, skipped, unavailable and permission-denied; unsupported checks must never be reported as passing.
+- Recovery actions that change data, permissions, packages or settings require host-owned confirmation and must be separately specified. No autonomous destructive repair.
+
+### 21.4 Backup, restore and data lifecycle
+
+Define before implementation:
+
+- Which browser settings, bookmarks and other user-selected data can be exported/imported; whether history and open tabs are excluded by default; and how users preview the contents.
+- Plugin package backup versus plugin data backup as separate choices. Reinstallation must revalidate package provenance, integrity, API compatibility and permissions; a backup must not confer trust.
+- Integrity checks, schema versions, atomic restore/staging, conflict handling, insufficient-storage handling and rollback on failure.
+- Never include APK signing keys, plugin publisher private keys, access tokens, passwords, cookies or other credentials in ordinary backups.
+- Provide clear-data and deletion controls with precise scope; document what remains after disable, uninstall, browser reset and backup restore.
+- Encrypt sensitive exported data where appropriate and warn users before creating or sharing an unencrypted archive.
+
+### 21.5 Supply-chain and build integrity
+
+- Pin direct and transitive dependencies where practical; record dependency versions and sources; review licenses, maintenance status and known vulnerabilities before adoption.
+- Establish reproducible or at least traceable builds, dependency verification, source-commit-to-artifact provenance and artifact checksums.
+- CI validation permissions must be least-privilege. Pull-request workflows must not receive release credentials or signing secrets.
+- Separate validation, packaging, signing and publication jobs and identities. Signing and public release remain subject to the existing explicit approval rules.
+- Protect default-branch changes with reviewed pull requests and required checks when repository settings are deliberately configured and verified; do not claim protection until GitHub read-back proves it.
+- Never treat a checksum hosted beside a mutable artifact as publisher authentication. Verify trusted provenance/signatures and exact source commit/tag alignment.
+
+### 21.6 Compatibility, migration and future-proofing
+
+- The host API, manifest schema, package format, capability catalogue, diagnostic result schema and plugin data schema have separate explicit versioning rules.
+- Publish supported and deprecated API ranges; define minimum host version, maximum tested version, forward-compatibility policy and end-of-support behaviour.
+- Unknown mandatory manifest fields, capabilities or protocol messages must fail closed; unknown optional fields may be ignored only where the schema explicitly permits it.
+- Do not expose undocumented browser internals or make plugins depend on private implementation details.
+- Shared contract fixtures must be consumed by host and plugin CI. Compatibility requires exact version and integration evidence, not matching labels alone.
+- Define migration ordering, backup/rollback, idempotence and interrupted-migration recovery for browser, plugin package and plugin data upgrades.
+
+### 21.7 Android device and performance matrix
+
+Before freezing minSdk/targetSdk or claiming support, define representative physical-device coverage including the declared minimum supported Android/API level, a current Android version, low-memory hardware, constrained storage and relevant WebView provider versions. Record device model, Android build/API, WebView package/version, available memory/storage and test commit.
+
+Required proof includes:
+- WebView engine support, navigation/security policy, renderer crash recovery, downloads, file chooser and site permissions.
+- JavaScriptSandbox support detection, process/isolate lifecycle, termination, serial plugin activation, timeout/resource limits, crash recovery and unsupported-device fail-closed behaviour.
+- Startup, memory, battery and tab-load performance under realistic low-resource conditions.
+- Offline, network interruption, process death, low-storage and Android background restrictions.
+- Accessibility checks and screen-reader/manual interaction on a real device.
+
+The proposed API 26 lower bound remains provisional, not a frozen support promise. JavaScriptSandbox availability depends on the installed WebView implementation and must be detected at runtime. No in-process JavaScript or website-WebView fallback is allowed if the required isolation is unavailable.
+
+### 21.8 Acceptance evidence and defect policy
+
+For every requirement, maintain a trace from requirement ID to design decision, implementation, automated test, manual/device test and evidence artifact. Tests must cover positive, negative, boundary, malformed-input, interruption, recovery and regression cases.
+
+A gate cannot pass on documentation alone. Distinguish static review, unit test, host integration, package validation, clean build, emulator test, physical-device test, install test and real update/rollback evidence. Record failures honestly and retest the exact final commit.
+
+### 21.9 Final architecture freeze checklist
+
+- [ ] Browser session, download, permission, navigation and update-recovery behaviours specified.
+- [ ] Plugin control centre, capability revocation, crash containment and staged update behaviour specified.
+- [ ] Health and Recovery host boundary and privacy filtering specified.
+- [ ] Backup, restore, deletion and data-retention semantics specified.
+- [ ] Dependency, CI, provenance and repository-protection policy reviewed.
+- [ ] API/schema versioning, compatibility and migration policy specified.
+- [ ] Minimum/current/low-resource physical-device matrix selected and recorded.
+- [ ] WebView and JavaScriptSandbox target-device proofs completed.
+- [ ] Requirement-to-test-to-evidence traceability established.
+- [ ] Cross-repository contract and fixtures reviewed against the same version.
+
+**Gate status:** These requirements are now part of the planning baseline. They do not close the open device/runtime, publisher trust, data-schema, hostile-archive, provenance or repository-governance gates. No substantial browser or plugin implementation is authorised by this documentation update alone.
