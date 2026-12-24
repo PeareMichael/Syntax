@@ -77,6 +77,7 @@ public final class MainActivity extends Activity {
   root.addView(progress,new LinearLayout.LayoutParams(-1,dp(3)));
 
   browser=new WebView(this);
+  browser.setId(R.id.browser_view);
   browser.setBackgroundColor(BG);
   browser.setOverScrollMode(View.OVER_SCROLL_NEVER);
   configureBrowser();

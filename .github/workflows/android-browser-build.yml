@@ -8,7 +8,7 @@ permissions:
 jobs:
  android-debug:
   runs-on: ubuntu-24.04
-  timeout-minutes: 25
+  timeout-minutes: 40
   steps:
    - name: Checkout
      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -25,7 +25,7 @@ jobs:
       set +o pipefail
       yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
       set -o pipefail
-      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
    - name: Verify official Gradle Wrapper JAR checksum
      shell: bash
      run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
@@ -38,12 +38,37 @@ jobs:
       "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk
       "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
 
-   - name: Upload debug APK and unit test reports (CI artifacts only)
+   - name: Run API 35 emulator browser-engine smoke tests
+     shell: bash
+     run: |
+      echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+      emulator -avd syntax-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel off > /tmp/syntax-emulator.log 2>&1 &
+      adb wait-for-device
+      for attempt in $(seq 1 90); do
+       booted=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+       if [ "$booted" = "1" ]; then break; fi
+       sleep 5
+      done
+      test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+      adb shell settings put global window_animation_scale 0
+      adb shell settings put global transition_animation_scale 0
+      adb shell settings put global animator_duration_scale 0
+      ./gradlew --no-daemon connectedDebugAndroidTest
+   - name: Capture emulator engine probe log
+     if: always()
+     shell: bash
+     run: mkdir -p app/build/reports && adb logcat -d -s SYNTAX_ENGINE_PROBE:I > app/build/reports/syntax-engine-probe-logcat.txt || true
+
+   - name: Upload debug APK and browser test reports (CI artifacts only)
+     if: always()
      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
      with:
       name: syntax-browser-debug-and-tests
       path: |
        app/build/outputs/apk/debug/app-debug.apk
        app/build/test-results/testDebugUnitTest/*.xml
+       app/build/outputs/androidTest-results/connected/**/*.xml
+       app/build/reports/androidTests/connected/**/*.html
+       app/build/reports/syntax-engine-probe-logcat.txt
       if-no-files-found: error
       retention-days: 7
