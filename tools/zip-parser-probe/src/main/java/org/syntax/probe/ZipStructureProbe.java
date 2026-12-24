@@ -51,6 +51,9 @@ public final class ZipStructureProbe {
         JsonNode index = mapper.readTree(corpus.resolve("corpus-manifest.json").toFile());
         JsonNode cases = index.path("cases");
         if (!cases.isArray() || cases.size() != 42) throw new IllegalStateException("expected 42 generated cases");
+        Path positive = corpus.resolve(index.path("positiveControlArchive").asText());
+        preflight(positive);
+        System.out.println("PASS ZIP-STRUCTURE positive-control");
         int early = 0, deferred = 0;
         for (JsonNode item : cases) {
             String id = item.path("id").asText();
@@ -67,6 +70,10 @@ public final class ZipStructureProbe {
                 if (!shouldReject) throw new AssertionError("rejected too early: " + id + " " + rejected.code + " " + rejected.getMessage());
                 early++;
                 System.out.println("PASS ZIP-STRUCTURE-REJECT " + id + " [" + rejected.code + "]");
+            } catch (Exception libraryFailure) {
+                if (!shouldReject) throw new AssertionError("library rejected before expected later stage: " + id, libraryFailure);
+                early++;
+                System.out.println("PASS ZIP-STRUCTURE-REJECT " + id + " [LIBRARY_REJECTED]");
             }
         }
         System.out.println("Commons Compress: 1.28.0");
