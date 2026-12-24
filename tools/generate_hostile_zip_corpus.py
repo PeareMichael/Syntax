@@ -348,6 +348,7 @@ def main():
         if zf.testzip() is not None: raise SystemExit("positive control failed CRC check")
         if "manifest.json" not in zf.namelist(): raise SystemExit("positive control missing manifest")
     source_hash=sha(positive)
+    (out/"positive-control.zip").write_bytes(positive)
     manifest=[]
     for case in cases:
         archive,context=case_data(case["id"])
@@ -363,7 +364,7 @@ def main():
             "diagnosticClass":case["id"],
             "mutation":case["mutation"],"context":context
         })
-    corpus={"generator":VERSION,"sourceFixtureSha256":source_hash,"caseCount":len(manifest),"cases":manifest,"signatureNote":"All publisher.sig files are zero-filled placeholders. Trust-state cases use a verifier stub in context; no real signing keys or signatures are created."}
+    corpus={"generator":VERSION,"positiveControlArchive":"positive-control.zip","sourceFixtureSha256":source_hash,"caseCount":len(manifest),"cases":manifest,"signatureNote":"All publisher.sig files are zero-filled placeholders. Trust-state cases use a verifier stub in context; no real signing keys or signatures are created."}
     (out/"corpus-manifest.json").write_text(json.dumps(corpus,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print("Generator: "+VERSION)
     print("Positive control SHA-256: "+source_hash)
