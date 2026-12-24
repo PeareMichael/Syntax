@@ -596,3 +596,18 @@ The verification workflow was corrected and read back from `main`:
 **Next action:** rerun the manual **Verify development signing secrets** workflow. If it identifies `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, replace only that secret with the complete Base64-encoded PKCS12 value (without a label, quotes or omitted characters), then rerun. Do not paste any secret value into chat. Once Android validation passes, the workflow will continue to verify the Ed25519 key against the recorded public key.
 
 The key-provisioning priority remains open until a successful workflow run is independently read back. General browser/APK work remains paused behind this priority, and build/signing approval gates remain unchanged.
+
+
+## Development secret verification rerun — 24 December 2026
+
+The user reran the corrected manual verification workflow. GitHub Actions run 51680988211 (run number 2, branch main, head commit f4611b0683317b87c6db9ee7fe7001ab031de83e) was read back and completed its validation step with failure.
+
+Verified, redacted diagnostic:
+- All five required development secrets are available to the workflow.
+- SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 still fails Base64 validation after whitespace normalization.
+- Validation stopped at this first Android keystore decoding gate. PKCS12 parsing, Android alias/password matching, and Ed25519 private/public-key matching were not reached or verified.
+- No APK build, APK/plugin signing, artifact upload, release or deployment occurred.
+
+**Next action required:** replace only SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 in GitHub Actions with the complete Base64-encoded PKCS12 keystore bytes, then manually rerun Verify development signing secrets. Do not share secret values in chat. The original Android keystore value is not recoverable through the GitHub connector; if the complete original encoded value is no longer available, stop and arrange an approved development-keystore replacement rather than inventing or guessing a value.
+
+The development-key priority remains open. Do not resume the general browser/APK goal until a successful verification run is read back. Existing build and each actual signing-operation approval gates remain unchanged.
