@@ -409,3 +409,23 @@ The owner has approved proceeding toward the first proper release APK and explic
 - Keep the package ID stable for all future SYNTAX updates. Do not reuse another project's package ID.
 - Version code/name and the supported Android API policy remain to be reviewed and frozen before the first release build.
 - The first production signing identity remains uncreated and requires the separate explicit key-creation approval. Each signing operation still requires its own exact approval.
+
+
+## Release-only workflow preparation — 24 December 2026
+
+**Branch:** `recovery/browser-p1-test-and-build-gates`  
+**Workflow preparation commit:** `360c2a02861a468dbe2f6a20b9ccad5e90d2d38b`  
+**Workflow:** `.github/workflows/android-release-only.yml`
+
+A separate manual-only release workflow was added so the existing debug-oriented working-release workflow remains untouched and is not dispatched.
+
+The new workflow:
+- Has no push, pull-request or schedule trigger; it can only be manually dispatched.
+- Requires the exact approval input: `I explicitly approve this unsigned release APK build and release unit tests`.
+- Runs `testReleaseUnitTest` and `assembleRelease`; it does not invoke debug build or debug test tasks.
+- Produces an unsigned release APK, verifies its package ID is `com.pearemichael.syntax`, records its SHA-256 checksum and uploads the APK plus test evidence.
+- Does not create/use a signing key, sign the APK, run an emulator, install the app, publish a release or merge a pull request.
+
+**Important limitation:** the output is an unsigned APK and cannot be installed as a normal Android app. This workflow validates the release build variant and produces a reviewable artifact; a separately approved signing operation is still needed for an installable APK.
+
+**Verification boundary:** workflow source was committed. No Gradle task, workflow dispatch, APK build, signing, emulator run, installation, merge or release was started. The new workflow has not yet been executed. Its first run requires the exact approval input above.
