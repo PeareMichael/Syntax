@@ -7,8 +7,9 @@ executes plugin code or verifies real signatures.
 from __future__ import annotations
 import hashlib, json, sys, zipfile
 from pathlib import Path
+from jsonschema import Draft202012Validator, FormatChecker
 from validate_contracts import (
-    Draft202012Validator, FormatChecker, load, parse_strict, semantic_errors,
+    load, parse_strict, semantic_errors,
     publisher_binding_errors, publisher_digest_errors, canonical_json
 )
 
