@@ -52,10 +52,16 @@ public final class MainActivity extends Activity {
   root.setBackgroundColor(BG);
   root.setPadding(dp(10),dp(8),dp(10),dp(4));
   root.setOnApplyWindowInsetsListener((view,insets)->{
-   int left=insets.getSystemWindowInsetLeft();
-   int top=insets.getSystemWindowInsetTop();
-   int right=insets.getSystemWindowInsetRight();
-   int bottom=insets.getSystemWindowInsetBottom();
+   int left,top,right,bottom;
+   if(Build.VERSION.SDK_INT>=30){
+    android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());
+    left=bars.left;top=bars.top;right=bars.right;bottom=bars.bottom;
+   }else{
+    left=insets.getSystemWindowInsetLeft();
+    top=insets.getSystemWindowInsetTop();
+    right=insets.getSystemWindowInsetRight();
+    bottom=insets.getSystemWindowInsetBottom();
+   }
    if(Build.VERSION.SDK_INT>=28&&insets.getDisplayCutout()!=null){
     android.view.DisplayCutout cutout=insets.getDisplayCutout();
     left=Math.max(left,cutout.getSafeInsetLeft());
