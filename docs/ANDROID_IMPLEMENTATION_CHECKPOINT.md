@@ -224,3 +224,12 @@ Expanded resolver and navigation-policy regression coverage for uppercase scheme
 **Local verification:** exact production logic was compiled with Java 21 using `javac -Xlint:all -Werror`; a standalone probe passed 17 assertions, including Unicode domains, preservation of encoded URL components, HTTP-to-HTTPS upgrade, valid and invalid ports, uppercase HTTPS, credential rejection, relative URLs and whitespace. This is a focused pure-Java check, not Gradle/JUnit, Android instrumentation, APK, emulator or physical-device verification.
 
 **GitHub verification:** source/test/documentation changes are committed on this isolated branch and read back from GitHub. No build or CI workflow was started. The branch is not merged and no release or signing action occurred.
+
+
+## Production WebView HTTPS navigation regression — 24 December 2026
+
+**Commit:** `b89cae7bfc0cc42de9914afd90bfe3ebe4bd6317`
+
+Extended the API 35 instrumentation smoke test to click an HTTP link from a locally rendered HTTPS-origin page and assert that the production WebView remains on the original HTTPS page. Unlike the existing pure-JVM policy tests, this exercises the WebViewClient actually installed by `MainActivity`, closing a gap between policy-unit coverage and app wiring.
+
+**Verification boundary:** test source was committed and read back from GitHub (blob `177891e15d796799ecf3f5ea03ff43b0ecf007d6`). The test has not been executed. No Gradle build, CI run, APK generation, emulator test, physical-device test, merge or release was started. The user's build approval gate remains active.
