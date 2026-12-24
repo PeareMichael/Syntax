@@ -469,3 +469,10 @@ The existing EXTENZA branch divergence and release provenance discrepancy are re
 ---
 
 **Current status:** Roadmap baseline recorded. No application features, build, APK, signing operation, plugin runtime or update flow are implied to be implemented by this document. Each phase must be verified independently before being marked complete.
+
+
+## Architecture readiness addendum — 24 December 2026
+
+The first-two-goals plan now includes final resilience, privacy, compatibility and usability requirements in §21. These are acceptance requirements within the existing two goals, not new product scope. Before substantial implementation, the architecture review must explicitly cover browser session/download/permission/update recovery; plugin control centre, least-privilege revocation and failure containment; browser-owned privacy-filtered Health and Recovery boundary; backup/restore/deletion semantics; dependency and CI supply-chain integrity; independent API/schema versioning and migration; low-resource physical Android/WebView coverage; and requirement-to-test-to-evidence traceability.
+
+**Do not mark the architecture freeze complete yet.** The target-device WebView/JavaScriptSandbox proofs, minimum Android policy, publisher trust/signature design, detailed data schemas, hostile ZIP validation specification, authenticated release provenance and verified GitHub branch protections remain open gates. Documentation completion is not implementation or device evidence. Continue to preserve signing, key custody, release, destructive-action and scope-expansion approvals.
