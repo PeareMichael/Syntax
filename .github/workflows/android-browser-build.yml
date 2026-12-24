@@ -51,12 +51,13 @@ jobs:
       test -f "$ANDROID_AVD_HOME/syntax-api35.ini"
       test -f "$ANDROID_AVD_HOME/syntax-api35.avd/config.ini"
       "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" list avd
-      emulator -avd syntax-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel off > /tmp/syntax-emulator.log 2>&1 &
-      if ! timeout 180s adb wait-for-device; then
+      export ANDROID_I_WANT_MY_TCG=yes
+      emulator -avd syntax-api35 -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect -no-snapshot -accel off > /tmp/syntax-emulator.log 2>&1 &
+      if ! timeout 300s adb wait-for-device; then
        cat /tmp/syntax-emulator.log
        exit 1
       fi
-      for attempt in $(seq 1 90); do
+      for attempt in $(seq 1 180); do
        booted=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
        if [ "$booted" = "1" ]; then break; fi
        sleep 5
