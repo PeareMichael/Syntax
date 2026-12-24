@@ -1358,3 +1358,24 @@ This closes the initial independent schema/fixture validation task for the revis
 This closes selection and initial cross-check of the JCS implementation for the current vector. It does not constitute a complete run of every official RFC 8785 vector. The ZIP corpus/parser, publisher trust/signature lifecycle, production broker, runtime/device and diagnostics UI gates remain open.
 
 Full results: `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md`.
+
+
+---
+
+## 30. Publisher trust, key lifecycle and anti-rollback design — 24 December 2026
+
+**Security design:** `docs/contracts/PUBLISHER_TRUST_AND_UPDATE_SECURITY.md`  
+**Status:** Design documented; no key, signature, trust entry or release created.
+
+The draft establishes:
+- Ed25519 signatures over RFC 8785 canonical publisher statements, binding publisher/plugin identity, exact raw manifest digest and canonical payload-inventory digest.
+- Separate checks for archive safety, payload integrity, cryptographic signature validity and local publisher trust.
+- Unknown publisher clearly labelled; one-time install approval is separate from persistent publisher trust.
+- Local trust store scoped by publisher ID, key fingerprint, plugin IDs and channel.
+- Normal key rotation requires a signed chain from a trusted key; recovery requires an offline recovery key or manual trust reset. No recovery key is created.
+- Revocation blocks new installs/updates; confirmed revoked plugins are disabled by default but user data is preserved.
+- Anti-rollback high-water marks per plugin/publisher/channel; lower versions and same-version/different-digest packages reject. Recovery rollback is a separate confirmed action and does not silently lower the high-water mark.
+- GitHub tags/releases/assets are transport/discovery only; publisher signatures remain the trust authority.
+- Browser APK update verification remains subject to Android package identity/certificate continuity and Android installer handoff.
+
+This is a design record only. Actual publisher key creation, custody, signing, rotation, revocation and release operations remain separate explicit approval gates.
