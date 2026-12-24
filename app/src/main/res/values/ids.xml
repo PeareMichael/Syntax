@@ -4,4 +4,6 @@
     <item name="browser_address" type="id" />
     <item name="browser_back" type="id" />
     <item name="browser_forward" type="id" />
+    <item name="browser_reload" type="id" />
+    <item name="browser_home" type="id" />
 </resources>
