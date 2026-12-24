@@ -1,7 +1,7 @@
 # SYNTAX Plugin Host Contract
 
 **Contract ID:** `syntax.plugin-host`  
-**Draft version:** `0.1.0-draft`  
+**Draft version:** `0.2.0-draft`  
 **Status:** Documentation baseline; pending owner acceptance, threat review and Android runtime proof.  
 **Authority:** This document and its companion schemas/specifications in `PeareMichael/Syntax` are authoritative for SYNTAX host behaviour.  
 **Scope:** First two SYNTAX goals only. This is not an EXTENZA contract.
@@ -23,7 +23,7 @@ The contract is split into independently versioned surfaces:
 | Coarse health summary | Protocol schema | `health.summary.read` |
 | Host-generated diagnostics report | `DIAGNOSTICS_REPORT_SPECIFICATION.md` | `diagnostics.report.present` v1
 
-Draft baseline uses manifest schema version 1, package format `syntax-plugin-zip/1`, protocol `syntax.plugin/1`, host API semantic version `1.0.0`, and runtime identifier `syntax-js-sandbox`. These identifiers are proposed contract values, not claims of an implemented runtime.
+Draft baseline uses manifest schema version 1, package format `syntax-plugin-zip/1`, protocol `syntax.plugin/1`, host API semantic version `1.1.0`, and runtime identifier `syntax-js-sandbox`. These identifiers are proposed contract values, not claims of an implemented runtime.
 
 Breaking changes require a new incompatible major API or schema version and migration notes. Additive optional fields may be introduced only where the schema and unknown-field policy explicitly allow them. A plugin must declare a bounded host API range. The host must not infer compatibility from runtime version or package version.
 
@@ -115,7 +115,7 @@ This draft is not implementation approval. Acceptance requires:
 - [ ] Confirmation that all numeric limits are feasible and enforced.
 - [ ] Plugin compatibility plan updated to this exact contract version.
 
-Until those gates pass, `0.1.0-draft` is a design baseline only. No runtime, API, package installer or SYNTAX plugin is claimed to exist.
+Until those gates pass, `0.2.0-draft` is a design baseline only. No runtime, API, package installer or SYNTAX plugin is claimed to exist.
 
 
 ## 12. Machine-readable companion registry
