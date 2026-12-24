@@ -69,6 +69,21 @@ public final class BrowserEngineSmokeTest {
             }
             WebView webView = activity.findViewById(R.id.browser_view);
             assertNotNull("Browser WebView must be present", webView);
+
+            instrumentation.waitForIdleSync();
+            int minimumTouchTarget = Math.round(48 * activity.getResources()
+                .getDisplayMetrics().density);
+            int[] navigationHeights = new int[4];
+            instrumentation.runOnMainSync(() -> {
+                navigationHeights[0] = activity.findViewById(R.id.browser_back).getHeight();
+                navigationHeights[1] = activity.findViewById(R.id.browser_forward).getHeight();
+                navigationHeights[2] = activity.findViewById(R.id.browser_reload).getHeight();
+                navigationHeights[3] = activity.findViewById(R.id.browser_home).getHeight();
+            });
+            for (int height : navigationHeights) {
+                assertTrue("Browser navigation controls must meet the 48dp touch target",
+                    height >= minimumTouchTarget);
+            }
             WebSettings settings = webView.getSettings();
             assertTrue("JavaScript is enabled for normal websites", settings.getJavaScriptEnabled());
             assertTrue("DOM storage is enabled for normal websites", settings.getDomStorageEnabled());
