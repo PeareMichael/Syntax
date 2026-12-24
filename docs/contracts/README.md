@@ -36,3 +36,10 @@ The JSON Schema files target JSON Schema Draft 2020-12. JSON syntax/read-back ch
 Additional shared vectors:
 - `publisher-statement.shape-only.json` — publisher statement shape only; no signature or trust is implied.
 - `protocol.invalid-unknown-method.json` — must fail the protocol schema because the method is not in the allowlist.
+
+
+## Validation and capability schemas
+
+- `../../schemas/plugin-capability-catalogue.schema.json` validates the machine-readable capability catalogue.
+- `CONTRACT_VALIDATION_PLAN.md` defines strict parsing, Draft 2020-12 validation, semantic checks, protocol/storage/health assertions and the 42-case hostile ZIP corpus design.
+- `../../contracts/fixtures/hostile-zip-corpus/README.md` specifies the future binary corpus. No binary ZIP corpus has been generated yet.
