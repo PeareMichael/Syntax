@@ -122,3 +122,20 @@ Multiple push-triggered Android workflow runs were concurrently installing the s
 
 The API 35 emulator's previous failure was explicit: `-accel off` requires `ANDROID_I_WANT_MY_TCG=yes`. Although that override was briefly added, GitHub documents hardware acceleration support on hosted Linux runners, and the Android emulator CI reference recommends enabling KVM. The current workflow therefore uses a dedicated KVM setup step (udev permissions plus `/dev/kvm` checks) and launches with `-accel on` rather than slow TCG software emulation. This is the preferred fast path; the next run must prove KVM availability, emulator boot and the smoke test. No emulator pass is claimed.
 
+## Browser P1 hardening — 24 December 2026
+
+**Implementation branch:** `improvements/browser-p1-hardening`  
+**Source commit:** `07c1e2476f31da040aa0c5e09cd5e1b64e233381`  
+**Parent:** `a8074e7348ca6f239a08cf443eee7ed4431de24d`
+
+Implemented the three highest-priority findings from the source review:
+
+- **HTTP policy consistency:** typed `http://` addresses are upgraded to HTTPS; production top-level navigation now permits only HTTPS URLs with a valid host and no embedded credentials. The manifest's cleartext-disabled setting remains unchanged.
+- **Production navigation test coverage:** the API 35 smoke test no longer replaces the app's production `WebViewClient`. A shared `BrowserNavigationPolicy` is used by production navigation and dedicated JVM regression tests for HTTPS, HTTP, file, content, JavaScript, intent, credentials and malformed URLs.
+- **Session restoration:** restored WebView history now synchronises the address field and Back/Forward controls. Instrumentation coverage saves a multi-page session, navigates away, restores it and checks the restored URL and Back availability.
+
+Eight paths were committed and read back from GitHub with matching blob SHAs. The exact branch head was verified as `07c1e2476f31da040aa0c5e09cd5e1b64e233381`.
+
+**Verification boundary:** source read-back and static assertions passed. JVM tests, Android instrumentation tests and APK build have **not** been run for this commit. The existing Android build run `51669645751` is tied to parent commit `a8074e7...`; this work is on a separate branch to avoid triggering another build before the user is notified. No build was started, no PR was merged, and no release/signing action occurred.
+
+**Next gate:** inspect the exact changes, then ask the user before starting a CI build for this implementation branch or transferring these changes to the build-triggering implementation branch.
