@@ -1,23 +1,23 @@
 # SYNTAX — Android Engine and Plugin Runtime Decision
 
 **Decision date:** 2026-12-24  
-**Status:** Technical direction selected for implementation proof; device acceptance remains open  
+**Status:** Comparative evaluation required; no browser engine or Android minimum is finally selected  
 **Scope:** Goal 1 native browser and Goal 2 plugin runtime  
 **Repository:** `PeareMichael/Syntax`
 
 ## Decision summary
 
-1. **Browser engine:** use Mozilla GeckoView on its stable release channel behind a narrow internal `BrowserEngine` adapter. Do not use Android System WebView as the primary browser engine for the first implementation proof.
-2. **Provisional minimum Android version:** API 26 (Android 8.0). Do not claim support until the exact stable GeckoView dependency and app build are tested on API 26 and the physical target.
-3. **Plugin JavaScript runtime:** use AndroidX JavaScriptEngine stable `1.1.1` as the initial implementation candidate. Keep the v1 runtime serial: one active plugin session at a time and close the sandbox process before another plugin session starts.
-4. **Plugin runtime support:** check `JavaScriptSandbox.isSupported()` and every required feature at runtime. The WebView provider installed on the device supplies the sandbox implementation. If unavailable, fail closed and disable plugin execution; never fall back to website WebView, GeckoView, in-process JavaScript or native plugin code.
-5. **No alpha runtime APIs:** do not adopt JavaScriptEngine `1.2.0-alpha01` concurrency APIs for the first implementation. Re-evaluate only after a stable release and renewed isolation review.
+1. **Browser engine:** compare Android System WebView and GeckoView through documented requirements, clean builds, provider/engine security review, feature compatibility, APK size, memory, performance and physical-device tests. The `BrowserEngine` adapter is a candidate abstraction, not a decision to ship either engine.
+2. **Android minimum:** no minimum SDK is selected. Determine the widest reliably supportable range after checking the chosen engine, JavaScript runtime, dependencies and emulator/physical-device matrix. API 26 is a candidate test point, not an approved support floor.
+3. **Plugin JavaScript runtime:** AndroidX JavaScriptEngine stable `1.1.1` is the current leading candidate for a proof, not a final implementation commitment. Test actual process boundaries, provider support, termination and resource controls.
+4. **Plugin runtime support:** check `JavaScriptSandbox.isSupported()` and every required feature at runtime. If unavailable, fail closed and disable plugin execution; never fall back to website WebView, GeckoView, in-process JavaScript or native plugin code.
+5. **No alpha runtime APIs for production:** do not adopt `1.2.0-alpha01` concurrent-sandbox APIs for production v1. It may be evaluated in a disposable research spike only if needed, without shipping alpha APIs.
 
-This supersedes the earlier preference for WebView as the first browser-engine proof. It does not close the device, performance, security or architecture acceptance gates.
+This corrects the earlier premature GeckoView selection: the user's accepted master decision explicitly delegates engine selection to comparative evaluation and device testing. No engine or minimum Android API is finally selected by this record.
 
 ## Browser engine comparison
 
-### Why GeckoView is selected
+### Browser engine comparison — decision pending
 
 - Mozilla describes GeckoView as suited to mobile browsers, self-contained, and standards compliant. The engine bundled and tested with the app is the engine that runs on the device, reducing provider-version variation.
 - Mozilla's own GeckoView documentation says Android WebView is not intended for building browsers, disables some advanced Web APIs, and varies by the WebView version installed on each phone.
@@ -64,7 +64,7 @@ For v1:
 - No background plugin execution in v1.
 - Unsupported provider/runtime means plugin execution unavailable with a clear diagnostic; browsing must continue normally.
 
-### Why not the alpha concurrency API
+### Stable versus alpha plugin runtime APIs
 
 AndroidX JavaScriptEngine `1.2.0-alpha01` adds shared and dedicated sandbox creation APIs for multiple concurrent sandboxes. This is an alpha release, not the selected stable baseline. Do not use it to promise concurrent plugin execution. Reconsider only after a stable release, an updated threat model and device evidence for process boundaries, resource limits and termination.
 
@@ -97,3 +97,8 @@ GeckoView renders untrusted web pages. AndroidX JavaScriptSandbox executes plugi
 ## Explicit non-acceptance
 
 This record does not claim that GeckoView or JavaScriptSandbox has been built, installed or tested on the user's device. It does not close A1–A3 or accept the plugin contract. It does not authorize signing, key creation/change, publication, deployment, spending, permission expansion, merging or destructive actions. No application/runtime source or dependencies are changed by this architecture decision.
+
+
+## Decision-governance correction — 24 December 2026
+
+The master user decision record `docs/USER_DECISIONS/MASTER_DECISIONS_2026-12-24.md` selects comparative evaluation for the browser engine and the widest reliably supportable Android range. Therefore, any earlier wording in this file that appeared to select GeckoView or API 26 as final is superseded. GeckoView and API 26 are evaluation candidates only. The engine and minimum API remain open until evidence-based comparison and device tests are recorded. AndroidX JavaScriptEngine 1.1.1 remains a candidate proof target, not an accepted security boundary.
