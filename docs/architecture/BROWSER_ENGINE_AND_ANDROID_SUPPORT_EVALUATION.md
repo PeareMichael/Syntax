@@ -156,3 +156,56 @@ Until that evidence exists, engine and minimum API remain **open**. The first pr
 ## 9. Explicit boundaries
 
 This evaluation record does not create an app, engine dependency, plugin runtime, signing key, signature, release, publication or deployment. It does not accept the plugin contract or claim device testing. The existing EXTENZA repository and artifacts remain untouched. All previously recorded approval gates remain in force.
+
+
+---
+
+## 5. Current upstream compatibility findings — 24 December 2026
+
+### GeckoView
+
+- Mozilla's current GeckoView consumer guide requires Java 17 compatibility settings.
+- Mozilla's GeckoView minimum SDK was raised to API 26 / Android 8.0, and current Mozilla issue records confirm that API 26 remains the minimum.
+- The latest stable artifact visible in the Maven version index at research time is `162.0.20261218144139` (published 18 December 2026). Pin the exact stable artifact only after dependency-size and device tests.
+- Mozilla's consumer guide explicitly recommends evaluating Android Components when building a browser rather than assuming raw GeckoView alone supplies browser UX.
+- GeckoView's bundled engine offers more control over the rendering engine and consistent engine versioning, but it increases the app's native binary footprint and means SYNTAX must ship engine security updates itself.
+
+Sources:
+- GeckoView consumer guide / Java 17: https://mozilla.github.io/geckoview/consumer/docs/geckoview-quick-start.html
+- GeckoView minSdk 26 decision: https://bugzilla.mozilla.org/show_bug.cgi?id=1982312
+- Current GeckoView artifact version index: https://mvnrepository.com/artifact/org.mozilla.geckoview/geckoview
+- Android Components recommendation: same GeckoView consumer guide.
+
+### Android WebView
+
+- AndroidX WebKit stable `1.18.0` was published 16 December 2026. AndroidX WebKit 1.16 raised its minSdk to API 24; 1.18 is the current stable line in the official release notes.
+- WebView is updated as a system/provider component on supported Android devices, reducing SYNTAX's need to bundle and ship engine binaries.
+- Its exact feature/API support depends on the installed WebView provider. The browser must record provider package/version and gate optional APIs.
+- A WebView-based browser still needs native host implementation for tabs, navigation, history, downloads, site permissions, private browsing, and secure browser chrome. The rendering component does not supply a complete browser product.
+
+Sources:
+- AndroidX WebKit release history: https://developer.android.com/jetpack/androidx/releases/webkit
+- Android WebView guidance: https://developer.android.com/develop/ui/views/layout/webapps/webview
+
+### Plugin runtime compatibility affects the whole-product floor
+
+- AndroidX JavaScriptEngine stable `1.1.1` was published 23 September 2026.
+- JavaScriptSandbox is supported on API 26+ only when the installed WebView implementation meets its provider-version requirement. Android's documentation says to call `JavaScriptSandbox.isSupported()` before use and to check each required feature.
+- A Google source change in September 2026 raised the provider minimum to WebView version code `5112_000_00` (Chromium M112). Thus Android API level alone does not guarantee plugin sandbox support.
+- Unsupported providers must fail closed for plugin execution while browser browsing remains available. Do not fall back to WebView/GeckoView page JavaScript or in-process execution.
+
+Sources:
+- AndroidX JavaScriptEngine 1.1.1 release: https://developer.android.com/jetpack/androidx/releases/javascriptengine
+- Android JavaScriptSandbox support guidance: https://developer.android.google.cn/develop/ui/views/layout/webapps/jsengine
+- Provider minimum change: https://android.googlesource.com/platform/frameworks/support/%2B/459f5a832fa808991e1dbbb47bceb95e9e2f8eb2
+
+## 6. Updated evaluation implications
+
+1. A whole-product minSdk of API 26 is the current leading baseline if both browser and secure plugin execution must be available on every supported device. WebView's lower library floor does not remove JavaScriptSandbox's API-26 requirement; GeckoView itself also requires API 26.
+2. If the product prioritizes browser-only support below API 26, WebView could be considered with plugin execution disabled on unsupported devices. This is a separate support-tier decision and should not be assumed.
+3. Engine selection remains open. GeckoView has browser-focused control but higher package/update costs; WebView has lower bundle cost and independent engine updates but provider variability and browser-specific feature constraints.
+4. Before choosing, measure actual AAR/APK size by ABI, cold start, memory, tab cost, renderer recovery, downloads, permissions and web compatibility on the physical target. The current user's Galaxy A14 4G / Android 15 is the primary performance device; no such measurements have yet been run.
+5. Compare GeckoView with selected Android Components modules, not just raw GeckoView. Record license and transitive dependency footprint.
+6. Keep the JavaScriptSandbox plugin runtime separate from whichever browser engine is selected.
+
+**Current status:** Research has narrowed the full-feature baseline to API 26 if both goals are co-supported. It has not selected GeckoView or WebView. No dependency has been added to the app and no APK has been built or signed.
