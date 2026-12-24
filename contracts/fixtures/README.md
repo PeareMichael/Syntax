@@ -53,3 +53,9 @@ The diagnostics report field allowlist, privacy exclusions and host-owned Copy/E
 
 
 - `jcs-cross-language-vector.json` — RFC 8785 canonicalization vector shared by the Python and Node validation runners. It covers Unicode, control characters, nested key ordering and numeric edge values.
+
+
+RFC 8785 conformance vectors:
+- `jcs-reference-vectors.json` imports six input/output pairs verbatim from the cyberphone/json-canonicalization reference repository at commit `32a48195b9b20fe67b1795e39e4509f14d860b45` (RFC 8785 Appendix I development portal reference implementation).
+- `jcs-number-serialization-vectors.json` contains the 26 finite/non-finite Appendix B number samples; NaN and Infinity are expected to be rejected.
+- The reference suite's 100-million-number compressed dataset is over 3 GB and is intentionally not downloaded or included; the curated Appendix B edge values are used instead.
