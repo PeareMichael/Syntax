@@ -134,7 +134,7 @@ Implemented the three highest-priority findings from the source review:
 - **Production navigation test coverage:** the API 35 smoke test no longer replaces the app's production `WebViewClient`. A shared `BrowserNavigationPolicy` is used by production navigation and dedicated JVM regression tests for HTTPS, HTTP, file, content, JavaScript, intent, credentials and malformed URLs.
 - **Session restoration:** restored WebView history now synchronises the address field and Back/Forward controls. Instrumentation coverage saves a multi-page session, navigates away, restores it and checks the restored URL and Back availability.
 
-Eight paths were committed and read back from GitHub with matching blob SHAs. The exact branch head was verified as `07c1e2476f31da040aa0c5e09cd5e1b64e233381`.
+Eight implementation/source/documentation paths were committed and read back from GitHub with matching blob SHAs. This checkpoint record is the ninth changed path; its update commit is `b3562ebbbcaacae778e65867109abcd606d0f473`. The final branch head was verified at that commit.
 
 **Verification boundary:** source read-back and static assertions passed. JVM tests, Android instrumentation tests and APK build have **not** been run for this commit. The existing Android build run `51669645751` is tied to parent commit `a8074e7...`; this work is on a separate branch to avoid triggering another build before the user is notified. No build was started, no PR was merged, and no release/signing action occurred.
 
