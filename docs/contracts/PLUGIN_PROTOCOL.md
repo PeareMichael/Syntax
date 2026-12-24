@@ -134,3 +134,16 @@ A plugin must negotiate the protocol version declared by its manifest and host A
 The draft JSON Schema for request, success response, error response and lifecycle event envelopes is `../../schemas/plugin-protocol.schema.json`. Method-specific parameters are constrained where defined. Session binding, request/response correlation, deadlines, capability authorization and ordering remain runtime broker checks and cannot be proven by validating one JSON message in isolation.
 
 The schema is a draft and must pass independent Draft 2020-12 validation before it is treated as an executable contract.
+
+
+## 10. Typed lifecycle payloads
+
+The protocol schema now constrains the required payload fields for each v1 lifecycle event:
+- `lifecycle.start`: host API version, plugin version, granted capability IDs/versions and opaque session context.
+- `lifecycle.stop`: enumerated stop reason.
+- `lifecycle.permission_changed`: capability ID, version and grant state.
+- `lifecycle.host_state_changed`: coarse host state only.
+- `lifecycle.storage_migration`: migration ID and old/new data-schema versions; the host controls migration sequencing.
+- `lifecycle.update_pending`: target plugin version.
+
+The host must still authenticate session binding and lifecycle ordering outside JSON Schema. The schema is at `../../schemas/plugin-protocol.schema.json`; it is a draft contract and requires independent conformance validation.
