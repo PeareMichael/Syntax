@@ -53,5 +53,25 @@ if(!output) throw new Error("JCS_OUTPUT is required for Python/JavaScript canoni
 const pyCanonical=fs.readFileSync(output,"utf8");
 if(jsCanonical!==pyCanonical) throw new Error("Python rfc8785 and JavaScript canonicalize outputs differ");
 console.log("PASS RFC8785 cross-language canonicalization (Python rfc8785 0.1.4 == canonicalize 5.1.0)");
+const refs=readJson("contracts/fixtures/jcs-reference-vectors.json");
+for(const item of refs.vectors){
+ const actual=canonicalize(JSON.parse(item.input));
+ if(actual!==item.expectedCanonical) throw new Error("RFC8785 reference vector mismatch "+item.id);
+ console.log("PASS RFC8785 REFERENCE "+item.id);
+}
+const numberVectors=readJson("contracts/fixtures/jcs-number-serialization-vectors.json");
+for(const item of numberVectors.vectors){
+ const n=Buffer.from(item.ieee754Hex,"hex").readDoubleBE(0);
+ let actual,failed=false;
+ try { actual=canonicalize({n}); } catch(e) { failed=true; }
+ if(item.expected===null){
+  if(!failed) throw new Error("RFC8785 non-finite number unexpectedly accepted "+item.id);
+  console.log("PASS RFC8785 NUMBER-REJECT "+item.id);
+ } else {
+  const expected="{\"n\":"+item.expected+"}";
+  if(failed || actual!==expected) throw new Error("RFC8785 number mismatch "+item.id+" got "+actual);
+  console.log("PASS RFC8785 NUMBER "+item.id);
+ }
+}
 console.log("Validator: Ajv 8.17.1 + ajv-formats 3.0.1 + canonicalize 5.1.0; Draft 2020-12");
 console.log("RESULT: PASS; independent schema/meta-schema cross-check. Semantic rules separately exercised by Python runner.");
