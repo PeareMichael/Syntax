@@ -370,3 +370,31 @@ The temporary signing-key step in the working-release workflow was also hardened
 
 
 **Follow-up test-thread correctness check:** `Instrumentation.waitForIdleSync()` remains on the instrumentation thread, before entering `runOnMainSync`; only Android view/WebView operations run on the UI thread. This avoids blocking the main looper while waiting for idleness. Follow-up commit `3e293a371d4c6fafec76b367523c6701a4d8bc40`; test blob read-back `8f1b3c2efafaaf611ccde059524bdc529f7bcf94`. This remains source-level verification only; no test or APK build was run.
+
+
+## Release-first readiness audit — 24 December 2026
+
+**Reviewed branch:** `recovery/browser-p1-test-and-build-gates`  
+**Reviewed source commit:** `5d093e3948a212a1e88f9edcf90a747d10b60379`  
+**Review type:** GitHub source/workflow read-only inspection only. No Gradle task, Actions dispatch, APK build, signing, installation or merge was performed.
+
+The owner has approved proceeding toward the first proper release APK and explicitly rejected unnecessary debug APK builds. The release/signing safeguards remain in force: this approval does not authorise production key creation or any signing operation without the separate, exact approval required by `docs/SIGNING_AND_KEY_CUSTODY.md`.
+
+### Findings that block the current workflow from being the approved release run
+
+1. `.github/workflows/android-working-release.yml` currently runs `testDebugUnitTest` and later `connectedDebugAndroidTest`. These tasks build and install the debug app variant, contrary to the owner's release-only/no-debug-build instruction. This workflow must not be dispatched in its current form.
+2. The workflow creates an ephemeral two-day test PKCS12 key and signs the output with it. That certificate is not a persistent SYNTAX release identity and cannot provide signing continuity for future updates. It is not a suitable first user release APK.
+3. The same workflow runs debug instrumentation before installing the ephemeral-key-signed release APK. The debug app and temporary-key release app have different signing certificates; the workflow must explicitly account for uninstall/reinstall between variants if that testing structure is retained. This is an additional workflow integration issue, not a test result.
+4. `app/build.gradle` still declares application ID `com.pearemichael.syntax`, versionCode 1 and versionName `0.1.0-foundation`; the Android compatibility policy remains provisional (minSdk 26, targetSdk 35). The signing policy requires the application ID to be frozen before the first release-signed APK. Confirming/finalising these release identity values is therefore a prerequisite.
+5. `docs/SIGNING_AND_KEY_CUSTODY.md` says the dedicated SYNTAX production signing identity is design-only and has not been created. It requires user-controlled encrypted custody and backups, public certificate fingerprint recording, and explicit approval before key creation and each signing operation. No production signing key may be substituted with an EXTENZA key, development certificate or temporary CI key.
+6. The API 35 instrumentation-thread correction and session-restore access correction in this branch are source-level changes only. They have not been executed on this exact commit. Earlier runs failed at separate points; they do not validate this recovered source revision.
+
+### Safe release preparation sequence
+
+- Complete the remaining static source/workflow review and reconcile the minimum first-release scope against the approved roadmap.
+- Freeze the package/application ID, versionCode/versionName and supported Android API policy before creating the first release identity.
+- Prepare a release-only workflow that does not invoke debug APK tasks, does not use push triggers, and does not expose signing secrets to untrusted pull-request workflows. Consolidate release assembly and required release-variant tests into one deliberate run where technically supported.
+- Keep the production signing operation separate until the exact source commit, variant, package metadata, signing identity fingerprint, output path and secret-safe signing environment are presented and the owner explicitly approves that operation.
+- Only after source/workflow readiness and the required approvals are satisfied, use one planned Actions run. Preserve the run, per-step outcomes, artifact checksum, package metadata and signer fingerprint as evidence.
+
+**Current decision:** do not dispatch the existing working-release workflow. It is not compliant with the no-debug-build instruction and it produces only a temporary-key test artifact. Continue safe preparation; no build or signing has been authorised by this audit.
