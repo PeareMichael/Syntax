@@ -161,4 +161,6 @@ Eight implementation/source/documentation paths were committed and read back fro
 - Added regression cases for a Unicode domain and preservation of explicit port, encoded path and fragment.
 - Existing HTTPS-only navigation and HTTP-to-HTTPS upgrade policy remains unchanged.
 
+**Implementation commit:** `90d243ffbf23fa501bb0a6184c0f558c66a30547`. Resolver and test files were read back from GitHub; CI verification is pending.
+
 **Verification boundary:** source/test changes only. No JVM tests, instrumentation tests or build have run for this commit.
