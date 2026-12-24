@@ -184,3 +184,25 @@ The cleanup pass also rejects out-of-range numeric ports at address-entry resolu
 
 
 A standalone Java 21 compilation/probe caught and corrected a compatibility detail during cleanup: Unicode host normalisation now retains the resolver's existing trailing-slash output when the input has no path. The probe also checks preservation of encoded path/query/fragment separators and port boundaries. This is a local pure-Java check, not an Android/Gradle build or CI test run.
+
+
+## Optimisation and cleanup result — 24 December 2026
+
+**Branch:** `improvements/browser-p1-hardening`  
+**Cleanup base:** `81b53ce32835cb0a88b696220216d7ef08bfab33`  
+**Cleanup implementation:** `6f329f6b0f3b91d259512a35aaee69b6542df640`  
+**Follow-up correctness fixes:** `0f0e5fddec9f1df37879f99ec1e10e090a5c7775`, `31c34e5750b72d4c450abc28010876f952690023`, `4eb227967df7b96a48bd7e3a2dfc8600c9909af3`.
+
+The cleanup pass:
+- Reformatted the resolver and tests into readable, consistent Java layout.
+- Preserved raw percent-encoded URL path, query and fragment components while converting Unicode DNS names to IDN ASCII.
+- Preserved the established trailing slash for Unicode domains entered without a path.
+- Rejected out-of-range numeric ports in both address resolution and the shared navigation policy.
+- Simplified renderer-crash recovery by detaching/destroying the failed WebView without further calls into the dead renderer, and guarded duplicate recovery callbacks.
+- Tidied instrumentation-test imports and removed an unused resolver helper.
+
+Regression coverage now includes encoded path/query/fragment separators, IDN port preservation, default path output, and invalid port boundaries.
+
+**Local verification:** the two pure-Java production classes compiled with Java 21 using `javac -Xlint:all`; a standalone probe passed 8 assertions covering IDN/default path, raw encoded components, IDN port, HTTP upgrade, invalid port handling, and HTTPS navigation policy. This is not the project's Gradle/JUnit suite and does not establish Android instrumentation, APK build, emulator or physical-device behaviour.
+
+**Not run:** no Gradle build, Android test, APK generation, CI workflow, merge, release, signing or deployment. The user explicitly requires advance notice before a new build; that approval gate remains in force.
