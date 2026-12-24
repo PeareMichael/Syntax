@@ -22,11 +22,11 @@
 - [ ] Final min/target SDK policy and compatibility matrix.
 - [x] Standard Gradle 9.6.0 Wrapper scripts/JAR committed from upstream `v9.6.0`; distribution checksum pinned to the official release value.
 - [x] CI checks the official Wrapper JAR SHA-256 and uses the Wrapper for build/test tasks.
-- [ ] Exact commit's Wrapper-based CI run passes (pending).
+- [ ] Exact commit's Wrapper-based CI run passes (pending emulator smoke test).
 
 ## Verified CI evidence
 
-- Successful run: [51664129595](https://github.com/PeareMichael/Syntax/actions/runs/51664129595)
+- Successful earlier run: [51664129595](https://github.com/PeareMichael/Syntax/actions/runs/51664129595)
 - Tested head SHA: `90ec7d273c9d58827530faa49dfb5b8ecafdab09`
 - Gradle command: `gradle --no-daemon clean testDebugUnitTest assembleDebug`
 - Result: `BUILD SUCCESSFUL`; test, assemble, package metadata, signature verification and artifact upload steps all passed.
@@ -41,35 +41,42 @@
 
 A successful build does not prove browser behaviour on a physical device. The APK uses the standard Gradle debug signing configuration, not a user-controlled release key. No release signing, key creation/change, publishing, deployment or merge occurred. The pull request remains draft and must not be merged without required approval.
 
-
 ## Current workflow verification boundary — 24 December 2026
 
-The current branch workflow `.github/workflows/android-browser-build.yml` now includes additional gates beyond the earlier successful run: official Gradle Wrapper JAR checksum verification, Wrapper-based build/test execution, and an API 35 emulator smoke test that checks the WebView provider, restrictive settings and local-page rendering.
+The current branch workflow `.github/workflows/android-browser-build.yml` includes official Gradle Wrapper JAR checksum verification, Wrapper-based build/test execution, and an API 35 emulator smoke test that checks the WebView provider, restrictive settings and local-page rendering.
 
-The earlier run [51664129595](https://github.com/PeareMichael/Syntax/actions/runs/51664129595) succeeded for source commit `90ec7d273c9d58827530faa49dfb5b8ecafdab09`, but its recorded job steps show direct pinned-Gradle build/test, APK metadata/signature verification and artifact upload only. It did **not** execute the newer Wrapper checksum or emulator smoke-test steps. Those newer workflow gates remain pending until a run on the current workflow revision completes successfully.
+The earlier run [51664129595](https://github.com/PeareMichael/Syntax/actions/runs/51664129595) succeeded for source commit `90ec7d273c9d58827530faa49dfb5b8ecafdab09`, but did not execute the newer Wrapper checksum or emulator smoke-test steps. Those newer workflow gates remain pending until a run on the current workflow revision completes successfully.
 
 No physical-device installation or test is established by an emulator run. WebView remains a prototype candidate; GeckoView comparison and final Android support policy remain open. This checkpoint does not authorise merging the draft PR.
 
-
 ## API 35 emulator CI failure and runner-tooling correction — 24 December 2026
 
-**Workflow run:** [51665423637 — failure](https://github.com/PeareMichael/Syntax/actions/runs/51665423637)  
-**Tested workflow/source checkpoint:** previous branch revision before the current Android SDK setup correction.
+**Workflow run:** [51665423637 — failure](https://github.com/PeareMichael/Syntax/actions/runs/51665423637)
 
-The run verified the Gradle Wrapper JAR checksum, completed `clean testDebugUnitTest assembleDebug`, and passed APK package metadata plus debug-signature verification. The API 35 emulator step failed before emulator boot or instrumentation tests began: the shell reported `adb: command not found`. This is a CI runner PATH/tool installation defect, not evidence of an application/WebView test failure. The subsequent log-capture command also could not find `adb`; artifact upload succeeded.
+The run verified the Gradle Wrapper JAR checksum, completed `clean testDebugUnitTest assembleDebug`, and passed APK package metadata plus debug-signature verification. The API 35 emulator step failed before emulator boot or instrumentation tests began: the shell reported `adb: command not found`. This is a CI runner PATH/tool installation defect, not evidence of an application/WebView test failure.
 
-The current branch workflow has been corrected to explicitly install the Android `platform-tools` package, add both `$ANDROID_HOME/platform-tools` and `$ANDROID_HOME/emulator` to the GitHub Actions PATH, and assert that the `adb` and emulator executables exist before continuing. The current workflow file was read back and verified at blob `1b639d88399e97c28a9e4649bb6b4bcc15165f76`; the prior tested revision's workflow blob `dd2a94e987dcef013992aa6cfbccf02e4988d2f2` lacked this setup.
-
-**Status:** CI tooling correction is present in the current branch file. It is not yet validated by a successful rerun. The emulator test remains pending; no API 35 emulator behaviour result and no physical-device test may be claimed from run 51665423637.
-
+The workflow was corrected to install Android `platform-tools`, add `$ANDROID_HOME/platform-tools` and `$ANDROID_HOME/emulator` to PATH, and assert that the executables exist. Subsequent CI runs confirmed those checks pass.
 
 ## Wrapper build failure and CI diagnostic-capture hardening — 24 December 2026
 
 **Workflow run:** [51665803180](https://github.com/PeareMichael/Syntax/actions/runs/51665803180)  
-**Source checkpoint used by run:** commit `835383719b545284998954b4fbda82e129255914`.
+**Source checkpoint:** `835383719b545284998954b4fbda82e129255914`.
 
-The run passed Android SDK installation and the official Gradle Wrapper JAR checksum. The Wrapper-based `clean testDebugUnitTest assembleDebug` step then failed. APK metadata/signature verification and API 35 emulator tests were skipped. The job's always-run log-capture step remained in progress, so GitHub had not made downloadable job logs available through the connected interface; the exact Gradle exception is therefore **not yet known**. No application-code change is justified until that failure output is retrieved.
+The run passed Android SDK installation and the official Gradle Wrapper JAR checksum. The Wrapper-based `clean testDebugUnitTest assembleDebug` step failed. APK metadata/signature verification and API 35 emulator tests were skipped. The job's always-run log-capture step remains in progress; GitHub's job-log download endpoint has returned BlobNotFound, so the exact Gradle exception is still **unknown**. Do not invent a root cause.
 
-A separate confirmed CI diagnostics defect was hardened on the implementation branch: commit `9b67285a73b6df396933b407fb7e7a0605d2948a` updates the log-capture step with a one-minute step timeout, a 10-second command timeout plus forced kill-after, output redirection, and a safe missing-ADB fallback. Workflow file read-back confirmed blob `96d4316a3256d16a7e1bb3ee536409347796d625`. This change does not fix or explain the Gradle build failure; it makes future failure capture bounded and non-blocking.
+A separate diagnostics defect was hardened in commit `9b67285a73b6df396933b407fb7e7a0605d2948a`: the capture step now has a one-minute timeout, a 10-second command timeout plus forced kill-after, output redirection and a missing-ADB fallback. The workflow file was read back and verified at blob `96d4316a3256d16a7e1bb3ee536409347796d625`.
 
-**Next gate:** retrieve the completed run's logs, identify the precise Gradle failure, make only a cause-supported correction, and rerun unit/build/APK/emulator gates. Until then the browser remains unverified by the updated Wrapper/emulator pipeline. No physical-device test, release signing, merge, or publication is established or authorised.
+The retry [51666278213](https://github.com/PeareMichael/Syntax/actions/runs/51666278213), on source commit `315d14e1d60af36ea11b040fe78528553ccb2e1c`, passed the Wrapper checksum, `clean testDebugUnitTest assembleDebug`, APK metadata/signature verification and artifact upload. Gradle reported `BUILD SUCCESSFUL` and the unit tests completed. This establishes that the Gradle failure did not reproduce on the retry; it does not reveal the original failure's precise cause. The emulator smoke test then failed for the separate AVD issue below.
+
+## API 35 AVD path correction — 24 December 2026
+
+Run [51666278213](https://github.com/PeareMichael/Syntax/actions/runs/51666278213) completed with a successful Gradle build, unit tests, APK metadata/signature checks and artifact upload (artifact ID `17800824517`; ZIP SHA-256 `fe7332ae7a8b23c52bc22829fe7dcd2ad16223e2ee4f43f7f096be69553a091e`). Its emulator smoke test failed before boot: the emulator reported `Unknown AVD name [syntax-api35]` and that `$HOME/.android/avd/syntax-api35.ini` did not exist. The evidence establishes that the AVD definition was not present at the location the emulator searched; no application-level emulator test ran.
+
+Corrective workflow change committed on the isolated implementation branch:
+- Commit: `4370b42316dd07fcff3af680a032ba9840aa23a1` — `ci(android): pin emulator AVD storage path`.
+- Explicitly exports `ANDROID_AVD_HOME="$HOME/.android/avd"` and creates that directory before AVD creation.
+- Uses an explicit newline input to `avdmanager`.
+- Asserts both the AVD `.ini` and `.avd/config.ini` exist before launching the emulator, and prints the registered AVD list for diagnostics.
+- Workflow read-back verified blob SHA `9d66d2b23e67d60976346baf5c34c82ea97dd58e`.
+
+**Next gate:** verify the new workflow run from commit `4370b42316dd07fcff3af680a032ba9840aa23a1`. If the emulator starts, inspect the WebView smoke-test result and only fix confirmed failures. Continue attempting to retrieve logs for run `51665803180` when GitHub makes them available. No physical-device test, release signing, merge, or publication is established or authorised.
