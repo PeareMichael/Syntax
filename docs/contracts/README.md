@@ -13,8 +13,8 @@ This directory contains the browser-owned draft host contract for the first two 
 | [Package specification](PLUGIN_PACKAGE_SPECIFICATION.md) | ZIP layout, publisher statement proposal, archive safety and provenance |
 
 Machine-readable companion files:
-- `schemas/plugin-manifest.schema.json` — Draft 2020-12 manifest schema.
-- `contracts/fixtures/` — shared JSON contract vectors and hostile-package rejection case IDs.
+- `../../schemas/plugin-manifest.schema.json` — Draft 2020-12 manifest schema.
+- `../../contracts/fixtures/` — shared JSON contract vectors and hostile-package rejection case IDs.
 
 The browser repository is authoritative. The Diagnostics repository must consume these specifications and fixtures by pinned commit/version; it must not maintain a divergent copy.
 
@@ -24,11 +24,11 @@ These documents do not establish a working Android runtime, package installer, s
 
 ## Machine-readable contract files
 
-- `contracts/host-contract.json` — draft contract descriptor and canonical file references.
+- `../../contracts/host-contract.json` — draft contract descriptor and canonical file references.
 - `schemas/plugin-manifest.schema.json` — manifest v1.
-- `schemas/plugin-protocol.schema.json` — protocol v1 request/response/event envelope.
-- `schemas/publisher-statement.schema.json` — publisher statement v1 shape; does not validate trust or signatures.
-- `contracts/plugin-capabilities.json` — closed draft capability allowlist.
+- `../../schemas/plugin-protocol.schema.json` — protocol v1 request/response/event envelope.
+- `../../schemas/publisher-statement.schema.json` — publisher statement v1 shape; does not validate trust or signatures.
+- `../../contracts/plugin-capabilities.json` — closed draft capability allowlist.
 
 The JSON Schema files target JSON Schema Draft 2020-12. JSON syntax/read-back checks have been performed; independent JSON Schema conformance validation and semantic validation remain open gates. The host must additionally enforce rules that JSON Schema cannot express, including duplicate object keys, canonicalized path uniqueness, semantic version range ordering, exact ZIP inventory, cryptographic trust and safe extraction.
 
