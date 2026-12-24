@@ -98,12 +98,6 @@ public final class BrowserAddressResolver {
         return new URI(normalized.toString());
     }
 
-    private static void appendIfPresent(StringBuilder target, String value) {
-        if (value != null) {
-            target.append(value);
-        }
-    }
-
     private static boolean containsWhitespace(String value) {
         for (int i = 0; i < value.length(); i++) {
             if (Character.isWhitespace(value.charAt(i))) {
