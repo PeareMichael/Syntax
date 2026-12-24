@@ -33,7 +33,8 @@
   },
   "fixtures": {
     "version": "0.1.0-draft",
-    "directory": "contracts/fixtures"
+    "directory": "contracts/fixtures",
+    "index": "contracts/fixtures/fixture-set.json"
   },
   "authority": "PeareMichael/Syntax",
   "compatibilityRule": "Host and plugin must pin this descriptor and fixture set by immutable commit; matching version strings alone do not prove compatibility.",
