@@ -13,6 +13,11 @@ public final class BrowserNavigationPolicyTest {
     }
 
     @Test
+    public void acceptsHttpsSchemeWithoutCaseSensitivity() {
+        assertTrue(BrowserNavigationPolicy.isAllowed("HTTPS://EXAMPLE.COM/path"));
+    }
+
+    @Test
     public void rejectsCleartextHttp() {
         assertFalse(BrowserNavigationPolicy.isAllowed("http://example.com/"));
     }
@@ -39,7 +44,16 @@ public final class BrowserNavigationPolicyTest {
     }
 
     @Test
-    public void rejectsOutOfRangePorts() {
+    public void rejectsOutOfRangeAndMalformedPorts() {
         assertFalse(BrowserNavigationPolicy.isAllowed("https://example.com:65536/"));
+        assertFalse(BrowserNavigationPolicy.isAllowed("https://example.com:-1/"));
+        assertFalse(BrowserNavigationPolicy.isAllowed("https://example.com:bad/"));
+        assertFalse(BrowserNavigationPolicy.isAllowed("https://example.com:/"));
+    }
+
+    @Test
+    public void rejectsRelativeAndWhitespaceUrls() {
+        assertFalse(BrowserNavigationPolicy.isAllowed("/relative/path"));
+        assertFalse(BrowserNavigationPolicy.isAllowed("https://example.com/a b"));
     }
 }

@@ -110,6 +110,27 @@ public class BrowserAddressResolverTest {
     }
 
     @Test
+    public void internationalDomainWithOutOfRangePortBecomesSearch() {
+        assertEquals(
+                "https://duckduckgo.com/?q=https%3A%2F%2Fb%C3%BCcher.de%3A65536%2F",
+                BrowserAddressResolver.resolve("https://bücher.de:65536/"));
+    }
+
+    @Test
+    public void emptyPortBecomesSearch() {
+        assertEquals(
+                "https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A%2F",
+                BrowserAddressResolver.resolve("https://example.com:/"));
+    }
+
+    @Test
+    public void uppercaseHttpSchemeIsUpgradedToHttps() {
+        assertEquals(
+                "https://example.com/",
+                BrowserAddressResolver.resolve("HTTP://example.com/"));
+    }
+
+    @Test
     public void malformedPortBecomesSearch() {
         assertEquals(
                 "https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3Abad",

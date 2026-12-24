@@ -147,7 +147,7 @@ Eight implementation/source/documentation paths were committed and read back fro
 **Parent:** `ef5dfd5aad68a7d7a2fd3c78309e8f5d58b9d956`
 
 - Added explicit SSL-error cancellation. SYNTAX never proceeds through an untrusted certificate; users receive a clear warning.
-- Added WebView renderer-exit recovery for API 26+: remove the failed WebView from its parent, stop and destroy it, then recreate the Activity so a fresh browser view is constructed.
+- Added WebView renderer-exit recovery for API 26+: remove and destroy the failed WebView without making further calls into the terminated renderer, then recreate the Activity so a fresh browser view is constructed.
 - Preserved file/content access restrictions, mixed-content blocking, Safe Browsing and HTTPS-only navigation.
 
 **Verification boundary:** source-level change only. No JVM test, instrumentation test, APK build or physical-device test has run for this change. Renderer termination is an Android platform lifecycle event and still needs an emulator/device regression test. The SSL cancellation path needs a test harness or controlled invalid-certificate test before being called fully verified.
@@ -206,3 +206,8 @@ Regression coverage now includes encoded path/query/fragment separators, IDN por
 **Local verification:** the two pure-Java production classes compiled with Java 21 using `javac -Xlint:all`; a standalone probe passed 8 assertions covering IDN/default path, raw encoded components, IDN port, HTTP upgrade, invalid port handling, and HTTPS navigation policy. This is not the project's Gradle/JUnit suite and does not establish Android instrumentation, APK build, emulator or physical-device behaviour.
 
 **Not run:** no Gradle build, Android test, APK generation, CI workflow, merge, release, signing or deployment. The user explicitly requires advance notice before a new build; that approval gate remains in force.
+
+
+## Follow-up edge-case regression coverage — 24 December 2026
+
+Added focused resolver and navigation-policy tests for uppercase HTTP/HTTPS schemes, Unicode domains with invalid ports, empty and malformed ports, relative URLs and whitespace-containing navigation targets. These tests extend existing coverage without changing production behaviour. Source and test read-back is required; the Gradle/JUnit suite remains unexecuted until the user approves a build.
