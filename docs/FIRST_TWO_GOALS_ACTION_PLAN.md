@@ -1363,3 +1363,10 @@ This favors WebView on package footprint, but the final engine is not chosen unt
 The assistant-selected routine defaults are recorded in `docs/architecture/BROWSER_PRODUCT_DEFAULTS.md` on `contract/diagnostics-report-v1`: local new-tab page, DuckDuckGo default search, local-only/no telemetry, ephemeral private sessions, per-origin permissions, safe downloads, stable-only user-initiated updates, and the existing SYNTAX monorepo for independently packaged plugins.
 
 The two plugin IDs are `com.pearemichael.syntax.plugins.universal-diagnostics` and `com.pearemichael.syntax.plugins.sandbox-self-test`. Real publisher identity/key custody remains unselected and approval-gated.
+
+
+---
+
+## 24. Implementation readiness and contract reconciliation
+
+The dated, verified readiness baseline and hard evidence gates are maintained in [Implementation Readiness and Contract Reconciliation](IMPLEMENTATION_READINESS_GATE.md). It records the main-branch 0.1.0 draft versus the unmerged 0.2.0 candidate, the validation workflow's branch-only status, and the evidence required for Android engine, plugin runtime, publisher trust, production ZIP admission, storage/recovery and CI integration. Recheck live repository state before acting; this record does not authorize merges, signing, key changes, publication or deployment.
