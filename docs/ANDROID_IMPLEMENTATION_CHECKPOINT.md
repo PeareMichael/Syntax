@@ -242,3 +242,12 @@ Extended the API 35 instrumentation smoke test to click an HTTP link from a loca
 Expanded the four browser navigation controls from 42dp to 48dp high, meeting the common Android minimum touch-target recommendation. Added stable IDs for Reload and Home, and instrumentation assertions that all four navigation controls render at least 48dp high.
 
 **Verification boundary:** source and test changes committed; execution is pending. No Gradle build, CI run, APK generation, emulator test, physical-device test, merge or release was started. The build approval gate remains active.
+
+
+## Android 15 system-bar inset API modernisation — 24 December 2026
+
+**Commits:** `8add16a2ada3e67ecfd5e18cb9c5c3c1cc3b47a6`, `f714c52ac46c028f31808d338f9b0c3181d375a9`
+
+Updated the edge-to-edge root inset listener to use `WindowInsets.Type.systemBars()` and `android.graphics.Insets` on API 30+, retaining the legacy inset accessors only for API 26–29. Kept display-cutout safe-inset handling. Updated the API 35 instrumentation assertions to use the modern system-bars API and verify left/right as well as top/bottom content padding.
+
+**Verification boundary:** source and instrumentation changes committed; test execution is pending. No Gradle build, CI run, APK generation, emulator test, physical-device test, merge or release was started. The build approval gate remains active.
