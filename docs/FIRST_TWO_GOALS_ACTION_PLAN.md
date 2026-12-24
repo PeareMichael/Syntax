@@ -1396,3 +1396,21 @@ This is a design record only. Actual publisher key creation, custody, signing, r
 - All ZIPs existed only in the GitHub runner's temporary directory; they were not uploaded or committed. Signature bytes are zero-filled placeholders; trust-state vectors use a test stub. No real keys or signatures were created.
 
 This closes deterministic binary vector generation only. No hardened ZIP parser, extractor, package admission or expected rejection diagnostic has been run against the corpus. That is the next package-security gate.
+
+
+---
+
+## 32. Browser and plugin update flow design — 24 December 2026
+
+**Design record:** `docs/architecture/BROWSER_AND_PLUGIN_UPDATE_FLOW.md`  
+**Status:** Verification and UX flow defined; no build, signing, release or installation performed.
+
+- Browser checks GitHub stable releases on launch and at most once per 24 hours, plus a manual check. Checks are read-only and require no GitHub token or telemetry.
+- Downloads start only after user action and are staged in app-private storage.
+- SHA-256 from release metadata detects corruption but is not an authentication anchor. Browser APK update authenticity depends on exact application ID, monotonic versionCode and installed signing-certificate continuity, followed by Android's own installer checks.
+- Android PackageInstaller/system UI must obtain user confirmation; no silent install or bypass.
+- Plugin updates are per plugin ID and release stream, independently downloaded, ZIP/schema/inventory/hash/signature/trust/API/rollback verified, and require separate consent for any newly requested capability.
+- Plugin updates are staged atomically; failed update/migration restores the prior known-good package state without lowering anti-rollback high-water marks.
+- No automatic download/install, permission expansion, repair, telemetry or destructive cleanup.
+
+The actual release signer, signing operation, key custody, publication and deployment remain separate explicit approval gates.
