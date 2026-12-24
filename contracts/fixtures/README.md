@@ -28,3 +28,15 @@ Test runners must distinguish schema validation, semantic validation, cryptograp
 8. Both repositories report fixture-set version, fixture commit SHA, contract version and test result.
 
 Fixture changes are contract changes: review compatibility impact, update version/changelog, add regression cases and cross-review both repositories.
+
+
+Additional protocol and semantic vectors:
+- `protocol.request-storage-put.json` — valid storage write request shape.
+- `protocol.response-health-summary.json` — fixed privacy-filtered health summary response.
+- `manifest.invalid-duplicate-capability-id.json` — structurally valid but semantically invalid duplicate capability ID.
+- `manifest.invalid-api-range.json` — structurally valid but semantically invalid reversed API range.
+- `manifest.invalid-entry-not-in-inventory.json` — structurally valid but semantically invalid entry/inventory mismatch.
+- `publisher-statement.invalid-non-utc.json` — invalid UTC timestamp shape.
+- `package.rejection-cases.json` — 42 named archive rejection vectors; binary cases remain future test deliverables.
+
+The protocol schema also defines method-specific success result shapes, strict storage key/value structures and the fixed health-summary result. In v1 panel actions must be empty and data-schema migration is unsupported.
