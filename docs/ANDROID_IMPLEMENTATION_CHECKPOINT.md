@@ -494,3 +494,9 @@ The workflow is not yet dispatchable through the normal repository Actions UI wh
 - Development signing secrets: owner-reported as created; presence, keystore validity, alias and certificate fingerprint not independently verified.
 - Release build, signing, workflow dispatch, APK install/device test, PR merge and publication: not performed.
 - No new production code was changed during this continuation; this entry records the review and precise next gates only.
+
+## Focused local JVM policy probe — 24 December 2026
+
+To obtain test evidence without starting an Android Gradle build or any APK workflow, the exact `BrowserAddressResolver.java` and `BrowserNavigationPolicy.java` source contents were read back from branch commit `29693fdcac9b4aae7aa4daacb886fb3568431ac5` and compiled with the available local JDK. A temporary, uncommitted assertion harness exercised 24 focused cases covering blank input, HTTPS defaults, IDN conversion and raw path/query/fragment preservation, ports, HTTP upgrade, unsupported schemes, file URLs, credential-bearing URLs, IPv6, malformed ports, HTTPS policy, uppercase schemes, and rejection of HTTP/file/content/JavaScript/intent/credential/invalid URLs.
+
+**Result:** 24/24 focused JVM assertions passed. This is a local source-level probe, not the repository's JUnit suite, not Android instrumentation, not a Gradle run, and not a CI result. It does not verify WebView behaviour or the full app. No repository source code was changed by the probe; no APK build, signing or workflow dispatch occurred.
