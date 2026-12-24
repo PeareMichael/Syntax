@@ -1280,3 +1280,22 @@ Remaining acceptance gates:
 - [ ] Complete publisher trust lifecycle and authenticated release provenance.
 - [ ] Prove runtime isolation/resource enforcement on target Android devices.
 - [ ] Obtain explicit owner acceptance before treating this draft as an implementation contract.
+
+
+### §23.3 Independent Draft 2020-12 validation executed — 24 December 2026
+
+The immutable contract snapshot `4daa91791995facc8a329270ec3be495f3f05bfe` has now been tested by two independent validators in GitHub Actions.
+
+- Primary validator: Python `jsonschema 4.26.0`, Draft202012Validator and FormatChecker.
+- Independent cross-check: Ajv `8.17.1` with `ajv-formats 3.0.1`, Draft 2020-12 strict mode.
+- Four schemas passed official Draft 2020-12 meta-schema validation in both implementations.
+- All six positive fixtures passed; all three negative-schema fixtures were rejected as expected by both implementations.
+- The Python semantic checker caught all three current semantic-negative fixtures (duplicate capability ID, reversed API range and entry absent from inventory), accepted the valid minimal manifest and checked the catalogue default-deny/unique mapping rules.
+- GitHub Actions run [51653419183](https://github.com/PeareMichael/Syntax/actions/runs/51653419183) completed successfully on runner commit `ebdc3dcac9905f0b3ce06af891f09f119ed9e622`.
+- Exact test output and limitations are recorded in `docs/contracts/VALIDATION_RESULTS_2026-12-24.md`.
+
+This closes the initial independent schema/meta-schema and indexed fixture-validation task only. The semantic checker covers a limited subset of §2 and is not a complete semantic admission validator. The 42 hostile ZIP cases remain definitions only; no binary corpus or ZIP parser test exists. Publisher trust, cryptographic verification, broker protocol, runtime isolation and physical-device gates remain open. This is not owner acceptance of the draft contract.
+
+The runner and read-only workflow are isolated on branch `validation/draft-2020-12`; no merge or change to `main` occurred. No signing, key, release, deployment or destructive action occurred.
+
+**Next work:** expand semantic coverage and deterministic hostile-archive test generation; complete the Android engine/runtime and data/trust architecture evidence; then cross-review the exact browser-owned contract with the separate plugin implementation plan. Do not begin substantial runtime implementation until the remaining architecture gates are evidenced and the contract is explicitly accepted.
