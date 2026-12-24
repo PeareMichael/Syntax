@@ -45,7 +45,12 @@ jobs:
    - name: Run API 35 emulator browser-engine smoke tests
      shell: bash
      run: |
-      echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+      export ANDROID_AVD_HOME="$HOME/.android/avd"
+      mkdir -p "$ANDROID_AVD_HOME"
+      printf 'no\n' | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+      test -f "$ANDROID_AVD_HOME/syntax-api35.ini"
+      test -f "$ANDROID_AVD_HOME/syntax-api35.avd/config.ini"
+      "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" list avd
       emulator -avd syntax-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel off > /tmp/syntax-emulator.log 2>&1 &
       if ! timeout 180s adb wait-for-device; then
        cat /tmp/syntax-emulator.log
