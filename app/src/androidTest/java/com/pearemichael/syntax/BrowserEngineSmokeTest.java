@@ -100,6 +100,13 @@ public final class BrowserEngineSmokeTest {
             assertEquals("Mixed content must be blocked", WebSettings.MIXED_CONTENT_NEVER_ALLOW, settings.getMixedContentMode());
             assertTrue("Safe Browsing must be enabled", settings.getSafeBrowsingEnabled());
             assertFalse("Third-party cookies must be disabled", CookieManager.getInstance().acceptThirdPartyCookies(webView));
+            assertFalse("JavaScript must not open windows automatically",
+                settings.getJavaScriptCanOpenWindowsAutomatically());
+            assertFalse("Multiple WebView windows must remain disabled",
+                settings.supportMultipleWindows());
+            assertFalse("Application must not opt into cleartext traffic",
+                (context.getApplicationInfo().flags
+                    & android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC) != 0);
 
             PackageInfo provider = WebView.getCurrentWebViewPackage();
             assertNotNull("A system WebView provider must be available", provider);
