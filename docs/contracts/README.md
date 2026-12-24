@@ -43,3 +43,8 @@ Additional shared vectors:
 - `../../schemas/plugin-capability-catalogue.schema.json` validates the machine-readable capability catalogue.
 - `CONTRACT_VALIDATION_PLAN.md` defines strict parsing, Draft 2020-12 validation, semantic checks, protocol/storage/health assertions and the 42-case hostile ZIP corpus design.
 - `../../contracts/fixtures/hostile-zip-corpus/README.md` specifies the future binary corpus. No binary ZIP corpus has been generated yet.
+
+
+## Contract validation plan
+
+See [Contract Validation Plan](CONTRACT_VALIDATION_PLAN.md) for schema/semantic validation, storage and health-summary rules, protocol result matching, hostile ZIP corpus design and acceptance criteria. The machine-readable fixture-set index is `../../contracts/fixtures/fixture-set.json`.
