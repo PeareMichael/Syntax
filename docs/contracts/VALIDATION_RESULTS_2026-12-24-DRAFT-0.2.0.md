@@ -1,8 +1,11 @@
 # SYNTAX Contract 0.2.0-draft Validation Results — 2026-12-24
 
-**Status:** The immutable draft 0.2.0 schemas and indexed fixtures passed two independent Draft 2020-12 validators. The expanded Python reference semantic suite passed 48 checks, RFC 8785 canonicalization matched across Python/Node, and all 42 indexed hostile ZIP vectors were generated twice with matching hashes. This is not owner acceptance and does not establish production broker, package parser, publisher trust, runtime or device security.
+**Status:** The immutable draft 0.2.0 schemas and indexed fixtures passed two independent Draft 2020-12 validators. The expanded Python reference semantic suite passed 48 checks, RFC 8785 canonicalization matched across Python/Node, all 42 indexed hostile ZIP vectors were generated twice with matching hashes, and the Commons Compress structural probe rejected all 26 early-rejection cases while deferring 16 to later stages. This is not owner acceptance and does not establish production broker, package parser, publisher trust, runtime or device security.
 
 ## Reproducible inputs
+
+- Latest ZIP structural probe run: [51657408249](https://github.com/PeareMichael/Syntax/actions/runs/51657408249), workflow commit `9dcaa4f932f1b5978abf24de4ee81cceadcecef8`.
+- Parser probe: Apache Commons Compress `1.28.0`, Java 17, isolated under `tools/zip-parser-probe/`.
 
 - Repository: `PeareMichael/Syntax`
 - Draft branch: `contract/diagnostics-report-v1`
@@ -55,7 +58,7 @@
 **Proven:** the four schemas in immutable snapshot `17c250fa37a966c8877d43b498a2c2bf46481456` pass two independent Draft 2020-12 implementations; indexed fixtures behave as expected; JCS implementations match for the shared vector; and all 42 binary ZIP vectors can be generated reproducibly.
 
 **Not proven:**
-- No selected hardened ZIP parser or package admission implementation has been run against the 42 vectors.
+- The Commons Compress harness is a disposable structural preflight probe, not a production package admission implementation. The 16 deferred cases have not yet been validated by the later package/streaming stage.
 - Semantic/broker tests are reference validation only, not production host code.
 - The JCS cross-check is not a full official RFC 8785 vector-suite certification.
 - No cryptographic publisher signature verification, real key lifecycle, trust/revocation or anti-rollback implementation exists.
@@ -74,6 +77,7 @@ No signing, key creation/change, publisher enrolment, publication, deployment, m
 - Fixtures: `contracts/fixtures/fixture-set.json`, diagnostics request/response fixtures and `jcs-cross-language-vector.json`
 - ZIP case index: `contracts/fixtures/package.rejection-cases.json`
 - ZIP generator: `tools/generate_hostile_zip_corpus.py`
+- ZIP structural probe: `tools/zip-parser-probe/`
 - Diagnostics spec: `docs/contracts/DIAGNOSTICS_REPORT_SPECIFICATION.md`
 - Publisher trust design: `docs/contracts/PUBLISHER_TRUST_AND_UPDATE_SECURITY.md`
 - Plugin design: `docs/architecture/REFERENCE_PLUGINS_AND_MASTER_TEMPLATE.md`
