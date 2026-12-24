@@ -61,7 +61,7 @@ jobs:
    - name: Capture emulator engine probe log
      if: always()
      shell: bash
-     run: mkdir -p app/build/reports && adb logcat -d -s SYNTAX_ENGINE_PROBE:I > app/build/reports/syntax-engine-probe-logcat.txt || true
+     run: mkdir -p app/build/reports && timeout 10s adb logcat -d -s SYNTAX_ENGINE_PROBE:I > app/build/reports/syntax-engine-probe-logcat.txt || true
 
    - name: Upload debug APK and browser test reports (CI artifacts only)
      if: always()
