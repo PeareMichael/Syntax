@@ -47,7 +47,10 @@ jobs:
      run: |
       echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
       emulator -avd syntax-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel off > /tmp/syntax-emulator.log 2>&1 &
-      adb wait-for-device
+      if ! timeout 180s adb wait-for-device; then
+       cat /tmp/syntax-emulator.log
+       exit 1
+      fi
       for attempt in $(seq 1 90); do
        booted=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
        if [ "$booted" = "1" ]; then break; fi
