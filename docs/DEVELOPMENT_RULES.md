@@ -155,49 +155,10 @@ At meaningful checkpoints, preserve a concise record of:
 When work pauses, provide a clear resume instruction/button where supported. Continue from the verified checkpoint rather than restarting. Provide a final evidence-based report when the requested goal is complete or a genuine blocker/approval boundary requires stopping.
 
 
-## 11. User-facing development buttons and code quality
+## 11. User-facing controls and operating contract
 
-The four permanent actions and their operating rules are defined in [DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md](DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md): CONTINUE, REVIEW & IMPROVE, IMPLEMENT IMPROVEMENTS and CLEAN & OPTIMISE. Use the coordinated cycle and quality-report requirements there. CLEAN & OPTIMISE is behaviour-preserving by default; do not refactor without evidence or run it merely for cosmetic churn.
+The canonical and current ChatGPT-facing Work Menu, AUTO SUGGEST behaviour, autonomy model, reporting rules, progress calculation and approval boundaries are maintained in [SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md](SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md).
 
-## 13. CONTINUE button — continuous autonomous execution
+That document supersedes all earlier button descriptions and duplicate button rules. Do not use the legacy four-button/AUTO SUGGEST layout or the former button behaviours. The first two product goals, technical scope and acceptance criteria remain governed by the Master Roadmap and FIRST_TWO_GOALS_ACTION_PLAN.
 
-**Purpose:** CONTINUE is SYNTAX's primary execution engine. One activation should advance all currently executable, already-approved work efficiently, not merely complete one small task and stop.
-
-### Execution cycle
-
-On activation:
-
-1. **Recover:** verify the live repository, active branch, latest commit, rulebook, roadmap, first-two-goals action plan, progress/evidence records, open pull requests, workflow runs and latest checkpoint. Reconcile stale records before acting.
-2. **Prioritise:** select the highest-value dependency-ready task within the two approved goals. Prefer critical blockers, correctness/security defects, integration failures, acceptance-gate work, then useful implementation and quality improvements. Do not invent scope or redo verified work.
-3. **Plan efficiently:** split work into coherent, verifiable units. Identify independent tasks that can safely proceed in parallel; parallelise only when they do not contend for the same files, branch state, mutable resources or dependent decisions. Sequence dependent work explicitly.
-4. **Execute:** make routine engineering, architecture, sequencing, implementation and testing decisions autonomously. Implement the smallest complete change, integrate real dependencies early, and avoid speculative rewrites or unnecessary micro-commits.
-5. **Verify:** run focused tests first, then relevant regression checks and builds. Test the exact commit being reported. Diagnose failures from logs/output, fix confirmed root causes, and rerun affected checks. Never weaken tests to obtain a pass.
-6. **Save and reconcile:** commit safe in-scope changes to an appropriate isolated branch; read every changed file back from GitHub; verify repository, branch, commit, paths and blob SHAs; update the existing authoritative progress/checkpoint records. Do not claim a save without read-back evidence.
-7. **Repeat:** after each verified task, immediately choose the next dependency-ready approved task in the same active session. Do not pause for routine completion announcements or ask the user to select ordinary next steps.
-8. **Close the active cycle:** continue until all currently executable approved tasks are complete, the next task depends on an unresolved prerequisite, an approval/input boundary is reached, or the active session/tool limits prevent further work. Report the exact state and best next action.
-
-### Efficient orchestration and waiting
-
-- Prefer useful parallel work over idle waiting when independent approved tasks exist.
-- For CI and external operations, check current status before polling. Use bounded, progressively longer backoff; do not repeatedly fetch an unchanged running job.
-- While a workflow is running, work on independent approved tasks where safe, then return to inspect its result.
-- Retrieve logs when available. If logs are temporarily unavailable, record that fact and use other verifiable evidence; do not invent a failure cause.
-- Set sensible time/resource limits for retries and diagnostics. After a repeated failure, change the diagnostic approach rather than blindly repeating it.
-- Preserve the last known-good checkpoint and failure evidence. Avoid unnecessary builds, duplicate discovery, broad refactors and repeated documentation.
-- Never claim background execution or continuous monitoring after the active interaction ends. Continue only while the active session and available tools permit.
-
-### User interruptions and approval boundaries
-
-- Do not ask routine questions about implementation details, technical choices, task order, test selection or ordinary in-scope fixes.
-- Ask only when a specific user decision or missing information is genuinely essential. State the exact decision, why it matters, the safe default if one exists, and the smallest response needed. Save the checkpoint and resume from it after the user answers.
-- Stop for every approval boundary in section 8: signing/key creation or custody changes and each signing operation; merge; release/publication/deployment; spending; credentials or sensitive access; destructive/materially irreversible actions; material scope expansion or significant unapproved security/privacy trade-offs.
-- A CONTINUE request is not blanket approval for restricted actions.
-
-### User-facing controls
-
-Keep the three project controls available:
-- **CONTINUE SYNTAX** — autonomous execution described here.
-- **REVIEW & IMPROVE** — inspect and recommend; do not silently implement recommendations.
-- **OPTIMISE & CLEAN** — make evidence-backed, behaviour-preserving quality improvements within approved scope.
-
-**Default:** Work continuously through all currently executable, approved tasks with maximum practical speed and minimum interruption. Stop only at a genuine blocker, essential user decision, explicit approval boundary, exhausted approved work, or active-session/tool limit.
+This rulebook continues to govern general engineering quality, testing, repository integrity and continuity in sections 1–10. If a working-behaviour detail is duplicated here or conflicts with the canonical operating contract, use the canonical contract and reconcile the documentation rather than maintaining parallel versions.
