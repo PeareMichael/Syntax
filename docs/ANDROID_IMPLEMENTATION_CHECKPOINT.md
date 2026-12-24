@@ -1,8 +1,8 @@
 # SYNTAX Android implementation checkpoint
 
-**Checkpoint:** Native browser scaffold built and unit tests passed in GitHub Actions.  
+**Checkpoint:** Native browser scaffold built, unit tests passed, APK metadata and debug signature verified in GitHub Actions.  
 **Branch:** `implementation/android-browser-foundation`  
-**Verified build source commit:** `9d92b1f8503652fc74f880567b1db54f8afbfb2e`
+**Verified implementation/build commit:** `90ec7d273c9d58827530faa49dfb5b8ecafdab09`
 
 ## Source implemented
 
@@ -10,13 +10,13 @@
 - [x] Java 17 build configuration; AGP 9.5.0 and Gradle 9.6.0 pinned in CI.
 - [x] Purple browser chrome with address/search and navigation controls.
 - [x] WebView candidate with restrictive defaults.
-- [x] Seven address resolver unit-test methods in source.
+- [x] Seven address resolver unit tests.
 - [x] Branch-scoped CI workflow.
-- [x] `testDebugUnitTest` passed.
-- [x] `assembleDebug` passed and generated a debug APK.
-- [x] CI artifact downloaded and ZIP integrity checked.
-- [ ] CI-side APK package metadata and signature verification (added to the next workflow revision; pending).
-- [ ] Test-result XML retained as a CI artifact (added to the next workflow revision; pending).
+- [x] `testDebugUnitTest` passed: 7 tests, 0 skipped, 0 failures, 0 errors.
+- [x] `assembleDebug` passed.
+- [x] APK package metadata verified as `com.pearemichael.syntax`, versionCode 1, versionName `0.1.0-foundation`.
+- [x] APK debug signature verified by `apksigner` (APK Signature Scheme v2).
+- [x] APK and JUnit XML uploaded as CI artifacts; downloaded and inspected.
 - [ ] Debug APK installed and smoke-tested on a physical Android 15 device.
 - [ ] GeckoView comparison; final engine choice remains open.
 - [ ] Final min/target SDK policy and compatibility matrix.
@@ -24,14 +24,17 @@
 
 ## Verified CI evidence
 
-- Successful run: [51663724487](https://github.com/PeareMichael/Syntax/actions/runs/51663724487)
-- Tested head SHA: `9d92b1f8503652fc74f880567b1db54f8afbfb2e`
-- Result: `testDebugUnitTest` and `assembleDebug` succeeded; build reported `BUILD SUCCESSFUL`.
-- Artifact: `syntax-browser-debug`, ID `17799064026`, 872,330-byte ZIP.
-- Extracted APK: 880,486 bytes; SHA-256 `92a1de1d754feccadd08a6006fd070c2484eb3e4afb011cc430c3f36530c580a`.
-- APK identified as an Android package; ZIP integrity check passed with no errors.
-- APK has not been installed or device-tested.
+- Successful run: [51664129595](https://github.com/PeareMichael/Syntax/actions/runs/51664129595)
+- Tested head SHA: `90ec7d273c9d58827530faa49dfb5b8ecafdab09`
+- Gradle command: `gradle --no-daemon clean testDebugUnitTest assembleDebug`
+- Result: `BUILD SUCCESSFUL`; test, assemble, package metadata, signature verification and artifact upload steps all passed.
+- Test report: `BrowserAddressResolverTest` — 7 tests, 0 skipped, 0 failures, 0 errors.
+- Artifact: `syntax-browser-debug-and-tests`, ID `17798773862`, 873,024-byte ZIP.
+- Extracted APK: 880,486 bytes; SHA-256 `9c30b374e1f5ba01e0d88664410fcae9cda204fe2a832e523045dc2f7e5b38f9`.
+- APK package ID/version were printed by `aapt dump badging`; `apksigner verify --verbose` reported v2 signature verification true.
+- APK ZIP integrity check passed with no errors.
+- The APK has not been installed or device-tested.
 
 ## Evidence boundaries
 
-A successful build does not prove browser behaviour on a physical device. No user-controlled release key was used; the build used the standard Gradle debug build configuration. No release signing, key creation, publishing, deployment or merge occurred. The pull request remains draft and must not be merged without required approval.
+A successful build does not prove browser behaviour on a physical device. The APK uses the standard Gradle debug signing configuration, not a user-controlled release key. No release signing, key creation/change, publishing, deployment or merge occurred. The pull request remains draft and must not be merged without required approval.
