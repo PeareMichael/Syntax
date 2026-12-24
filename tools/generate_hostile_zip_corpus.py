@@ -230,7 +230,7 @@ def default_payload():
 def case_data(case_id):
     base=default_payload()
     manifest=make_manifest(base)
-    publisher=None; sig=ZERO_SIG; extras=(); context={}; archive=None
+    publisher=None; sig=ZERO_SIG; extras=(); context={"signatureVerifierStub":"accept-for-test-only","noRealSignature":True}; archive=None
     if case_id in ("absolute-path","drive-path","dot-dot","backslash"):
         names={"absolute-path":"/plugin/main.js","drive-path":"C:/plugin/main.js","dot-dot":"plugin/../main.js","backslash":"plugin\\main.js"}
         archive=build_zip(base)+b""
