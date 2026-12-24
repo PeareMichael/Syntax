@@ -1,0 +1,30 @@
+# SYNTAX Shared Contract Fixtures
+
+**Fixture set:** `syntax.plugin-contract/0.1.0-draft`  
+**Authority:** Browser repository.  
+**Consumers:** Browser schema/host tests and independently maintained plugin contract tests.
+
+These fixtures are language-neutral JSON test vectors. They are not installable packages and contain no executable plugin code or signing keys. Both repositories should consume the same pinned fixture commit or an immutable versioned export; do not copy and silently edit separate fixture sets.
+
+## Layout and expected use
+
+- `manifest.valid-minimal.json`: schema-valid minimal draft manifest. It is not a trusted/signed package.
+- `manifest.invalid-unknown-field.json`: must fail strict schema validation.
+- `protocol.request-panel.json`: valid protocol request shape; capability and session authorization are tested separately.
+- `protocol.error-permission-denied.json`: stable permission error response.
+- `package.rejection-cases.json`: normative hostile archive and inventory test case identifiers.
+
+Test runners must distinguish schema validation, semantic validation, cryptographic trust, archive parsing, broker authorization and physical runtime tests. Passing a JSON fixture test does not prove ZIP parser safety, signature verification, sandbox isolation or Android behaviour.
+
+## Required assertions
+
+1. Valid manifest passes JSON Schema and semantic checks.
+2. Unknown fields, unknown capability IDs/versions, duplicate capability IDs, duplicate/colliding paths, unsupported runtime and invalid API ranges fail closed.
+3. Package payload inventory is exact; undeclared, missing, duplicate and tampered entries reject.
+4. Hostile archive cases reject before execution and do not alter installed package/data.
+5. Protocol messages reject malformed, oversized, duplicate-ID, unknown-method, cross-session and late-response cases.
+6. Permission denial/revocation blocks broker operations immediately.
+7. Plugin failure, timeout and resource exhaustion do not crash the browser or another plugin.
+8. Both repositories report fixture-set version, fixture commit SHA, contract version and test result.
+
+Fixture changes are contract changes: review compatibility impact, update version/changelog, add regression cases and cross-review both repositories.
