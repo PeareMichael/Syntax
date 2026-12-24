@@ -164,3 +164,17 @@ Eight implementation/source/documentation paths were committed and read back fro
 **Implementation commit:** `90d243ffbf23fa501bb0a6184c0f558c66a30547`. Resolver and test files were read back from GitHub; CI verification is pending.
 
 **Verification boundary:** source/test changes only. No JVM tests, instrumentation tests or build have run for this commit.
+
+
+## Optimisation and cleanup pass — source checkpoint
+
+**Branch:** `improvements/browser-p1-hardening`  
+**Base commit:** `81b53ce32835cb0a88b696220216d7ef08bfab33`
+
+- Reformatted the address resolver and its regression tests for consistent readability.
+- Corrected IDN normalisation to preserve raw percent-encoded path, query and fragment bytes; added regression tests for encoded separators and ports.
+- Simplified renderer-exit cleanup: avoid invoking additional WebView operations after renderer death, detach and destroy the failed view, and guard against duplicate recovery callbacks.
+- Tightened the shared HTTPS navigation policy to reject out-of-range ports and added corresponding regression coverage.
+- Normalised instrumentation-test imports and removed fully-qualified Instrumentation references.
+
+**Verification boundary:** these are source and test changes only. No build, JVM test execution, emulator test, APK generation, merge or release was started. GitHub read-back is required after commit; runtime behaviour remains unverified until an approved build/test run.

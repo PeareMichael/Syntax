@@ -11,18 +11,18 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.net.http.SslError;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.SslErrorHandler;
+import android.webkit.WebBackForwardList;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebBackForwardList;
 import android.webkit.WebViewClient;
-import android.webkit.SslErrorHandler;
-import android.net.http.SslError;
-import android.webkit.RenderProcessGoneDetail;
-import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -36,6 +36,7 @@ public final class MainActivity extends Activity {
  private Button back,forward;
  private ProgressBar progress;
  private WebView browser;
+ private boolean recoveringFromRendererExit;
 
  @Override protected void onCreate(Bundle state) {
   super.onCreate(state);
@@ -172,15 +173,13 @@ public final class MainActivity extends Activity {
   });
  }
  private void recoverFromRendererExit(WebView failedView){
-  if(failedView==null)return;
+  if(failedView==null||recoveringFromRendererExit)return;
+  recoveringFromRendererExit=true;
   if(failedView.getParent() instanceof ViewGroup){
    ((ViewGroup)failedView.getParent()).removeView(failedView);
   }
-  failedView.stopLoading();
-  failedView.setWebChromeClient(null);
-  failedView.setWebViewClient(null);
-  failedView.destroy();
   if(browser==failedView)browser=null;
+  failedView.destroy();
   Toast.makeText(this,"The page stopped unexpectedly. Reloading the browser.",Toast.LENGTH_LONG).show();
   recreate();
  }

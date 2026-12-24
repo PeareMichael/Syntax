@@ -7,19 +7,20 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.os.Build;
+import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
-import android.webkit.WebView;
-import android.widget.EditText;
-import android.widget.Button;
-import android.os.Bundle;
 import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.widget.Button;
+import android.widget.EditText;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -33,7 +34,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @RunWith(AndroidJUnit4.class)
 public final class BrowserEngineSmokeTest {
 
-    private static void awaitTitle(android.app.Instrumentation instrumentation,
+    private static void awaitTitle(Instrumentation instrumentation,
                                    WebView webView, String expected) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
         AtomicReference<String> observed = new AtomicReference<>();
@@ -47,7 +48,7 @@ public final class BrowserEngineSmokeTest {
 
     @Test
     public void appWebViewUsesRestrictedSettingsAndRendersLocalPage() throws Exception {
-        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Context context = instrumentation.getTargetContext();
         Intent intent = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Activity activity = instrumentation.startActivitySync(intent);
