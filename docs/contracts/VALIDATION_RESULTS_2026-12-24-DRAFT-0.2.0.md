@@ -4,7 +4,8 @@
 
 ## Reproducible inputs
 
-- Latest ZIP structural probe run: [51657408249](https://github.com/PeareMichael/Syntax/actions/runs/51657408249), workflow commit `9dcaa4f932f1b5978abf24de4ee81cceadcecef8`.
+- Latest full ZIP structural + package-stage run: [51658121764](https://github.com/PeareMichael/Syntax/actions/runs/51658121764), runner/workflow commit `3b2baea570181d27ac6bc199f35461ec9e744ab2`.
+- Earlier structural-only run: [51657408249](https://github.com/PeareMichael/Syntax/actions/runs/51657408249).
 - Parser probe: Apache Commons Compress `1.28.0`, Java 17, isolated under `tools/zip-parser-probe/`.
 
 - Repository: `PeareMichael/Syntax`
@@ -42,7 +43,7 @@
 - Primary Python suite: **48 checks passed**.
 - Independent Ajv suite: all four schemas, eight positive fixtures and three negative-schema fixtures passed.
 
-### Hostile ZIP vector generation
+### Hostile ZIP vector generation and reference admission probes
 
 - All 42 indexed cases were generated as binary ZIP archives.
 - Each archive was generated twice and its SHA-256 compared; all pairs matched.
@@ -50,15 +51,18 @@
 - Positive control opened with the standard-library ZIP reader and passed its CRC check.
 - Cases cover path traversal/normalization, duplicate entries, symlink/special files, encryption/compression, local/central mismatch, overlapping offsets, missing/undeclared/tampered/oversized payloads, expansion ratio, publisher trust states, API/capability mismatch, ZIP64/multi-disk/truncation/out-of-bounds, CRC/UTF-8/flags/trailing data, reserved names, inventory ambiguity, data-schema change and publisher statement/signature errors.
 - The generated manifest records every case ID, expected rejection phase, mutation description, context and archive digest.
+- Commons Compress `1.28.0` structural preflight accepted the positive control and rejected all 26 cases expected before extraction.
+- The Python package-stage reference probe accepted the positive package shape only under a test signature-verifier stub and rejected all 16 later-stage cases at their expected phase. This included missing/undeclared/tampered inventory, size/ratio, trust-state, API/capability, CRC, entry point, inventory order, data-schema migration, publisher digest, signature length and UTC timestamp checks.
+- Payloads were read in bounded in-memory streams; no archive-controlled path was extracted to disk.
 
 **Important:** the ZIPs existed only in the GitHub runner's temporary directory. They were not uploaded or committed. The generator does not parse/extract the hostile archives and does not execute plugin code.
 
 ## Interpretation and remaining limitations
 
-**Proven:** the four schemas in immutable snapshot `17c250fa37a966c8877d43b498a2c2bf46481456` pass two independent Draft 2020-12 implementations; indexed fixtures behave as expected; JCS implementations match for the shared vector; and all 42 binary ZIP vectors can be generated reproducibly.
+**Proven:** the four schemas in immutable snapshot `17c250fa37a966c8877d43b498a2c2bf46481456` pass two independent Draft 2020-12 implementations; indexed fixtures behave as expected; JCS implementations match for the shared vector; all 42 binary ZIP vectors generate reproducibly; and the two reference probes reject all 42 at their expected phase.
 
 **Not proven:**
-- The Commons Compress harness is a disposable structural preflight probe, not a production package admission implementation. The 16 deferred cases have not yet been validated by the later package/streaming stage.
+- The Commons Compress and Python package harnesses are disposable reference probes, not production package admission code. The 16 deferred cases are covered by a test model, not a production broker/extractor.
 - Semantic/broker tests are reference validation only, not production host code.
 - The JCS cross-check is not a full official RFC 8785 vector-suite certification.
 - No cryptographic publisher signature verification, real key lifecycle, trust/revocation or anti-rollback implementation exists.
@@ -78,6 +82,7 @@ No signing, key creation/change, publisher enrolment, publication, deployment, m
 - ZIP case index: `contracts/fixtures/package.rejection-cases.json`
 - ZIP generator: `tools/generate_hostile_zip_corpus.py`
 - ZIP structural probe: `tools/zip-parser-probe/`
+- Package-stage reference probe: `tools/validate_generated_packages.py`
 - Diagnostics spec: `docs/contracts/DIAGNOSTICS_REPORT_SPECIFICATION.md`
 - Publisher trust design: `docs/contracts/PUBLISHER_TRUST_AND_UPDATE_SECURITY.md`
 - Plugin design: `docs/architecture/REFERENCE_PLUGINS_AND_MASTER_TEMPLATE.md`
