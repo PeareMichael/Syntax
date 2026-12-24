@@ -52,6 +52,6 @@ jobs:
         run: |
           java -version
           mvn -version
-          mvn -f runner/tools/zip-parser-probe/pom.xml -q compile exec:java -Dexec.mainClass=org.syntax.probe.ZipStructureProbe -Dexec.args="pinned ${{ runner.temp }}/syntax-hostile-zip-corpus"
+          mvn -f runner/tools/zip-parser-probe/pom.xml -q compile org.codehaus.mojo:exec-maven-plugin:3.5.1:java -Dexec.mainClass=org.syntax.probe.ZipStructureProbe -Dexec.args="pinned ${{ runner.temp }}/syntax-hostile-zip-corpus"
       - name: Validate deferred package and streaming cases
         run: python runner/tools/validate_generated_packages.py pinned "${{ runner.temp }}/syntax-hostile-zip-corpus"
