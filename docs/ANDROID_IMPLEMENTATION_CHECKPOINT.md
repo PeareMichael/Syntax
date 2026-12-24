@@ -107,3 +107,18 @@ Evidence-backed workflow correction:
 
 The correction is committed and read back. Its CI result is pending; do not claim emulator boot or smoke-test success until a run on this exact workflow revision completes.
 
+## CI validation diagnosis and run de-duplication — 24 December 2026
+
+The unit-test step in run `51667990287` failed after the 12-case resolver test expansion. GitHub's job-log download returned `BlobNotFound`, so the exact failing assertion could not be recovered from CI output. A local JDK URI probe confirmed that Java serializes `new URI("https://[2001:db8::1]").toASCIIString()` as `https://[2001:db8::1]` (without a trailing slash); the IPv6 test had expected an extra slash. Corrected the expected value without changing production code.
+
+- Test correction commit: `0630b0770fad3335a7694296700a2b8fc03f456f`.
+- Test file read-back blob: `46f8bafb1c7fe21242f0a06fd5778d7a834cc5b7`.
+- The test correction is a source-level diagnosis supported by the JDK probe; its CI pass remains pending.
+
+Multiple push-triggered Android workflow runs were concurrently installing the same SDK and building successive commits. Added a branch-scoped GitHub Actions concurrency group with `cancel-in-progress: true` so only the newest validation run for this branch continues, avoiding redundant runner work.
+
+- Workflow optimisation commit: `4c37b4584f4249593177c42f154994aeaee8c197`.
+- Workflow read-back blob: `65c95b1ca95bd02f825f6cac5a99b613796fa420`.
+
+The API 35 emulator's previous failure was independently explicit: `-accel off` requires `ANDROID_I_WANT_MY_TCG=yes`; the workflow now sets that documented emulator override. The next run must prove that software emulation can boot and execute the smoke test. No emulator pass is claimed.
+
