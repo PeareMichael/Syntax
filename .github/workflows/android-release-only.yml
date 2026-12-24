@@ -41,8 +41,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          set +o pipefail
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
+          set -o pipefail
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Check required development signing secrets are present
+        shell: bash
+        env:
+          SYNTAX_DEV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 }}
+          SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD }}
+          SYNTAX_DEV_ANDROID_KEY_ALIAS: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_ALIAS }}
+          SYNTAX_DEV_ANDROID_KEY_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${SYNTAX_DEV_ANDROID_KEYSTORE_BASE64:?Missing Actions secret SYNTAX_DEV_ANDROID_KEYSTORE_BASE64}"
+          : "${SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD:?Missing Actions secret SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD}"
+          : "${SYNTAX_DEV_ANDROID_KEY_ALIAS:?Missing Actions secret SYNTAX_DEV_ANDROID_KEY_ALIAS}"
+          : "${SYNTAX_DEV_ANDROID_KEY_PASSWORD:?Missing Actions secret SYNTAX_DEV_ANDROID_KEY_PASSWORD}"
 
       - name: Build release variant and run release unit tests
         run: ./gradlew --no-daemon --stacktrace clean testReleaseUnitTest assembleRelease
@@ -89,7 +105,7 @@ jobs:
 
           "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$signed_apk" | tee -a "$metadata"
           sha256sum "$signed_apk" | tee app/build/reports-syntax-development-release-sha256.txt
-          test -s app/build/test-results/testReleaseUnitTest
+          find app/build/test-results/testReleaseUnitTest -type f -name 'TEST-*.xml' -print -quit | grep -q .
 
       - name: Upload signed development APK and verification evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
