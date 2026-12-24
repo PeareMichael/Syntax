@@ -1280,3 +1280,43 @@ Remaining acceptance gates:
 - [ ] Complete publisher trust lifecycle and authenticated release provenance.
 - [ ] Prove runtime isolation/resource enforcement on target Android devices.
 - [ ] Obtain explicit owner acceptance before treating this draft as an implementation contract.
+
+
+---
+
+## 27. Goal 2 diagnostics coverage and independent reference plugin decisions — 24 December 2026
+
+**Design record:** `docs/architecture/REFERENCE_PLUGINS_AND_MASTER_TEMPLATE.md`  
+**Diagnostics API:** `docs/contracts/DIAGNOSTICS_REPORT_SPECIFICATION.md`
+
+### Gap resolved in the draft
+
+The original `health.summary.read` method exposes only a coarse five-subsystem status. That alone cannot satisfy the accepted user decision for Universal Diagnostics to cover browser/plugin health, compatibility, permissions, update status, errors and useful reports.
+
+Draft contract `0.2.0-draft` therefore adds the default-deny `diagnostics.report.present` capability and host method. This is intentionally a **host-generated UI request**, not a data-read API:
+- The host creates the report from its own state and renders native UI.
+- The plugin receives only an opaque report ID and accepted status; no diagnostic records or plugin inventory are returned to plugin code.
+- Overview and detailed report modes are supported.
+- The report is read-only. Copy is performed only after a user tap; export uses Android's document picker and user confirmation.
+- No browsing content, credentials, cookies, private-session data, download names, filesystem paths, raw logs, stack traces or key material are included.
+- Foreground/user-initiated launch, default-deny grant, one report per launch and revocation checks are mandatory.
+
+Host API version is raised to `1.1.0`; protocol major remains `syntax.plugin/1`; capability catalogue becomes `1.1.0-draft`; contract/fixture set becomes `0.2.0-draft`. This is still a draft and not owner-accepted.
+
+### Reference plugin decisions
+
+1. **Universal Diagnostics** is a one-purpose plugin with only `diagnostics.report.present`. The host, not the plugin, generates and renders the overview/detailed report.
+2. **Plugin Sandbox Self-Test** is the second independent plugin. It exercises private storage put/get/delete, coarse health summary, host-rendered panel, lifecycle stop and permission revocation without introducing extra host capabilities.
+3. Keep plugin sources in `plugins/<plugin-id>/` in the SYNTAX repository initially, with separate manifests, inventories, packages, tests and plugin-specific release tag streams. This proves independent installation/update without creating a new external repository or changing repository visibility.
+4. Store the reusable full template under `templates/plugin-master/`; generate projects through `tools/create-plugin/`. The generator refuses overwrites and path traversal and creates no keys, signatures, releases or external repositories.
+
+These are architecture decisions within the user's accepted first-two-goals scope. Plugin source implementation remains gated by explicit acceptance of the revised contract and runtime/device proof.
+
+### Next steps
+
+1. Validate the new 0.2.0 schemas, catalogue and diagnostics fixtures with the pinned independent validators.
+2. Add semantic tests for the diagnostics capability, request constraints, response shape, foreground/one-per-launch broker policy and report privacy exclusions.
+3. Cross-review the exact 0.2.0 contract/fixture commit against the separate EXTENZA compatibility-plan branch without modifying EXTENZA source.
+4. Complete publisher trust/provenance, general RFC 8785 and hostile ZIP parser/corpus gates.
+5. Complete WebView-vs-GeckoView and JavaScriptSandbox target-device proof; select the widest supported Android range from evidence.
+6. Obtain explicit owner acceptance of the exact revised contract snapshot before production host/plugin implementation.
