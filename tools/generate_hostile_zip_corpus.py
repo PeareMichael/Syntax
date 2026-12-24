@@ -319,7 +319,7 @@ def case_data(case_id):
         archive=build_zip(p,manifest=manifest)
     elif case_id=="data-schema-version-change":
         manifest=make_manifest(base); manifest["dataSchemaVersion"]=2
-        context={"installedDataSchemaVersion":1,"updateScenario":True}
+        context.update({"installedDataSchemaVersion":1,"updateScenario":True})
         archive=build_zip(base,manifest=manifest)
     elif case_id=="signature-statement-mismatch":
         publisher=make_publisher(manifest,compact(manifest)); publisher["manifestSha256"]="0"*64
