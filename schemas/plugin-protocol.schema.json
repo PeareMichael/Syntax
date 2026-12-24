@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/PeareMichael/Syntax/blob/main/schemas/plugin-protocol.schema.json",
+  "title": "SYNTAX Plugin Protocol v1",
+  "description": "Draft syntax.plugin/1 message envelope. Session identity and capability authorization are enforced out-of-band by the host broker.",
+  "oneOf": [
+    {"$ref":"#/$defs/request"},
+    {"$ref":"#/$defs/successResponse"},
+    {"$ref":"#/$defs/errorResponse"},
+    {"$ref":"#/$defs/event"}
+  ],
+  "$defs": {
+    "id": {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9._-]+$"},
+    "error": {
+      "type":"object","additionalProperties":false,"required":["code","message"],
+      "properties":{
+        "code":{"enum":["INVALID_MESSAGE","UNSUPPORTED_PROTOCOL","UNKNOWN_METHOD","INVALID_PARAMS","PERMISSION_DENIED","PLUGIN_DISABLED","SESSION_CLOSED","REQUEST_TIMEOUT","RESOURCE_LIMIT","STORAGE_QUOTA_EXCEEDED","SCHEMA_MISMATCH","HOST_UNAVAILABLE","INTERNAL_ERROR"]},
+        "message":{"type":"string","minLength":1,"maxLength":240}
+      }
+    },
+    "panelParams":{
+      "type":"object","additionalProperties":false,"required":["title","body","severity","actions"],
+      "properties":{
+        "title":{"type":"string","minLength":1,"maxLength":80},
+        "body":{"type":"string","maxLength":8192},
+        "severity":{"enum":["info","success","warning","error"]},
+        "actions":{"type":"array","maxItems":3,"items":{
+          "type":"object","additionalProperties":false,"required":["id","label"],
+          "properties":{"id":{"type":"string","pattern":"^[a-z][a-z0-9._-]{0,47}$"},"label":{"type":"string","minLength":1,"maxLength":48}}
+        }}
+      }
+    },
+    "request":{
+      "type":"object","additionalProperties":false,"required":["protocol","type","id","method","params"],
+      "properties":{
+        "protocol":{"const":"syntax.plugin/1"},
+        "type":{"const":"request"},
+        "id":{"$ref":"#/$defs/id"},
+        "method":{"enum":["ui.panel.present","storage.get","storage.put","storage.delete","health.summary.read"]},
+        "params":{"type":"object"}
+      },
+      "allOf":[
+        {"if":{"properties":{"method":{"const":"ui.panel.present"}},"required":["method"]},"then":{"properties":{"params":{"$ref":"#/$defs/panelParams"}}}},
+        {"if":{"properties":{"method":{"const":"storage.get"}},"required":["method"]},"then":{"properties":{"params":{"type":"object","additionalProperties":false,"required":["key"],"properties":{"key":{"type":"string","minLength":1,"maxLength":128}}}}}},
+        {"if":{"properties":{"method":{"const":"storage.put"}},"required":["method"]},"then":{"properties":{"params":{"type":"object","additionalProperties":false,"required":["key","value"],"properties":{"key":{"type":"string","minLength":1,"maxLength":128},"value":{}}}}}},
+        {"if":{"properties":{"method":{"const":"storage.delete"}},"required":["method"]},"then":{"properties":{"params":{"type":"object","additionalProperties":false,"required":["key"],"properties":{"key":{"type":"string","minLength":1,"maxLength":128}}}}}},
+        {"if":{"properties":{"method":{"const":"health.summary.read"}},"required":["method"]},"then":{"properties":{"params":{"type":"object","maxProperties":0}}}}
+      ]
+    },
+    "successResponse":{
+      "type":"object","additionalProperties":false,"required":["protocol","type","id","ok","result"],
+      "properties":{"protocol":{"const":"syntax.plugin/1"},"type":{"const":"response"},"id":{"$ref":"#/$defs/id"},"ok":{"const":true},"result":{"type":"object"}}
+    },
+    "errorResponse":{
+      "type":"object","additionalProperties":false,"required":["protocol","type","id","ok","error"],
+      "properties":{"protocol":{"const":"syntax.plugin/1"},"type":{"const":"response"},"id":{"$ref":"#/$defs/id"},"ok":{"const":false},"error":{"$ref":"#/$defs/error"}}
+    },
+    "event":{
+      "type":"object","additionalProperties":false,"required":["protocol","type","event","params"],
+      "properties":{
+        "protocol":{"const":"syntax.plugin/1"},
+        "type":{"const":"event"},
+        "event":{"enum":["lifecycle.start","lifecycle.stop","lifecycle.permission_changed","lifecycle.host_state_changed","lifecycle.storage_migration","lifecycle.update_pending"]},
+        "params":{"type":"object"}
+      }
+    }
+  }
+}
