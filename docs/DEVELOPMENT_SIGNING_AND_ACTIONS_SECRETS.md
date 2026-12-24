@@ -42,6 +42,39 @@ Use a private, owner-controlled GitHub Codespace or another trusted GitHub-hoste
 6. Verify only non-secret facts: the secret names exist, the keystore opens, the alias exists, and the certificate SHA-256 fingerprint can be recorded. Never print or expose the private key or passwords.
 7. Remove temporary plaintext/base64 working files from the Codespace after successful provisioning.
 
+### Example Codespaces provisioning commands
+
+Run these in a private Codespace terminal opened for `PeareMichael/Syntax`. The password is generated inside the terminal and is not hard-coded into the commands.
+
+```bash
+umask 077
+mkdir -p "$HOME/syntax-dev-signing"
+cd "$HOME/syntax-dev-signing"
+
+STORE_PASSWORD="$(openssl rand -hex 32)"
+KEY_ALIAS="syntax-dev"
+
+keytool -genkeypair -noprompt \
+  -storetype PKCS12 \
+  -keystore syntax-dev.p12 \
+  -storepass "$STORE_PASSWORD" \
+  -keypass "$STORE_PASSWORD" \
+  -alias "$KEY_ALIAS" \
+  -keyalg RSA -keysize 3072 -validity 3650 \
+  -dname "CN=SYNTAX Development"
+
+base64 -w0 syntax-dev.p12 | gh secret set SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 --repo PeareMichael/Syntax
+printf '%s' "$STORE_PASSWORD" | gh secret set SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD --repo PeareMichael/Syntax
+printf '%s' "$KEY_ALIAS" | gh secret set SYNTAX_DEV_ANDROID_KEY_ALIAS --repo PeareMichael/Syntax
+printf '%s' "$STORE_PASSWORD" | gh secret set SYNTAX_DEV_ANDROID_KEY_PASSWORD --repo PeareMichael/Syntax
+
+gh secret list --repo PeareMichael/Syntax
+keytool -list -v -storetype PKCS12 -keystore syntax-dev.p12 \
+  -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" | grep -E 'Alias name:|SHA256:'
+```
+
+Before deleting the Codespace, download `syntax-dev.p12` through the Codespaces file explorer and keep the exact file for future same-key updates. Keep the password available to the owner. Do not commit either item.
+
 The GitHub repository connection available to this assistant does not expose Actions secret values or provide a secret-write action. Therefore these four values must be entered through GitHub by the owner; their contents must never be sent in this chat.
 
 ## Workflow and approval
