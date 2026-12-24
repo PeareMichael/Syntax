@@ -191,3 +191,12 @@ GitHub Actions run [51658121764](https://github.com/PeareMichael/Syntax/actions/
 - positive control structural and package-shape checks using a signature verifier test stub.
 
 The Python stage streams payloads in memory and verifies CRC, SHA-256, exact inventory, publisher identity/digests, schema/API/capability, timestamp, signature length and trust-state test contexts. It does not write files to disk or verify real Ed25519 signatures. These probes are not production package admission code. All generated ZIPs remain transient CI files.
+
+
+## 8.2 RFC 8785 reference corpus
+
+The validation suite now includes six verbatim input/output pairs from the `cyberphone/json-canonicalization` reference implementation at commit `32a48195b9b20fe67b1795e39e4509f14d860b45`, linked by RFC 8785 Appendix I. It also includes all 26 number serialization samples from RFC 8785 Appendix B, including minus zero, subnormal values, exponent boundaries, rounding cases and required rejection of NaN/Infinity.
+
+Both Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` must match all reference output bytes and number serializations. The upstream repository also hosts a 100-million-number dataset exceeding 3 GB; that dataset is intentionally not downloaded or vendored. The curated Appendix B vectors are the bounded committed edge suite.
+
+Sources: RFC 8785 Appendix B/I: https://www.rfc-editor.org/rfc/rfc8785.html#appendix-B and https://www.rfc-editor.org/rfc/rfc8785.html#appendix-I; reference data commit: https://github.com/cyberphone/json-canonicalization/tree/32a48195b9b20fe67b1795e39e4509f14d860b45/testdata.
