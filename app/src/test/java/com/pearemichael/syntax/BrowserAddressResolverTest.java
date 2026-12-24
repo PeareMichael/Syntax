@@ -4,6 +4,8 @@ import org.junit.Test;
 public class BrowserAddressResolverTest {
  @Test public void blankInputOpensHomePage(){assertEquals(BrowserAddressResolver.HOME_URL,BrowserAddressResolver.resolve("  "));}
  @Test public void domainDefaultsToHttps(){assertEquals("https://example.com/path",BrowserAddressResolver.resolve("example.com/path"));}
+ @Test public void internationalDomainIsConvertedToAscii(){assertEquals("https://xn--bcher-kva.de/",BrowserAddressResolver.resolve("bücher.de"));}
+ @Test public void domainPortPathAndFragmentArePreserved(){assertEquals("https://example.com:8443/a%20b#section",BrowserAddressResolver.resolve("https://example.com:8443/a%20b#section"));}
  @Test public void explicitHttpAddressIsUpgradedToHttps(){assertEquals("https://example.com/",BrowserAddressResolver.resolve("http://example.com/"));}
  @Test public void plainWordsBecomeSearches(){assertEquals("https://duckduckgo.com/?q=syntax+browser",BrowserAddressResolver.resolve("syntax browser"));}
  @Test public void nonWebSchemesBecomeSearches(){assertEquals("https://duckduckgo.com/?q=javascript%3Aalert%281%29",BrowserAddressResolver.resolve("javascript:alert(1)"));}

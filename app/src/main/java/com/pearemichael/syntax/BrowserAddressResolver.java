@@ -1,5 +1,6 @@
 package com.pearemichael.syntax;
 import java.net.URI;
+import java.net.IDN;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
@@ -19,6 +20,22 @@ public final class BrowserAddressResolver {
   try {
    URI uri=new URI(candidate);
    String scheme=uri.getScheme();
+   if(uri.getHost()==null&&uri.getRawAuthority()!=null
+       &&uri.getRawAuthority().indexOf('@')<0&&!uri.getRawAuthority().startsWith("[")){
+    String authority=uri.getRawAuthority();
+    String host=authority;
+    int port=-1;
+    int colon=authority.lastIndexOf(':');
+    if(colon>0){
+     String portText=authority.substring(colon+1);
+     if(portText.matches("[0-9]+")){
+      port=Integer.parseInt(portText);
+      host=authority.substring(0,colon);
+     }
+    }
+    String asciiHost=IDN.toASCII(host,IDN.USE_STD3_ASCII_RULES);
+    uri=new URI(scheme,null,asciiHost,port,uri.getPath(),uri.getQuery(),uri.getFragment());
+   }
    boolean secureWeb="https".equalsIgnoreCase(scheme);
    if(secureWeb&&uri.getHost()!=null&&uri.getUserInfo()==null) return uri.toASCIIString();
   } catch(Exception ignored) { /* Invalid input becomes a search query. */ }

@@ -151,3 +151,14 @@ Eight implementation/source/documentation paths were committed and read back fro
 - Preserved file/content access restrictions, mixed-content blocking, Safe Browsing and HTTPS-only navigation.
 
 **Verification boundary:** source-level change only. No JVM test, instrumentation test, APK build or physical-device test has run for this change. Renderer termination is an Android platform lifecycle event and still needs an emulator/device regression test. The SSL cancellation path needs a test harness or controlled invalid-certificate test before being called fully verified.
+
+
+## URL resolver international-domain handling — prepared
+
+**Parent commit:** `640fd8c54bff81d5da64abdb40d6a32498a6f94d`
+
+- Added IDN hostname conversion to ASCII/Punycode before a URL is handed to WebView.
+- Added regression cases for a Unicode domain and preservation of explicit port, encoded path and fragment.
+- Existing HTTPS-only navigation and HTTP-to-HTTPS upgrade policy remains unchanged.
+
+**Verification boundary:** source/test changes only. No JVM tests, instrumentation tests or build have run for this commit.
