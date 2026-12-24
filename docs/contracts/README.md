@@ -3,7 +3,7 @@
 This directory contains the browser-owned draft host contract for the first two SYNTAX goals.
 
 **Current draft:** `syntax.plugin-host 0.2.0-draft`  
-**Status:** Documentation baseline only; pending owner acceptance, independent schema validation, threat review and Android device evidence.
+**Status:** Draft extension; pending owner acceptance, privacy/threat review, full validation, publisher trust and Android device evidence.
 
 | Document | Purpose |
 |---|---|
@@ -11,6 +11,7 @@ This directory contains the browser-owned draft host contract for the first two 
 | [Protocol](PLUGIN_PROTOCOL.md) | Structured request/response/event messages and errors |
 | [Capability catalogue](PLUGIN_CAPABILITY_CATALOGUE.md) | Closed allowlist, grants and privacy limits |
 | [Package specification](PLUGIN_PACKAGE_SPECIFICATION.md) | ZIP layout, publisher statement proposal, archive safety and provenance |
+| [Diagnostics report](DIAGNOSTICS_REPORT_SPECIFICATION.md) | Host-generated overview/detailed report, privacy allowlist, user-controlled copy/export |
 
 Machine-readable companion files:
 - `../../schemas/plugin-manifest.schema.json` — Draft 2020-12 manifest schema.
