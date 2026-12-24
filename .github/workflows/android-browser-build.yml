@@ -1,7 +1,5 @@
 name: SYNTAX Android browser debug build
 on:
- push:
-  branches: [implementation/android-browser-foundation]
  pull_request:
   branches: [main]
  workflow_dispatch:
@@ -32,10 +30,18 @@ jobs:
       "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
    - name: Run unit tests and assemble debug APK
      run: gradle --no-daemon clean testDebugUnitTest assembleDebug
-   - name: Upload debug APK (CI artifact only)
+   - name: Verify APK package metadata and debug signature
+     shell: bash
+     run: |
+      "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk
+      "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+
+   - name: Upload debug APK and unit test reports (CI artifacts only)
      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
      with:
-      name: syntax-browser-debug
-      path: app/build/outputs/apk/debug/app-debug.apk
+      name: syntax-browser-debug-and-tests
+      path: |
+       app/build/outputs/apk/debug/app-debug.apk
+       app/build/test-results/testDebugUnitTest/*.xml
       if-no-files-found: error
       retention-days: 7
