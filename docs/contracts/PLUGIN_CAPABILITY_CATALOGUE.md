@@ -1,6 +1,6 @@
 # SYNTAX Plugin Capability Catalogue
 
-**Catalogue version:** `1.0.0-draft`  
+**Catalogue version:** `1.1.0-draft`  
 **Authority:** SYNTAX browser repository.  
 **Status:** Closed draft allowlist for the first plugin contract; not an implemented permission system.
 
