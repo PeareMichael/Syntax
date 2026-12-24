@@ -17,6 +17,7 @@ import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebBackForwardList;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
@@ -64,6 +65,7 @@ public final class MainActivity extends Activity {
   LinearLayout addressRow=new LinearLayout(this);
   addressRow.setGravity(Gravity.CENTER_VERTICAL);
   address=new EditText(this);
+  address.setId(R.id.browser_address);
   address.setSingleLine(true);
   address.setTextSize(15);
   address.setTextColor(TEXT);
@@ -84,8 +86,8 @@ public final class MainActivity extends Activity {
   LinearLayout nav=new LinearLayout(this);
   nav.setGravity(Gravity.CENTER_VERTICAL);
   nav.setPadding(0,dp(7),0,dp(7));
-  back=button("‹",false); back.setContentDescription("Back");
-  forward=button("›",false); forward.setContentDescription("Forward");
+  back=button("‹",false); back.setId(R.id.browser_back); back.setContentDescription("Back");
+  forward=button("›",false); forward.setId(R.id.browser_forward); forward.setContentDescription("Forward");
   Button reload=button("↻",false); reload.setContentDescription("Reload");
   Button home=button("⌂",false); home.setContentDescription("Home");
   addNav(nav,back); addNav(nav,forward); addNav(nav,reload); addNav(nav,home);
@@ -118,7 +120,7 @@ public final class MainActivity extends Activity {
   home.setOnClickListener(v->browser.loadUrl(BrowserAddressResolver.HOME_URL));
   updateNavigation();
   Bundle saved=state==null?null:state.getBundle("syntax.web_state");
-  if(saved==null||browser.restoreState(saved)==null) browser.loadUrl(BrowserAddressResolver.HOME_URL);
+  if(!restoreBrowserState(saved)) browser.loadUrl(BrowserAddressResolver.HOME_URL);
  }
 
  private void configureBrowser(){
@@ -137,16 +139,15 @@ public final class MainActivity extends Activity {
   CookieManager.getInstance().setAcceptThirdPartyCookies(browser,false);
   browser.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
-    String scheme=request.getUrl().getScheme();
-    if("https".equalsIgnoreCase(scheme)||"http".equalsIgnoreCase(scheme))return false;
-    Toast.makeText(MainActivity.this,"Only standard web links are opened in this preview.",Toast.LENGTH_SHORT).show();
+    if(BrowserNavigationPolicy.isAllowed(request.getUrl().toString()))return false;
+    Toast.makeText(MainActivity.this,"Only secure HTTPS pages are supported.",Toast.LENGTH_SHORT).show();
     return true;
    }
    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){
     address.setText(url);progress.setVisibility(View.VISIBLE);progress.setProgress(0);updateNavigation();
    }
    @Override public void onPageFinished(WebView view,String url){
-    address.setText(url);progress.setProgress(100);progress.setVisibility(View.GONE);updateNavigation();
+    address.setText(url);progress.setProgress(100);progress.setVisibility(View.GONE);syncBrowserChrome();
    }
    @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
     if(request.isForMainFrame())Toast.makeText(MainActivity.this,"Page could not be loaded.",Toast.LENGTH_SHORT).show();
@@ -157,6 +158,19 @@ public final class MainActivity extends Activity {
     progress.setProgress(value);progress.setVisibility(value>=100?View.GONE:View.VISIBLE);
    }
   });
+ }
+ private boolean restoreBrowserState(Bundle saved){
+  if(saved==null)return false;
+  WebBackForwardList restored=browser.restoreState(saved);
+  if(restored==null)return false;
+  syncBrowserChrome();
+  return true;
+ }
+ void syncBrowserChrome(){
+  if(browser==null)return;
+  String current=browser.getUrl();
+  if(current!=null)address.setText(current);
+  updateNavigation();
  }
  private void loadAddress(){
   String url=BrowserAddressResolver.resolve(address.getText().toString());

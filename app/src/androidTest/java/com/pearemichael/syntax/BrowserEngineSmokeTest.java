@@ -15,9 +15,10 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
+import android.widget.EditText;
+import android.widget.Button;
+import android.os.Bundle;
 import android.webkit.WebSettings;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -26,12 +27,24 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 @RunWith(AndroidJUnit4.class)
 public final class BrowserEngineSmokeTest {
+
+    private static void awaitTitle(android.app.Instrumentation instrumentation,
+                                   WebView webView, String expected) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        AtomicReference<String> observed = new AtomicReference<>();
+        while (System.nanoTime() < deadline) {
+            instrumentation.runOnMainSync(() -> observed.set(webView.getTitle()));
+            if (expected.equals(observed.get())) return;
+            Thread.sleep(100);
+        }
+        assertEquals("WebView should finish rendering the expected page", expected, observed.get());
+    }
+
     @Test
     public void appWebViewUsesRestrictedSettingsAndRendersLocalPage() throws Exception {
         android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
@@ -69,31 +82,55 @@ public final class BrowserEngineSmokeTest {
             PackageInfo provider = WebView.getCurrentWebViewPackage();
             assertNotNull("A system WebView provider must be available", provider);
 
-            CountDownLatch loaded = new CountDownLatch(1);
-            AtomicReference<String> title = new AtomicReference<>();
-            instrumentation.runOnMainSync(() -> {
-                webView.setWebViewClient(new WebViewClient() {
-                    @Override
-                    public void onPageFinished(WebView view, String url) {
-                        title.set(view.getTitle());
-                        loaded.countDown();
-                    }
+            assertTrue("HTTPS navigation must be allowed",
+                BrowserNavigationPolicy.isAllowed("https://example.com/path"));
+            assertFalse("HTTP navigation must be rejected",
+                BrowserNavigationPolicy.isAllowed("http://example.com/"));
+            assertFalse("File navigation must be rejected",
+                BrowserNavigationPolicy.isAllowed("file:///sdcard/private.txt"));
+            assertFalse("Content navigation must be rejected",
+                BrowserNavigationPolicy.isAllowed("content://provider/item"));
+            assertFalse("JavaScript navigation must be rejected",
+                BrowserNavigationPolicy.isAllowed("javascript:alert(1)"));
+            assertFalse("Intent navigation must be rejected",
+                BrowserNavigationPolicy.isAllowed("intent://example.com/#Intent;scheme=https;end"));
 
-                    @Override
-                    public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                        return false;
-                    }
-                });
+            instrumentation.runOnMainSync(() -> webView.loadDataWithBaseURL(
+                "https://syntax.invalid/first",
+                "<!doctype html><html><head><title>SYNTAX first</title></head><body>First page</body></html>",
+                "text/html", "UTF-8", null));
+            awaitTitle(instrumentation, webView, "SYNTAX first");
+            instrumentation.runOnMainSync(() -> webView.loadDataWithBaseURL(
+                "https://syntax.invalid/second",
+                "<!doctype html><html><head><title>SYNTAX second</title></head><body>Second page</body></html>",
+                "text/html", "UTF-8", null));
+            awaitTitle(instrumentation, webView, "SYNTAX second");
+
+            Bundle savedState = new Bundle();
+            instrumentation.runOnMainSync(() -> {
+                webView.saveState(savedState);
                 webView.loadDataWithBaseURL(
-                    "https://syntax.invalid/",
-                    "<!doctype html><html><head><title>SYNTAX engine smoke</title></head><body><h1>Engine ready</h1></body></html>",
-                    "text/html",
-                    "UTF-8",
-                    null
-                );
+                    "https://syntax.invalid/third",
+                    "<!doctype html><html><head><title>SYNTAX third</title></head><body>Third page</body></html>",
+                    "text/html", "UTF-8", null);
             });
-            assertTrue("WebView should finish rendering a local page", loaded.await(20, TimeUnit.SECONDS));
-            assertEquals("SYNTAX engine smoke", title.get());
+            awaitTitle(instrumentation, webView, "SYNTAX third");
+            AtomicReference<Boolean> restored = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() ->
+                restored.set(((MainActivity) activity).restoreBrowserState(savedState)));
+            assertTrue("Saved browser session must restore", restored.get());
+            awaitTitle(instrumentation, webView, "SYNTAX second");
+            AtomicReference<String> restoredAddress = new AtomicReference<>();
+            AtomicReference<Boolean> backEnabled = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                EditText address = activity.findViewById(R.id.browser_address);
+                Button back = activity.findViewById(R.id.browser_back);
+                restoredAddress.set(address.getText().toString());
+                backEnabled.set(back.isEnabled());
+            });
+            assertEquals("Restored address field must match the current page",
+                "https://syntax.invalid/second", restoredAddress.get());
+            assertTrue("Back navigation must reflect restored history", backEnabled.get());
 
             ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
             ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();

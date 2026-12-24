@@ -7,7 +7,7 @@
 - Dark interface with restrained purple accents.
 - Address/search, Go, Back, Forward, Reload and Home controls.
 - DuckDuckGo start page.
-- HTTP/HTTPS-only top-level navigation; non-web schemes blocked.
+- HTTPS-only top-level navigation; typed HTTP addresses are upgraded to HTTPS and non-HTTPS navigation schemes are blocked. Android cleartext traffic remains disabled.
 - WebView defaults: Safe Browsing, cleartext disabled, mixed content blocked, file/content access disabled, third-party cookies disabled, no native JavaScript bridge.
 - URL resolver unit tests and branch-scoped debug-build CI.
 

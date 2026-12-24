@@ -14,12 +14,13 @@ public final class BrowserAddressResolver {
   String candidate=value;
   if(candidate.matches("(?i)^[a-z][a-z0-9+.-]*:.*")) {
    if(!candidate.matches("(?i)^https?://.*")) return search(value);
+   if(candidate.regionMatches(true,0,"http://",0,7)) candidate="https://"+candidate.substring(7);
   } else candidate="https://"+candidate;
   try {
    URI uri=new URI(candidate);
    String scheme=uri.getScheme();
-   boolean web="http".equalsIgnoreCase(scheme)||"https".equalsIgnoreCase(scheme);
-   if(web&&uri.getHost()!=null&&uri.getUserInfo()==null) return uri.toASCIIString();
+   boolean secureWeb="https".equalsIgnoreCase(scheme);
+   if(secureWeb&&uri.getHost()!=null&&uri.getUserInfo()==null) return uri.toASCIIString();
   } catch(Exception ignored) { /* Invalid input becomes a search query. */ }
   return search(value);
  }
