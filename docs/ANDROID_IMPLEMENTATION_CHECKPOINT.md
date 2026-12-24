@@ -122,3 +122,29 @@ Multiple push-triggered Android workflow runs were concurrently installing the s
 
 The API 35 emulator's previous failure was explicit: `-accel off` requires `ANDROID_I_WANT_MY_TCG=yes`. Although that override was briefly added, GitHub documents hardware acceleration support on hosted Linux runners, and the Android emulator CI reference recommends enabling KVM. The current workflow therefore uses a dedicated KVM setup step (udev permissions plus `/dev/kvm` checks) and launches with `-accel on` rather than slow TCG software emulation. This is the preferred fast path; the next run must prove KVM availability, emulator boot and the smoke test. No emulator pass is claimed.
 
+
+
+## Latest verified CI evidence — 24 December 2026
+
+**Exact implementation branch head:** `a8074e7348ca6f239a08cf443eee7ed4431de24d`  
+**Workflow run:** [51669645751 — failed at emulator smoke-test stage](https://github.com/PeareMichael/Syntax/actions/runs/51669645751)  
+**Job:** `android-debug`; failed step: `Run API 35 emulator browser-engine smoke tests`.
+
+Evidence from the exact-head run and its retained artifact:
+
+- [x] Official Gradle Wrapper JAR checksum check passed.
+- [x] `clean testDebugUnitTest assembleDebug` passed.
+- [x] JUnit report: 12 tests, 0 skipped, 0 failures, 0 errors.
+- [x] APK package metadata check passed: `com.pearemichael.syntax`, versionCode 1, versionName `0.1.0-foundation`.
+- [x] APK debug signature verification passed (v2).
+- [x] Debug APK and test report artifact uploaded (artifact ID `17803226521`).
+- [ ] API 35 emulator smoke test passed.
+- [ ] Physical-device installation and acceptance.
+
+The failed step selected the TCG fallback because `/dev/kvm` was unavailable. The AVD was created and listed, but the later ADB settings command reported `Failure calling service settings: Broken pipe (32)` and exited with code 224. The always-run probe-log artifact was empty (0 bytes). Therefore the evidence does **not** establish emulator boot completion or any application-level WebView instrumentation result. Treat this as an emulator/runner failure, not a browser test failure.
+
+The artifact's JUnit XML and APK were inspected. The APK SHA-256 is `43aefc172fd0b74798e0767c4e81aba346752922ba63b962ddf2c924b147ef2e`. This is a CI debug artifact only; it is not a release APK and no physical installation is claimed.
+
+**Next safe gate:** arrange a runner with working KVM acceleration (or a suitable explicitly provisioned emulator runner), then run the existing instrumentation suite on the exact implementation head. Do not weaken or skip the WebView smoke test merely to turn CI green. Do not merge the draft PR until its required gates and owner approval are satisfied.
+
+**Separate branch failure — do not conflate:** release-validation run [51673731852](https://github.com/PeareMichael/Syntax/actions/runs/51673731852) was on `improvements/browser-p1-hardening`, not this PR head. Its instrumentation compilation failed because `BrowserEngineSmokeTest` called private `MainActivity.restoreBrowserState(Bundle)`. That source snapshot is separate; no change is inferred or applied to the current implementation branch from that failure.
