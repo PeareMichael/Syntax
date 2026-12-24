@@ -43,3 +43,10 @@ The protocol schema also defines method-specific success result shapes, strict s
 
 
 Machine-readable index: `fixture-set.json`. It enumerates schema files, positive/negative fixtures, the 42-case hostile ZIP rejection index and the not-yet-generated binary corpus.
+
+
+Draft 0.2.0 adds:
+- `protocol.request-diagnostics-report.json` — user-initiated host-generated diagnostics report request; no report data is returned to the plugin.
+- `protocol.response-diagnostics-report.json` — response contains only an opaque report ID and presentation status.
+
+The diagnostics report field allowlist, privacy exclusions and host-owned Copy/Export controls are defined in `docs/contracts/DIAGNOSTICS_REPORT_SPECIFICATION.md`.
