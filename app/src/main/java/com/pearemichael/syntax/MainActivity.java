@@ -189,7 +189,7 @@ public final class MainActivity extends Activity {
   Toast.makeText(this,"The page stopped unexpectedly. Reloading the browser.",Toast.LENGTH_LONG).show();
   recreate();
  }
- private boolean restoreBrowserState(Bundle saved){
+ boolean restoreBrowserState(Bundle saved){
   if(saved==null)return false;
   WebBackForwardList restored=browser.restoreState(saved);
   if(restored==null)return false;
