@@ -1295,7 +1295,7 @@ Remaining acceptance gates:
 | Initial contract validator | `validation/draft-2020-12` | `26c50870987cd4919b977a0e1decceb7805e228f` | 43-check Python reference run and Ajv cross-check; immutable original snapshot |
 | Android engine evaluation | `architecture/engine-evaluation` | `38670a2ef9f108ba758d5a53bb321fd6cfaa0005` | WebView vs GeckoView comparison protocol; no final engine/minSdk choice |
 | Architecture correction | `architecture/readiness-decisions` | `c2fe96571961274fa30fb8e517ce11a0e70d9349` | Corrected premature GeckoView/API-26 wording to evaluation-only |
-| Contract 0.2.0 and package-security proof | `contract/diagnostics-report-v1` | `fb053854f5e4bda8eb93a47bfd9c5145d8712dc5` | Draft schemas, report capability, trust/update design, ZIP corpus/probes; not owner-accepted |
+| Contract 0.2.0 and package-security proof | `contract/diagnostics-report-v1` | `1302cf12066ea5fbdd05d37f6ddd587a625e26c4` | Draft schemas, report capability, trust/update design, 80-check JCS/schema suite, 42-case ZIP reference probes; not owner-accepted |
 | EXTENZA compatibility cross-review | `syntax/validation-cross-review` in `PeareMichael/-Adim-diagnostics-plugin` | `cf3a075fd5c0ecd85c985e71f3f48e5559437aeb` | Documentation-only; EXTENZA source and signing material unchanged |
 
 No branch has been merged. Main's app-source scan found no Android app source/build tree; the current main repository remains a documentation/contract baseline, not an installable browser implementation.
@@ -1303,13 +1303,13 @@ No branch has been merged. Main's app-source scan found no Android app source/bu
 ### Contract validation evidence
 
 1. Original immutable draft snapshot `4daa91791995facc8a329270ec3be495f3f05bfe`: four schemas passed Draft 2020-12 meta-schema checks; six positive and three negative-schema fixtures passed expected outcomes; semantic reference checks expanded to 43.
-2. Revised immutable draft snapshot `17c250fa37a966c8877d43b498a2c2bf46481456`: four schemas passed independent Python `jsonschema 4.26.0` and Ajv `8.17.1`; eight positive and three negative-schema fixtures passed; 48 Python semantic/reference checks passed.
-3. RFC 8785: Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` produced byte-identical canonical output for the shared Unicode/control/numeric vector.
+2. Revised immutable draft snapshot `6748b0c9f2f159388da0913f5f19c0be0290353b`: four schemas passed independent Python `jsonschema 4.26.0` and Ajv `8.17.1`; eight positive and three negative-schema fixtures passed; 80 Python semantic/reference checks passed.
+3. RFC 8785: Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` matched six imported reference pairs and all 26 Appendix B number vectors, including NaN/Infinity rejection, as well as the shared Unicode/control/numeric vector.
 4. Hostile ZIP corpus: all 42 indexed vectors generated twice with matching SHA-256 values in CI; no binary archives were uploaded or committed.
 5. Apache Commons Compress `1.28.0` disposable JVM structural probe: positive control passed; 26 early-rejection cases rejected; 16 later-stage cases deferred.
 6. Python package-stage reference probe: positive package shape passed with a signature-verifier test stub; all 16 deferred cases rejected at expected manifest/publisher/trust/API/CRC/size/ratio stage.
 
-Latest combined validation/probe run: [51658121764 — success](https://github.com/PeareMichael/Syntax/actions/runs/51658121764), runner commit `3b2baea570181d27ac6bc199f35461ec9e744ab2`.
+Latest combined validation/probe run: [51658834316 — success](https://github.com/PeareMichael/Syntax/actions/runs/51658834316), runner/workflow commit `d2542e10716155457e422857b5708d22e3871903`.
 
 Detailed results: `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md`.
 
@@ -1324,7 +1324,7 @@ Detailed results: `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md`.
 
 ### Current estimate and remaining gates
 
-**Estimated overall completion: 20%.** This reflects completed decision capture, contract design, independent schema/fixture validation and reference package-security tests. It does not count documentation as a working browser or plugin runtime.
+**Estimated overall completion: 22%.** This reflects completed decision capture, contract design, independent schema/fixture validation and reference package-security tests. It does not count documentation as a working browser or plugin runtime.
 
 Still open:
 - [ ] Owner acceptance of the exact revised 0.2.0 contract snapshot before treating it as the implementation contract.
