@@ -1280,3 +1280,61 @@ Remaining acceptance gates:
 - [ ] Complete publisher trust lifecycle and authenticated release provenance.
 - [ ] Prove runtime isolation/resource enforcement on target Android devices.
 - [ ] Obtain explicit owner acceptance before treating this draft as an implementation contract.
+
+
+---
+
+## 23.3 Autonomous progress checkpoint — 24 December 2026
+
+**User decisions:** All 28 recommended choices were selected. The authoritative decision register is `docs/USER_DECISIONS/MASTER_DECISIONS_2026-12-24.md`, commit `86e56e8b6d67d222a7ad04b1297d62e54e3c9dd3` (master decision file blob `bb3e83ea9e80cb60e3baed929b1a5fc2d3da19b2`). Routine technical/sequencing choices are delegated to the assistant; all listed approval boundaries remain active.
+
+### Verified work branches (not merged)
+
+| Track | Branch | Latest verified head | State |
+|---|---|---|---|
+| Initial contract validator | `validation/draft-2020-12` | `26c50870987cd4919b977a0e1decceb7805e228f` | 43-check Python reference run and Ajv cross-check; immutable original snapshot |
+| Android engine evaluation | `architecture/engine-evaluation` | `38670a2ef9f108ba758d5a53bb321fd6cfaa0005` | WebView vs GeckoView comparison protocol; no final engine/minSdk choice |
+| Architecture correction | `architecture/readiness-decisions` | `c2fe96571961274fa30fb8e517ce11a0e70d9349` | Corrected premature GeckoView/API-26 wording to evaluation-only |
+| Contract 0.2.0 and package-security proof | `contract/diagnostics-report-v1` | `fb053854f5e4bda8eb93a47bfd9c5145d8712dc5` | Draft schemas, report capability, trust/update design, ZIP corpus/probes; not owner-accepted |
+| EXTENZA compatibility cross-review | `syntax/validation-cross-review` in `PeareMichael/-Adim-diagnostics-plugin` | `cf3a075fd5c0ecd85c985e71f3f48e5559437aeb` | Documentation-only; EXTENZA source and signing material unchanged |
+
+No branch has been merged. Main's app-source scan found no Android app source/build tree; the current main repository remains a documentation/contract baseline, not an installable browser implementation.
+
+### Contract validation evidence
+
+1. Original immutable draft snapshot `4daa91791995facc8a329270ec3be495f3f05bfe`: four schemas passed Draft 2020-12 meta-schema checks; six positive and three negative-schema fixtures passed expected outcomes; semantic reference checks expanded to 43.
+2. Revised immutable draft snapshot `17c250fa37a966c8877d43b498a2c2bf46481456`: four schemas passed independent Python `jsonschema 4.26.0` and Ajv `8.17.1`; eight positive and three negative-schema fixtures passed; 48 Python semantic/reference checks passed.
+3. RFC 8785: Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` produced byte-identical canonical output for the shared Unicode/control/numeric vector.
+4. Hostile ZIP corpus: all 42 indexed vectors generated twice with matching SHA-256 values in CI; no binary archives were uploaded or committed.
+5. Apache Commons Compress `1.28.0` disposable JVM structural probe: positive control passed; 26 early-rejection cases rejected; 16 later-stage cases deferred.
+6. Python package-stage reference probe: positive package shape passed with a signature-verifier test stub; all 16 deferred cases rejected at expected manifest/publisher/trust/API/CRC/size/ratio stage.
+
+Latest combined validation/probe run: [51658121764 — success](https://github.com/PeareMichael/Syntax/actions/runs/51658121764), runner commit `3b2baea570181d27ac6bc199f35461ec9e744ab2`.
+
+Detailed results: `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md`.
+
+### Architecture and Goal 2 design work
+
+- Engine selection remains open as required by user decision #2; the assistant has not frozen GeckoView or WebView. API 26 is only an evaluation point, not a support promise.
+- AndroidX JavaScriptEngine 1.1.1 remains a proof candidate, not an accepted isolation guarantee; stable provider support and resource enforcement must be tested on device.
+- Draft 0.2.0 adds the default-deny `diagnostics.report.present` method. The host renders the privacy-filtered overview/detailed report; report data is not returned to plugin code. Copy/export remain user-initiated host actions.
+- Universal Diagnostics is designed as a report launcher. Plugin Sandbox Self-Test is the second independent package, exercising private storage, coarse health summary and host panel.
+- The master plugin template and generator are specified under `templates/plugin-master/` and `tools/create-plugin/`; no generated production plugin source exists yet.
+- Publisher trust, key rotation/revocation, anti-rollback and browser/plugin update flows are documented. No key, signature, release, APK or deployment has been created.
+
+### Current estimate and remaining gates
+
+**Estimated overall completion: 20%.** This reflects completed decision capture, contract design, independent schema/fixture validation and reference package-security tests. It does not count documentation as a working browser or plugin runtime.
+
+Still open:
+- [ ] Owner acceptance of the exact revised 0.2.0 contract snapshot before treating it as the implementation contract.
+- [ ] Full official RFC 8785 vector suite and independent canonicalization edge-case coverage.
+- [ ] Production ZIP admission/parser implementation, bounded filesystem staging, atomic package activation and fuzzing; current probes are reference-only and use signature stubs.
+- [ ] Real Ed25519 publisher verification, trust-store, rotation/revocation and anti-rollback implementation; no real keys created.
+- [ ] Final WebView/GeckoView comparison, Android min/target SDK choice and JavaScriptSandbox isolation/resource tests.
+- [ ] Native Android browser app scaffold and working browser engine, tested across API matrix and on the user's physical device.
+- [ ] Production plugin host/broker, Universal Diagnostics UI, second plugin, master template and project generator.
+- [ ] Browser APK update flow, plugin independent update/install/recovery, and verified personal-use release APK.
+- [ ] Exact source/artifact/device evidence and acceptance checks for both goals.
+
+No signing, key creation/change, publication, deployment, spending, sensitive-permission expansion, merge or destructive action occurred in this checkpoint. The revised contract and architecture work remain on isolated review branches.
