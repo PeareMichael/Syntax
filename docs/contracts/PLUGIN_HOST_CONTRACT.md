@@ -1,0 +1,117 @@
+# SYNTAX Plugin Host Contract
+
+**Contract ID:** `syntax.plugin-host`  
+**Draft version:** `0.1.0-draft`  
+**Status:** Documentation baseline; pending owner acceptance, threat review and Android runtime proof.  
+**Authority:** This document and its companion schemas/specifications in `PeareMichael/Syntax` are authoritative for SYNTAX host behaviour.  
+**Scope:** First two SYNTAX goals only. This is not an EXTENZA contract.
+
+> A matching version string is not proof of compatibility. A host must validate the package, publisher trust, API range, permissions and runtime requirements before activation.
+
+## 1. Contract components and versioning
+
+The contract is split into independently versioned surfaces:
+
+| Surface | Authority | Version field |
+|---|---|---|
+| Manifest structure | `schemas/plugin-manifest.schema.json` | `manifestVersion` |
+| Host protocol | This document and `PLUGIN_PROTOCOL.md` | `protocol` |
+| Host API | This document | `hostApi` |
+| Capabilities | `PLUGIN_CAPABILITY_CATALOGUE.md` | capability ID + version |
+| Package/archive | `PLUGIN_PACKAGE_SPECIFICATION.md` | `packageFormat` |
+| Plugin-owned data | Plugin manifest + host storage API | `dataSchemaVersion` |
+| Diagnostic result model | Future separately versioned schema | Not defined by this contract |
+
+Draft baseline uses manifest schema version 1, package format `syntax-plugin-zip/1`, protocol `syntax.plugin/1`, host API semantic version `1.0.0`, and runtime identifier `syntax-js-sandbox`. These identifiers are proposed contract values, not claims of an implemented runtime.
+
+Breaking changes require a new incompatible major API or schema version and migration notes. Additive optional fields may be introduced only where the schema and unknown-field policy explicitly allow them. A plugin must declare a bounded host API range. The host must not infer compatibility from runtime version or package version.
+
+## 2. Trust boundaries
+
+1. The browser owns navigation, origin/site permissions, downloads, browser data, plugin installation, trust decisions, capability grants, plugin lifecycle, plugin UI chrome and recovery.
+2. Plugin code and all package contents are untrusted, including publisher-supplied metadata and diagnostic output.
+3. Website JavaScript has no plugin API. No general-purpose JavaScript bridge is exposed to arbitrary pages or frames.
+4. Plugins execute in an isolated JavaScript runtime only after the host has established runtime support and resource controls. The intended adapter is AndroidX JavaScriptSandbox; its availability and isolation guarantees must be proven on supported devices before implementation is accepted.
+5. Plugin requests cross a narrow, schema-validated host broker. The broker authenticates the active plugin session and checks the current grant on every privileged operation.
+6. The plugin cannot self-grant, elevate, mint or persist host capabilities.
+7. The host renders plugin UI contributions. Plugins cannot draw over, imitate or replace browser security, permission, address, update, installer or publisher-trust surfaces.
+
+## 3. Identity and package admission
+
+The immutable plugin ID is a reverse-domain identifier and is the storage namespace. It cannot change through an update. A publisher ID is a separate reverse-domain identity. Neither may be inferred from a display name or repository owner.
+
+Admission order is mandatory:
+
+1. Acquire bytes into a private staging area; do not execute during download.
+2. Enforce compressed archive size limits before parsing.
+3. Parse ZIP central directory and local headers defensively; reject malformed, encrypted, multi-disk, unsupported compression, duplicate or ambiguous names, symlinks and special files.
+4. Reject absolute paths, drive prefixes, backslashes, NULs, dot segments, Unicode/case-fold collisions and paths escaping the staging root.
+5. Enforce entry count, per-entry size, total expanded size and expansion-ratio limits before and during extraction.
+6. Extract only into a fresh host-controlled staging directory using canonical path checks; never follow archive-created links.
+7. Require exactly one root `manifest.json`, exactly the declared payload files, and the required detached publisher signature metadata. Reject undeclared files and missing files.
+8. Validate manifest against the JSON Schema and semantic rules; verify every file length and SHA-256 digest.
+9. Verify publisher signature against a trusted, non-revoked publisher key and authenticated release statement. A checksum alone is not publisher authentication.
+10. Check host API range, runtime availability, capability policy and dependencies (v1 has none).
+11. Present identity, publisher, version, requested capabilities, trust status and update impact to the user.
+12. Obtain explicit consent for first installation and any new or expanded capability. Stage but do not activate until consent and admission succeed.
+
+Any failure rejects the package atomically. No partial installation, execution or permission grant is allowed.
+
+## 4. Capability and consent model
+
+The catalogue in `PLUGIN_CAPABILITY_CATALOGUE.md` is a closed allowlist. Unknown capability IDs or versions reject admission. Requested capabilities are not granted capabilities. Grants are host-owned, per-plugin and revocable. A request is denied unless the user explicitly grants it; denial must not be converted into a success result.
+
+The host checks grants at operation time, not only at installation. Revocation invalidates the session's authority before the next operation. Updates that add or increase capabilities require renewed consent. Removing a capability does not silently preserve an obsolete grant.
+
+## 5. Runtime and lifecycle
+
+The host owns a state machine:
+
+`DISCOVERED → DOWNLOADED → STAGED → VALIDATED → AWAITING_CONSENT → INSTALLED_DISABLED → STARTING → ACTIVE`
+
+Failure paths enter `REJECTED`, `DISABLED` or `RECOVERY_REQUIRED` as appropriate. Uninstall ends in `UNINSTALLED`. Only the host may transition installation state.
+
+A plugin receives a bounded start event after validation, consent and runtime creation. It may register only declared, granted functionality. Stop, disable, permission revocation, update, uninstall, host shutdown and runtime failure trigger cancellation and cleanup. No plugin background work is permitted after stop acknowledgement; the host forcibly terminates a non-cooperative runtime after its deadline.
+
+A plugin crash, timeout, invalid message or resource-limit breach must not crash the browser or another plugin. v1 runs one active plugin runtime session at a time until device testing proves safe concurrency. The host serialises lifecycle transitions for a given plugin.
+
+## 6. Storage
+
+The host provides plugin-owned key/value or document storage only through the broker. The namespace is derived from immutable plugin ID and cannot be selected by plugin input. A plugin cannot read another plugin's data or browser-private data.
+
+Every persisted record is validated against the plugin's declared data schema version. Migrations are deterministic, bounded, staged and atomic. The previous data snapshot is retained until migration and plugin activation succeed. On failure, restore the previous data and keep the plugin disabled. Backup/restore re-runs package, publisher, compatibility and permission validation; restoring data never restores trust or grants.
+
+Clear-data, uninstall retention/deletion and backup inclusion must be explicit host UI decisions. No hidden retention after uninstall.
+
+## 7. Host-owned UI
+
+v1 plugin UI contributions are declarative, bounded panels/cards rendered by the browser. No arbitrary HTML, CSS, native view, overlay, navigation chrome or security prompt is supplied by a plugin. All strings, action identifiers and output sizes are validated. The host owns accessibility, focus, theme, layout, dismissal and lifecycle.
+
+## 8. Updates and rollback
+
+An update is a new immutable package version with verified publisher provenance. The host stages and validates it without replacing the active version. Capability expansion requires consent. Data migration runs against a recoverable snapshot. Activation is a transaction: if startup or health validation fails, restore the previous package and data and keep the update disabled. Rollback does not bypass current revocation, trust or compatibility policy.
+
+## 9. Resource and failure policy
+
+The host must enforce limits for archive bytes, expanded bytes, file count, individual file size, message bytes, output bytes, execution time, memory/CPU where the platform exposes enforceable controls, storage quota and outstanding requests. Initial numeric ceilings are specified as draft policy in the package specification and must be confirmed against device tests. A limit that cannot be enforced must not be represented as a security guarantee.
+
+All asynchronous requests are cancellable and have deadlines. Errors are structured, bounded and privacy-safe. No raw stack trace, credential, cookie, page content or private browsing data is exposed to plugin output.
+
+## 10. Diagnostics and privacy
+
+Universal Diagnostics is an ordinary least-privilege plugin. It may consume only documented health/recovery summaries explicitly exposed by the host. It cannot inspect arbitrary browser internals, page DOM, passwords, cookies, full browsing history, private-session content or another plugin's storage. No telemetry or automatic repair is enabled by default. Any recovery operation that changes settings, packages, permissions or user data remains host-owned and requires user confirmation.
+
+## 11. Acceptance gates
+
+This draft is not implementation approval. Acceptance requires:
+- [ ] Owner review of this contract and companion specifications.
+- [ ] Threat-model review of package parsing, runtime isolation, broker, publisher trust and update rollback.
+- [ ] Schema validation and shared fixtures in CI.
+- [ ] Hostile ZIP corpus and parser fuzzing plan.
+- [ ] Android device proof for runtime support, isolation, termination, resource controls and recovery.
+- [ ] Publisher trust enrolment, rotation, revocation and recovery design.
+- [ ] Cross-repository contract test plan and exact version/commit evidence.
+- [ ] Confirmation that all numeric limits are feasible and enforced.
+- [ ] Plugin compatibility plan updated to this exact contract version.
+
+Until those gates pass, `0.1.0-draft` is a design baseline only. No runtime, API, package installer or SYNTAX plugin is claimed to exist.
