@@ -77,6 +77,20 @@ Always distinguish planned, implemented, built, tested, installed, device-verifi
 - Use bounded retries for transient failures; change strategy when an attempt fails. Preserve the last known-good commit and useful failure evidence.
 - If blocked, state the exact blocker, what was verified, what was attempted and the smallest action needed to unblock. Do not repeatedly ask the user for routine decisions.
 
+
+### 7.1 APK build and GitHub Actions usage policy — owner-approved
+
+The user's priority is a proper, installable SYNTAX release APK. GitHub Actions minutes and limited build opportunities must not be wasted on unnecessary debug builds or repeated trial runs.
+
+- **Release-first:** Prioritise preparing and delivering a properly built, signed, verified, installable release APK. Do not substitute repeated debug APK builds for release readiness.
+- **Debug-build restriction:** Do not start a debug APK build unless the user specifically requests that debug build. Debug builds are not the default validation path and must not be used as speculative trial runs.
+- **Pre-CI readiness:** Before consuming a GitHub Actions run, complete the source fixes and all practical local/static checks, inspect the workflow and its triggers, confirm the intended branch and exact commit, and check that the run is ready to provide meaningful evidence. Do not dispatch a build merely to discover avoidable source or workflow errors.
+- **Consolidated execution:** Where practical, prepare one deliberate CI run that performs the required release assembly, the explicitly approved signing operation, APK integrity/metadata/signature verification, and relevant automated tests. Avoid splitting these into avoidable trial builds or duplicate workflows.
+- **Failure recovery:** Preserve logs, artifacts and exact commit/run evidence from every failed attempt. Diagnose the root cause and make the necessary source or workflow correction before considering another run. Never repeat an unchanged failed build. A rerun is a new build action and requires the applicable explicit approval.
+- **Approval is specific:** Before any APK build, obtain explicit approval for the exact build being started. A prior approval for a debug validation run does not authorise a release build, another debug build, a rerun, production signing, publication, installation or deployment. Before signing, obtain explicit approval for the exact signing operation, in accordance with Section 8. A request to prepare for a release is not itself approval to build or sign it.
+- **No hidden release actions:** This policy does not authorise creating/changing signing keys, changing key custody, publishing or deploying an APK, or installing it on a device. Those remain separate approval gates.
+- **Truthful status:** Report actual workflow run, commit, individual step states, artifact and verification evidence. Never describe a planned or prepared build as running, completed, signed, installable or delivered until the corresponding evidence has been checked.
+
 ## 8. Autonomy and interruption policy
 
 Proceed autonomously with routine technical, architectural, sequencing, implementation, refactoring, testing, documentation and safe repository decisions inside the approved goals. Make the sensible choice and record the rationale; avoid routine progress interruptions.
