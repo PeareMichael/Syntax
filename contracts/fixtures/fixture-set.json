@@ -35,7 +35,8 @@
   "hostileArchiveCaseIndex": "contracts/fixtures/package.rejection-cases.json",
   "hostileArchiveCaseCount": 42,
   "binaryArchiveCorpus": "contracts/fixtures/hostile-zip-corpus/",
-  "binaryArchiveCorpusStatus": "not-generated",
+  "binaryArchiveCorpusStatus": "generated-ephemeral-ci-not-persisted",
   "notes": "Fixture files are test data, not signed or installable packages. The publisher statement fixture is shape-only and has no signature or trust.",
-  "jcsCanonicalizationVector": "contracts/fixtures/jcs-cross-language-vector.json"
+  "jcsCanonicalizationVector": "contracts/fixtures/jcs-cross-language-vector.json",
+  "binaryArchiveCorpusGenerator": "tools/generate_hostile_zip_corpus.py"
 }
