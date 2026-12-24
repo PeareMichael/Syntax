@@ -305,3 +305,24 @@ Review findings:
 **Verification boundary:** static source/configuration review and GitHub read-back only. No Gradle task, unit test, instrumentation test, CI workflow, build, APK generation, emulator or physical-device test was run. No merge, release, signing or deployment occurred.
 
 **Next gate:** obtain explicit approval for the exact build and test plan before any build, CI dispatch, APK generation or emulator instrumentation execution.
+
+
+## Approved working release build execution — 24 December 2026
+
+**Approved source baseline:** `2244719c5b2981ee77de21169b9fe61ab5c44cd5`  
+**Build workflow commit:** `3641bf6b05916c3372987fbef3a1199dc157c286`  
+**Branch:** `improvements/browser-p1-hardening`
+
+The user explicitly approved a working, installable non-debug browser APK, not a store-ready release. A dedicated GitHub Actions workflow, `.github/workflows/android-working-release.yml`, was added for this bounded validation.
+
+Workflow plan:
+- Verify the Gradle Wrapper JAR checksum.
+- Run JVM unit tests and `assembleRelease`.
+- Sign the release APK with an ephemeral two-day test key generated on the runner; the key is not a production key and is deleted after signing.
+- Verify APK package metadata and signature.
+- Boot an API 35 emulator, run the existing debug instrumentation suite, then install and launch the signed release APK.
+- Upload the working release APK and test evidence as a seven-day CI artifact.
+
+The workflow has read-only repository permissions. It does not publish, deploy, create a GitHub release, merge a pull request, or use production signing credentials. The resulting APK is a working test build and is not suitable for Play Store distribution or upgrades signed with any future production key.
+
+**Execution evidence at documentation time:** workflow file committed and read back; workflow registered as active by GitHub; no workflow run had yet appeared in the Actions run list. Build/test outcome remains pending and must not be represented as passed until the run and artifacts are inspected.
