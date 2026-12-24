@@ -398,3 +398,14 @@ The owner has approved proceeding toward the first proper release APK and explic
 - Only after source/workflow readiness and the required approvals are satisfied, use one planned Actions run. Preserve the run, per-step outcomes, artifact checksum, package metadata and signer fingerprint as evidence.
 
 **Current decision:** do not dispatch the existing working-release workflow. It is not compliant with the no-debug-build instruction and it produces only a temporary-key test artifact. Continue safe preparation; no build or signing has been authorised by this audit.
+
+
+## Release identity decision — application ID frozen
+
+**Owner confirmation:** 24 December 2026. The permanent SYNTAX Android application ID is `com.pearemichael.syntax`.
+
+- This is a project identity decision, not an approval to create/use a signing key, sign an APK, start a build, publish or install an APK.
+- `app/build.gradle` on this branch already declares `applicationId 'com.pearemichael.syntax'`; the existing value is retained. No package rename or source edit is required for this decision.
+- Keep the package ID stable for all future SYNTAX updates. Do not reuse another project's package ID.
+- Version code/name and the supported Android API policy remain to be reviewed and frozen before the first release build.
+- The first production signing identity remains uncreated and requires the separate explicit key-creation approval. Each signing operation still requires its own exact approval.
