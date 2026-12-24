@@ -1,0 +1,49 @@
+import fs from "node:fs";
+import path from "node:path";
+import Ajv2020 from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
+const root=path.resolve(process.argv[2]||".");
+const schemas=["schemas/plugin-manifest.schema.json","schemas/plugin-protocol.schema.json","schemas/publisher-statement.schema.json","schemas/plugin-capability-catalogue.schema.json"];
+const positive={
+ "contracts/fixtures/manifest.valid-minimal.json":"schemas/plugin-manifest.schema.json",
+ "contracts/fixtures/protocol.request-panel.json":"schemas/plugin-protocol.schema.json",
+ "contracts/fixtures/protocol.request-storage-put.json":"schemas/plugin-protocol.schema.json",
+ "contracts/fixtures/protocol.response-health-summary.json":"schemas/plugin-protocol.schema.json",
+ "contracts/fixtures/protocol.error-permission-denied.json":"schemas/plugin-protocol.schema.json",
+ "contracts/fixtures/publisher-statement.shape-only.json":"schemas/publisher-statement.schema.json",
+ "contracts/fixtures/protocol.request-diagnostics-report.json":"schemas/plugin-protocol.schema.json",
+ "contracts/fixtures/protocol.response-diagnostics-report.json":"schemas/plugin-protocol.schema.json"};
+const negative={
+ "contracts/fixtures/manifest.invalid-unknown-field.json":"schemas/plugin-manifest.schema.json",
+ "contracts/fixtures/protocol.invalid-unknown-method.json":"schemas/plugin-protocol.schema.json",
+ "contracts/fixtures/publisher-statement.invalid-non-utc.json":"schemas/publisher-statement.schema.json"};
+function readJson(rel){
+ const raw=fs.readFileSync(path.join(root,rel),"utf8");
+ if(raw.charCodeAt(0)===0xfeff) throw new Error("BOM forbidden: "+rel);
+ return JSON.parse(raw);
+}
+const ajv=new Ajv2020({allErrors:true,strict:true,validateSchema:true,validateFormats:true});
+addFormats(ajv);
+const validators=new Map();
+for(const rel of schemas){
+ const schema=readJson(rel);
+ if(schema.$schema!=="https://json-schema.org/draft/2020-12/schema") throw new Error("wrong draft: "+rel);
+ if(!ajv.validateSchema(schema)) throw new Error("meta-schema rejection: "+rel+" "+JSON.stringify(ajv.errors));
+ validators.set(rel,ajv.compile(schema));
+ console.log("PASS AJV META "+rel);
+}
+const cat=readJson("contracts/plugin-capabilities.json");
+if(!validators.get("schemas/plugin-capability-catalogue.schema.json")(cat)) throw new Error("catalogue schema failure "+JSON.stringify(validators.get("schemas/plugin-capability-catalogue.schema.json").errors));
+console.log("PASS AJV SCHEMA contracts/plugin-capabilities.json");
+for(const [fixture,schema] of Object.entries(positive)){
+ const validate=validators.get(schema);
+ if(!validate(readJson(fixture))) throw new Error("positive fixture failed "+fixture+" "+JSON.stringify(validate.errors));
+ console.log("PASS AJV POSITIVE "+fixture);
+}
+for(const [fixture,schema] of Object.entries(negative)){
+ const validate=validators.get(schema);
+ if(validate(readJson(fixture))) throw new Error("negative fixture unexpectedly passed "+fixture);
+ console.log("PASS AJV EXPECTED-REJECTION "+fixture);
+}
+console.log("Validator: Ajv 8.17.1 + ajv-formats 3.0.1; Draft 2020-12");
+console.log("RESULT: PASS; independent schema/meta-schema cross-check. Semantic rules separately exercised by Python runner.");
