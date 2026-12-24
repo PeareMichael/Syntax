@@ -80,3 +80,15 @@ Corrective workflow change committed on the isolated implementation branch:
 - Workflow read-back verified blob SHA `9d66d2b23e67d60976346baf5c34c82ea97dd58e`.
 
 **Next gate:** verify the new workflow run from commit `4370b42316dd07fcff3af680a032ba9840aa23a1`. If the emulator starts, inspect the WebView smoke-test result and only fix confirmed failures. Continue attempting to retrieve logs for run `51665803180` when GitHub makes them available. No physical-device test, release signing, merge, or publication is established or authorised.
+
+## Address resolver edge-case coverage — 24 December 2026
+
+Expanded the pure JVM unit-test suite from 7 to 12 cases without changing production navigation behaviour. Added explicit checks that file URLs and credential-bearing URLs are converted to search queries, IPv6 literal hosts are accepted, malformed ports become search queries, and reserved search-query characters are percent-encoded.
+
+- Test file: `app/src/test/java/com/pearemichael/syntax/BrowserAddressResolverTest.java`
+- Commit: `093db884d7b3ea2dc5964df04274ec13900096ac`
+- Read-back blob: `1e1c30eed2424ed842501826cc077cee0a4089ed`
+- Verification status: source and test changes read back from the implementation branch. CI execution for this exact commit is pending; no test-pass claim is made yet.
+
+The concurrent workflow run `51667880440` is still executing the earlier documentation commit `183486e23d0912d5dc02d4aa769632a3ef87915f`; its SDK installation and Wrapper checksum steps passed and the Gradle unit-test/build step is in progress. That run cannot verify the later test-only commit.
+
