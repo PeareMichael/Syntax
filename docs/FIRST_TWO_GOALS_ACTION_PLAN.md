@@ -1447,3 +1447,18 @@ Next: build a disposable JVM proof using the generated corpus, verify each expec
 - No payload extraction, plugin execution, signature verification or Android runtime occurred.
 
 This is a successful candidate probe, not production parser acceptance. The 16 deferred cases still require manifest/publisher/trust/API/data-migration/CRC/size/ratio checks. Android compatibility and performance remain open.
+
+
+### §33.2 Full 42-case structural and package-stage reference checkpoint — 24 December 2026
+
+**GitHub Actions:** [51658121764 — success](https://github.com/PeareMichael/Syntax/actions/runs/51658121764)  
+**Runner/workflow commit:** `3b2baea570181d27ac6bc199f35461ec9e744ab2`  
+**ZIP library candidate:** Apache Commons Compress `1.28.0`.
+
+- Positive control passed ZIP structural and package-shape validation with a signature-verifier test stub.
+- 26/26 early-rejection cases rejected by the Commons Compress structural preflight.
+- 16/16 later-stage cases rejected by the package/streaming reference validator, including CRC, payload hash, missing/undeclared files, size/ratio, trust state, API/capability, inventory, data migration and publisher statement checks.
+- All 42 indexed cases reached their expected rejection phase across the two test stages.
+- Payloads were read in bounded memory streams; no archive-controlled path was extracted to disk.
+
+This closes the reference corpus expectation checks, not production package admission. Signature verification remains stubbed, the binary corpus remains ephemeral, and no Android implementation/device test has occurred. The production parser, actual Ed25519 trust, filesystem staging/atomic replacement, fuzzing and Android dependency/performance acceptance remain open.
