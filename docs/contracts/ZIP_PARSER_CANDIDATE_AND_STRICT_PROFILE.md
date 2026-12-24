@@ -1,7 +1,7 @@
 # SYNTAX ZIP Parser Candidate and Strict Package Admission Profile
 
 **Date:** 2026-12-24  
-**Status:** Disposable JVM structural probe passed against the 42-case corpus; not a production dependency decision  
+**Status:** Disposable JVM structural and Python package-stage probes passed against all 42 cases; not a production dependency decision  
 **Scope:** Plugin ZIP preflight and bounded payload verification
 
 ## 1. Candidate
@@ -135,3 +135,15 @@ The candidate was exercised in `tools/zip-parser-probe/` using Apache Commons Co
 - Specific checks included path traversal and normalization, duplicate entries, symlink/special files, encryption, unsupported compression/flags, local-central name mismatch, overlapping ranges, ZIP64, multi-disk, truncated/out-of-bounds central directory, invalid UTF-8, trailing data, reserved names and file/directory collision.
 
 This is a reference proof, not production extraction. No payload was extracted, no plugin code was executed, and no publisher signature was verified. Android compatibility, streaming quota/CRC/hash enforcement and the 16 deferred package checks remain open. The binary corpus remained ephemeral in CI.
+
+
+## 10. Deferred package-stage reference result — 24 December 2026
+
+The same CI run now runs `tools/validate_generated_packages.py` after the Commons Compress structural probe. GitHub Actions run [51658121764](https://github.com/PeareMichael/Syntax/actions/runs/51658121764) succeeded:
+
+- Positive control passed package-shape checks with an explicit signature-verifier test stub.
+- 26 cases were rejected by the Commons Compress structural preflight before extraction.
+- The remaining 16 cases were rejected by the later package/streaming reference stage: undeclared/missing/tampered payloads, per-file size, compression ratio, unknown/revoked publisher state, API mismatch, unknown capability, CRC mismatch, entry-point/inventory order, data-schema migration, publisher digest, signature length and publisher timestamp.
+- The streaming tests read payloads in bounded chunks in memory. No archive-controlled path was extracted to disk.
+
+All 42 cases therefore reached their expected rejection phase across the two reference stages. This is not production admission code: the signature verifier is stubbed, the ZIP corpus is ephemeral, and no real Ed25519 verification, filesystem staging/atomic swap, Android runtime or device test occurred. The Commons Compress candidate remains provisional until a production implementation, fuzzing and Android compatibility/performance gates pass.
