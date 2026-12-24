@@ -3,7 +3,7 @@
 Contract: syntax.plugin-host 0.2.0-draft
 Protocol: syntax.plugin/1
 Fixture set: syntax.plugin-contract/0.2.0-draft
-Status: Draft 0.2.0 validation plan; independent schema/semantic validation is in progress. ZIP parser, publisher trust, production broker and Android runtime remain unimplemented.
+Status: Draft 0.2.0 schemas and indexed fixtures passed independent Draft 2020-12 validation; expanded reference semantic checks passed. ZIP parser, publisher trust, production broker and Android runtime remain unimplemented.
 
 This plan is normative for preparing contract acceptance evidence. The browser repository remains the single source of truth. A successful schema check is necessary but never sufficient for package admission or runtime trust.
 
@@ -157,3 +157,12 @@ CI must validate schema files themselves, positive/negative fixtures, capability
 - Test that report generation and export contain no URLs, page content, history, cookies, credentials, private-session data, download names, paths, account identifiers, hardware IDs, network endpoints, raw logs, stack traces or key material.
 
 The report capability is a new, explicitly consented host UI surface required to meet the user's selected full-diagnostics/report decision. It does not expand plugin access to browser internals or expose report contents to plugin code.
+
+
+## 8. Draft 0.2.0 validation execution
+
+Immutable draft snapshot: `976054894a36e74fc82be4067c90dde6d38aad82`. Python `jsonschema 4.26.0` passed 47 checks; independent Ajv `8.17.1` + `ajv-formats 3.0.1` passed all four schemas, eight positive fixtures and three negative-schema fixtures. GitHub Actions run: [51655578847](https://github.com/PeareMichael/Syntax/actions/runs/51655578847), runner/workflow commit `0a3acfa2f4ad173e6ba701dcea7c05e483fe7613`.
+
+The new diagnostics report request/response is structurally validated and reference tests confirm that the response contains no report model. The report itself remains a host UI/privacy implementation requirement, not a tested feature. Full results and limitations: `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md`.
+
+The remaining layers in §§3–6 are not closed: no binary ZIP corpus/parser, general RFC 8785 implementation, publisher trust/signature lifecycle, production broker, runtime isolation or Android device evidence has been completed.
