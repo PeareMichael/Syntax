@@ -158,3 +158,19 @@ When work pauses, provide a clear resume instruction/button where supported. Con
 ## 11. User-facing development buttons and code quality
 
 The four permanent actions and their operating rules are defined in [DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md](DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md): CONTINUE, REVIEW & IMPROVE, IMPLEMENT IMPROVEMENTS and CLEAN & OPTIMISE. Use the coordinated cycle and quality-report requirements there. CLEAN & OPTIMISE is behaviour-preserving by default; do not refactor without evidence or run it merely for cosmetic churn.
+
+## 13. CONTINUE button — maximum practical autonomy
+
+**Purpose:** CONTINUE is the execution control for approved SYNTAX work. It should do as much useful work as safely possible without routine user input.
+
+When CONTINUE is selected:
+1. Recover and verify the latest repository, branch, commit, project rules, action plan, progress records, workflow results and exact checkpoint before acting.
+2. Continue the highest-priority unfinished task already authorised by the first-two-goals plan. Do not ask the user to choose routine technical, implementation, testing, troubleshooting or sequencing details.
+3. Independently make ordinary engineering decisions, implement in-scope changes, run relevant tests, diagnose evidence-backed failures, fix confirmed causes, rerun regression checks and document the outcome.
+4. When a task passes its evidence gate, proceed directly to the next dependency-ready approved task in the same active work session. Do not stop merely to announce routine completion or request permission for an already-approved next step.
+5. Keep the user-facing project controls available at checkpoints: CONTINUE SYNTAX, REVIEW & IMPROVE, and OPTIMISE & CLEAN. CONTINUE remains the autonomous execution action; review/recommendation actions do not silently implement unapproved proposals.
+6. Ask for input only when a specific decision genuinely belongs to the user or work cannot safely proceed without missing information. State the exact decision, why it matters, and the smallest required response. After the user answers, resume from the recorded checkpoint without restarting.
+7. Pause for all approval boundaries in section 8, including signing/key operations, merge, release/publication/deployment, spending, sensitive access, destructive/irreversible actions and material scope changes. CONTINUE does not grant blanket approval for these actions.
+8. Do not imply background execution or continuous monitoring after the active session ends. Work only while the active interaction and available tools permit; report pending work accurately.
+
+**Default:** If no user input or approval is required, keep working autonomously through the approved plan. No routine check-in is required between safe, in-scope tasks.
