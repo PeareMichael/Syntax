@@ -211,3 +211,16 @@ Regression coverage now includes encoded path/query/fragment separators, IDN por
 ## Follow-up edge-case regression coverage — 24 December 2026
 
 Added focused resolver and navigation-policy tests for uppercase HTTP/HTTPS schemes, Unicode domains with invalid ports, empty and malformed ports, relative URLs and whitespace-containing navigation targets. These tests extend existing coverage without changing production behaviour. Source and test read-back is required; the Gradle/JUnit suite remains unexecuted until the user approves a build.
+
+
+## Additional URL validation cleanup — 24 December 2026
+
+**Branch:** `improvements/browser-p1-hardening`  
+**Source/test commit:** `7e6bf6edda9a840ffa7768a631d53053a573239c`  
+**Corrective commit:** `4023769197daa3e117843731e8b8a1fd86a6b8da`
+
+Expanded resolver and navigation-policy regression coverage for uppercase schemes, malformed/empty ports, relative URLs and whitespace. The standalone Java 21 probe exposed a subtle URI parsing behaviour: `https://example.com:/` is reported with no numeric port by `java.net.URI`. Both address resolution and production navigation policy now explicitly reject an authority ending in an empty port delimiter. Regression tests cover both paths.
+
+**Local verification:** exact production logic was compiled with Java 21 using `javac -Xlint:all -Werror`; a standalone probe passed 17 assertions, including Unicode domains, preservation of encoded URL components, HTTP-to-HTTPS upgrade, valid and invalid ports, uppercase HTTPS, credential rejection, relative URLs and whitespace. This is a focused pure-Java check, not Gradle/JUnit, Android instrumentation, APK, emulator or physical-device verification.
+
+**GitHub verification:** source/test/documentation changes are committed on this isolated branch and read back from GitHub. No build or CI workflow was started. The branch is not merged and no release or signing action occurred.
