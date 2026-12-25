@@ -227,15 +227,43 @@ public final class MainActivity extends Activity {
       .setPositiveButton("Open",(dialog,which)->{
        if(browser!=null)browser.loadUrl(bookmark.url);
       })
-      .setNeutralButton("Delete",(dialog,which)->{
+      .setNeutralButton("Edit",(dialog,which)->editBookmark(bookmark))
+      .setNegativeButton("Delete",(dialog,which)->{
        BookmarkStore store=new BookmarkStore(this);
        boolean deleted;
        try{deleted=store.deleteBookmark(bookmark.id);}finally{store.close();}
        Toast.makeText(this,deleted?"Bookmark deleted.":"Bookmark could not be deleted.",
           Toast.LENGTH_SHORT).show();
        showBookmarks();
-      })
-      .setNegativeButton("Cancel",null).show();
+      }).show();
+ }
+ private void editBookmark(BookmarkStore.Bookmark bookmark){
+  EditText titleField=new EditText(this);
+  titleField.setSingleLine(true);
+  titleField.setText(bookmark.title);
+  titleField.setHint("Bookmark name");
+  EditText urlField=new EditText(this);
+  urlField.setSingleLine(true);
+  urlField.setText(bookmark.url);
+  urlField.setHint("https://example.com");
+  urlField.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
+  LinearLayout fields=new LinearLayout(this);
+  fields.setOrientation(LinearLayout.VERTICAL);
+  fields.setPadding(dp(20),dp(4),dp(20),0);
+  fields.addView(titleField,new LinearLayout.LayoutParams(-1,dp(48)));
+  fields.addView(urlField,new LinearLayout.LayoutParams(-1,dp(48)));
+  new AlertDialog.Builder(this).setTitle("Edit bookmark")
+      .setView(fields)
+      .setNegativeButton("Cancel",null)
+      .setPositiveButton("Save",(dialog,which)->{
+       BookmarkStore store=new BookmarkStore(this);
+       boolean updated;
+       try{updated=store.updateBookmark(bookmark.id,titleField.getText().toString(),
+           urlField.getText().toString());}finally{store.close();}
+       Toast.makeText(this,updated?"Bookmark updated.":"Invalid address or another bookmark already uses that URL.",
+           Toast.LENGTH_LONG).show();
+       showBookmarks();
+      }).show();
  }
  private void showHistory(){
   HistoryStore store=new HistoryStore(this);
