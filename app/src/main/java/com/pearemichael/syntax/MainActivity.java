@@ -437,6 +437,7 @@ public final class MainActivity extends Activity {
   if(index<0){crashed.destroy();return;}
   boolean wasActive=index==selectedTab;
   int oldId=crashed.getId();
+  failedMainFrameLoads.remove(crashed);
   browserContainer.removeView(crashed);
   crashed.stopLoading();
   crashed.setWebChromeClient(null);
@@ -594,6 +595,7 @@ public final class MainActivity extends Activity {
   WebView removed=tabs.remove(index);
   tabUrls.remove(index);
   tabLoaded.remove(index);
+  failedMainFrameLoads.remove(removed);
   removed.stopLoading();
   removed.setWebChromeClient(null);
   removed.setWebViewClient(null);
@@ -922,7 +924,7 @@ public final class MainActivity extends Activity {
   for(WebView view:tabs){
    view.stopLoading();view.setWebChromeClient(null);view.setWebViewClient(null);view.destroy();
   }
-  tabs.clear();tabUrls.clear();tabLoaded.clear();browser=null;
+  tabs.clear();tabUrls.clear();tabLoaded.clear();failedMainFrameLoads.clear();browser=null;
   super.onDestroy();
  }
 }
