@@ -544,3 +544,31 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Device 2 plugin-host integration remains gated; this Goal 0 pass does not begin Goal 1 or merge PR #1.
 
 **Next action:** continue the remaining source/acceptance review and consolidate a single exact-commit validation plan. Before any APK build or signing step, stop for the specific approvals required by `docs/DEVELOPMENT_RULES.md`; the updater public-key decision must be resolved separately before signed update acceptance can pass.
+
+
+## Additional Goal 0 source-audit continuation — 25 December 2026
+
+**Continuation baseline:** the user-directed resume point remains `e9aea92f549ae8037656ea97f8b124f88348e380`. The branch already contains subsequent audit and acceptance-mapping records; those were preserved in place. No reset, rebase, merge or branch switch was performed.
+
+### Further source review completed
+
+- Reviewed the complete `MainActivity.java` source (1,134 lines), including the browser UI and window-inset handling, WebView settings and navigation callbacks, main-frame history recording, file chooser launch/result/cancellation, per-tab ownership of pending prompts, media and geolocation permission flows, runtime permission callbacks, tab creation/switch/close/session persistence, renderer-process recovery, settings, browsing-data clearing, update-check/download/installer handoff and Activity destruction.
+- Reviewed the complete `BrowserDownloadStore.java` implementation: explicit HTTP(S) URL requirement, host/authority/port/credential validation, IDN normalization, app-specific DownloadManager destination, no forwarding of WebView cookies, bounded filename sanitization, collision suffixes and persisted download IDs.
+- Rechecked `BrowserUpdateChecker.java` redirect and response handling: redirects are followed manually, each destination is revalidated against the HTTPS host allowlist, the chain is bounded to five redirects, response bodies have explicit byte ceilings, and each connection is disconnected. Rechecked `BrowserUpdateInstaller.java` download size enforcement, digest verification, temporary inspection copy, package/version/signer checks and Android installer handoff.
+- Rechecked the test inventory by counting annotations in the exact source read-back: 47 address/download JVM tests, 7 updater JVM tests and 9 API 35 instrumentation tests. These are source counts only; no test execution is claimed.
+- Read-back identifiers for this review: `MainActivity.java` blob `9fe5dddc09214b83a0f3cb1a74a8b37b2cd7b727`; `BrowserDownloadStore.java` blob `c417fc4927d3c79b14d61e6ffb5e2d698541ad5d`; `BrowserUpdateChecker.java` blob `235839588eab88b03c04cc6224394f3b9da6775b`; `BrowserUpdateInstaller.java` blob `cb126441a305bd1cddc9ac52f8cf56d1be5a96f4`; `BrowserAddressResolverTest.java` blob `e1f5c7715825544d05881192fc7f9136998d63e3`; `BrowserUpdateCheckerTest.java` blob `d8fb02f0bdd35c096f0d1be1bb4ad4ff656332b0`; `BrowserEngineSmokeTest.java` blob `fc596772df38186bb1da69260ee61cc769b2cd29`.
+- No confirmed production-source defect was identified in this additional pass. No production source file was changed and no speculative patch was made.
+
+### Acceptance evidence update
+
+- Source coverage for file selection, per-tab cancellation, media/location permission handling, renderer recovery, data clearing and update handoff is present. Their runtime acceptance remains open because the API 35 instrumentation suite has not been executed against the current branch source.
+- The three source test groups total 63 test methods (54 JVM + 9 instrumentation). This does not mean 63 tests passed.
+- The update path remains intentionally unavailable until a dedicated updater RSA public key is approved and configured with a matching signed-release process. Do not substitute the Android APK signing certificate or plugin publisher key; these are distinct key purposes.
+- Current runtime limitations remain: no local checkout, Gradle executable, Android SDK or ADB is available in this session; no workflow-dispatch action is available. The debug-build workflow is not a default-branch validation route and the owner-approved rulebook prohibits unrequested debug APK builds.
+
+### Controls and next action
+
+- No build, APK assembly, signing, Actions dispatch/re-run, artifact creation, physical-device installation, publication/deployment or PR merge was performed.
+- Preserve the temporary development keystore approval as temporary only; the recorded certificate fingerprint still needs a safe redacted match before any separately approved signing operation. The updater RSA trust anchor remains a separate unresolved decision.
+- Continue with source-only acceptance traceability and test-gap review. The next validation stage must be a single planned, exact-commit validation attempt that does not violate the debug-build restriction or spend Actions minutes unnecessarily. Stop for explicit, operation-specific build/signing approval and separate installation/merge/release approvals.
+- Goal 0 remains incomplete; Device 2 remains paused and Goal 1 has not started.
