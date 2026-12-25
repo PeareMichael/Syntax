@@ -112,15 +112,40 @@ public final class BrowserEngineSmokeTest {
         }
     }
     @Test
-    public void homepagePreferencePersistsAndRejectsUnsafeSchemes() {
+    public void homepagePreferenceDefaultsPersistsAcrossContextsAndRejectsUnsafeSchemes() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Context secondContext = context.getApplicationContext();
+        android.content.SharedPreferences preferences = context.getSharedPreferences(
+            "syntax_browser_preferences", Context.MODE_PRIVATE);
         String original = BrowserPreferences.getHomePage(context);
-        assertFalse("Non-web schemes must not be saved as the home page",
-            BrowserPreferences.setHomePage(context, "javascript:alert(1)"));
-        assertTrue("A valid hostname should be saved",
-            BrowserPreferences.setHomePage(context, "syntax.example"));
-        assertEquals("https://syntax.example", BrowserPreferences.getHomePage(context));
-        assertTrue("The original preference should be restored",
-            BrowserPreferences.setHomePage(context, original));
+        try {
+            assertTrue("Test preference should be cleared",
+                preferences.edit().remove("home_page").commit());
+            assertEquals("A fresh preference store must use the default home page",
+                BrowserAddressResolver.HOME_URL, BrowserPreferences.getHomePage(context));
+
+            assertFalse("Non-web schemes must not be saved as the home page",
+                BrowserPreferences.setHomePage(context, "javascript:alert(1)"));
+            assertEquals("Rejected input must not replace the default",
+                BrowserAddressResolver.HOME_URL, BrowserPreferences.getHomePage(context));
+
+            assertTrue("A valid HTTP home page should be saved",
+                BrowserPreferences.setHomePage(context, "http://syntax.example/start"));
+            assertEquals("The explicit HTTP scheme and path should be preserved",
+                "http://syntax.example/start", BrowserPreferences.getHomePage(context));
+            assertEquals("A separate application context must read the persisted value",
+                "http://syntax.example/start", BrowserPreferences.getHomePage(secondContext));
+
+            assertFalse("File URLs must not be saved as the home page",
+                BrowserPreferences.setHomePage(context, "file:///etc/passwd"));
+            assertEquals("Rejected updates must leave the previous value intact",
+                "http://syntax.example/start", BrowserPreferences.getHomePage(context));
+        } finally {
+            if (BrowserAddressResolver.HOME_URL.equals(original)) {
+                preferences.edit().remove("home_page").commit();
+            } else {
+                BrowserPreferences.setHomePage(context, original);
+            }
+        }
     }
 }
