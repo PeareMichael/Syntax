@@ -283,7 +283,7 @@ These records are evidence indexes and dated snapshots. The exact GitHub branch 
 ## 15. Latest execution checkpoint — 25 December 2026
 
 **Active branch:** `goal-minus-1/project-consolidation`  
-**Latest exact tested checkpoint:** `138423bc89b4edf2f8c28b9576b59bdfc7b1f23d`  
+**Latest exact tested checkpoint:** `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`  
 **Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open/draft, unmerged; 89 changed files, 134 commits.
 
 ### Plan and decisions already completed

@@ -268,7 +268,7 @@ This supersedes run 51658834316 as the latest contract-validation evidence. It r
 
 ## 15. Current Goal -1 integration checkpoint — 25 December 2026
 
-The Goal -1 branch contains the selective integration candidate combining the Android browser foundation, contract/reference-validation work, decision records and project governance. Latest branch head at this snapshot: `138423bc89b4edf2f8c28b9576b59bdfc7b1f23d`. The latest source/test checkpoint is `dd96ecb31c21f5d82f27ef62e01879f53fce8334`; later commits are documentation/evidence updates. PR #10 remains open/draft against `main`; GitHub reports 90 changed files, 136 commits, +9,069/-171 lines. It has not been merged.
+The Goal -1 branch contains the selective integration candidate combining the Android browser foundation, contract/reference-validation work, decision records and project governance. Latest branch head at this snapshot: `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`. The latest source/test checkpoint is `dd96ecb31c21f5d82f27ef62e01879f53fce8334`; later commits are documentation/evidence updates. PR #10 remains open/draft against `main`; GitHub reports 90 changed files, 137 commits, +9,069/-171 lines. It has not been merged.
 
 Exact verification at that head:
 - Android JVM unit-test run [51696772098](https://github.com/PeareMichael/Syntax/actions/runs/51696772098), job `159808298866`: success. Downloaded JUnit XML artifact `17812249891` was inspected. Resolver: 25 tests, 0 failures, 0 errors, 0 skipped. Navigation policy: 8 tests, 0 failures, 0 errors, 0 skipped. Total **34/34**.
@@ -363,8 +363,8 @@ The separate [GitHub Actions history and APK build evidence audit](GOAL_MINUS_1_
 
 Key verified results:
 - Latest historical APK build run [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387), commit `2c7229ac8b6d1802db7e06fb096e19924181385d`: APK assembly and metadata/debug-signature verification passed (2/2 = 100% APK build stage). The overall workflow failed at the API 35 emulator smoke test. Artifact `17808665757` was downloaded and inspected; it contains `app-debug.apk` (881,454 bytes), 12 passing JVM tests and one failed instrumentation test caused by WebView access on the instrumentation thread.
-- Latest Goal -1 JVM-only run [51701289705](https://github.com/PeareMichael/Syntax/actions/runs/51701289705), exact commit `138423bc89b4edf2f8c28b9576b59bdfc7b1f23d`: **34/34** tests passed; JUnit artifact `17815076586` was downloaded and inspected; 26 resolver and 8 navigation tests, no failures/errors/skips. No APK was assembled by this workflow.
-- Latest Goal -1 contract run [51701289597](https://github.com/PeareMichael/Syntax/actions/runs/51701289597), runner commit `138423bc89b4edf2f8c28b9576b59bdfc7b1f23d`, pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`: 82 Python checks, four schemas, 10 positive/3 negative fixtures, 44 ZIP vectors, 28 exact-code structural rejections and 16 package-stage rejects.
+- Latest Goal -1 JVM-only run [51701715881](https://github.com/PeareMichael/Syntax/actions/runs/51701715881), exact commit `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`: **34/34** tests passed; JUnit artifact `17814848309` was downloaded and inspected; 26 resolver and 8 navigation tests, no failures/errors/skips. No APK was assembled by this workflow.
+- Latest Goal -1 contract run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893), runner commit `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`, pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`: 82 Python checks, four schemas, 10 positive/3 negative fixtures, 44 ZIP vectors, 28 exact-code structural rejections and 16 package-stage rejects.
 
 The current APK build-progress figure is the historical latest build's **100% APK assembly/verification**, with a failed API 35 smoke test. No new APK build has been initiated during Goal -1.
 
@@ -395,6 +395,6 @@ Latest exact Goal -1 JVM run [51700261455](https://github.com/PeareMichael/Synta
 
 The [Goal -1 file-by-file disposition matrix](GOAL_MINUS_1_FILE_DISPOSITION_MATRIX_2026-12-25.md) classifies all 89 paths present at code/test checkpoint `dd96ecb31c21f5d82f27ef62e01879f53fce8334` by source family, purpose and retention decision. The matrix itself is the 90th changed path in the current branch. No paths were deleted.
 
-Current exact branch head at this snapshot: `138423bc89b4edf2f8c28b9576b59bdfc7b1f23d`. PR #10 remains open/draft, 90 changed files and 136 commits. Latest exact-head JVM run [51701289705](https://github.com/PeareMichael/Syntax/actions/runs/51701289705) passed 34/34 tests; latest exact-head contract run [51701289597](https://github.com/PeareMichael/Syntax/actions/runs/51701289597) passed 82 checks and the 44-case ZIP reference suite.
+Current exact branch head at this snapshot: `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`. PR #10 remains open/draft, 90 changed files and 136 commits. Latest exact-head JVM run [51701715881](https://github.com/PeareMichael/Syntax/actions/runs/51701715881) passed 34/34 tests; latest exact-head contract run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893) passed 82 checks and the 44-case ZIP reference suite.
 
 The remaining Goal -1 audit item is unique commit provenance for each material contribution, followed by final consistency/read-back and handover.

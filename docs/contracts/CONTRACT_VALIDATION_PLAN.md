@@ -168,11 +168,11 @@ The v1 admission subset now has one aligned initial ceiling set: 25 MiB compress
 
 Directory entries and data-descriptor-based entries are rejected. Local headers must carry CRC and size values matching the central directory. Local entry records must begin at byte zero, be contiguous and end at the central-directory offset. The Python package-stage reference probe now applies the same root-file and payload limits.
 
-The hostile ZIP corpus adds explicit directory-entry and data-descriptor-flag cases. The Java structural probe compares generated case IDs/phases and expected rejection codes against the pinned fixture index, catches only the expected library I/O rejection, and rejects archive preambles/gaps. These corrections passed run [51700261477](https://github.com/PeareMichael/Syntax/actions/runs/51700261477): 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 vectors, 28 exact-code structural rejections and 16 package-stage checks.
+The hostile ZIP corpus adds explicit directory-entry and data-descriptor-flag cases. The Java structural probe compares generated case IDs/phases and expected rejection codes against the pinned fixture index, catches only the expected library I/O rejection, and rejects archive preambles/gaps. These corrections passed run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893): 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 vectors, 28 exact-code structural rejections and 16 package-stage checks.
 
 
 ## Latest exact validation — 25 December 2026
 
-Run [51700261477](https://github.com/PeareMichael/Syntax/actions/runs/51700261477), job `159819696859`, runner commit `dd96ecb31c21f5d82f27ef62e01879f53fce8334`, pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`, conclusion **success**.
+Run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893), job `159824454939`, runner commit `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`, pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`, conclusion **success**.
 
 The run passed 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic ZIP vectors, 28 structural rejections with exact diagnostic assertions and 16 package-stage rejects (including two streaming cases). The reference probes remain non-production and do not perform extraction to disk or real signature verification.

@@ -117,10 +117,10 @@ The capability catalogue includes `diagnostics.report.present` v1. The protocol 
 ### C-02 — Resource ceilings disagree
 The first package-spec draft allowed 200 payload files and 50 MiB total expanded payload. The reconciled profile now uses 64 total ZIP entries (including three fixed root files), at most 61 payload files, 25 MiB compressed archive, 25 MiB total expanded payload, 5 MiB per file, 100:1 expansion ratio, a 64 KiB manifest, a 16 KiB publisher statement, a 64-byte detached signature, a 1 MiB central directory and 240-byte ASCII paths. The manifest schema, package specification, Java structural probe and Python package-stage reference now share these ceilings.
 
-**Resolution — validated at the draft/reference level:** 25 MiB compressed archive; 64 total entries including the three required root files (maximum 61 payload files); 5 MiB per payload file; 25 MiB aggregate payload; 100:1 per-entry expansion ratio; 64 KiB manifest; 16 KiB publisher statement; 64-byte detached signature; 1 MiB central directory; and 240-byte ASCII paths. The manifest schema is reduced to 61 files. CI run [51700261477](https://github.com/PeareMichael/Syntax/actions/runs/51700261477) passed the reconciled schema, reference and 44-case corpus. These remain draft candidate limits, not production enforcement.
+**Resolution — validated at the draft/reference level:** 25 MiB compressed archive; 64 total entries including the three required root files (maximum 61 payload files); 5 MiB per payload file; 25 MiB aggregate payload; 100:1 per-entry expansion ratio; 64 KiB manifest; 16 KiB publisher statement; 64-byte detached signature; 1 MiB central directory; and 240-byte ASCII paths. The manifest schema is reduced to 61 files. CI run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893) passed the reconciled schema, reference and 44-case corpus. These remain draft candidate limits, not production enforcement.
 
 ### C-03 — Directory entries and data descriptors disagree
-**Resolved and validated at the draft/reference level:** the strict parser profile, package specification, Java probe and Python reference probe all reject directory entries and data-descriptor flag bit 3. Only the three required root files and declared regular payload files are permitted. Dedicated directory-entry and data-descriptor-flag vectors pass their expected diagnostic assertions in run [51700261477](https://github.com/PeareMichael/Syntax/actions/runs/51700261477).
+**Resolved and validated at the draft/reference level:** the strict parser profile, package specification, Java probe and Python reference probe all reject directory entries and data-descriptor flag bit 3. Only the three required root files and declared regular payload files are permitted. Dedicated directory-entry and data-descriptor-flag vectors pass their expected diagnostic assertions in run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893).
 
 ### C-04 — Unicode path claim versus ASCII-only rule
 The schemas, semantic validator and Java probe require ASCII payload paths. Therefore Unicode normalization collision detection is unreachable for an accepted path. The current Unicode vector proves rejection of non-ASCII names, not a collision after normalization. Make the fixture description accurately state the early ASCII rejection.
@@ -172,7 +172,7 @@ The following findings have been corrected in the Goal -1 branch; the next contr
 - **C-06 health summary — documentation corrected.** The v1 health summary is status-only and does not expose numeric quota or storage values.
 - **C-07 plugin IDs — reference architecture corrected.** The canonical planned IDs are now used in the reference-plugin document.
 
-Resolved by the 25 December reconciliation and CI run [51700261477](https://github.com/PeareMichael/Syntax/actions/runs/51700261477): C-02 resource ceilings, C-03 directory/data-descriptor policy, pinned-path verification, narrowed library exception handling, root-file size limits, contiguous local-record/gap checks and exact structural diagnostic assertions.
+Resolved by the 25 December reconciliation and CI run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893): C-02 resource ceilings, C-03 directory/data-descriptor policy, pinned-path verification, narrowed library exception handling, root-file size limits, contiguous local-record/gap checks and exact structural diagnostic assertions.
 
 Still unresolved production gates:
 - Production ZIP parser integration and safe extraction/staging/atomic activation.
@@ -205,7 +205,7 @@ Run [51696193081](https://github.com/PeareMichael/Syntax/actions/runs/5169619308
 
 ## 10. Final draft-profile and probe-harness correction — 25 December 2026
 
-Run [51700261477](https://github.com/PeareMichael/Syntax/actions/runs/51700261477), job `159819696859`, succeeded on runner commit `dd96ecb31c21f5d82f27ef62e01879f53fce8334` against pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
+Run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893), job `159824454939`, succeeded on runner commit `97cb3b4c86028097bead6dfc16b08e2dff4d7f81` against pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
 
 - 82 Python semantic/reference checks passed.
 - Four Draft 2020-12 schemas passed.

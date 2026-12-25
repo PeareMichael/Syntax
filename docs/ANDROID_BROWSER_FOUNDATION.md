@@ -44,6 +44,6 @@ No APK has been built from the Goal -1 integration branch. Exact unit-test and l
 
 ## Goal -1 verification update — 25 December 2026
 
-The integrated Goal -1 source passed 34/34 JVM tests on code/test checkpoint `dd96ecb31c21f5d82f27ef62e01879f53fce8334`: 26 resolver tests and 8 navigation-policy tests. JUnit artifact `17814347360` from run [51700261455](https://github.com/PeareMichael/Syntax/actions/runs/51700261455) was downloaded and inspected. No APK was assembled by this JVM-only workflow.
+The integrated Goal -1 source passed 34/34 JVM tests on code/test checkpoint `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`: 26 resolver tests and 8 navigation-policy tests. JUnit artifact `17814848309` from run [51701715881](https://github.com/PeareMichael/Syntax/actions/runs/51701715881) was downloaded and inspected. No APK was assembled by this JVM-only workflow.
 
 The latest historical APK build [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387) assembled and verified a debug APK but failed the API 35 instrumentation smoke test on the earlier implementation branch. The corrected instrumentation source is integrated into Goal -1, but it has not been executed on an emulator/device at the consolidated head. No APK has been built from the Goal -1 branch.
