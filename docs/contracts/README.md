@@ -71,3 +71,6 @@ The plugin contract remains `0.2.0-draft` and pending owner acceptance. The cont
 ### Latest validation evidence — 25 December 2026
 
 Run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/51695506772), job `159804077345`, tested runner commit `2761df407b6421a30122c534b452e9158e804b03` against pinned snapshot `e92f3f44001f524fb1ce3f40ef75e1f4d90d0784` and passed 82 Python reference checks, four schemas, 10 positive/3 negative Ajv fixtures, the 42-vector deterministic ZIP corpus and the package-stage reference probes. This supersedes run 51658834316 as the latest evidence. It remains reference validation, not production plugin implementation.
+
+
+The same 82-check contract suite was re-run successfully on the Goal -1 integration branch in run [51696193081](https://github.com/PeareMichael/Syntax/actions/runs/51696193081). It confirms the browser source integration did not disturb the draft contract tests; production implementation remains unproven.
