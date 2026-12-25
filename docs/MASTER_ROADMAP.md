@@ -499,3 +499,140 @@ The machine-readable draft now includes a host-contract descriptor, protocol env
 The SYNTAX host contract now has a detailed validation plan, fixed protocol/storage/health result shapes, a strict v1 migration boundary, a capability catalogue schema and a machine-readable fixture-set index. The hostile ZIP case index contains 42 named vectors; the binary corpus remains ungenerated.
 
 See `docs/contracts/CONTRACT_VALIDATION_PLAN.md` and action plan §23.2. Current documentation snapshot for cross-review: `4daa91791995facc8a329270ec3be495f3f05bfe`. This is not owner acceptance or implementation approval. Independent schema validation, semantic testing, hostile ZIP corpus, publisher trust and Android runtime evidence remain open.
+
+## 11. Immediate priority — development signing keys and update readiness
+
+**Priority:** This work must be completed before resuming the general goal-directed APK/browser roadmap.
+**Status:** Approved to create development-only keys and store them in GitHub Actions repository secrets. Provisioning is not yet complete.
+
+### 11.1 Required development identities
+
+Create two independent development-only identities:
+
+1. Android development keystore for controlled APK update-continuity testing.
+2. Ed25519 development publisher key for plugin package signature testing.
+
+These are development identities only, not production/personal-use release keys. The Android debug key remains separate.
+
+### 11.2 GitHub Actions secrets
+
+Configure these exact repository secrets in `PeareMichael/Syntax` → Settings → Secrets and variables → Actions:
+
+- `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64` — base64-encoded PKCS12 keystore bytes.
+- `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD` — generated keystore password.
+- `SYNTAX_DEV_ANDROID_KEY_ALIAS` — generated key alias.
+- `SYNTAX_DEV_ANDROID_KEY_PASSWORD` — generated private-key password.
+- `SYNTAX_DEV_PLUGIN_ED25519_PRIVATE_KEY_PKCS8_BASE64` — Ed25519 private key as PKCS#8 DER, base64 encoded.
+
+The Android keystore format is standardised here as PKCS12. The generated alias and passwords must match the keystore. Never substitute placeholders.
+
+### 11.3 Completion sequence
+
+1. Prepare a practical key-generation and provisioning method that works with the user's current GitHub Actions secrets page and does not require Termux.
+2. Generate the Android PKCS12 development keystore and the independent Ed25519 keypair.
+3. Transfer the four Android values and one Ed25519 private-key value into the exact GitHub Actions secret names above.
+4. Derive and record the Ed25519 public key and SHA-256 fingerprint as non-secret repository data.
+5. Verify the five secret entries are present and that the values decode to the expected formats without printing secret values.
+6. Verify the Android keystore can be opened and its alias/certificate metadata read; verify the Ed25519 private key parses and matches the recorded public key.
+7. Update the development signing plan and this roadmap with verified evidence and exact commit references.
+8. Only after this priority is complete, resume the broader browser update and APK goal.
+
+### 11.4 Boundaries and truthful status
+
+- Development-key creation and storage in GitHub Actions secrets are approved.
+- The available GitHub repository connector cannot write Actions secrets or perform GitHub's required public-key encryption operation. Do not claim it can.
+- Do not commit private material, expose it in chat, print it in logs, or upload it as a workflow artifact.
+- Do not treat key provisioning as a build or signing approval.
+- Any build and each actual APK/plugin signing operation remain separately approval-gated.
+- Production-key creation, production custody, merge, release, publication and deployment remain separate approval gates.
+- Do not claim completion until secret presence and key-format checks have been verified.
+
+**Exit criteria:** Both development identities exist, all five exact Actions secrets are configured, key formats and matching public-key metadata are verified without disclosing private values, and GitHub roadmap/decision records are read-back verified.
+
+### 11.5 Generated development identity metadata — 24 December 2026
+
+Both development identities have now been generated and locally validated. This does not mean the GitHub Actions secrets have been populated.
+
+- Android development keystore: PKCS12, alias `syntax-dev-apk`, RSA 3072-bit certificate.
+- Android certificate SHA-256 fingerprint: `03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC`.
+- Ed25519 private key: PKCS#8 DER, base64 secret value prepared for `SYNTAX_DEV_PLUGIN_ED25519_PRIVATE_KEY_PKCS8_BASE64`.
+- Ed25519 public-key SHA-256 fingerprint: `252ec5ce1f1d2e7b4f5881281e670b2064a214328d51cf997adad0b23310b4f6`.
+- Ed25519 public key (SubjectPublicKeyInfo DER, base64): `MCowBQYDK2VwAyEAb/EZt8LLHVr7xHymViNKK/Pvilm92uA6GqjZHtBzsTY=`.
+
+Non-secret public metadata is recorded in `docs/keys/SYNTAX_DEV_ANDROID_CERTIFICATE.md` and `docs/keys/SYNTAX_DEV_PLUGIN_PUBLISHER_PUBLIC_KEY.md`. Private material is not committed.
+
+**Current stage:** Key generation and local format validation complete; manual entry of the five prepared values into GitHub Actions repository secrets is the remaining provisioning step. Secret presence cannot be verified through the current GitHub connector.
+
+
+## Development secret provisioning checkpoint — 24 December 2026
+
+The user confirmed that all five development signing values have been entered in the GitHub Actions repository secrets page. This is user-reported completion of manual entry; the GitHub connector cannot read secret values or independently enumerate repository secrets, so presence and correctness are not yet verified.
+
+A manual, non-build verification workflow has been added:
+- Path: `.github/workflows/verify-development-secrets.yml`
+- Commit: `fb04b3b39e7a01bbab692d703fa149e27e289c10`
+- Read-back blob SHA on `main`: `fe0ace0a697b86d0c5a1977a8be53035265b7d13`
+- Trigger: manual `workflow_dispatch` only.
+- Checks: all five secrets are non-empty; the Android PKCS12 store opens with the configured password and alias and contains a valid private-key entry; the Ed25519 PKCS#8 key parses and derives the exact public key already recorded above.
+- It does not build an APK, perform APK/plugin signing, upload artifacts, publish a release, or print secret values.
+
+**Next required action:** manually run **Actions → Verify development signing secrets → Run workflow** in GitHub. The workflow run result must be read back before provisioning can be marked verified. The available connector cannot dispatch this workflow. No build or signing approval is implied by this verification step.
+
+
+## Development secret verification diagnostic — 24 December 2026
+
+The first manual verification run was read back from GitHub Actions:
+- Run: `51680534705`
+- Job: `159754605562`
+- Result: failed.
+- Verified output: all five required secret values were available to the workflow; decoding the Android keystore Base64 value then failed with invalid input. The Android keystore, passwords/alias and Ed25519 key therefore remain unverified. No build, APK/plugin signing, artifact upload or release occurred.
+
+The verification workflow was corrected and read back from `main`:
+- File: `.github/workflows/verify-development-secrets.yml`
+- Commit: `4e376d0956f077e1c2369f99f649a59b0d6bdb24`
+- Blob SHA: `47048b879049809e665e459ba2e0ce76e17b6606`
+- It now strips whitespace from Base64 inputs, validates each encoded value separately, and reports the exact secret name if a value is malformed without printing the value.
+
+**Next action:** rerun the manual **Verify development signing secrets** workflow. If it identifies `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, replace only that secret with the complete Base64-encoded PKCS12 value (without a label, quotes or omitted characters), then rerun. Do not paste any secret value into chat. Once Android validation passes, the workflow will continue to verify the Ed25519 key against the recorded public key.
+
+The key-provisioning priority remains open until a successful workflow run is independently read back. General browser/APK work remains paused behind this priority, and build/signing approval gates remain unchanged.
+
+
+## Development secret verification rerun — 24 December 2026
+
+The user reran the corrected manual verification workflow. GitHub Actions run 51680988211 (run number 2, branch main, head commit f4611b0683317b87c6db9ee7fe7001ab031de83e) was read back and completed its validation step with failure.
+
+Verified, redacted diagnostic:
+- All five required development secrets are available to the workflow.
+- SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 still fails Base64 validation after whitespace normalization.
+- Validation stopped at this first Android keystore decoding gate. PKCS12 parsing, Android alias/password matching, and Ed25519 private/public-key matching were not reached or verified.
+- No APK build, APK/plugin signing, artifact upload, release or deployment occurred.
+
+**Next action required:** replace only SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 in GitHub Actions with the complete Base64-encoded PKCS12 keystore bytes, then manually rerun Verify development signing secrets. Do not share secret values in chat. The original Android keystore value is not recoverable through the GitHub connector; if the complete original encoded value is no longer available, stop and arrange an approved development-keystore replacement rather than inventing or guessing a value.
+
+The development-key priority remains open. Do not resume the general browser/APK goal until a successful verification run is read back. Existing build and each actual signing-operation approval gates remain unchanged.
+
+
+## Recovered original Android keystore provisioning value — 24 December 2026
+
+The original provisioning artifact was recovered from the user's ChatGPT Library: `SECRET_VALUES.txt` (created 2026-12-24 22:37 UTC). The saved original Android Base64 value is valid; the prior GitHub Actions failure therefore indicates the value currently stored in the repository secret does not exactly match the saved original (for example, an incomplete or altered copy), not that the generated keystore itself is malformed.
+
+Local validation of the recovered original artifact completed successfully without printing private values:
+- Android Base64: strict decode passed; 4,728 encoded characters, 3,544 decoded bytes.
+- Android PKCS12: opened successfully with the saved store password and alias `syntax-dev-apk`; private-key extraction succeeded.
+- Android certificate SHA-256 matches the already-recorded fingerprint `03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC`.
+- Ed25519 PKCS#8 value: strict Base64 decode and key parse passed; derived public key exactly matches the recorded SYNTAX development publisher public key.
+
+A single-value recovery file was prepared from the original saved artifact at `/mnt/data/SYNTAX_DEV_ANDROID_KEYSTORE_BASE64.txt` for replacing only the malformed GitHub Actions secret. The complete five-value original artifact remains in the user's Library; no private value was added to this roadmap or committed to GitHub.
+
+**Remaining action:** replace only `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64` with the complete value from the recovery file, then manually rerun the existing verification workflow. The other four GitHub secrets need not be re-entered. Once the workflow succeeds, read back the run and close the development-key priority. No build or signing operation is authorised by this recovery or verification.
+
+## Development secret verification closeout — 25 December 2026
+
+The manual development-secret verification workflow completed successfully on 24 December 2026:
+- Workflow run #3 / ID `51682328730`, branch `main`, head commit `a2048666622faca350bfbce7822745f835f12553`.
+- Job `159760552258` completed with conclusion `success`.
+- Redacted logs confirm all five configured development secrets were available; the Android PKCS12 keystore opened with its configured alias/password and contained a valid private-key entry; the Ed25519 PKCS#8 private key parsed and matched the recorded public key.
+- The workflow did not build an APK, sign an APK/plugin, upload artifacts or publish a release.
+
+This closes the development-secret presence/format verification priority only. It does not authorise any build or signing operation. The development Android certificate is not the production release identity, and the Ed25519 plugin key is not the RSA public key required by the browser update-manifest verifier. Production signing, browser update-manifest trust-anchor provisioning, APK builds/signing, publication, physical installation and merge approvals remain separate gates.
