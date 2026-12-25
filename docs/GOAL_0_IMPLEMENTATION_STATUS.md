@@ -105,3 +105,13 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - The user has explicitly approved one combined debug validation run against exact commit `8ee4b0dba83b3ffa599aa3b1f6549a4cc57ab00f`, including standard automatic debug signing, JVM unit tests, debug APK assembly, APK metadata/debug-signature checks and API 35 emulator tests. This does not authorise production signing, publication, physical-device installation or merging to `main`.
 - **Current blocker:** the approved run cannot be dispatched from the implementation branch while its workflow file is absent from `main`; the connected tool also cannot issue the required POST. Do not bypass this by pushing to `main`, merging PR #1, or changing approval boundaries. Resolve the workflow availability/dispatch route without spending another Actions run, then execute the already-approved exact-head validation.
 - Goal 0 remains active and incomplete. Device 2 remains paused. Source changes and static review may continue, but the current IDN/host-port additions and API 35 suite still lack exact-head Gradle/emulator execution evidence.
+
+
+## Update-check redirect hardening — 25 December 2026
+
+- Static review found that the release/update HTTP client validated the final redirect host but did not explicitly require the final URL to remain HTTPS. A downgrade redirect to an otherwise allowed host could therefore pass the host-only check.
+- Updated `BrowserUpdateChecker` to validate the final URL's scheme, host, user-info and port after redirects. API responses are restricted to `api.github.com`; release assets are restricted to `github.com`, `release-assets.githubusercontent.com` and `objects.githubusercontent.com`; HTTPS and default/443 port are required.
+- Added six JVM unit tests covering trusted official endpoints, permitted signed asset query strings, HTTP downgrade rejection, wrong host/endpoint class, embedded credentials, unexpected ports and malformed URLs.
+- Source file read-back verified: `app/src/main/java/com/pearemichael/syntax/BrowserUpdateChecker.java`, blob `4af31b08b7f1434995fb3e22e4e77c486d4e6d8f`.
+- Test file read-back verified: `app/src/test/java/com/pearemichael/syntax/BrowserUpdateCheckerTest.java`, blob `8a97de02a1f7cb01decf82e812abc352f8a4455f`.
+- This is source/test evidence only. No Gradle test, APK build or emulator run was started; the repository's explicit per-build approval gate and GitHub dispatch blocker remain in force.
