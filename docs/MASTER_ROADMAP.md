@@ -656,6 +656,8 @@ Initial audit records:
 - [Browser branch and CI reconciliation](GOAL_MINUS_1_BROWSER_BRANCH_RECONCILIATION_2026-12-25.md)
 - [Android browser source audit](GOAL_MINUS_1_ANDROID_BROWSER_SOURCE_AUDIT_2026-12-25.md)
 - [Decision and documentation reconciliation](GOAL_MINUS_1_DECISION_RECONCILIATION_2026-12-25.md)
+- [Plugin contract and validation audit](GOAL_MINUS_1_PLUGIN_CONTRACT_AUDIT_2026-12-25.md)
+- [Canonical Work Menu and Operating Contract](SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md)
 
 ### Development identity status correction
 
