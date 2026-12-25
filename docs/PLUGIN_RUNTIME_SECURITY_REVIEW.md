@@ -58,3 +58,28 @@ Added `PluginZipAdmissionVerifier` on this branch. It is deliberately a standalo
 6. Run JVM CI and physical Android validation. No signing, build, publication, release, merge or deployment is included.
 
 This milestone does **not** close the publisher-trust blocker. The default runtime host still rejects activation without an independently supplied trusted admission verifier.
+
+
+## Publisher trust, durable provenance and installer integration checkpoint
+
+Added the next implementation layer:
+
+- `LocalPublisherTrustStore`: app-private, atomic JSON registry of explicitly pinned RSA publisher public keys (minimum 2048-bit), key IDs, creation time and permanent per-key revocation. Signatures use the fixed `SHA256withRSA` algorithm; there is no algorithm negotiation, TOFU, remote key discovery or automatic trust. Re-pinning an existing publisher/key ID is rejected; rotation requires a new key ID. An optional host audit sink receives pin/revoke events.
+- `VerifiedPluginPackageStore`: durable app-private record binding plugin ID/package/version, archive digest and size, publisher/key IDs, entry point, verification timestamp and complete per-file digest inventory. It uses bounded records and atomic file replacement.
+- `VerifiedPluginInstallAdapter`: real synchronous adapter contract that obtains archive bytes through a host-injected `ArchiveProvider`, calls ZIP admission (including the configured explicit-consent verifier), and persists verified provenance before reporting success. The existing `PluginInstallCoordinator` then transitions only to `INSTALLED_DISABLED`; it never enables the plugin. Failed admission removes partial package/provenance state. Cancellation is not supported by this synchronous adapter.
+- `VerifiedPackageRuntimeAdmission`: checks installed metadata against the durable proof, re-verifies the signed manifest using the current publisher key registry (so revocation blocks future starts), compares signed and stored inventories, rejects symlink components, and recomputes every installed file size and SHA-256 before returning an entry point.
+- Tests cover publisher key pinning, signature verification, unknown-key rejection, revocation after reload, duplicate key-ID rejection, durable proof reload/removal, and runtime denial after publisher revocation.
+
+### Still deliberately not production-enabled
+
+1. No concrete `ArchiveProvider` or foreground consent UI is supplied. The consent interface must be bound to an explicit user Allow action showing publisher identity, version, digest and requested capabilities.
+2. No trust-store owner UI or protected administrative provisioning workflow exists. The trust store API is a host-only primitive; it must never be exposed as a plugin capability.
+3. `PluginRuntimeHost` still defaults to an admission implementation that rejects every start. Production wiring must explicitly inject `VerifiedPackageRuntimeAdmission`, `VerifiedPluginPackageStore` and the publisher trust store only after the user-consent UI and trust-provisioning flow are implemented and reviewed.
+4. The existing fake adapter remains test-only. The new adapter is an integration seam, not a completed download/catalogue/consent UI. The browser's plugin-management screen is not yet connected.
+5. The trust registry is app-private but not hardware-backed or tamper-evident against a compromised app process/rooted device. Key import, backup, rollback and trust-store recovery policy require review.
+6. RSA/SHA-256 is a fixed initial policy, not a final cryptographic policy approval. Publisher identity validation, transparency, key expiry/rotation ceremony and external revocation distribution remain future work.
+7. Installer integration and runtime admission need end-to-end tests over real package bytes, interrupted writes, stale metadata, concurrent install/uninstall, process restart and hostile archive corpora.
+
+### CI recheck
+
+Earlier run `51850390362` completed `testDebugUnitTest` successfully and compiled Android instrumentation sources successfully; GitHub marked the job cancelled during/after the instrumentation-source step, so the run conclusion is not a full green. New trust/provenance tests were added after that run and require a fresh CI result. No APK assembly, signing, emulator execution, physical-device test, merge, release or publication is claimed.
