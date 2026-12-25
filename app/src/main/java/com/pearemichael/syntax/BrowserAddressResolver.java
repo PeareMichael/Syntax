@@ -59,7 +59,9 @@ public final class BrowserAddressResolver {
    }
    int port=uri.getPort();
    boolean validPort=port==-1||(port>=1&&port<=65535);
-   return validPort&&uri.getHost()!=null&&uri.getUserInfo()==null
+   boolean emptyExplicitPort=uri.getRawAuthority()!=null
+       &&uri.getRawAuthority().endsWith(":");
+   return validPort&&!emptyExplicitPort&&uri.getHost()!=null&&uri.getUserInfo()==null
        ?uri.toASCIIString():null;
   } catch(Exception ignored) { /* Invalid input is rejected. */ }
   return null;
