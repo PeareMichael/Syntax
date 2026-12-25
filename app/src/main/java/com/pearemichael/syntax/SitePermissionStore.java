@@ -134,6 +134,7 @@ public final class SitePermissionStore {
             if (scheme == null || host == null
                 || !"https".equalsIgnoreCase(scheme)
                 || uri.getRawAuthority() == null
+                || uri.getRawAuthority().endsWith(":")
                 || uri.getUserInfo() != null
                 || (port != -1 && (port < 1 || port > 65535))) {
                 return null;
