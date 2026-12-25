@@ -112,3 +112,16 @@ For the PROGRESS control, use the latest relevant APK build workflow and report:
 - the full workflow conclusion separately from the APK build-stage conclusion.
 
 At this snapshot, the latest APK build stage is **100% complete**, while the latest APK build workflow failed its API 35 emulator smoke test. No new APK build has been initiated during Goal -1 consolidation. The 34/34 JVM run and contract-validation run on exact head `593653e6e6714c5faa0ba2bc5cb2845263004e5d` are test-only and must never be mistaken for APK builds.
+
+
+## 6. Final exact-head checks after consolidation — 25 December 2026
+
+The earlier 220-run inventory remains a dated historical snapshot. The final Goal -1 verification checkpoint was the documentation-only commit `ff6ac9d4ad342d0770ff3d2b45dce8c0a5638fda`:
+
+- JVM-only run [51703280777](https://github.com/PeareMichael/Syntax/actions/runs/51703280777), job `159829698104`: success. The workflow ran `testDebugUnitTest` only and uploaded JUnit XML; it did not assemble an APK.
+- Contract/reference run [51703280849](https://github.com/PeareMichael/Syntax/actions/runs/51703280849), job `159829573280`: success. Python semantic checks, independent Ajv checks, hostile ZIP corpus generation, Commons Compress structural probing and deferred package/streaming checks all completed successfully.
+- Both runs tested the exact same commit. Neither run performed APK assembly, signing, installation, emulator testing or deployment.
+
+The historical APK workflow evidence remains separate: APK assembly and debug package/signature verification passed on an earlier implementation branch, but API 35 emulator instrumentation failed. Goal -1 did not start an APK build.
+
+Subsequent Goal -1 closeout and Goal -0.5 roadmap-alignment commits are documentation-only. Their exact-head test runs are tracked by the live branch's GitHub Actions history; do not treat an in-progress or cancelled run as a pass.
