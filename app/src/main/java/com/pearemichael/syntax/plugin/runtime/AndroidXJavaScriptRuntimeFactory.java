@@ -71,7 +71,7 @@ public final class AndroidXJavaScriptRuntimeFactory implements PluginRuntimeMana
                         JSONObject response=host.request(new JSONObject(raw));
                         if(response==null)throw new IllegalStateException("Broker returned no response");
                         current.postMessage(Message.createStringMessage(response.toString()));
-                    }catch(RuntimeException failure){terminate();}
+                    }catch(Exception failure){terminate();}
                 }
             });
             String bootstrap="(async function(){const p=await android.getNamedPort('syntaxHost');const pending=new Map();let n=0;p.onmessage=(e)=>{let r;try{r=JSON.parse(e.data)}catch(_){return}const w=pending.get(r.id);if(!w)return;pending.delete(r.id);if(r.ok)w.resolve(r);else{const x=new Error(r.error&&r.error.message||'Host request failed');x.code=r.error&&r.error.code||'INTERNAL_ERROR';w.reject(x)}};Object.defineProperty(globalThis,'__syntaxHost',{value:Object.freeze({request:(method,params={})=>new Promise((resolve,reject)=>{if(++n>999999)throw new Error('Request limit reached');const id='r-'+String(n).padStart(6,'0');pending.set(id,{resolve,reject});p.postMessage(JSON.stringify({protocol:'syntax.plugin/1',type:'request',id,method,params}))})}),writable:false,configurable:false});globalThis.__syntaxLifecycleStart=null;globalThis.__syntaxOnLifecycleEvent=null;return 'READY'})()";
