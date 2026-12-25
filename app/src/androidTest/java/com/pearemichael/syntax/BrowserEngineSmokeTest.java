@@ -58,16 +58,31 @@ public final class BrowserEngineSmokeTest {
                 + ";elapsedMs=" + (android.os.SystemClock.elapsedRealtime() - launchStartedAt));
             assertNotNull("SYNTAX MainActivity should launch on the API 35 emulator", activity);
             final Activity launchedActivity = activity;
+            AtomicReference<View> browserRootReference = new AtomicReference<>();
+            AtomicReference<android.view.WindowInsets> rootInsetsReference = new AtomicReference<>();
+            if (Build.VERSION.SDK_INT >= 35) {
+                instrumentation.runOnMainSync(() -> {
+                    ViewGroup content = launchedActivity.findViewById(android.R.id.content);
+                    browserRootReference.set(content == null ? null : content.getChildAt(0));
+                });
+                View browserRoot = browserRootReference.get();
+                assertNotNull("Browser root must be present", browserRoot);
+                long insetsDeadline = android.os.SystemClock.elapsedRealtime() + 10000;
+                do {
+                    instrumentation.runOnMainSync(
+                        () -> rootInsetsReference.set(browserRoot.getRootWindowInsets()));
+                    if (rootInsetsReference.get() == null) Thread.sleep(100);
+                } while (rootInsetsReference.get() == null
+                    && android.os.SystemClock.elapsedRealtime() < insetsDeadline);
+                assertNotNull("Root window insets must be dispatched", rootInsetsReference.get());
+            }
             AtomicReference<WebView> webViewReference = new AtomicReference<>();
             AtomicReference<Throwable> uiFailure = new AtomicReference<>();
             instrumentation.runOnMainSync(() -> {
                 try {
                     if (Build.VERSION.SDK_INT >= 35) {
-                        ViewGroup content = launchedActivity.findViewById(android.R.id.content);
-                        View root = content == null ? null : content.getChildAt(0);
-                        assertNotNull("Browser root must be present", root);
-                        android.view.WindowInsets insets = root.getRootWindowInsets();
-                        assertNotNull("Root window insets must be dispatched", insets);
+                        View root = browserRootReference.get();
+                        android.view.WindowInsets insets = rootInsetsReference.get();
                         float density = launchedActivity.getResources().getDisplayMetrics().density;
                         int baseTop = Math.round(8 * density);
                         int baseBottom = Math.round(4 * density);
