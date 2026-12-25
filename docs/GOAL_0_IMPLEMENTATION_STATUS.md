@@ -406,3 +406,10 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - File chooser failure now resolves its callback and reports the request handled.
 - Read-back verified latest source/test blobs: `BrowserUpdateManifest.java` `01e057ef69863a4e6ab49caf7c720e780c482cf8`; `BrowserUpdateChecker.java` `6b5a8c857b19afcd9d72669745742a73d4435c40`; `BrowserUpdateCheckerTest.java` `90ef677aa6fad4c6ae04edb380f74f9141483bc3`; `MainActivity.java` `8e64aa1a061b0493645848ff38d93ba503c992cc`.
 - These changes remain uncompiled and untested at runtime.
+
+## File chooser navigation cancellation — 25 December 2026
+
+- Added an originating-WebView cancellation helper and invoke it when that tab begins a new top-level navigation, closes, or its renderer is replaced.
+- Prevents a delayed system document-picker result from being delivered to a page that has since navigated away from the page that requested the file.
+- Read-back verified `MainActivity.java` blob `cd87d66f66c903e4706630b5ab4a576cbab88d3e`; confirmed the navigation hook and shared cancellation helper are present.
+- Android runtime validation remains pending.
