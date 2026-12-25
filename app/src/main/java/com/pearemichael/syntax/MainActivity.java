@@ -214,9 +214,24 @@ public final class MainActivity extends Activity {
    labels[i]=item.title+"\n"+item.url;
   }
   new AlertDialog.Builder(this).setTitle("Bookmarks")
-      .setItems(labels,(dialog,which)->{
-       if(browser!=null)browser.loadUrl(bookmarks.get(which).url);
-      }).setNegativeButton("Close",null).show();
+      .setItems(labels,(dialog,which)->manageBookmark(bookmarks.get(which)))
+      .setNegativeButton("Close",null).show();
+ }
+ private void manageBookmark(BookmarkStore.Bookmark bookmark){
+  new AlertDialog.Builder(this).setTitle(bookmark.title)
+      .setMessage(bookmark.url)
+      .setPositiveButton("Open",(dialog,which)->{
+       if(browser!=null)browser.loadUrl(bookmark.url);
+      })
+      .setNeutralButton("Delete",(dialog,which)->{
+       BookmarkStore store=new BookmarkStore(this);
+       boolean deleted;
+       try{deleted=store.deleteBookmark(bookmark.id);}finally{store.close();}
+       Toast.makeText(this,deleted?"Bookmark deleted.":"Bookmark could not be deleted.",
+          Toast.LENGTH_SHORT).show();
+       showBookmarks();
+      })
+      .setNegativeButton("Cancel",null).show();
  }
  private void loadAddress(){
   String url=BrowserAddressResolver.resolve(address.getText().toString());
