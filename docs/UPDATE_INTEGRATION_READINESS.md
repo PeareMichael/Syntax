@@ -190,3 +190,13 @@ The updater publisher RSA identity is separate from Android APK signing and any 
 - The current GitHub integration cannot create repository secrets. Do not attempt to work around this by committing the private key.
 - After the owner confirms the secret is saved, wire the release workflow to consume this secret without logging it, sign the exact canonical manifest payload expected by `BrowserUpdateManifest.canonicalPayload`, and validate signature verification against the pinned public key.
 - No first signed update manifest or public GitHub release has been created. Physical-phone install/update validation remains outstanding.
+
+
+## Publisher secret supplied and signing preflight — 25 December 2026
+
+- Owner confirmed the repository Actions secret `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM` has been added. The private-key value is not read back, printed, committed or uploaded.
+- Added guarded workflow `.github/workflows/updater-signing-preflight.yml`. It checks the secret is present, validates the PEM private key, derives its public key and compares the exact DER bytes with the app-pinned `browser_update_public_key`, then signs a canonical test manifest payload using RSA/SHA-256 and verifies that signature with the pinned public key.
+- The preflight uses only runner-temporary key material with restrictive permissions and removes it at job end. It has read-only repository permissions, creates no release, uploads no artifact and does not build an APK.
+- The workflow is triggered by manual dispatch or by a push commit message containing `[SYNTAX_UPDATER_SIGNING_PREFLIGHT]`; ordinary pushes do not run the job.
+- The preflight result is not yet verified. Do not treat the secret as confirmed usable or the keypair as matched until the GitHub Actions run completes successfully.
+- After the preflight passes, next work is to integrate signing into the controlled update-manifest/release process, test tamper rejection against the Android verifier, and then continue physical-phone update acceptance. Android's installation confirmation remains mandatory.
