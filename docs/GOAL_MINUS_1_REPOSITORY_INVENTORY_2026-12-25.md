@@ -171,3 +171,57 @@ The current first page of the latest 100 workflow runs includes multiple success
 ## 9. Snapshot completeness statement
 
 This document is an evidence-backed initial repository inventory, not the final Goal -1 audit. It records all 22 branches and all 10 PRs returned by the first repository list responses and captures initial branch-to-main comparisons. It does not yet include exhaustive commit-by-commit histories, all PR reviews/comments, every branch's full tree, complete workflow run pagination/logs, or complete source/test review. No branch, PR, file, history or artifact was deleted or modified as part of this snapshot.
+
+
+## 10. PR review and commit-history audit update
+
+A read-only check of `pulls/{number}/reviews` and `issues/{number}/comments` for PRs #1–#10 returned:
+- **0 submitted PR reviews** across all 10.
+- **0 top-level PR conversation comments** across all 10.
+- No reviewer feedback or discussion was found in those endpoints at snapshot time. This does not exclude commit messages, inline review comments or other events; those still need a separate endpoint check.
+
+The PR commit endpoints returned these exact commit counts:
+
+| PR | Commit count | Main contribution pattern |
+|---:|---:|---|
+| #1 | 41 | Browser foundation, Gradle/CI, resolver tests, emulator/tooling recovery and readiness documentation |
+| #2 | 1 | Hosted-runner KVM experiment |
+| #3 | 1 | Explicit manual APK-build approval gate |
+| #4 | 8 | Canonical operating contract and removal of duplicated button guidance |
+| #5 | 3 | API 35 WebView instrumentation main-thread correction and recovery note |
+| #6 | 23 | Browser instrumentation/session recovery, release workflow variants, signing preparation and evidence |
+| #7 | 4 | API 35 test correction plus manual debug-build approval gate |
+| #8 | 1 | Read-only development identity verification record |
+| #9 | 2 | Goal 0 acceptance and roadmap priority record |
+| #10 | 11 | Goal -1 work order, roadmap priority, inventory and consolidation evidence updates |
+
+### Complete history pages checked for principal branches
+
+The commit-history endpoint was paged with `per_page=100` and page 2 for these principal refs:
+- `fix/zip-probe-maven-invocation`: 100 commits on page 1 + 77 on page 2 = **177 history entries** returned.
+- `recovery/browser-p1-test-and-build-gates`: 100 commits on page 1 + 76 on page 2 = **176 history entries** returned.
+- `goal-minus-1/project-consolidation`: 100 commits on page 1 + 8 on page 2 = **108 history entries** returned.
+
+These are full branch histories including shared ancestors, not counts of unique branch-only commits. Branch-to-main ahead/behind counts remain the correct unique/divergence evidence. The plugin and browser histories contain extensive iterative test, CI, documentation and recovery commits; preserve those histories and their provenance.
+
+## 11. Expanded branch-tree inventory
+
+Additional complete recursive tree snapshots (all `truncated=false`):
+- `recovery/browser-p1-test-and-build-gates`: 94 tree entries; Android app/build/tests and three Android workflows plus contract baseline.
+- `fix/zip-probe-maven-invocation`: 71 tree entries; contract schemas/fixtures, architecture, validators, hostile ZIP generator and parser probes; no Android app source.
+- `architecture/engine-evaluation`: 48 tree entries; engine evaluation document and dependency metadata probe, alongside shared contract/docs baseline.
+- `main`: 47 tree entries; contract/schema/fixture/docs baseline, no Android Gradle app or Android browser build workflow.
+
+This confirms that the browser, contract-validation and engine-evaluation assets are distributed across different unmerged branch families. A consolidated baseline must integrate their compatible contents deliberately.
+
+## 12. Remaining inventory coverage
+
+Still outstanding before G-1.1 can be closed:
+- All inline PR review comments, review-thread state and PR timeline events.
+- Full workflow-run pagination beyond the first 100 runs, relevant artifacts and exact logs/annotations where available.
+- Complete recursive trees for all remaining branch heads, especially unique architecture/fix/governance branches.
+- Branch-specific commit provenance and unique commits for every non-PR branch.
+- Full contract/architecture/source/documentation audit and contribution disposition for every material file.
+- Cross-branch file-content comparisons for duplicate/competing docs and schemas.
+
+No branch, PR, commit, source file, workflow, history or artifact was deleted or altered by these read-only inventory checks.
