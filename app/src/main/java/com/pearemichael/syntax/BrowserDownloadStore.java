@@ -77,9 +77,13 @@ public final class BrowserDownloadStore {
         String cookie = CookieManager.getInstance().getCookie(url);
         if (cookie != null && !cookie.isEmpty()) request.addRequestHeader("Cookie", cookie);
 
-        long id = manager.enqueue(request);
-        remember(id);
-        return id;
+        try {
+            long id = manager.enqueue(request);
+            remember(id);
+            return id;
+        } catch (IllegalArgumentException | SecurityException error) {
+            return -1L;
+        }
     }
 
     public List<Download> getDownloads() {
