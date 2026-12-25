@@ -64,7 +64,7 @@ public final class BrowserDownloadStore {
         if (url == null || manager == null) return -1L;
 
         String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
-        fileName = uniqueFileName(fileName, java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8));
+        fileName = uniqueFileName(fileName, java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 12));
         DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
         request.setTitle(fileName);
         request.setDescription("Downloading with SYNTAX");
