@@ -469,7 +469,9 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Added JVM boundary assertions for zero bytes, the exact 250 MiB limit, one byte over the limit and negative values.
 - Read-back verified:
   - `BrowserUpdateManifest.java`: `5b9167c72edf440900b664aafd327e557237d966`
-  - `BrowserUpdateInstaller.java`: `581f0036aece929da9734f638f929a340b2eb1f5`
+  - `BrowserUpdateInstaller.java`: `cb126441a305bd1cddc9ac52f8cf56d1be5a96f4`
   - `BrowserUpdateCheckerTest.java`: `d8fb02f0bdd35c096f0d1be1bb4ad4ff656332b0`
 - Source writes completed on the implementation branch; current branch head at this checkpoint: `19f2508c0a28edf567831a0c97dac67480d1655d`.
 - No Gradle/JUnit, compile, APK build, API 35 emulator, live updater or visual/accessibility test has been executed. Goal 0 remains incomplete; Device 2 remains paused.
+
+- Follow-up review preserved DownloadManager's documented unknown-total sentinel (`-1`) while still enforcing the hard cap on received bytes and on any known total. Latest installer read-back: `cb126441a305bd1cddc9ac52f8cf56d1be5a96f4`; current branch head: `5f317ecf13b16125a264646f5995a5740d53b532`.
