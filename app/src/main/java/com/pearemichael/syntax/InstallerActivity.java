@@ -47,6 +47,9 @@ public final class InstallerActivity extends Activity {
     private TextView detailValue;
     private TextView progressText;
     private int progressPercent = -1;
+    private Button cancelButton;
+    private volatile boolean cancelRequested;
+    private boolean downloadInProgress;
     private Button checkButton;
     private Button downloadButton;
     private Button installButton;
@@ -198,6 +201,17 @@ public final class InstallerActivity extends Activity {
         downloadButton.setEnabled(!busy && availableUpdate != null);
         downloadButton.setOnClickListener(v -> downloadUpdate());
 
+        cancelButton = button("Cancel download", false);
+        addAction(cancelButton);
+        cancelButton.setVisibility(downloadInProgress ? View.VISIBLE : View.GONE);
+        cancelButton.setEnabled(downloadInProgress && !cancelRequested);
+        cancelButton.setOnClickListener(v -> {
+            cancelRequested = true;
+            lastStatus = "Cancelling download safely…";
+            if (progressText != null) progressText.setText(lastStatus);
+            cancelButton.setEnabled(false);
+        });
+
         installButton = button("Install verified update", false);
         addAction(installButton);
         installButton.setEnabled(!busy && pendingUri != null);
@@ -296,31 +310,42 @@ public final class InstallerActivity extends Activity {
     private void downloadUpdate() {
         if (busy || availableUpdate == null) return;
         BrowserUpdateManifest update = availableUpdate;
+        cancelRequested = false;
+        downloadInProgress = true;
         setBusy(true, "Downloading the release APK. Verification will run before installation is offered.");
         new Thread(() -> {
             Uri verified = null;
             Exception failure = null;
             try {
                 verified = BrowserUpdateInstaller.downloadAndVerify(getApplicationContext(), update,
-                    (stage, percent, completed, total) -> runOnUiThread(() -> {
-                        progressPercent = percent;
-                        lastStatus = percent >= 0
-                            ? stage + ": " + percent + "% (" + completed + " / " + total + " bytes)"
-                            : stage + "…";
-                        if (activityProgress != null) {
-                            activityProgress.setIndeterminate(percent < 0);
-                            if (percent >= 0) activityProgress.setProgress(percent);
+                    new BrowserUpdateInstaller.ProgressListener() {
+                        @Override public void onProgress(String stage, int percent, long completed, long total) {
+                            runOnUiThread(() -> {
+                                progressPercent = percent;
+                                lastStatus = percent >= 0
+                                    ? stage + ": " + percent + "% (" + completed + " / " + total + " bytes)"
+                                    : stage + "…";
+                                if (activityProgress != null) {
+                                    activityProgress.setIndeterminate(percent < 0);
+                                    if (percent >= 0) activityProgress.setProgress(percent);
+                                }
+                                if (progressText != null) progressText.setText(lastStatus);
+                            });
                         }
-                        if (progressText != null) progressText.setText(lastStatus);
-                    }));
+                        @Override public boolean isCancelled() { return cancelRequested; }
+                    });
             }
             catch (Exception error) { failure = error; }
             Uri result = verified;
             Exception problem = failure;
             runOnUiThread(() -> {
+                downloadInProgress = false;
+                cancelRequested = false;
                 setBusy(false, null);
                 if (isFinishing() || isDestroyed()) return;
-                if (problem != null) {
+                if (problem instanceof InterruptedException) {
+                    lastStatus = "Download cancelled. No update package was retained.";
+                } else if (problem != null) {
                     lastStatus = "Download or verification failed: " + safeMessage(problem);
                 } else {
                     pendingUri = result;
@@ -487,6 +512,11 @@ public final class InstallerActivity extends Activity {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    @Override protected void onDestroy() {
+        if (downloadInProgress) cancelRequested = true;
+        super.onDestroy();
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
