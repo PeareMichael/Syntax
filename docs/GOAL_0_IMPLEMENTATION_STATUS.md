@@ -39,7 +39,7 @@ Tests are not marked as passed until a run is authorised and its actual result i
 
 1. Configure and pin the official publisher public key, then publish a signed manifest and matching APK release asset.
 2. Execute the signed update check/download/digest/package/signing-certificate/Android installer flow on an authorised test device.
-3. Renderer-process failure/recovery handling and lifecycle hardening.
+3. Exercise renderer-process recovery and harden lifecycle behaviour with authorised runtime tests.
 4. Per-origin site-permission management and revocation UI; current permission prompts are per request and Android app permissions are managed in system settings.
 5. Accessibility and compact-screen UI review.
 6. Full Goal 0 acceptance checklist and evidence.
