@@ -367,7 +367,7 @@ public final class MainActivity extends Activity {
   CharSequence[] labels=new CharSequence[decisions.size()];
   for(int i=0;i<decisions.size();i++){
    SitePermissionStore.Decision item=decisions.get(i);
-   labels[i]=item.origin+"\\n"+item.permission+" — "+(item.allowed?"Allowed":"Blocked");
+   labels[i]=item.origin+"\n"+item.permission+" — "+(item.allowed?"Allowed":"Blocked");
   }
   new AlertDialog.Builder(this).setTitle("Remembered site permissions")
       .setItems(labels,(dialog,which)->manageSitePermission(decisions.get(which)))
