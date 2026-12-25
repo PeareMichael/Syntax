@@ -392,6 +392,10 @@ public final class BrowserEngineSmokeTest {
         assertThrows("Non-default ports must be rejected in signed APK URLs",
             java.security.GeneralSecurityException.class,
             () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
+        json.put("apkUrl", "https://github.com:/PeareMichael/Syntax/releases/download/v0.2.0/syntax.apk");
+        assertThrows("Empty explicit ports must be rejected in signed APK URLs",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
     }
 
     @Test
