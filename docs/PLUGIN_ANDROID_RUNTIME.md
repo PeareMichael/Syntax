@@ -10,7 +10,7 @@
 
 ## Critical implementation boundary
 
-There is not yet a concrete Android isolated JavaScript engine implementation connected to PluginRuntimeEngine. The factory is injected and must be backed by a runtime with demonstrated process/isolate separation, CPU/memory limits, message transport and hard termination. A WebView plus addJavascriptInterface is explicitly not an acceptable substitute. Until a reviewed AndroidX JavaScriptSandbox adapter (or equivalent isolated engine) is implemented and tested on supported devices, no production factory should activate untrusted plugin code.
+A concrete AndroidX JavaScriptSandbox engine adapter is being added. Activation remains fail-closed behind an injected PackageAdmissionVerifier: it must prove the package has completed safe archive, manifest, inventory, publisher-trust and consent checks before returning the entry point. The runtime requires the sandbox, message-port, promise-return, heap-limit and bounded-return features; unsupported devices are rejected. The AndroidX sandbox runs in an isolated process and is forcibly closed on stop timeout. It does not yet provide a separately enforced CPU-time quota, and this limitation must remain visible until a verified control exists. A WebView plus addJavascriptInterface is not an acceptable substitute.
 
 The runtime manager and broker tests use a fake engine only to verify host policy and lifecycle orchestration. This is not proof of sandboxing or production runtime availability.
 

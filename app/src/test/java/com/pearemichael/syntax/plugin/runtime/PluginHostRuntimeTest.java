@@ -79,7 +79,7 @@ public final class PluginHostRuntimeTest {
     @Test public void runtimeManagerStartsOneEnabledPluginAndStopsIt()throws Exception{
         File pkg=new File(packageRoot,ID);assertTrue(pkg.mkdirs());
         final PluginRuntimeEngine[] engineRef=new PluginRuntimeEngine[1];
-        PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->{
+        PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new File(path,"entry.js"),(id,path,entry)->{
             assertEquals(ID,id);assertEquals(pkg.getCanonicalFile(),path);
             engineRef[0]=new FakeEngine();return engineRef[0];
         },packageRoot,100);
@@ -91,13 +91,13 @@ public final class PluginHostRuntimeTest {
     }
     @Test public void runtimeManagerRejectsDisabledPluginsAndUnadmittedPaths()throws Exception{
         repository.put(repository.get(ID).withState(PluginRecord.State.INSTALLED_DISABLED));
-        PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new FakeEngine(),packageRoot,100);
+        PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new File(path,"entry.js"),(id,path,entry)->new FakeEngine(),packageRoot,100);
         assertThrows(SecurityException.class,()->manager.start(ID));
     }
     @Test public void runtimeManagerPublishesOnlyExplicitV1Grants()throws Exception{
         File pkg=new File(packageRoot,ID);assertTrue(pkg.mkdirs());
         final JSONObject[] start=new JSONObject[1];
-        PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new PluginRuntimeEngine(){
+        PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new File(path,"entry.js"),(id,path,entry)->new PluginRuntimeEngine(){
             boolean terminated;
             public void start(HostChannel host,JSONObject event)throws Exception{start[0]=event;}
             public void stop(JSONObject event){terminated=true;}

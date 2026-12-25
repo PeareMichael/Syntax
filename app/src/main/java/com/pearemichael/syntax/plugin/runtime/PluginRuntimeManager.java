@@ -13,18 +13,19 @@ import java.util.concurrent.TimeUnit;
 
 /** One-at-a-time lifecycle controller. It does not choose or provide an execution engine. */
 public final class PluginRuntimeManager {
-    public interface RuntimeFactory { PluginRuntimeEngine create(String pluginId,File packageDirectory)throws Exception; }
+    public interface AdmissionVerifier { File verifyAndResolveEntryPoint(String pluginId,File admittedPackageDirectory)throws Exception; }
+    public interface RuntimeFactory { PluginRuntimeEngine create(String pluginId,File packageDirectory,File entryPoint)throws Exception; }
     public static final class RuntimeHandle {
         public final String pluginId;private final PluginRuntimeEngine engine;private final PluginHostBroker.Session session;
         private RuntimeHandle(String id,PluginRuntimeEngine e,PluginHostBroker.Session s){pluginId=id;engine=e;session=s;}
     }
-    private final PluginRepository plugins;private final PluginHostBroker broker;private final RuntimeFactory factory;
+    private final PluginRepository plugins;private final PluginHostBroker broker;private final RuntimeFactory factory;private final AdmissionVerifier admission;
     private final File packageRoot;private final long stopTimeoutMs;
     private final ExecutorService stopper=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"syntax-plugin-stop");t.setDaemon(true);return t;});
     private RuntimeHandle active;
-    public PluginRuntimeManager(PluginRepository p,PluginHostBroker b,RuntimeFactory f,File root,long timeout){
-        if(p==null||b==null||f==null||root==null||timeout<1||timeout>10000)throw new IllegalArgumentException("Invalid runtime manager dependencies");
-        plugins=p;broker=b;factory=f;packageRoot=root;stopTimeoutMs=timeout;
+    public PluginRuntimeManager(PluginRepository p,PluginHostBroker b,AdmissionVerifier admission,RuntimeFactory f,File root,long timeout){
+        if(p==null||b==null||admission==null||f==null||root==null||timeout<1||timeout>10000)throw new IllegalArgumentException("Invalid runtime manager dependencies");
+        plugins=p;broker=b;this.admission=admission;factory=f;packageRoot=root;stopTimeoutMs=timeout;
     }
     public synchronized RuntimeHandle start(String id)throws Exception{
         if(active!=null)throw new IllegalStateException("Only one plugin runtime may be active");
@@ -33,7 +34,10 @@ public final class PluginRuntimeManager {
         if(!dir.toPath().startsWith(root.toPath())||!dir.isDirectory()||Files.isSymbolicLink(dir.toPath()))throw new SecurityException("Package directory is not admitted");
         PluginHostBroker.Session session=broker.openSession(id);PluginRuntimeEngine engine=null;
         try{
-            engine=factory.create(id,dir);if(engine==null)throw new IllegalStateException("No runtime engine");
+            File entry=admission.verifyAndResolveEntryPoint(id,dir).getCanonicalFile();
+            if(!entry.toPath().startsWith(dir.toPath())||!entry.isFile()||Files.isSymbolicLink(entry.toPath())||entry.length()<1||entry.length()>5L*1024L*1024L)
+                throw new SecurityException("Package entry point failed admission checks");
+            engine=factory.create(id,dir,entry);if(engine==null)throw new IllegalStateException("No runtime engine");
             RuntimeHandle handle=new RuntimeHandle(id,engine,session);
             engine.start(request->broker.dispatch(session,request),startEvent(record,broker.grantedCapabilities(id),session));
             if(engine.isTerminated())throw new IllegalStateException("Runtime terminated during startup");

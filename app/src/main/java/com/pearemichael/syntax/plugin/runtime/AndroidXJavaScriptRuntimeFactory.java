@@ -1,0 +1,107 @@
+package com.pearemichael.syntax.plugin.runtime;
+
+import android.content.Context;
+import android.os.Looper;
+import androidx.javascriptengine.IsolateStartupParameters;
+import androidx.javascriptengine.JavaScriptIsolate;
+import androidx.javascriptengine.JavaScriptSandbox;
+import androidx.javascriptengine.Message;
+import androidx.javascriptengine.MessagePort;
+import androidx.javascriptengine.MessagePortClient;
+import org.json.JSONObject;
+import java.io.File;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+/** AndroidX JavaScriptSandbox adapter. Requires a separate trusted package-admission verifier. */
+public final class AndroidXJavaScriptRuntimeFactory implements PluginRuntimeManager.RuntimeFactory {
+    private static final long MAX_HEAP_BYTES=32L*1024L*1024L;
+    private static final int MAX_ENTRY_BYTES=5*1024*1024;
+    private final Context context;
+    public AndroidXJavaScriptRuntimeFactory(Context context){
+        if(context==null)throw new IllegalArgumentException("context required");
+        this.context=context.getApplicationContext();
+    }
+    @Override public PluginRuntimeEngine create(String pluginId,File packageDirectory,File entryPoint)throws Exception{
+        if(Looper.myLooper()==Looper.getMainLooper())throw new IllegalStateException("Plugin runtime creation must not run on the UI thread");
+        if(!JavaScriptSandbox.isSupported())throw new UnsupportedOperationException("AndroidX JavaScriptSandbox is unavailable");
+        if(entryPoint==null||!entryPoint.isFile()||entryPoint.length()<1||entryPoint.length()>MAX_ENTRY_BYTES||Files.isSymbolicLink(entryPoint.toPath()))
+            throw new SecurityException("Plugin entry point is not a bounded regular file");
+        JavaScriptSandbox sandbox=JavaScriptSandbox.createConnectedInstanceAsync(context).get(15,TimeUnit.SECONDS);
+        try{
+            require(sandbox,JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS);
+            require(sandbox,JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN);
+            require(sandbox,JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE);
+            require(sandbox,JavaScriptSandbox.JS_FEATURE_EVALUATE_WITHOUT_TRANSACTION_LIMIT);
+            IsolateStartupParameters limits=new IsolateStartupParameters();
+            limits.setMaxHeapSizeBytes(MAX_HEAP_BYTES);
+            limits.setMaxEvaluationReturnSizeBytes(32*1024);
+            JavaScriptIsolate isolate=sandbox.createIsolate(limits);
+            return new Engine(sandbox,isolate,entryPoint);
+        }catch(Exception failure){sandbox.close();throw failure;}
+    }
+    private static void require(JavaScriptSandbox sandbox,String feature){
+        if(!sandbox.isFeatureSupported(feature))throw new UnsupportedOperationException("Required JavaScriptSandbox feature unavailable: "+feature);
+    }
+
+    private static final class Engine implements PluginRuntimeEngine {
+        private final JavaScriptSandbox sandbox;
+        private final JavaScriptIsolate isolate;
+        private final File entryPoint;
+        private final ExecutorService messages=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"syntax-plugin-broker");t.setDaemon(true);return t;});
+        private volatile MessagePort port;
+        private volatile boolean terminated;
+        Engine(JavaScriptSandbox sandbox,JavaScriptIsolate isolate,File entryPoint){this.sandbox=sandbox;this.isolate=isolate;this.entryPoint=entryPoint;}
+
+        @Override public synchronized void start(HostChannel host,JSONObject lifecycleStart)throws Exception{
+            if(terminated||port!=null)throw new IllegalStateException("Runtime already started or terminated");
+            port=isolate.createMessageChannel("syntaxHost",messages,new MessagePortClient(){
+                @Override public void onMessage(Message message){
+                    MessagePort current=port;if(terminated||current==null)return;
+                    if(message.getType()!=Message.TYPE_STRING){terminate();return;}
+                    String raw=message.getString();
+                    if(raw.getBytes(StandardCharsets.UTF_8).length>32*1024){terminate();return;}
+                    try{
+                        JSONObject response=host.request(new JSONObject(raw));
+                        if(response==null)throw new IllegalStateException("Broker returned no response");
+                        current.postMessage(Message.createStringMessage(response.toString()));
+                    }catch(RuntimeException failure){terminate();}
+                }
+            });
+            String bootstrap="(async function(){const p=await android.getNamedPort('syntaxHost');const pending=new Map();let n=0;p.onmessage=(e)=>{let r;try{r=JSON.parse(e.data)}catch(_){return}const w=pending.get(r.id);if(!w)return;pending.delete(r.id);if(r.ok)w.resolve(r);else{const x=new Error(r.error&&r.error.message||'Host request failed');x.code=r.error&&r.error.code||'INTERNAL_ERROR';w.reject(x)}};Object.defineProperty(globalThis,'__syntaxHost',{value:Object.freeze({request:(method,params={})=>new Promise((resolve,reject)=>{if(++n>999999)throw new Error('Request limit reached');const id='r-'+String(n).padStart(6,'0');pending.set(id,{resolve,reject});p.postMessage(JSON.stringify({protocol:'syntax.plugin/1',type:'request',id,method,params}))})}),writable:false,configurable:false});globalThis.__syntaxLifecycleStart=null;globalThis.__syntaxOnLifecycleEvent=null;return 'READY'})()";
+            await(isolate.evaluateJavaScriptAsync(bootstrap),5000);
+            String source=readUtf8(entryPoint);
+            String startAssignment="globalThis.__syntaxLifecycleStart=JSON.parse("+JSONObject.quote(lifecycleStart.toString())+");";
+            await(isolate.evaluateJavaScriptAsync(startAssignment+source+"\n; if(typeof globalThis.__syntaxOnLifecycleEvent==='function') globalThis.__syntaxOnLifecycleEvent(globalThis.__syntaxLifecycleStart); 'STARTED';"),10000);
+        }
+        @Override public synchronized void stop(JSONObject event)throws Exception{
+            if(terminated)return;
+            if(port!=null){
+                String script="if(typeof globalThis.__syntaxOnLifecycleEvent==='function')globalThis.__syntaxOnLifecycleEvent(JSON.parse("+JSONObject.quote(event.toString())+"));'STOPPING';";
+                try{await(isolate.evaluateJavaScriptAsync(script),500);}catch(Exception ignored){}
+            }
+        }
+        @Override public synchronized void terminate(){
+            if(terminated)return;terminated=true;
+            MessagePort current=port;port=null;if(current!=null)try{current.close();}catch(RuntimeException ignored){}
+            try{isolate.close();}catch(RuntimeException ignored){}
+            try{sandbox.close();}catch(RuntimeException ignored){}
+            messages.shutdownNow();
+        }
+        @Override public boolean isTerminated(){return terminated;}
+        private static String readUtf8(File file)throws Exception{
+            byte[] bytes=Files.readAllBytes(file.toPath());if(bytes.length<1||bytes.length>MAX_ENTRY_BYTES)throw new SecurityException("Entry point size outside limit");
+            try{return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();}
+            catch(CharacterCodingException invalid){throw new SecurityException("Entry point is not strict UTF-8",invalid);}
+        }
+        private static void await(com.google.common.util.concurrent.ListenableFuture<String> future,long timeoutMs)throws Exception{
+            future.get(timeoutMs,TimeUnit.MILLISECONDS);
+        }
+    }
+}

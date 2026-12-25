@@ -63,7 +63,7 @@ public final class PluginHostBroker {
         }
         return grants;
     }
-    public JSONObject dispatch(Session session,JSONObject request)throws IOException{
+    public JSONObject dispatch(Session session,JSONObject request){
         String id="invalid";
         try{
             if(session==null||session.owner!=this)throw new SecurityException("Foreign session");
