@@ -436,6 +436,21 @@ public final class MainActivity extends Activity {
    pendingLocationCallback=null;pendingLocationOrigin=null;pendingLocationWebView=null;
   }
  }
+ private void cancelPendingSitePermissionsFor(WebView owner){
+  if(owner==null)return;
+  if(pendingMediaWebView==owner&&pendingMediaRequest!=null){
+   android.webkit.PermissionRequest request=pendingMediaRequest;
+   request.deny();
+   if(pendingMediaDialog!=null){pendingMediaDialog.dismiss();pendingMediaDialog=null;}
+   clearPendingMediaRequest(request);
+  }
+  if(pendingLocationWebView==owner&&pendingLocationCallback!=null){
+   android.webkit.GeolocationPermissions.Callback callback=pendingLocationCallback;
+   callback.invoke(pendingLocationOrigin,false,false);
+   if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
+   clearPendingLocationCallback(callback);
+  }
+ }
  private void requestLocationRuntimePermission(String origin,
      android.webkit.GeolocationPermissions.Callback callback){
   if(pendingLocationCallback!=null&&pendingLocationCallback!=callback){
@@ -450,7 +465,7 @@ public final class MainActivity extends Activity {
       ==android.content.pm.PackageManager.PERMISSION_GRANTED;
   if(alreadyGranted){
    callback.invoke(origin,true,false);
-   pendingLocationCallback=null;pendingLocationOrigin=null;
+   clearPendingLocationCallback(callback);
   }else{
    pendingLocationRuntimePermissionInFlight=true;
    requestPermissions(new String[]{
@@ -539,6 +554,7 @@ public final class MainActivity extends Activity {
   int oldId=crashed.getId();
   failedMainFrameLoads.remove(crashed);
   loadingTabs.remove(crashed);
+  cancelPendingSitePermissionsFor(crashed);
   browserContainer.removeView(crashed);
   crashed.stopLoading();
   crashed.setWebChromeClient(null);
@@ -704,6 +720,7 @@ public final class MainActivity extends Activity {
   tabLoaded.remove(index);
   failedMainFrameLoads.remove(removed);
   loadingTabs.remove(removed);
+  cancelPendingSitePermissionsFor(removed);
   removed.stopLoading();
   removed.setWebChromeClient(null);
   removed.setWebViewClient(null);
