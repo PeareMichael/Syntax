@@ -91,7 +91,7 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Workflow mitigation committed as `15a197ba527af21d02b9e68b9b01b43f18c781e9`: explicitly enable branch-scoped Gradle cache writes, retain partially populated dependency cache after failed attempts, and retry only transient repository/network failures (HTTP 429/5xx and connection timeouts/resets) up to three times with bounded 20s/40s backoff. Non-transient build/test failures still fail immediately.
 - Workflow file read-back verified; current workflow blob is `29386be4089b8e1b9bbf5e4ce48ba633c1675d58`.
 - This workflow-only change has not yet been executed. It does not prove a build, APK, unit-test or emulator pass. No new Actions run was triggered by the commit.
-- The previously granted one-run approval was scoped to commit `00ed3f15cbc5927c537a408cd19736568a882625`; run #60 did not exercise that approval. The updated workflow is on a newer branch head and needs its own validation approval before execution under the repository's per-build gate.
+- The earlier one-run approval for commit `00ed3f15cbc5927c537a408cd19736568a882625` was superseded by the user's later explicit approval for one combined debug validation run on exact commit `8ee4b0dba83b3ffa599aa3b1f6549a4cc57ab00f`; see the exact-commit validation record below. Run #60 did not exercise either approval.
 
 
 ## Exact-commit validation and dispatch availability — 25 December 2026
