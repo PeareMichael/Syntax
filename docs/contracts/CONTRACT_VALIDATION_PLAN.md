@@ -3,7 +3,7 @@
 Contract: syntax.plugin-host 0.1.0-draft
 Protocol: syntax.plugin/1
 Fixture set: syntax.plugin-contract/0.1.0-draft
-Status: Validation design only. No implementation or validation pipeline is claimed.
+Status: Draft validation plan; a Python/Ajv/ZIP-reference validation pipeline is implemented and CI-verified. Production package admission, publisher trust, broker/runtime isolation and Android device acceptance are not implemented or claimed.
 
 This plan is normative for preparing contract acceptance evidence. The browser repository remains the single source of truth. A successful schema check is necessary but never sufficient for package admission or runtime trust.
 
@@ -62,7 +62,7 @@ Each layer must fail closed and produce a bounded, non-sensitive diagnostic code
 
 - Request IDs are unique while outstanding and scoped to one authenticated runtime session.
 - Pending request state binds request ID to method, session and deadline. A response must match all three.
-- Successful result shape must match the originating method: panel result, storage get/put/delete result or health summary.
+- Successful result shape must match the originating method: panel result, storage get/put/delete result, health summary or diagnostics-report presentation.
 - Every privileged method checks current capability grant at dispatch time. Revocation blocks calls before notification delivery.
 - Reject unknown methods, fields, events, error codes, duplicate keys, late replies, cross-session messages, duplicate responses and invalid lifecycle ordering.
 - Lifecycle start context is a non-authorizing correlation nonce, never a bearer token.
@@ -79,7 +79,7 @@ Each layer must fail closed and produce a bounded, non-sensitive diagnostic code
 
 ## 3. Hostile ZIP corpus design
 
-The case index is contracts/fixtures/package.rejection-cases.json. It currently defines 42 named rejection vectors. The actual binary corpus has not yet been generated.
+The case index is `contracts/fixtures/package.rejection-cases.json`. It defines 44 named rejection vectors. Workflow run `51658834316` generated all 44 binary vectors transiently, generated each twice and hash-compared them. The archives are not committed as a persistent binary corpus. This supersedes the earlier pre-generation status.
 
 For each case:
 1. Start from a minimal deterministic valid ZIP fixture with fixed timestamps, permissions, file order and compression settings.
@@ -140,7 +140,39 @@ CI must validate schema files themselves, positive/negative fixtures, capability
 - All schemas pass the official Draft 2020-12 meta-schema and independent validator checks.
 - All positive fixtures pass their intended layers; all negative fixtures fail at the expected layer.
 - No schema/document/catalogue method or capability mismatch remains.
-- All 42 hostile ZIP case definitions have reproducible binary test vectors before parser implementation is accepted.
+- All 44 hostile ZIP case definitions have reproducible binary test vectors before parser implementation is accepted.
 - Storage, health summary, panel and response semantics match the protocol schema exactly.
 - Browser and plugin repositories consume the same immutable contract/fixture snapshot and record the same fixture-set SHA.
 - Owner explicitly accepts the contract version; target-device, trust and archive evidence gates remain separate.
+
+
+## Diagnostics capability lifecycle parity — added 25 December 2026
+
+The capability catalogue contains `diagnostics.report.present` v1. The protocol schema must expose that same closed capability ID in both:
+- `lifecycle.start.params.grantedCapabilities[].id`
+- `lifecycle.permission_changed.params.capabilityId`
+
+The schema and two positive event fixtures now cover these lifecycle forms. The Python semantic validator also compares both lifecycle ID allowlists exactly with the catalogue capability IDs, in addition to checking the method allowlist. The v1 health summary is status-only; it does not expose numeric plugin storage quota or storage values.
+
+This draft-contract correction passed exact validation in run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/51695506772), job `159804077345`, on runner commit `2761df407b6421a30122c534b452e9158e804b03` and pinned snapshot `e92f3f44001f524fb1ce3f40ef75e1f4d90d0784`. The run reported 82 Python checks and 10 positive/3 negative Ajv fixtures.
+
+
+### Re-run after browser source integration
+
+Run [51696193081](https://github.com/PeareMichael/Syntax/actions/runs/51696193081) succeeded on the Goal -1 integration branch with the same pinned contract snapshot and 82-check/10-positive-fixture results. No APK build or Android test was part of this workflow.
+
+
+## Strict ZIP profile reconciliation — 25 December 2026
+
+The v1 admission subset now has one aligned initial ceiling set: 25 MiB compressed archive, 64 total ZIP entries (including the three required metadata files), at most 61 payload files, 5 MiB per expanded payload file, 25 MiB total expanded payload, 100:1 maximum expansion ratio, 1 MiB central directory and 240-byte ASCII paths. Manifest and publisher statement limits are 64 KiB and 16 KiB respectively; detached Ed25519 signature is exactly 64 raw bytes.
+
+Directory entries and data-descriptor-based entries are rejected. Local headers must carry CRC and size values matching the central directory. Local entry records must begin at byte zero, be contiguous and end at the central-directory offset. The Python package-stage reference probe now applies the same root-file and payload limits.
+
+The hostile ZIP corpus adds explicit directory-entry and data-descriptor-flag cases. The Java structural probe compares generated case IDs/phases and expected rejection codes against the pinned fixture index, catches only the expected library I/O rejection, and rejects archive preambles/gaps. These corrections passed run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893): 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 vectors, 28 exact-code structural rejections and 16 package-stage checks.
+
+
+## Latest exact validation — 25 December 2026
+
+Run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893), job `159824454939`, runner commit `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`, pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`, conclusion **success**.
+
+The run passed 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic ZIP vectors, 28 structural rejections with exact diagnostic assertions and 16 package-stage rejects (including two streaming cases). The reference probes remain non-production and do not perform extraction to disk or real signature verification.

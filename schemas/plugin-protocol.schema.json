@@ -115,7 +115,8 @@
             "storage.get",
             "storage.put",
             "storage.delete",
-            "health.summary.read"
+            "health.summary.read",
+            "diagnostics.report.present"
           ]
         },
         "params": {
@@ -249,6 +250,37 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "diagnostics.report.present"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "detailLevel"
+                ],
+                "properties": {
+                  "detailLevel": {
+                    "enum": [
+                      "overview",
+                      "detailed"
+                    ]
+                  }
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -362,7 +394,8 @@
                         "enum": [
                           "ui.panel.present",
                           "storage.private",
-                          "health.summary.read"
+                          "health.summary.read",
+                          "diagnostics.report.present"
                         ]
                       },
                       "version": {
@@ -457,7 +490,8 @@
                   "enum": [
                     "ui.panel.present",
                     "storage.private",
-                    "health.summary.read"
+                    "health.summary.read",
+                    "diagnostics.report.present"
                   ]
                 },
                 "version": {
@@ -739,8 +773,27 @@
         },
         {
           "$ref": "#/$defs/healthSummaryResult"
+        },
+        {
+          "$ref": "#/$defs/diagnosticsReportResult"
         }
       ]
+    },
+    "diagnosticsReportResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reportId",
+        "presentation"
+      ],
+      "properties": {
+        "reportId": {
+          "$ref": "#/$defs/id"
+        },
+        "presentation": {
+          "const": "accepted"
+        }
+      }
     }
   }
 }

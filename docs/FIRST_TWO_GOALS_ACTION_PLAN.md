@@ -1363,3 +1363,62 @@ This favors WebView on package footprint, but the final engine is not chosen unt
 The assistant-selected routine defaults are recorded in `docs/architecture/BROWSER_PRODUCT_DEFAULTS.md` on `contract/diagnostics-report-v1`: local new-tab page, DuckDuckGo default search, local-only/no telemetry, ephemeral private sessions, per-origin permissions, safe downloads, stable-only user-initiated updates, and the existing SYNTAX monorepo for independently packaged plugins.
 
 The two plugin IDs are `com.pearemichael.syntax.plugins.universal-diagnostics` and `com.pearemichael.syntax.plugins.sandbox-self-test`. Real publisher identity/key custody remains unselected and approval-gated.
+
+
+---
+
+## Current validation evidence correction — 25 December 2026
+
+This section supersedes earlier planning/checkpoint wording where it conflicts with the later exact workflow evidence. It does not change the scope or acceptance requirements.
+
+### Contract/reference validation
+
+Workflow run [51658834316](https://github.com/PeareMichael/Syntax/actions/runs/51658834316), exact tested runner/workflow commit `d2542e10716155457e422857b5708d22e3871903`, completed successfully. Its job log explicitly reports **80 Python semantic/reference checks passed**, generated 42 deterministic hostile ZIP vectors twice with matching hashes, and passed the configured schema/fixture, JCS and package/streaming reference checks. The 48-check figure is an earlier checkpoint and is superseded for this tested run.
+
+This remains reference/contract validation only. The workflow output explicitly states signature verification is stubbed and does not claim a production ZIP parser, cryptographic trust implementation, package extractor, plugin broker/runtime or Android runtime.
+
+The 42 binary archives are generated transiently in CI and hash-compared; they are not a committed persistent binary corpus. Any older statement that the binary corpus had not yet been generated is stale.
+
+### Browser API 35 instrumentation
+
+Run [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387), branch `implementation/android-browser-foundation`, commit `2c7229ac8b6d1802db7e06fb096e19924181385d`, passed the Gradle unit-test/debug-APK assembly step but failed the API 35 emulator instrumentation test. The uploaded test artifact identified the exact cause: `WebView.getSettings()` was called from the instrumentation runner thread instead of the WebView main/UI thread.
+
+That main-thread test correction exists in the later API 35 fix branch and in the cumulative `recovery/browser-p1-test-and-build-gates` source. The corrected recovery branch head has not yet been validated by a new workflow run. The earlier successful run [51665026405](https://github.com/PeareMichael/Syntax/actions/runs/51665026405) did not execute emulator instrumentation and is not device/emulator acceptance evidence.
+
+No new workflow was dispatched for this documentation update.
+
+
+---
+
+## Latest contract validation — 25 December 2026
+
+Run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), job `159812586015`, tested runner commit `97cb3b4c86028097bead6dfc16b08e2dff4d7f81` against pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d` and completed successfully.
+
+- **82 Python semantic/reference checks passed.**
+- Four Draft 2020-12 schemas passed.
+- Ajv passed 10 positive and 3 negative fixtures, including the diagnostics lifecycle grant/change events.
+- 44 hostile ZIP vectors were generated twice with matching hashes.
+- Structural probe: 28 early rejections with exact diagnostic-code assertions; 16 deferred to package-stage reference checks.
+- Package-stage reference checks passed; signature verification remains stubbed.
+
+The earlier 80-check run 51658834316 and 82-check run 51695506772 remain historical evidence; run 51698080704 is the latest verified result. Neither run proves a production plugin parser, extractor, publisher trust system, broker/runtime or Android device implementation.
+
+
+---
+
+## 36. Maven ZIP-probe workflow repair verified — 24 December 2026
+
+**Workflow:** Contract validation (Draft 2020-12)  
+**GitHub Actions run:** [51665029678 — success](https://github.com/PeareMichael/Syntax/actions/runs/51665029678)  
+**Workflow-fix commit:** `ee9b883222d68df38ed39dedd1d263a45fd3893f`  
+**Changed file:** `.github/workflows/contract-validation.yml`
+
+The Maven exec-plugin prefix invocation was replaced with the explicit pinned goal `org.codehaus.mojo:exec-maven-plugin:3.5.1:java`. The exact fix commit completed the full workflow successfully: Python Draft 2020-12/semantic validation, independent Ajv validation, deterministic hostile ZIP generation, Commons Compress structural probing, and deferred package/streaming reference validation.
+
+This closes the CI invocation blocker at that historical commit. It does **not** establish production package admission, real publisher signature verification, a production extractor, Android integration, plugin runtime isolation or device acceptance. The workflow fix remains on the preserved contract branch; Goal -1 now has the newer reconciled pinned workflow and 44-case evidence.
+
+## 37. Latest 44-case and browser JVM evidence — 25 December 2026
+
+- Contract run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704): 82 Python checks; four schemas; 10 positive/3 negative Ajv fixtures; 44 deterministic ZIP vectors; 28 exact-code structural rejections; 16 deferred package-stage rejects.
+- Browser JVM run [51701715881](https://github.com/PeareMichael/Syntax/actions/runs/51701715881): 26 address-resolver and 8 navigation-policy tests passed, 34/34 total; JUnit XML artifact `17814848309` was downloaded and inspected.
+- Neither workflow assembled an APK or ran Android instrumentation. The historical APK build and API 35 instrumentation failure are recorded separately in the Goal -1 workflow-history audit.

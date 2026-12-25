@@ -1,6 +1,6 @@
 # SYNTAX — Master Product Roadmap
 
-**Status:** Initial baseline — proposed for staged implementation  
+**Status:** Goal -1 final audit and owner acceptance remain active on the isolated consolidation branch; Goal -0.5 Engineering Readiness & Development Roadmap is accepted as the next phase but is not active yet  
 **Product:** SYNTAX  
 **Primary repository:** https://github.com/PeareMichael/Syntax  
 **Default branch:** `main`  
@@ -10,14 +10,50 @@
 
 ---
 
+## Highest priority — Goal -1: Full Project Consolidation and Recovery
+
+**Status:** Active — final contribution-by-contribution commit review, file disposition, evidence reconciliation and owner acceptance remain open. PR #10 remains open/draft and unmerged; no merge to `main` is implied.
+
+Recover and consolidate all existing SYNTAX work—branches, pull requests, commits, application code, tests, workflows, contracts, architecture, documentation, experiments, decisions and useful future assets—into one authoritative, traceable project starting point. This is a consolidation, not a restart. Preserve useful work and provenance first; classify implementation and evidence accurately; reconcile conflicting plans; select the strongest existing implementation; review and optimise it; and remove only confirmed duplication or unnecessary material after dependencies and future value are understood.
+
+The working execution record, inventory, classification, preservation decisions, approval boundaries and provisional handover are defined in [Goal -1 — Full Project Consolidation and Recovery](GOAL_MINUS_1_PROJECT_CONSOLIDATION.md) and [the recovery handover checkpoint](GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md). The latest status correction in the work order supersedes earlier statements that Goal -1 is fully complete. This Master Product Roadmap remains the single product roadmap; Goal -1 is its prerequisite recovery phase, not a replacement for the product goals below. The current branch/PR inventory, browser source audit, plugin contract audit and [GitHub Actions/APK build evidence](GOAL_MINUS_1_WORKFLOW_HISTORY_AUDIT_2026-12-25.md) are linked from the work order's evidence index.
+
+**Goal -1 safety rule:** no remote branch deletion, PR closure/merge, history rewrite, force-push or irreversible removal without explicit approval. No APK build without exact approval. Preserve useful future plugin, diagnostics, updater, contract, test and architecture work even when it is not needed immediately for Goal 0.
+
+**Next accepted phase (not yet active):** Goal -0.5 — Engineering Readiness & Development Roadmap. It stabilises the selected codebase, establishes a reproducible baseline, assesses architecture, produces the complete dependency-aware roadmap and prepares two coordinated device/repository workstreams. Goal -1 remains active until the remaining contribution review and owner acceptance are complete. Goal 0 — SYNTAX Core Foundation becomes the active implementation priority only after Goal -0.5 is complete and accepted. The existing product vision and future independent plugin-platform goals remain in scope.
+
+---
+
+## Goal -0.5 — Engineering Readiness & Development Roadmap
+
+**Status:** Accepted; required after Goal -1 and before Goal 0 implementation. Planning and stabilisation only.
+
+Turn the consolidated Goal -1 repository into a reliable engineering starting point and prepare the complete forward development programme. This phase includes:
+
+1. **Codebase stabilisation:** review and clean the selected code, correct justified defects, reduce duplication and complexity, and preserve useful work and provenance.
+2. **Reliable technical baseline:** establish a reproducible branch/commit, documented toolchain and dependencies, APK-free test evidence, known limitations and exact reproduction instructions.
+3. **Architecture assessment:** document application layers, browser engine boundary, host/plugin interfaces, ownership, unresolved decisions and rationale.
+4. **Complete development roadmap:** sequence goals and work packages with dependencies, owners, outputs, tests, measurable acceptance criteria, risks and approval gates.
+5. **Two-device parallel development:** Device 1 owns the SYNTAX Android application and canonical host contract in `PeareMichael/Syntax`; Device 2 independently develops the plugin subsystem in a separate repository against an immutable, versioned contract/SDK. Audit and select the plugin repository before modifying it; `PeareMichael/-Adim-diagnostics-plugin` remains a candidate only.
+6. **Goal 0 readiness assessment:** verify the baseline, architecture, roadmap and integration arrangements are ready before implementation starts.
+
+The two workstreams must have independent working copies, CI/test evidence and artifact identity, with controlled contract versioning and combined compatibility acceptance. Actual device capabilities must be inventoried before device-specific setup is prescribed.
+
+The detailed work order and acceptance checklist are in [Goal -0.5 — Engineering Readiness & Development Roadmap](GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md).
+
+**No feature implementation, APK build, signing, installation, merge, release, publication, deployment or destructive repository operation is authorised by Goal -0.5 itself.** Existing explicit approval boundaries remain in force.
+
+Goal 0 becomes the active product implementation priority only after Goal -1 closeout is accepted and Goal -0.5 exit criteria are complete.
+---
+
 ## 1. Product vision
 
 SYNTAX is an Android browser and reusable plugin platform. It will provide a reliable browser that can receive updates through GitHub and host independently developed plugins. A reusable Universal Diagnostics Plugin Template will establish the shared architecture and compatibility contract for future specialist plugins.
 
 The project has two primary product goals:
 
-1. **SYNTAX Browser:** a native Android application with a secure GitHub-based browser update flow and GitHub-based plugin discovery, download, installation, update and removal. The initial rendering engine will be selected through an explicit technical evaluation; the browser application itself is not a website wrapped in an APK.
-2. **Universal Diagnostics Plugin and Master Template:** a complete reference plugin and cloneable foundation for future plugins, developed in a separate plugin repository against the browser's versioned host contract. The browser and plugin are co-designed and tested together, while remaining independently versioned and installable.
+1. **SYNTAX Browser:** a native Android application with a secure GitHub-based browser update flow and GitHub-based plugin discovery, download, installation, update and removal. Goal 0 uses Android System WebView behind a replaceable internal engine boundary; later full-browser engine reconsideration remains evidence-led. The browser application itself is not a website wrapped in an APK.
+2. **Universal Diagnostics Plugin and Master Template:** a complete reference plugin and cloneable foundation for future plugins, developed in the separate plugin repository selected during Goal -0.5, against the authoritative versioned host contract and SDK maintained in SYNTAX. The browser and plugin are co-designed and tested together.
 
 The browser and plugin foundation must be designed and tested together. The first complete plugin will be a diagnostics/admin plugin based on the universal template. It will serve as the end-to-end proof that the browser, plugin host, permissions, lifecycle, UI and package/update mechanisms work together.
 
@@ -434,34 +470,33 @@ The plan is deliberately limited to:
 1. A reliable native Android browser with GitHub-based browser updates.
 2. An independently installable plugin platform, proven by Universal Diagnostics and a second plugin generated from the master template.
 
-The separate plugin repository has a companion planning document at [`docs/SYNTAX_PLUGIN_COMPATIBILITY_PLAN.md`](https://github.com/PeareMichael/-Adim-diagnostics-plugin/blob/main/docs/SYNTAX_PLUGIN_COMPATIBILITY_PLAN.md). Its existing EXTENZA implementation and approved project plan remain intact. The companion document is a SYNTAX planning track only; it does not assert that the current plugin is SYNTAX-compatible.
+**Historical note (24 December 2026):** an earlier working resolution preferred keeping plugin source in the SYNTAX monorepo. This was superseded by the user's later acceptance of Goal -0.5 and the two-device parallel plan. The current direction is a SYNTAX-owned host contract/SDK plus a separately maintained plugin implementation repository selected after audit. EXTENZA remains a lessons-learned reference and is not copied blindly.
 
 The detailed plan supersedes no existing security or approval boundary. In particular, no signing-key creation/change or signing operation is authorised by planning; each still requires explicit approval. Browser installation must use Android's supported installer flow, and the plan does not promise silent self-installation.
 
 
-## 11. Immediate next actions
+## Historical immediate next actions — initial planning snapshot (superseded)
 
 1. Verify and record repository access, branch and Actions configuration.
 2. Establish the project development/prevention standard in GitHub.
 3. Create the browser architecture and versioned plugin-contract specifications in SYNTAX.
-4. Audit the separate diagnostics repository and identify EXTENZA-specific code versus reusable concepts.
-5. Cross-review and record the same SYNTAX compatibility contract in both repositories before dependent implementation.
-6. Review the architecture before beginning browser implementation.
-7. Implement and verify the browser foundation and minimal plugin host.
-8. Adapt/build Universal Diagnostics against the agreed contract, verify it end-to-end, then freeze the master template.
+4. Keep EXTENZA as a lessons-learned reference only; audit any candidate diagnostics repository before selection.
+5. Keep the SYNTAX host contract, schemas, fixtures and SDK versioned in the SYNTAX repository; develop the independent reference plugin in the separate repository selected during Goal -0.5.
+6. After Goal -1 exits, complete Goal -0.5 two-device planning; then implement and verify Goal 0 before resuming the full plugin host/runtime work.
+7. Implement Universal Diagnostics only after the host/runtime foundation is ready; then prove the reusable template with the second independent plugin.
 
 ## 12. Development rulebook and AUTO SUGGEST
 
 The governing working standard is [`docs/DEVELOPMENT_RULES.md`](DEVELOPMENT_RULES.md). It defines checkpoint recovery, autonomous execution, foundation and anti-rework controls, evidence-based testing, repository integrity, approval boundaries and the user-facing **AUTO SUGGEST** button. AUTO SUGGEST analyses the latest verified SYNTAX state and recommends the single best exact next message for the user to send; it does not start work or run in the background. The detailed execution sequence and acceptance criteria remain in [`docs/FIRST_TWO_GOALS_ACTION_PLAN.md`](FIRST_TWO_GOALS_ACTION_PLAN.md).
 
-## 11. Immediate next actions
+## Historical immediate next actions — architecture-readiness snapshot (superseded)
 
 1. Use the Phase A and architecture-readiness addendum in `FIRST_TWO_GOALS_ACTION_PLAN.md` as the current checkpoint.
 2. Complete the target Android/device policy, browser-engine proof and plugin-runtime proof before accepting the architecture.
 3. Specify the browser-owned versioned plugin API, manifest/package format, threat model, data/migration contract and test fixtures.
-4. Record the same SYNTAX contract version and compatibility range in the separate plugin repository without merging or replacing EXTENZA history.
-5. Review the complete architecture and compatibility contract before substantial implementation.
-6. Only after those gates pass, begin the smallest native browser foundation and minimum plugin-host proof.
+4. Keep the SYNTAX contract version and compatibility range in the SYNTAX repository; pin that version in the separate plugin repository and preserve independent package/version/release boundaries.
+5. Complete Goal -1 consolidation, then Goal -0.5 two-device planning, before resuming Goal 0 implementation.
+6. Do not implement a full plugin runtime before Goal 0 is complete and its dependencies are ready.
 
 The existing EXTENZA branch divergence and release provenance discrepancy are recorded in the companion plugin compatibility plan. Do not merge the divergent branches as a shortcut.
 
@@ -600,6 +635,8 @@ The key-provisioning priority remains open until a successful workflow run is in
 
 ## Development secret verification rerun — 24 December 2026
 
+**Historical status at the time of this entry; superseded by the successful read-only verification and status correction below (25 December 2026).**
+
 The user reran the corrected manual verification workflow. GitHub Actions run 51680988211 (run number 2, branch main, head commit f4611b0683317b87c6db9ee7fe7001ab031de83e) was read back and completed its validation step with failure.
 
 Verified, redacted diagnostic:
@@ -608,12 +645,14 @@ Verified, redacted diagnostic:
 - Validation stopped at this first Android keystore decoding gate. PKCS12 parsing, Android alias/password matching, and Ed25519 private/public-key matching were not reached or verified.
 - No APK build, APK/plugin signing, artifact upload, release or deployment occurred.
 
-**Next action required:** replace only SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 in GitHub Actions with the complete Base64-encoded PKCS12 keystore bytes, then manually rerun Verify development signing secrets. Do not share secret values in chat. The original Android keystore value is not recoverable through the GitHub connector; if the complete original encoded value is no longer available, stop and arrange an approved development-keystore replacement rather than inventing or guessing a value.
+**Historical next action at that time (superseded):** replace only SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 in GitHub Actions with the complete Base64-encoded PKCS12 keystore bytes, then manually rerun Verify development signing secrets. Do not share secret values in chat. The original Android keystore value is not recoverable through the GitHub connector; if the complete original encoded value is no longer available, stop and arrange an approved development-keystore replacement rather than inventing or guessing a value.
 
-The development-key priority remains open. Do not resume the general browser/APK goal until a successful verification run is read back. Existing build and each actual signing-operation approval gates remain unchanged.
+At that time the development-key priority remained open. This status was superseded by successful read-only verification run 51682328730; the current priority is Goal -1, followed by the accepted Goal -0.5 two-repository planning phase, then Goal 0. Existing build and each actual signing-operation approval gates remain unchanged.
 
 
 ## Recovered original Android keystore provisioning value — 24 December 2026
+
+**Historical recovery record only; superseded by successful read-only verification run 51682328730 and the current status correction below. Do not repeat the old secret-replacement instruction.**
 
 The original provisioning artifact was recovered from the user's ChatGPT Library: `SECRET_VALUES.txt` (created 2026-12-24 22:37 UTC). The saved original Android Base64 value is valid; the prior GitHub Actions failure therefore indicates the value currently stored in the repository secret does not exactly match the saved original (for example, an incomplete or altered copy), not that the generated keystore itself is malformed.
 
@@ -625,4 +664,38 @@ Local validation of the recovered original artifact completed successfully witho
 
 A single-value recovery file was prepared from the original saved artifact at `/mnt/data/SYNTAX_DEV_ANDROID_KEYSTORE_BASE64.txt` for replacing only the malformed GitHub Actions secret. The complete five-value original artifact remains in the user's Library; no private value was added to this roadmap or committed to GitHub.
 
-**Remaining action:** replace only `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64` with the complete value from the recovery file, then manually rerun the existing verification workflow. The other four GitHub secrets need not be re-entered. Once the workflow succeeds, read back the run and close the development-key priority. No build or signing operation is authorised by this recovery or verification.
+**Historical remaining action at that time (superseded):** replace only `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64` with the complete value from the recovery file, then manually rerun the existing verification workflow. The other four GitHub secrets need not be re-entered. Once the workflow succeeds, read back the run and close the development-key priority. No build or signing operation is authorised by this recovery or verification.
+
+
+---
+
+## Current status correction and Goal -1 evidence — 25 December 2026
+
+**Goal -1 is the active highest priority.** Its work order and evidence records are linked from [Goal -1 — Full Project Consolidation and Recovery](GOAL_MINUS_1_PROJECT_CONSOLIDATION.md).
+
+Initial audit records:
+- [Repository inventory](GOAL_MINUS_1_REPOSITORY_INVENTORY_2026-12-25.md)
+- [Browser branch and CI reconciliation](GOAL_MINUS_1_BROWSER_BRANCH_RECONCILIATION_2026-12-25.md)
+- [Android browser source audit](GOAL_MINUS_1_ANDROID_BROWSER_SOURCE_AUDIT_2026-12-25.md)
+- [Decision and documentation reconciliation](GOAL_MINUS_1_DECISION_RECONCILIATION_2026-12-25.md)
+- [Plugin contract and validation audit](GOAL_MINUS_1_PLUGIN_CONTRACT_AUDIT_2026-12-25.md)
+- [Canonical Work Menu and Operating Contract](SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md)
+
+### Development identity status correction
+
+The historical development-key recovery text earlier in this roadmap is superseded by the successful read-only verification:
+- Run: [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730)
+- Exact tested commit: `a2048666622faca350bfbce7822745f835f12553`
+- Job: `159760552258`, success.
+
+The development Android PKCS12 identity and development Ed25519 identity were validated without exposing secret values. The development-identity provisioning priority is closed. Do not ask the owner to recreate or re-enter the already verified secrets. This verification did **not** sign an APK, build a signed development release, publish, deploy or merge. Production/release signing and production publisher trust remain separate and approval-gated.
+
+### Clarification of product decisions
+
+- Goal 0 uses Android System WebView as its initial browser engine behind a replaceable internal boundary. The broader full-browser engine evaluation remains available if later requirements or device evidence justify reconsideration.
+- API 26 is the current prototype's configured minimum only; it is not a final compatibility guarantee.
+- Keep the browser host, authoritative contracts, schemas, fixtures and SDK in the SYNTAX repository. Develop the reference plugin and template in the separate repository selected during Goal -0.5, with independent packages and release history.
+- Canonical planned plugin IDs are `com.pearemichael.syntax.plugins.universal-diagnostics` and `com.pearemichael.syntax.plugins.sandbox-self-test`.
+- The intended home/new-tab surface is local SYNTAX UI; DuckDuckGo is the default search provider, not the final homepage.
+
+These clarifications reconcile earlier draft documentation and do not imply that settings, the updater, plugin runtime or diagnostics plugin are already implemented.

@@ -75,3 +75,41 @@ These decisions establish product direction; they do not grant blanket authoriza
 The selected recommendations that delegate a technical choice to the assistant (items 2, 6, 8, 12, 13, 17, 19, 22, 23 and 25) are not invitations to guess. Record the evaluation, rationale, trade-offs, test evidence and final selection in the relevant architecture/decision records before treating those technical choices as settled.
 
 **No implementation, signing, publishing, merge, deployment or release action is authorized by this decision record itself.**
+
+
+---
+
+## Later owner decisions and priority changes — 25 December 2026
+
+These later decisions supplement and, where stated, supersede earlier dated entries. The earlier records remain preserved as history.
+
+### D-NEW-01 — Goal -1 is the highest priority
+The owner accepted **Goal -1 — Full Project Consolidation and Recovery** as the new highest priority. Audit and consolidate all previous SYNTAX work before starting Goal 0 implementation. Preserve all useful source, tests, workflows, contracts, architecture, documentation and history. Remove only confirmed duplication/unneeded material after the complete inventory. No destructive deletion, branch deletion, history rewrite, merge or discard of uncertain work without explicit approval.
+
+### D-NEW-02 — Goal 0 is the minimum core foundation
+After Goal -1, the immediate product milestone is **Goal 0 — SYNTAX Core Foundation**. Deliver the smallest genuinely usable, installable Android application with:
+- A functioning Android browser engine and basic browser interface.
+- Address/search input and working navigation controls.
+- Basic settings that persist across application restarts.
+- GitHub-based update discovery and delivery: identify a compatible newer APK from an official release or controlled manifest, download it, verify integrity and package/signing identity, then hand installation to Android's supported installer for user confirmation.
+- An extensible foundation for the later complete browser and independently installable plugin platform.
+
+Goal 0 is not the complete everyday browser and is not the plugin platform.
+
+### D-NEW-03 — Goal sequence
+The current sequence is:
+1. Goal -1 — Full Project Consolidation and Recovery.
+2. Goal 0 — SYNTAX Core Foundation.
+3. Goal 1 — Complete Android browser.
+4. Goal 2 — Independent plugin host/platform.
+5. Goal 3 — Universal Diagnostics and a second independent plugin from the reusable template.
+6. Goal 4 — Full CI, installation, update and physical-device acceptance.
+
+### D-NEW-04 — Goal 0 browser engine direction
+For the minimum Goal 0 browser, use Android System WebView behind a replaceable internal engine boundary. This is an initial implementation direction, not a final full-browser engine decision. Keep later engine reconsideration evidence-led; do not implement dual engines prematurely.
+
+### D-NEW-05 — Existing approval boundaries remain in force
+No APK build may start without explicit approval for the exact build. Generic CONTINUE/autonomous-work instructions are not build approval. Signing operations, key custody changes, merges, destructive/irreversible changes, release/publication/deployment, spending and sensitive account/permission actions retain their separate explicit approval requirements. Android installer handoff must use the supported OS flow and user confirmation.
+
+### D-NEW-06 — Development identities already created and verified
+The development Android signing identity and development Ed25519 identity were created by the owner and passed read-only validation in Actions run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730), exact commit `a2048666622faca350bfbce7822745f835f12553`, job `159760552258`, success. Do not ask the owner to recreate or re-enter those development secrets. This verification did not sign or build an APK and does not establish production release/publisher trust readiness.

@@ -1,7 +1,7 @@
 # SYNTAX Plugin Host Contract
 
 **Contract ID:** `syntax.plugin-host`  
-**Draft version:** `0.1.0-draft`  
+**Draft version:** `0.2.0-draft`  
 **Status:** Documentation baseline; pending owner acceptance, threat review and Android runtime proof.  
 **Authority:** This document and its companion schemas/specifications in `PeareMichael/Syntax` are authoritative for SYNTAX host behaviour.  
 **Scope:** First two SYNTAX goals only. This is not an EXTENZA contract.
@@ -20,9 +20,10 @@ The contract is split into independently versioned surfaces:
 | Capabilities | `PLUGIN_CAPABILITY_CATALOGUE.md` | capability ID + version |
 | Package/archive | `PLUGIN_PACKAGE_SPECIFICATION.md` | `packageFormat` |
 | Plugin-owned data | Plugin manifest + host storage API | `dataSchemaVersion` |
-| Diagnostic result model | Future separately versioned schema | Not defined by this contract |
+| Coarse health summary | Protocol schema | `health.summary.read` |
+| Host-generated diagnostics report | `DIAGNOSTICS_REPORT_SPECIFICATION.md` | `diagnostics.report.present` v1
 
-Draft baseline uses manifest schema version 1, package format `syntax-plugin-zip/1`, protocol `syntax.plugin/1`, host API semantic version `1.0.0`, and runtime identifier `syntax-js-sandbox`. These identifiers are proposed contract values, not claims of an implemented runtime.
+Draft baseline uses manifest schema version 1, package format `syntax-plugin-zip/1`, protocol `syntax.plugin/1`, host API semantic version `1.1.0`, and runtime identifier `syntax-js-sandbox`. These identifiers are proposed contract values, not claims of an implemented runtime.
 
 Breaking changes require a new incompatible major API or schema version and migration notes. Additive optional fields may be introduced only where the schema and unknown-field policy explicitly allow them. A plugin must declare a bounded host API range. The host must not infer compatibility from runtime version or package version.
 
@@ -99,7 +100,7 @@ All asynchronous requests are cancellable and have deadlines. Errors are structu
 
 ## 10. Diagnostics and privacy
 
-Universal Diagnostics is an ordinary least-privilege plugin. It may consume only documented health/recovery summaries explicitly exposed by the host. It cannot inspect arbitrary browser internals, page DOM, passwords, cookies, full browsing history, private-session content or another plugin's storage. No telemetry or automatic repair is enabled by default. Any recovery operation that changes settings, packages, permissions or user data remains host-owned and requires user confirmation.
+Universal Diagnostics remains an untrusted, non-administrator plugin. It receives no direct browser-internal data access. It may request the narrow, default-deny `diagnostics.report.present` capability, which causes the host to generate and display a privacy-filtered native report. The report data is not returned to plugin code. The host may show aggregate and per-plugin operational metadata only within the field allowlist in `DIAGNOSTICS_REPORT_SPECIFICATION.md`; it must never expose browsing content, credentials, cookies, private-session data, raw logs or other plugins' storage. The report is read-only; copy/export are user-initiated host UI actions. No telemetry or automatic repair is enabled by default. Any recovery operation that changes settings, packages, permissions or user data remains host-owned and requires separate user confirmation.
 
 ## 11. Acceptance gates
 
@@ -114,7 +115,7 @@ This draft is not implementation approval. Acceptance requires:
 - [ ] Confirmation that all numeric limits are feasible and enforced.
 - [ ] Plugin compatibility plan updated to this exact contract version.
 
-Until those gates pass, `0.1.0-draft` is a design baseline only. No runtime, API, package installer or SYNTAX plugin is claimed to exist.
+Until those gates pass, `0.2.0-draft` is a design baseline only. No runtime, API, package installer or SYNTAX plugin is claimed to exist.
 
 
 ## 12. Machine-readable companion registry
@@ -167,3 +168,8 @@ The health summary is informational and read-only. It does not authorize repair,
 Every successful response has a method-specific result shape defined in `schemas/plugin-protocol.schema.json`. A pending request table binds response ID to its originating method and authenticated session; the broker rejects a result shape that does not match that method.
 
 The v1 panel is display-only. Its `actions` array MUST be empty. Action buttons are deferred until a future protocol version defines action registration, host-to-plugin action events, lifecycle and cancellation semantics. This avoids presenting controls that have no defined callback path.
+
+
+## 16. Host-generated diagnostics report capability
+
+The draft host API includes the explicit default-deny `diagnostics.report.present` capability and `diagnostics.report.present` request. It is a narrow request to show a host-generated native report; it does not grant a plugin access to the report data. The request is foreground-only and requires a user-initiated launch. See `DIAGNOSTICS_REPORT_SPECIFICATION.md` for exact data allowlists, privacy exclusions, copy/export rules and tests.

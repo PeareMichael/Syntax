@@ -206,3 +206,14 @@ Tests must run against the exact commit being assessed. Unit tests and simulated
 - [ ] Architecture reviewed before implementation begins.
 
 **Current state:** Specification only. No updater, downloader, installer, plugin runtime or rollback mechanism is implemented by this document. No APK has been downloaded, installed or signed.
+
+
+---
+
+## Goal 0 scope clarification — 25 December 2026
+
+Goal 0 implements only the browser APK update path: GitHub official release/controlled-manifest discovery, compatible candidate selection, private download, integrity and package/signing identity verification, and Android installer handoff with explicit user confirmation. This is the minimum update capability required for the first installable core app.
+
+Plugin discovery, publisher-key trust, ZIP package admission, capability consent, plugin installation/update, plugin rollback and plugin data migration remain later plugin-platform work. Their design is preserved in the architecture and contract documents but is not a Goal 0 implementation prerequisite.
+
+The Android development identities have passed read-only verification (run `51682328730`); no APK was signed by that verification. Production release signing and plugin publisher trust remain separate and approval-gated.
