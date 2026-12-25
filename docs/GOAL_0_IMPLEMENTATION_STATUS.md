@@ -609,3 +609,35 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Read-back identifiers: `MainActivity.java` blob `9fe5dddc09214b83a0f3cb1a74a8b37b2cd7b727`; `AndroidManifest.xml` blob `91c352f14edf839b4aeddd9569c46c86a4d4f06d`; `app/build.gradle` blob `4eda067c8ed5239167a791139db4232515fe89ba`; `styles.xml` blob `b1beef4984ae17c6dc3012099e130017e8b3453e`; `strings.xml` blob `3ac7ed38a1217607ca9e9cf585a3d0b5346c7f2f`; `colors.xml` blob `13eed34bafa3e7e21bf74dae36950c1892c597cc`.
 
 **State:** Goal 0 remains incomplete. No build, signing, workflow dispatch, artifact creation, installation, release, deployment or merge was performed. Continue source-only review and consolidate the outstanding validation prerequisites; preserve the exact approvals documented in `docs/DEVELOPMENT_RULES.md`.
+
+
+## Continuation — persistence, download and update-path test trace review — 25 December 2026
+
+### Source and test cross-check
+
+- Re-read `BrowserAddressResolver.java`, `BrowserPreferences.java`, `BrowserTabSessionStore.java`, `SitePermissionStore.java`, `BookmarkStore.java`, `HistoryStore.java`, `BrowserDownloadStore.java`, `BrowserUpdateManifest.java`, `BrowserUpdateChecker.java` and `BrowserUpdateInstaller.java`, then cross-checked the resolver/download and updater JVM test sources and the API 35 instrumentation source.
+- Confirmed the existing test cases exercise address parsing and IDN/IPv6/port/credential rejection; strict HTTP(S)-only download URLs; filename traversal and length handling; updater endpoint allowlisting, redirect downgrade/host rejection, release URL validation, manifest signature, APK digest and size limits; session filtering/cap/selection; bookmark/history persistence; secure-origin permission decisions and revocation; and scoped pending-location callback cancellation on tab close.
+- Reviewed MainActivity's remaining flows: tab selection/closure and replacement after renderer loss; downloads list/status/open/cancel; settings/homepage validation; updater worker-thread check and explicit user confirmation before download/install; installer permission handoff; file chooser result/cancellation; browsing-data clearing; bookmark CRUD; history list/clear; address submission; Activity pause/resume/save/destroy cleanup.
+- The source review did not establish a confirmed defect that warrants changing production code. Several behaviors remain acceptance gaps because their Android framework interactions require runtime execution (DownloadManager redirects/status, document picker, real media/location prompts, installer handoff, renderer death, WebView navigation and process restoration). These are not being mislabeled as source defects.
+
+### Read-back identifiers
+
+- `BrowserAddressResolver.java`: `893f4cda09894728dca6d095dc889de2d001778a`
+- `BrowserPreferences.java`: `eac03f5d6ae8360f91eb8ccfbbc647f5eef4507d`
+- `BrowserTabSessionStore.java`: `2b7f3132414aa0ae16ea8b90cef27a13c051912b`
+- `SitePermissionStore.java`: `b33c6d7a4e244897b0a0edfa8527c0541f30cf8c`
+- `BookmarkStore.java`: `a17cd5e4508e0709cf8889222f0f0413ee0b37c4`
+- `HistoryStore.java`: `9879b81729483ddd127d307b455d2d806f0a046f`
+- `BrowserDownloadStore.java`: `c417fc4927d3c79b14d61e6ffb5e2d698541ad5d`
+- `BrowserUpdateManifest.java`: `5b9167c72edf440900b664aafd327e557237d966`
+- `BrowserUpdateChecker.java`: `235839588eab88b03c04cc6224394f3b9da6775b`
+- `BrowserUpdateInstaller.java`: `cb126441a305bd1cddc9ac52f8cf56d1be5a96f4`
+- `BrowserAddressResolverTest.java`: `e1f5c7715825544d05881192fc7f9136998d63e3`
+- `BrowserUpdateCheckerTest.java`: `d8fb02f0bdd35c096f0d1be1bb4ad4ff656332b0`
+- `BrowserEngineSmokeTest.java`: `fc596772df38186bb1da69260ee61cc769b2cd29`
+
+### State and next action
+
+- No source or build file was modified in this pass. No build, compilation, test execution, APK generation, signing, Actions dispatch/re-run, artifact creation, device/emulator installation, publication, deployment or merge was performed.
+- The next meaningful validation requires an exact-commit plan that respects the owner-approved no-unrequested-debug-APK-build boundary. If validation requires a build task, stop and request operation-specific approval first; separately retain signing, physical installation, release and merge gates.
+- Goal 0 remains incomplete. Device 2 remains paused; Goal 1 remains unstarted.
