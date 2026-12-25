@@ -208,3 +208,11 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
   - `BrowserUpdateManifest.java` blob `115154c4cf6ae03f1f0bba43d9d3b771165ac700`.
   - `BrowserEngineSmokeTest.java` blob `3519f2cbd12cd1c5af6f543570f076cd5319f259`.
 - This is a source and test change only. No Gradle/JUnit, APK build or API 35 emulator run was performed; the new assertion remains unexecuted.
+
+## Latest source checkpoint — 25 December 2026
+
+- Current implementation branch head: `7eb4b22e991140e618d55dfe02162181a0048b0a`. PR #1 remains open and draft, based on `main`, and unmerged.
+- The update-manifest parser now rejects fractional and non-integer version-code representations before signature verification; a focused instrumentation assertion is present.
+- Source, test and this status update have been committed and read-back verified. The new assertion has not been executed.
+- No Actions run was started. Current runtime still has Java only; Gradle, Android SDK and ADB are unavailable. The exact-head validation route remains blocked by the manual-dispatch workflow not existing on the default branch and no dispatch action being available through the connected GitHub tools.
+- Goal 0 remains incomplete; Device 2 remains paused.
