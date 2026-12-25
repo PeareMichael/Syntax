@@ -270,6 +270,9 @@ Goal -1 remains **in progress**. Goal 0 implementation work must not start until
 - [Android browser source audit](GOAL_MINUS_1_ANDROID_BROWSER_SOURCE_AUDIT_2026-12-25.md)
 - [Plugin contract and validation audit](GOAL_MINUS_1_PLUGIN_CONTRACT_AUDIT_2026-12-25.md)
 - [GitHub Actions history and APK build evidence](GOAL_MINUS_1_WORKFLOW_HISTORY_AUDIT_2026-12-25.md)
+- [Android implementation checkpoint](ANDROID_IMPLEMENTATION_CHECKPOINT.md)
+- [First two goals action plan and Maven ZIP-probe provenance](FIRST_TWO_GOALS_ACTION_PLAN.md)
+- [Browser engine and Android support evaluation](architecture/BROWSER_ENGINE_AND_ANDROID_SUPPORT_EVALUATION.md)
 - [Decision and documentation reconciliation](GOAL_MINUS_1_DECISION_RECONCILIATION_2026-12-25.md)
 
 These records are evidence indexes and dated snapshots. The exact GitHub branch head, workflow run and commit are authoritative for any individual verification claim.
