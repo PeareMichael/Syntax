@@ -191,7 +191,8 @@ public final class BrowserUpdateInstaller {
                 || manifest.versionName == null
                 || !manifest.versionName.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")
                 || manifest.sha256 == null
-                || !manifest.sha256.matches("(?i)[0-9a-f]{64}")) {
+                || !manifest.sha256.matches("(?i)[0-9a-f]{64}")
+                || manifest.apkUrl == null || manifest.apkUrl.trim().isEmpty()) {
             throw new GeneralSecurityException("Update manifest metadata is invalid.");
         }
         BrowserUpdateManifest.validateReleaseUrl(manifest.apkUrl);
