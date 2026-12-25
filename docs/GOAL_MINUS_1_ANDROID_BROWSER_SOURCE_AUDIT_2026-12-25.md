@@ -104,7 +104,7 @@ Observed behaviour: permits valid HTTPS URLs with a host and valid/no port; reje
 ### Instrumentation
 - `BrowserEngineSmokeTest.java`, blob `8f1b3c2efafaaf611ccde059524bdc529f7bcf94`: one instrumentation test method with multiple assertions. It checks WebView settings, HTTPS policy, 48dp touch targets, API 35 system-bar insets, local HTML rendering, cleartext-link blocking, browser session restore and address/back-button synchronization, plus device/WebView probe logging.
 - The recovery-branch test uses `Instrumentation.runOnMainSync` for WebView and view operations.
-- A separate later API 35 fix branch contains additional main-thread handling and insets assertions. It is not included in the recovery head and must be reconciled.
+- The recovery-head test itself uses `Instrumentation.runOnMainSync` for WebView and view operations. The exact API 35 fix is therefore present in the recovery source, although that exact head has not yet been tested by CI.
 
 ## 5. Build and workflow assessment
 
@@ -118,7 +118,7 @@ Exact workflow blobs:
 - Signed development release: `4b4f848fc8cc943e96fc10ec6dec9f65fbc59b5f`.
 - Working release: `cad529b2e505fd7d343b4105fbe6784dc8011bdf`.
 
-**Disposition:** preserve the release workflows and their approval design for review, but do not retain multiple redundant workflows or any automatic APK build trigger in the final consolidated setup. Select one clear, explicitly gated build/test path after reviewing all branches. No workflow was dispatched during this audit.
+**Disposition:** preserve the release workflows and their approval design for review. The recovery-head debug workflow is unguarded and must not be selected. The `validation/api35-fix-manual-build-gate` branch contains a safer workflow with a required `workflow_dispatch` approval input and a job-level condition that skips push events; transplant that workflow only, while retaining the more complete recovery-head instrumentation test. The `safety/manual-approval-for-apk-ci` branch contains an earlier form of the same gate. Do not retain redundant workflows or any path that can build an APK without the exact explicit approval input.
 
 ## 6. Evidence classification
 
@@ -174,3 +174,24 @@ The uploaded artifact (ID `17808665757`) contains:
 The main-thread correction is present in the later API 35 fix/PR #5 and in the reviewed cumulative recovery-branch test source. The corrected recovery-branch head has **not** yet been validated by a new CI run. The 21 resolver tests and 7 navigation-policy tests visible in the recovery source are test source counts, not test execution results for that branch head.
 
 Run `51665026405` is an earlier successful unit-test/debug-assembly run and did not execute Android emulator instrumentation. The exact current browser acceptance status is therefore: resolver/policy code and expanded tests exist; older API 35 instrumentation failure is explained and source-corrected later; exact recovery-head instrumentation remains unverified.
+
+
+## 11. Additional reconciliation findings — 25 December 2026
+
+### Bare host with port
+The hardened recovery resolver correctly handles HTTPS defaults, HTTP-to-HTTPS upgrade, IDN, credentials and malformed ports, but it treats a bare host with an explicit port (for example `example.com:8080`, `localhost:3000` or `127.0.0.1:8080`) as an unsupported URI scheme and sends it to search. The separate `fix/address-bar-host-port` branch contains a narrow helper and tests for this case, but its resolver is older and lacks the later hardening. Preserve the recovery resolver and selectively transplant only the host:port detection and focused tests.
+
+### Build approval workflow
+- Recovery branch debug workflow blob `05ca6ca9a7f22e5e8912d2e57492cea30a7b838f` has a push trigger and no job-level approval condition.
+- Safer workflow candidate: `validation/api35-fix-manual-build-gate`, blob `dfce689a78e9dba0b41232df900500b9bf1c47ec`. It requires the exact dispatch input `I explicitly approve this debug APK build and API 35 test run`; the job condition excludes push events.
+- Keep the recovery-head instrumentation test blob `8f1b3c2efafaaf611ccde059524bdc529f7bcf94`, not the older test blob from the manual-gate branch. The recovery version includes the main-thread fix plus session-restore and UI assertions.
+
+### UI and packaging gaps
+- The reload and home controls do not set explicit content descriptions; add accessible labels when the browser UI is next changed.
+- No custom launcher icon resources are present in the inspected app tree.
+- The address field uses URI-oriented input configuration while the resolver supports multiword search; verify keyboard usability for spaces on a real device.
+- The home control currently opens DuckDuckGo. The local SYNTAX home page in broader product defaults is an assistant-selected later default, not a Goal 0 acceptance requirement.
+- The manifest requests only INTERNET, disables backup and cleartext traffic, and does not request storage or package-install permissions.
+
+### Exact source/test status
+The recovery branch has 21 resolver test methods, 7 navigation-policy test methods and one instrumentation test method in source. Those source counts are not successful execution evidence. Run 51682603387 failed on the older implementation commit; the recovery-head test has not yet been executed in a successful exact-head CI run.
