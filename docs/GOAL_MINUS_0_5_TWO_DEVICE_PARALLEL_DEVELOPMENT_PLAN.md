@@ -79,8 +79,9 @@ Prepare two genuinely independent workstreams that can progress simultaneously w
 - Owns the canonical SYNTAX host/plugin contract and compatibility policy.
 
 ### Device 2 — Independent plugin subsystem
-- Dedicated working environment and a separate plugin repository.
-- Audits and selects the plugin repository before changing it. `PeareMichael/-Adim-diagnostics-plugin` is a candidate only, not an approved selection.
+- Dedicated working environment and the selected separate repository `PeareMichael/Syntax-plugin-foundation`.
+- This dedicated repository exists but is currently empty (no commits, branches, PRs or Actions runs). Establish its initial source baseline only after Device 1 freezes and publishes an accepted immutable host contract/SDK snapshot.
+- `PeareMichael/-Adim-diagnostics-plugin` is an EXTENZA-specific reference project only; it is not the SYNTAX Device 2 repository and its implementation/identity must not be copied or repurposed.
 - Owns plugin implementation, plugin-specific UI, manifest, packaging, release metadata and plugin tests.
 - Consumes an immutable, versioned SYNTAX host contract/SDK.
 
