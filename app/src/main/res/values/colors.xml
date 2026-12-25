@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
- <color name="syntax_background">#100F14</color>
- <color name="syntax_surface">#1B1922</color>
- <color name="syntax_purple">#9575CD</color>
- <color name="syntax_text">#F4F0FA</color>
- <color name="syntax_muted">#B7B0C2</color>
+ <color name="syntax_background">#FFFFFF</color>
+ <color name="syntax_surface">#F8F9FA</color>
+ <color name="syntax_purple">#6750A4</color>
+ <color name="syntax_text">#202124</color>
+ <color name="syntax_muted">#5F6368</color>
 </resources>
