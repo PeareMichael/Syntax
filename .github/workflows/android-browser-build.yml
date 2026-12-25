@@ -123,7 +123,11 @@ jobs:
      run: |
       mkdir -p app/build/reports
       if command -v adb >/dev/null 2>&1; then
-       timeout --signal=TERM --kill-after=5s 10s adb logcat -d -s SYNTAX_ENGINE_PROBE:I > app/build/reports/syntax-engine-probe-logcat.txt 2>&1 || true
+       timeout --signal=TERM --kill-after=5s 10s adb logcat -d -s SYNTAX_ENGINE_PROBE:I AndroidRuntime:E ActivityTaskManager:I > app/build/reports/syntax-engine-probe-logcat.txt 2>&1 || true
+ if [ -f /tmp/syntax-emulator.log ]; then
+  printf '\n--- emulator startup log (last 200 lines) ---\n' >> app/build/reports/syntax-engine-probe-logcat.txt
+  tail -n 200 /tmp/syntax-emulator.log >> app/build/reports/syntax-engine-probe-logcat.txt
+ fi
       else
        echo "adb unavailable; no emulator probe log was captured" > app/build/reports/syntax-engine-probe-logcat.txt
       fi

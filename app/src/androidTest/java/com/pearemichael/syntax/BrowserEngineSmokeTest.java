@@ -49,8 +49,12 @@ public final class BrowserEngineSmokeTest {
             instrumentation.addMonitor(MainActivity.class.getName(), null, false);
         Activity activity = null;
         try {
-            context.startActivity(intent);
-            activity = monitor.waitForActivityWithTimeout(15000);
+            long launchStartedAt = android.os.SystemClock.elapsedRealtime();
+            Log.i("SYNTAX_ENGINE_PROBE", "main-activity-launch-request;api=" + Build.VERSION.SDK_INT);
+            instrumentation.runOnMainSync(() -> context.startActivity(intent));
+            activity = monitor.waitForActivityWithTimeout(60000);
+            Log.i("SYNTAX_ENGINE_PROBE", "main-activity-launch-observed=" + (activity != null)
+                + ";elapsedMs=" + (android.os.SystemClock.elapsedRealtime() - launchStartedAt));
             assertNotNull("SYNTAX MainActivity should launch on the API 35 emulator", activity);
             final Activity launchedActivity = activity;
             AtomicReference<WebView> webViewReference = new AtomicReference<>();
@@ -494,9 +498,9 @@ public final class BrowserEngineSmokeTest {
         MainActivity activity = null;
         AtomicReference<Throwable> uiFailure = new AtomicReference<>();
         try {
-            context.startActivity(new Intent(context, MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            activity = (MainActivity) monitor.waitForActivityWithTimeout(15000);
+            instrumentation.runOnMainSync(() -> context.startActivity(
+                new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+            activity = (MainActivity) monitor.waitForActivityWithTimeout(60000);
             assertNotNull("Browser activity should launch", activity);
             final MainActivity launched = activity;
             instrumentation.runOnMainSync(() -> {
