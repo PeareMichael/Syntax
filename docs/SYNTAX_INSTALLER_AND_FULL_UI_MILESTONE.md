@@ -447,7 +447,7 @@ This correction supersedes the earlier source-review statement that no further c
 ### Exact branch and CI read-back
 
 - Active branch: `fix/installer-retained-state-lifecycle`.
-- Read-back branch HEAD: `08a1cb6c7895fcf8c421a67d30b4ff8cae128acc`.
+- Read-back branch HEAD at this documentation refresh: `64fbf9595fe5a8c80c9a060daab0de7b03b4b5f9`.
 - PR #19: open, draft, unmerged; head SHA matches the branch.
 - Latest validation: [run 51860601847](https://github.com/PeareMichael/Syntax/actions/runs/51860601847), completed successfully on exact SHA `08a1cb6c7895fcf8c421a67d30b4ff8cae128acc`.
 - Its only job, `unit-tests`, completed successfully. Read-back job steps and logs confirm:
@@ -455,6 +455,7 @@ This correction supersedes the earlier source-review statement that no further c
   - `compileDebugAndroidTestJavaWithJavac`: `BUILD SUCCESSFUL in 9s`.
   - SDK platform setup, Gradle wrapper checksum, report upload and cleanup also succeeded.
 - This workflow runs JVM unit tests and compiles instrumentation Java sources only. It does not assemble an APK, execute instrumentation tests, start an emulator or install to a device.
+- Documentation checkpoint [run 51860990832](https://github.com/PeareMichael/Syntax/actions/runs/51860990832) also completed successfully on exact SHA `64fbf9595fe5a8c80c9a060daab0de7b03b4b5f9`; its job logs confirm `testDebugUnitTest` (`BUILD SUCCESSFUL in 18s`) and `compileDebugAndroidTestJavaWithJavac` (`BUILD SUCCESSFUL in 13s`).
 - The previous exact-source validation run [51860272442](https://github.com/PeareMichael/Syntax/actions/runs/51860272442) remains successful on SHA `8e3476427a4455e37d9fa5650b9ee23ba28ae7a1`.
 
 ### Installer lifecycle source acceptance
