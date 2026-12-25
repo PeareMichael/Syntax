@@ -5,6 +5,9 @@ import org.junit.Test;
 public class BrowserAddressResolverTest {
  @Test public void blankInputOpensHomePage(){assertEquals(BrowserAddressResolver.HOME_URL,BrowserAddressResolver.resolve("  "));}
  @Test public void domainDefaultsToHttps(){assertEquals("https://example.com/path",BrowserAddressResolver.resolve("example.com/path"));}
+ @Test public void bareCommonHostnameDefaultsToCom(){assertEquals("https://google.com",BrowserAddressResolver.resolve("google"));}
+ @Test public void bareSingleLabelHostnameIsNormalizedCaseInsensitively(){assertEquals("https://github.com",BrowserAddressResolver.resolve("GitHub"));}
+ @Test public void multiwordPhraseStillUsesSearch(){assertEquals("https://duckduckgo.com/?q=best+browser",BrowserAddressResolver.resolve("best browser"));}
  @Test public void explicitHttpAddressIsPreserved(){assertEquals("http://example.com/",BrowserAddressResolver.resolve("http://example.com/"));}
  @Test public void bareDomainWithPortDefaultsToHttps(){assertEquals("https://example.com:8080",BrowserAddressResolver.resolve("example.com:8080"));}
  @Test public void localhostWithPortAndPathDefaultsToHttps(){assertEquals("https://localhost:3000/dev",BrowserAddressResolver.resolve("localhost:3000/dev"));}
