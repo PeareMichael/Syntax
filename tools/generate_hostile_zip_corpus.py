@@ -361,7 +361,7 @@ def main():
             "id":case["id"],"archive":name,"archiveSha256":digest,
             "sourceFixtureSha256":source_hash,"generator":VERSION,
             "expectedRejection":case["expected"],
-            "diagnosticClass":case["id"],
+            "diagnosticClass":case["id"],"expectedStructuralCode":case.get("expectedStructuralCode"),
             "mutation":case["mutation"],"context":context
         })
     corpus={"generator":VERSION,"positiveControlArchive":"positive-control.zip","sourceFixtureSha256":source_hash,"caseCount":len(manifest),"cases":manifest,"signatureNote":"All publisher.sig files are zero-filled placeholders. Trust-state cases use a verifier stub in context; no real signing keys or signatures are created."}

@@ -386,7 +386,11 @@ def main():
     case_ids=[x["id"] for x in archive_index["cases"]]
     if index["hostileArchiveCaseCount"]!=len(case_ids) or len(case_ids)!=len(set(case_ids)):
         raise AssertionError("hostile archive case count or ID uniqueness mismatch")
-    results.append("PASS FIXTURE INDEX and 42 unique hostile archive case IDs")
+    for case in archive_index["cases"]:
+        has_code=bool(case.get("expectedStructuralCode"))
+        if has_code != (case["expected"]=="reject_before_extraction"):
+            raise AssertionError("structural rejection code missing or unexpected for "+case["id"])
+    results.append("PASS FIXTURE INDEX and 44 unique hostile archive case IDs with expected structural codes")
     print("Validator: python-jsonschema "+package_version("jsonschema")+"; rfc8785 "+package_version("rfc8785")+"; Draft202012Validator; FormatChecker enabled")
     print("Pinned contract snapshot: "+PIN)
     for item in results: print(item)

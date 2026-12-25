@@ -1,7 +1,7 @@
 # SYNTAX ZIP Parser Candidate and Strict Package Admission Profile
 
 **Date:** 2026-12-24  
-**Status:** Disposable JVM structural and Python package-stage probes passed against all 42 cases; not a production dependency decision  
+**Status:** Strict-profile corrections staged; fresh 44-case validation pending; not a production dependency decision  
 **Scope:** Plugin ZIP preflight and bounded payload verification
 
 ## 1. Candidate
@@ -35,12 +35,13 @@ The parser must be wrapped by a SYNTAX-owned preflight and bounded reader. Do no
 - Maximum compressed archive size: 25 MiB.
 - Maximum total entry count: 64, including the three required root files; therefore at most 61 payload files.
 - Maximum central-directory bytes: 1 MiB.
-- Maximum manifest size: 1 MiB.
-- Maximum publisher statement size: 64 KiB.
+- Maximum manifest size: 64 KiB.
+- Maximum publisher statement size: 16 KiB.
 - Detached signature size: exactly 64 bytes.
 - Maximum path length: 240 ASCII bytes.
 - No archive comment, entry comment, ZIP64 EOCD/locator, multi-disk or trailing polyglot data.
 - EOCD must be present, complete and end exactly at the archive end.
+- The first local header must start at byte zero; local-header/data records must be contiguous and end exactly at the central-directory offset. Reject preambles, gaps, unreferenced local records and unreferenced bytes.
 - Use overflow-safe arithmetic for every offset/length calculation.
 - Reject a central directory or local-header/data range outside file bounds.
 

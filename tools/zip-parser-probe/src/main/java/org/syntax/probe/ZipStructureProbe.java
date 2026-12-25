@@ -45,12 +45,24 @@ public final class ZipStructureProbe {
 
     public static void main(String[] args) throws Exception {
         if (args.length != 2) throw new IllegalArgumentException("usage: ZipStructureProbe PINNED_ROOT CORPUS_DIR");
-        Path pinned = Path.of(args[0]);
-        Path corpus = Path.of(args[1]);
+        Path pinned = Path.of(args[0]).toAbsolutePath().normalize();
+        Path corpus = Path.of(args[1]).toAbsolutePath().normalize();
+        if (!Files.isDirectory(pinned) || !Files.isDirectory(corpus))
+            throw new IllegalArgumentException("pinned checkout and generated corpus directories must exist");
         ObjectMapper mapper = new ObjectMapper();
         JsonNode index = mapper.readTree(corpus.resolve("corpus-manifest.json").toFile());
         JsonNode cases = index.path("cases");
-        if (!cases.isArray() || cases.size() != 42) throw new IllegalStateException("expected 42 generated cases");
+        JsonNode pinnedIndex = mapper.readTree(pinned.resolve("contracts/fixtures/package.rejection-cases.json").toFile());
+        JsonNode pinnedCases = pinnedIndex.path("cases");
+        if (!cases.isArray() || cases.size() != 44 || !pinnedCases.isArray() || pinnedCases.size() != cases.size())
+            throw new IllegalStateException("expected 44 generated cases matching the pinned fixture index");
+        for (int i = 0; i < cases.size(); i++) {
+            JsonNode generated = cases.get(i);
+            JsonNode source = pinnedCases.get(i);
+            if (!generated.path("id").asText().equals(source.path("id").asText())
+                    || !generated.path("expectedRejection").asText().equals(source.path("expected").asText()))
+                throw new IllegalStateException("generated corpus differs from pinned fixture index at position " + i);
+        }
         Path positive = corpus.resolve(index.path("positiveControlArchive").asText());
         preflight(positive);
         System.out.println("PASS ZIP-STRUCTURE positive-control");
@@ -61,6 +73,9 @@ public final class ZipStructureProbe {
             Path archive = corpus.resolve(item.path("archive").asText());
             if (!Files.isRegularFile(archive)) throw new IllegalStateException("missing generated archive: " + id);
             boolean shouldReject = "reject_before_extraction".equals(expected);
+            String expectedCode = item.path("expectedStructuralCode").asText("");
+            if (shouldReject != !expectedCode.isEmpty())
+                throw new AssertionError("structural diagnostic code declaration mismatch: " + id);
             try {
                 preflight(archive);
                 if (shouldReject) throw new AssertionError("expected structural rejection but accepted: " + id);
@@ -68,10 +83,13 @@ public final class ZipStructureProbe {
                 System.out.println("PASS ZIP-STRUCTURE-DEFERRED " + id + " (" + expected + ")");
             } catch (Reject rejected) {
                 if (!shouldReject) throw new AssertionError("rejected too early: " + id + " " + rejected.code + " " + rejected.getMessage());
+                if (!expectedCode.equals(rejected.code))
+                    throw new AssertionError("wrong structural diagnostic for " + id + ": got " + rejected.code + ", expected " + expectedCode, rejected);
                 early++;
                 System.out.println("PASS ZIP-STRUCTURE-REJECT " + id + " [" + rejected.code + "]");
-            } catch (Exception libraryFailure) {
-                if (!shouldReject) throw new AssertionError("library rejected before expected later stage: " + id, libraryFailure);
+            } catch (IOException libraryFailure) {
+                if (!"LIBRARY_REJECTED".equals(expectedCode))
+                    throw new AssertionError("unexpected ZIP library I/O rejection for " + id + "; expected " + expectedCode, libraryFailure);
                 early++;
                 System.out.println("PASS ZIP-STRUCTURE-REJECT " + id + " [LIBRARY_REJECTED]");
             }
@@ -102,13 +120,14 @@ public final class ZipStructureProbe {
                 byte[] raw = entry.getRawName();
                 if (raw == null || raw.length == 0 || raw.length > 240) reject("INVALID_PATH", "missing or oversized raw name");
                 String name = decodeUtf8(raw);
+                if (entry.isDirectory() || name.endsWith("/"))
+                    reject("DIRECTORY_ENTRY", "directory entries are not permitted");
                 validatePath(name, raw);
                 if (!names.add(name)) reject("DUPLICATE_PATH", "duplicate entry name");
                 String fold = name.toLowerCase(Locale.ROOT);
                 if (!folded.add(fold)) reject("PATH_CASE_COLLISION", "case-fold path collision");
                 String nfc = Normalizer.normalize(name, Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
                 if (!normalized.add(nfc)) reject("PATH_NORMALIZATION_COLLISION", "normalization collision");
-                if (entry.isDirectory() || name.endsWith("/")) reject("DIRECTORY_ENTRY", "directory entries are not permitted");
                 if (entry.getDiskNumberStart() != 0) reject("MULTI_DISK", "entry starts on another disk");
                 if (entry.getMethod() != 0 && entry.getMethod() != 8) reject("UNSUPPORTED_COMPRESSION", "only STORED and DEFLATED are allowed");
                 int flags = entry.getRawFlag();
@@ -136,9 +155,14 @@ public final class ZipStructureProbe {
             }
         }
         Collections.sort(ranges, (a,b) -> Long.compare(a.start(), b.start()));
-        for (int i = 1; i < ranges.size(); i++) {
-            if (ranges.get(i).start() < ranges.get(i-1).end()) reject("OVERLAPPING_RANGES", "local entry ranges overlap");
+        long expectedOffset = 0;
+        for (Range range : ranges) {
+            if (range.start() < expectedOffset) reject("OVERLAPPING_RANGES", "local entry ranges overlap");
+            if (range.start() > expectedOffset) reject("UNREFERENCED_ARCHIVE_BYTES", "preamble or gap between local entry records");
+            expectedOffset = range.end();
         }
+        if (expectedOffset != eocd.centralOffset())
+            reject("UNREFERENCED_ARCHIVE_BYTES", "unreferenced bytes remain before the central directory");
     }
 
     private static Eocd inspectEocd(Path file, long length) throws Exception {

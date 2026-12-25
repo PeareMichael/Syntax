@@ -18,7 +18,7 @@ syntax-plugin.zip
         └── publisher.sig
 ```
 
-No directory entries are required. No undeclared file, symlink, device, FIFO, encrypted entry, executable native library, nested archive, alternate manifest, duplicate path or unsupported compression method is permitted. Payload paths must begin with `plugin/`. The manifest, signature envelope and signature file are not listed as payload files in `manifest.files`; their integrity is covered by the signed package statement. The manifest must be strict UTF-8 without a BOM or duplicate object keys. Its SHA-256 is computed over the exact raw UTF-8 bytes.
+Directory entries are forbidden; the directory hierarchy is inferred from declared regular-file paths. No undeclared file, symlink, device, FIFO, encrypted entry, executable native library, nested archive, alternate manifest, duplicate path or unsupported compression method is permitted. Payload paths must begin with `plugin/`. The manifest, signature envelope and signature file are not listed as payload files in `manifest.files`; their integrity is covered by the signed package statement. The manifest must be strict UTF-8 without a BOM or duplicate object keys. Its SHA-256 is computed over the exact raw UTF-8 bytes.
 
 ## 2. Manifest and inventory
 
@@ -61,15 +61,12 @@ Extraction occurs only in a newly created private staging directory. Resolve and
 | Limit | Draft ceiling |
 |---|---:|
 | Compressed package | 25 MiB |
-| Total ZIP entries | 64 (including the three required root files) |
-| Payload files | 61 maximum |
-| Individual expanded payload file | 5 MiB |
+| Payload file count | 61 maximum (64 total ZIP entries include the three required metadata files) |
+| Individual expanded file | 5 MiB |
 | Total expanded payload | 25 MiB |
 | Expansion ratio per entry | 100:1 |
-| Manifest | 1 MiB |
-| Publisher statement | 64 KiB |
-| Central directory | 1 MiB |
-| ZIP entry path | 240 ASCII bytes maximum |
+| Manifest | 64 KiB |
+| Publisher statement | 16 KiB |
 | Protocol message | 64 KiB |
 | Host-rendered panel text | 8 KiB |
 | Outstanding requests per plugin | 16 |
@@ -109,7 +106,7 @@ For the proposed profile, `publisher.sig` is exactly 64 raw bytes containing the
 
 ### 10.1 Accepted ZIP subset
 
-The v1 candidate profile accepts only single-disk, non-encrypted ZIP archives using Stored or Deflate compression. ZIP64, split archives, unsupported general-purpose flags (including data-descriptor bit 3), encrypted entries, directory entries, symlinks and special-file modes are rejected. The archive contains only the three required root files and declared regular payload files; directory entries are not permitted. Local and central CRC/size metadata must agree without data descriptors.
+The v1 profile accepts only single-disk, non-encrypted ZIP archives using Stored or Deflate compression. ZIP64, split archives, unsupported general-purpose flags, encrypted entries, symlinks and special-file modes are rejected. Directory entries are forbidden. Data descriptors are forbidden; the general-purpose data-descriptor flag must be clear, and local headers must carry CRC and size values that exactly match the central directory.
 
 The parser must validate EOCD, central-directory bounds, every local header, filename bytes/encoding, compression method, flags, CRC-32, compressed/uncompressed sizes and data offsets. Reject overlapping entry data ranges, duplicate local-header offsets, central/local name or metadata disagreement, multi-disk fields, truncated structures, trailing polyglot payloads and ambiguous filename encodings. Enforce compressed, expanded, count and ratio limits from the first byte streamed; ZIP metadata is untrusted.
 
@@ -131,6 +128,8 @@ Add the following required vectors to the existing index:
 - `unsupported-flags`: unsupported general-purpose bit set; reject before extraction.
 - `trailing-polyglot-data`: appended data after accepted archive end; reject before extraction.
 - `reserved-device-name`: path contains a reserved device segment; reject before extraction.
+- `directory-entry`: an explicit ZIP directory entry is present; reject before extraction.
+- `data-descriptor-flag`: an entry sets the general-purpose data-descriptor flag; reject before extraction.
 - `trailing-dot-space`: path segment ends in dot or space; reject before extraction.
 - `file-directory-collision`: a path is both a file and a parent directory; reject before extraction.
 - `entry-point-not-in-inventory`: manifest entry is not an exact inventory member; reject before activation.

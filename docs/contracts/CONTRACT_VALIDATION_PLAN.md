@@ -160,3 +160,12 @@ This draft-contract correction passed exact validation in run [51695506772](http
 ### Re-run after browser source integration
 
 Run [51696193081](https://github.com/PeareMichael/Syntax/actions/runs/51696193081) succeeded on the Goal -1 integration branch with the same pinned contract snapshot and 82-check/10-positive-fixture results. No APK build or Android test was part of this workflow.
+
+
+## Strict ZIP profile reconciliation — 25 December 2026
+
+The v1 admission subset now has one aligned initial ceiling set: 25 MiB compressed archive, 64 total ZIP entries (including the three required metadata files), at most 61 payload files, 5 MiB per expanded payload file, 25 MiB total expanded payload, 100:1 maximum expansion ratio, 1 MiB central directory and 240-byte ASCII paths. Manifest and publisher statement limits are 64 KiB and 16 KiB respectively; detached Ed25519 signature is exactly 64 raw bytes.
+
+Directory entries and data-descriptor-based entries are rejected. Local headers must carry CRC and size values matching the central directory. Local entry records must begin at byte zero, be contiguous and end at the central-directory offset. The Python package-stage reference probe now applies the same root-file and payload limits.
+
+The hostile ZIP corpus adds explicit directory-entry and data-descriptor-flag cases. The Java structural probe compares generated case IDs/phases against the pinned fixture index, no longer swallows arbitrary exceptions as parser rejections, and rejects archive preambles/gaps. These corrections require a fresh CI run before acceptance.

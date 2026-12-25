@@ -52,7 +52,7 @@ def stream_payload(zf,info,declared,sha_expected,total_so_far):
                 if count>MAX_FILE: reject("reject_during_streaming_extraction","FILE_SIZE_LIMIT",info.filename)
                 if total_so_far>MAX_TOTAL: reject("reject_during_streaming_extraction","TOTAL_SIZE_LIMIT",info.filename)
                 compressed=max(1,info.compress_size)
-                if count>65536 and count/compressed>MAX_RATIO:
+                if count>compressed*MAX_RATIO:
                     reject("reject_during_streaming_extraction","COMPRESSION_RATIO_LIMIT",info.filename)
                 digest.update(chunk)
     except zipfile.BadZipFile as exc:
@@ -65,11 +65,15 @@ def stream_payload(zf,info,declared,sha_expected,total_so_far):
 
 def validate_package(archive,context,root):
     with zipfile.ZipFile(archive,"r") as zf:
-        names=zf.namelist()
+        infos=zf.infolist()
+        if len(infos)>64: reject("reject_before_extraction","ENTRY_COUNT_LIMIT",archive.name)
+        if any(info.is_dir() for info in infos):
+            reject("reject_before_extraction","DIRECTORY_ENTRY",archive.name)
+        names=[info.filename for info in infos]
         if len(names)!=len(set(names)): reject("reject_before_activation","DUPLICATE_ENTRY",archive.name)
-        manifest_raw=read_root(zf,"manifest.json",1024*1024)
-        publisher_raw=read_root(zf,"META-INF/syntax/publisher.json",64*1024)
-        signature=read_root(zf,"META-INF/syntax/publisher.sig",128)
+        manifest_raw=read_root(zf,"manifest.json",64*1024)
+        publisher_raw=read_root(zf,"META-INF/syntax/publisher.json",16*1024)
+        signature=read_root(zf,"META-INF/syntax/publisher.sig",64)
         manifest=strict_json(manifest_raw,"manifest.json")
         publisher=strict_json(publisher_raw,"publisher.json")
         manifest_schema=load(root,"schemas/plugin-manifest.schema.json")

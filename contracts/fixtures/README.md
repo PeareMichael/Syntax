@@ -69,3 +69,6 @@ The plugin contract remains `0.2.0-draft` and pending owner acceptance. The cont
 
 
 The positive fixture index now includes both diagnostics lifecycle events. The Python validator checks that the capability catalogue IDs match the protocol's lifecycle grant and permission-change allowlists exactly; the Ajv validator independently checks the event fixture schemas.
+
+
+The hostile ZIP rejection index contains 44 deterministic cases. The strict v1 subset rejects explicit directory entries and the data-descriptor flag; only regular files with local-header CRC/sizes matching the central directory are accepted. The structural probe verifies that generated cases match the pinned fixture index and that local entry records cover the archive contiguously from byte zero to the central directory.
