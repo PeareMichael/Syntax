@@ -44,6 +44,15 @@ public final class PluginManagementActivity extends Activity {
         status = text("", 13, MUTED_GREEN);
         root.addView(status, new LinearLayout.LayoutParams(-1, dp(34)));
 
+        Button simulate = button("Simulate package flow · TEST ONLY");
+        simulate.setOnClickListener(view -> new AlertDialog.Builder(this)
+            .setTitle("Run test-only plugin simulation?")
+            .setMessage("This uses a fake adapter and sample metadata only. It does not download, verify, extract, install or execute plugin code.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Run simulation", (dialog, which) -> runSimulatedInstall())
+            .show());
+        root.addView(simulate, new LinearLayout.LayoutParams(-1, dp(48)));
+
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -60,6 +69,43 @@ public final class PluginManagementActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (content != null) refresh();
+    }
+
+    private void runSimulatedInstall() {
+        try {
+            LocalPluginRepository repository = new LocalPluginRepository(this);
+            String id = "syntax.demo.sample";
+            PluginRecord record = repository.get(id);
+            if (record == null) {
+                record = new PluginRecord(id, "com.pearemichael.syntax.demo.sample",
+                    "SYNTAX Demo Plugin (Test)", "0.1.0",
+                    "Sample metadata used only to exercise the fake PMS adapter.",
+                    "SYNTAX baseline", java.util.Collections.singletonList("demo.read"),
+                    PluginRecord.State.AVAILABLE);
+                repository.put(record);
+            }
+            if (record.state == PluginRecord.State.INSTALLED_DISABLED
+                    || record.state == PluginRecord.State.ENABLED
+                    || record.state == PluginRecord.State.INSTALL_PENDING) {
+                status.setText("Test record already exists in state: " + record.state);
+                refresh();
+                return;
+            }
+            com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor =
+                new com.pearemichael.syntax.plugin.PluginPackageDescriptor(id,
+                    record.packageName, record.version,
+                    "0000000000000000000000000000000000000000000000000000000000000000", 1L);
+            com.pearemichael.syntax.plugin.PluginInstallCoordinator coordinator =
+                new com.pearemichael.syntax.plugin.PluginInstallCoordinator(repository,
+                    new com.pearemichael.syntax.plugin.FakePluginInstallAdapter());
+            com.pearemichael.syntax.plugin.PluginInstallCoordinator.Outcome outcome =
+                coordinator.install(descriptor);
+            status.setText("TEST ONLY · simulated result: " + outcome.status
+                + " · no package bytes installed");
+            refresh();
+        } catch (IOException | IllegalArgumentException error) {
+            status.setText("Test-only simulation failed safely");
+        }
     }
 
     private void refresh() {
