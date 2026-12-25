@@ -213,6 +213,7 @@ public final class MainActivity extends Activity {
     return true;
    }
    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){
+    cancelPendingFileChooserFor(view);
     failedMainFrameLoads.remove(view);
     loadingTabs.add(view);
     if(view==browser)updateReloadButton(true);
@@ -322,6 +323,12 @@ public final class MainActivity extends Activity {
     cancelPendingLocationPromptFor(target);
    }
   });
+ }
+ private void cancelPendingFileChooserFor(WebView owner){
+  if(pendingFileChooserWebView!=owner)return;
+  if(pendingFileChooserCallback!=null)pendingFileChooserCallback.onReceiveValue(null);
+  pendingFileChooserCallback=null;
+  pendingFileChooserWebView=null;
  }
  private boolean isSecurePermissionOrigin(String origin){
   if(origin==null)return false;
@@ -598,10 +605,7 @@ public final class MainActivity extends Activity {
   int index=tabs.indexOf(crashed);
   if(index<0){crashed.destroy();return;}
   boolean wasActive=index==selectedTab;
-  if(pendingFileChooserWebView==crashed){
-   if(pendingFileChooserCallback!=null)pendingFileChooserCallback.onReceiveValue(null);
-   pendingFileChooserCallback=null;pendingFileChooserWebView=null;
-  }
+  cancelPendingFileChooserFor(crashed);
   int oldId=crashed.getId();
   failedMainFrameLoads.remove(crashed);
   loadingTabs.remove(crashed);
@@ -767,10 +771,7 @@ public final class MainActivity extends Activity {
  private void closeTab(int index){
   if(index<0||index>=tabs.size())return;
   WebView removed=tabs.remove(index);
-  if(pendingFileChooserWebView==removed){
-   if(pendingFileChooserCallback!=null)pendingFileChooserCallback.onReceiveValue(null);
-   pendingFileChooserCallback=null;pendingFileChooserWebView=null;
-  }
+  cancelPendingFileChooserFor(removed);
   tabUrls.remove(index);
   tabLoaded.remove(index);
   failedMainFrameLoads.remove(removed);
