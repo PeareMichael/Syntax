@@ -487,3 +487,15 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Static review confirms bounded redirect handling, strict GitHub host validation, a 250 MiB APK ceiling, signed-manifest digest verification, package/version and installed signer comparison, and Android's user-confirmed installer handoff. The publisher RSA public key remains intentionally unset, so update checks fail closed.
 - The current runtime still has no Gradle executable, Android SDK/ADB or local project checkout. The connected GitHub interface still has no workflow-dispatch operation, and the manual-only build workflow is not on the default branch. No compile, JUnit, APK, emulator, physical-device, visual or accessibility pass is claimed.
 - Goal 0 remains incomplete. Do not start APK build/signing without the specific approval required by `docs/DEVELOPMENT_RULES.md`; do not merge to `main`, install on a physical device, publish a release or provision/change the publisher trust anchor without the applicable approval. Device 2 remains paused.
+
+
+## Resumed source audit checkpoint — 25 December 2026
+
+- Audited the live `implementation/android-browser-foundation` branch at source commit `f3370a4bc018315d8025b9bfe28b7151dd676cfa`.
+- Read back and reviewed the updater manifest parser/signature verifier, GitHub release discovery and redirect validation, APK download/digest/package/version/installed-signer verification, Android installer handoff, main browser Activity, tab/session lifecycle, WebView security settings, site permission prompts/runtime permission handoff, renderer recovery, Android manifest and Gradle configuration.
+- **No confirmed source defect was identified in this pass.** No production source files were changed; no speculative patch was made.
+- Confirmed updater trust anchor remains deliberately unconfigured: `browser_update_public_key` is empty and manifest verification fails closed. This is a release/update readiness blocker, not a reason to weaken verification.
+- The temporary Android signing identity decision remains recorded. The actual keystore certificate fingerprint still needs a safe, redacted match against the recorded certificate before any signing. No secret values were read or exposed in this audit.
+- No build, signing, workflow dispatch, APK artifact creation, installation, release, or merge was performed.
+- Current-source JVM/API 35 execution, visual review, physical-device acceptance and the complete signed update path remain unverified. Existing prior workflow evidence is not promoted to current-head evidence.
+- **Next action:** continue focused review of the remaining browser storage/resolver/test contracts, then consolidate source-only fixes and prepare one evidence-driven validation attempt subject to the exact build/signing approvals in this rulebook.
