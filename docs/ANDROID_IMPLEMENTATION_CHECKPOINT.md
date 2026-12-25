@@ -550,3 +550,17 @@ Additional reviewed changes:
 The exact JVM-only test run [51696048479](https://github.com/PeareMichael/Syntax/actions/runs/51696048479) was queued on earlier integration commit `17e407063453f72c13b9e8c4a8f738c6f192862c`; a later source-audit update also queued a fresh run on the current branch. Read back the latest run before claiming the unit tests passed. The contract validation workflow also runs on pushes to the Goal -1 branch.
 
 No APK build, signing, emulator install, release, publication or deployment was performed.
+
+
+## Goal -1 JVM unit-test result — 25 December 2026
+
+The first unit-test workflow attempt, run [51696048479](https://github.com/PeareMichael/Syntax/actions/runs/51696048479), did not execute Gradle because the copied `gradlew` file had lost its executable bit (exit 126). The file mode was corrected to `100755`.
+
+The next run exposed two incorrect test expectations for trailing slashes on bare localhost/IPv4 URLs. The resolver correctly returns the URI without an added slash, consistent with its existing IPv6 behaviour; the test expectations were corrected.
+
+Run [51696414123](https://github.com/PeareMichael/Syntax/actions/runs/51696414123), job `159807045287`, then completed successfully on exact commit `8110f55ca69a75270aed0fdc530072ac7c2e2e85`:
+- `BrowserAddressResolverTest`: 25 tests, 0 failures, 0 errors, 0 skipped.
+- `BrowserNavigationPolicyTest`: 8 tests, 0 failures, 0 errors, 0 skipped.
+- **33/33 JVM unit tests passed.**
+
+The workflow ran only `testDebugUnitTest` and uploaded JUnit XML. It did not run `assembleDebug`, `assembleRelease`, signing, emulator instrumentation, APK artifact upload or installation. The API 35 instrumentation test remains unexecuted on this exact integration head.
