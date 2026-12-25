@@ -225,3 +225,28 @@ Still outstanding before G-1.1 can be closed:
 - Cross-branch file-content comparisons for duplicate/competing docs and schemas.
 
 No branch, PR, commit, source file, workflow, history or artifact was deleted or altered by these read-only inventory checks.
+
+
+## 13. Artifact-backed CI diagnosis and validation-count resolution
+
+### Android browser artifact
+- Run: `51682603387`.
+- Job: `159761455055`.
+- Artifact: `17808665757`, `syntax-browser-debug-and-tests`.
+- Artifact SHA-256: `fe8472422af38a21fd368e00f3d2180f92b3ed4458842ba77b14e52f0f89e38c`.
+- Unit XML: 12 resolver tests, 0 failures on the older implementation branch commit.
+- Instrumentation XML: 1 test, 1 failure.
+- Exact failure: WebView API `getSettings()` called from the instrumentation runner thread rather than the main/UI thread, at `BrowserEngineSmokeTest.java:58`.
+- The source correction exists in PR #5 / API35 fix branch and cumulative recovery branch. No new run has verified the recovery head.
+
+This corrects the preliminary statement that the failure root cause was unknown. The previous successful run #51665026405 did not include emulator instrumentation.
+
+### Contract validation log
+- Run: `51658834316`.
+- Job: `159682779451`.
+- Exact Python result line: `RESULT: PASS (80 checks)`.
+- Exact corpus result: 42 deterministic hostile ZIP vectors generated twice and hash-compared.
+- Package-stage reference rejects: 16; streaming-stage reference rejects: 2.
+- The run output states signature verification is stubbed and no production ZIP parser, production trust, broker or Android runtime is claimed.
+
+**Resolved:** 80 is the tested count for this run; 48 is an earlier checkpoint/stale summary. The 42 generated ZIPs are transient CI inputs, not a committed binary corpus.
