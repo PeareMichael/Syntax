@@ -1,5 +1,6 @@
 package com.pearemichael.syntax;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -88,7 +89,8 @@ public final class MainActivity extends Activity {
   forward=button("›",false); forward.setContentDescription("Forward");
   Button reload=button("↻",false); reload.setContentDescription("Reload");
   Button home=button("⌂",false); home.setContentDescription("Home");
-  addNav(nav,back); addNav(nav,forward); addNav(nav,reload); addNav(nav,home);
+  Button settings=button("⚙",false); settings.setContentDescription("Settings");
+  addNav(nav,back); addNav(nav,forward); addNav(nav,reload); addNav(nav,home); addNav(nav,settings);
   root.addView(nav);
 
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
@@ -115,10 +117,11 @@ public final class MainActivity extends Activity {
   back.setOnClickListener(v->{if(browser.canGoBack())browser.goBack();updateNavigation();});
   forward.setOnClickListener(v->{if(browser.canGoForward())browser.goForward();updateNavigation();});
   reload.setOnClickListener(v->browser.reload());
-  home.setOnClickListener(v->browser.loadUrl(BrowserAddressResolver.HOME_URL));
+  home.setOnClickListener(v->browser.loadUrl(BrowserPreferences.getHomePage(this)));
+  settings.setOnClickListener(v->showSettings());
   updateNavigation();
   Bundle saved=state==null?null:state.getBundle("syntax.web_state");
-  if(saved==null||browser.restoreState(saved)==null) browser.loadUrl(BrowserAddressResolver.HOME_URL);
+  if(saved==null||browser.restoreState(saved)==null) browser.loadUrl(BrowserPreferences.getHomePage(this));
  }
 
  private void configureBrowser(){
@@ -157,6 +160,29 @@ public final class MainActivity extends Activity {
     progress.setProgress(value);progress.setVisibility(value>=100?View.GONE:View.VISIBLE);
    }
   });
+ }
+ private void showSettings(){
+  EditText homePage=new EditText(this);
+  homePage.setSingleLine(true);
+  homePage.setText(BrowserPreferences.getHomePage(this));
+  homePage.setHint("https://example.com");
+  homePage.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
+  int inset=dp(20);
+  LinearLayout container=new LinearLayout(this);
+  container.setPadding(inset,dp(4),inset,0);
+  container.addView(homePage,new LinearLayout.LayoutParams(-1,dp(52)));
+  new AlertDialog.Builder(this)
+   .setTitle("Browser settings")
+   .setMessage("Home page")
+   .setView(container)
+   .setNegativeButton("Cancel",null)
+   .setPositiveButton("Save",(dialog,which)->{
+    if(BrowserPreferences.setHomePage(this,homePage.getText().toString())){
+     Toast.makeText(this,"Home page saved.",Toast.LENGTH_SHORT).show();
+    }else{
+     Toast.makeText(this,"Enter a valid HTTP or HTTPS address.",Toast.LENGTH_LONG).show();
+    }
+   }).show();
  }
  private void loadAddress(){
   String url=BrowserAddressResolver.resolve(address.getText().toString());
