@@ -1,25 +1,27 @@
 # SYNTAX updater integration readiness
 
-**Status:** Integration preparation only. No APK build, signing operation, key generation or key configuration is performed by this work.
+**Status:** Partial application integration exists; the end-to-end updater is not yet release-ready. No APK build, signing operation, key generation or key configuration is performed by this work.
 
 ## Existing source components
 
 - `BrowserUpdateChecker`: discovers the latest official GitHub release, validates trusted HTTPS endpoints and verifies the signed manifest using the pinned publisher public key resource.
 - `BrowserUpdateManifest`: strict manifest parsing, RSA/SHA-256 signature verification, package/version checks and APK digest verification.
-- `BrowserUpdateInstaller`: downloads to app-controlled storage, verifies the digest, package ID, version and installed signing certificate, then exposes the verified DownloadManager content URI for Android's installer handoff.
+- `BrowserUpdateInstaller`: downloads through Android DownloadManager, verifies the digest, package ID, version and installed signing certificate, then exposes the verified DownloadManager content URI for Android's installer handoff.
 - `browser_update_public_key`: intentionally empty. Verification fails closed until the owner approves creation and custody of a separate updater-publisher identity and the corresponding public key is reviewed.
+- `MainActivity.showSettings()`: already exposes a **Check for updates** action.
+- `MainActivity.checkForUpdates()`: already performs release discovery on a worker thread and presents verified update availability.
+- `MainActivity.downloadAndVerifyUpdate()`: already downloads/verifies on a worker thread and asks before handing the APK to Android.
+- `MainActivity.prepareUpdateInstall()`: already handles Android's per-app unknown-source install permission and user-confirmed installer handoff.
 
-## Required application integration
+## Remaining application integration
 
-1. Add a browser-owned **Check for updates** entry in Settings/About.
-2. Run release discovery and download/verification on a bounded background executor; never block the UI thread.
-3. Present candidate version and release notes before downloading.
-4. Show progress and allow cancellation; do not treat a completed download as verified.
-5. Invoke the Android package installer only after manifest signature, SHA-256, package ID, version and signer continuity checks pass.
-6. Respect Android's package-install confirmation and any required per-app install permission. No silent-install promise.
-7. Observe installer result where supported; on next launch verify installed version. Never uninstall first; in-place package updates preserve app data when package ID and signing identity remain compatible.
-8. Keep the current installed app and user data untouched on cancellation or failure; clean only temporary staged files.
-9. Add tests for UI state, executor/error handling, cancellation, install permission denial, installer handoff, and post-update version verification.
+1. Replace the current non-cancellable waiting dialogs with visible download progress and a working cancel action.
+2. Make cancellation interrupt the worker, remove the active DownloadManager request and clean temporary staged files without touching the installed app or browser data.
+3. Ensure worker completion cannot update a dismissed Activity; handle Activity destruction/recreation and duplicate update actions safely.
+4. Keep the verified APK staged only until the user chooses to continue or cancel; clean it on cancellation, failure or stale handoff.
+5. Record the expected version before installer handoff, then verify on the next app launch/resume that the installed version reached that version. Report cancellation/failure accurately; never uninstall first.
+6. Add focused tests for progress reporting, cancellation and DownloadManager cleanup, UI state/lifecycle, installer permission denial, installer handoff, and post-update version verification.
+7. Keep app updater trust separate from Android APK signing identity and any future plugin publisher trust.
 
 ## Security boundary
 
@@ -30,15 +32,16 @@ The updater publisher RSA key is distinct from the Android APK signing key and a
 - [ ] Owner approves creation/custody of a dedicated updater publisher identity.
 - [ ] Public key fingerprint and encoded public key are reviewed and configured.
 - [ ] Signed release manifest is produced by a controlled process and independently verified.
-- [ ] End-to-end tests cover discovery through installer handoff.
+- [ ] End-to-end tests cover discovery through installer handoff, cancellation and failure cleanup.
 - [ ] Physical-phone update test confirms Android confirmation and app-data continuity.
-- [ ] Failure/cancellation paths preserve the installed app and user data.
+- [ ] Post-install verification confirms the expected version is running.
 - [ ] Only after source review and test acceptance may a signed APK be built.
 
 ## Verified implementation gaps from source review
 
-- No Settings/About action currently invokes `BrowserUpdateChecker.checkForUpdate`; discovery is not user-accessible in the browser UI.
-- `BrowserUpdateInstaller.downloadAndVerify` is explicitly blocking and polls DownloadManager. It must be called only from a worker, and currently has no caller-provided cancellation/progress callback.
-- The current installer helper returns a DownloadManager content URI after checks, but a complete ActivityResult/installer-permission flow and post-install result handling are not yet integrated.
-- Add tests for worker dispatch, progress/cancel, download cleanup on every failure, installer permission denial, and re-checking the installed version after returning from Android's package installer.
-- A focused JVM test now locks in the fail-closed behaviour when the publisher public key is empty. This does not make updater discovery or installation operational.
+- Update discovery is already reachable from Browser settings; do not duplicate this entry point.
+- Release discovery and APK download currently run on dedicated raw worker threads, but there is no user-visible progress or cancellation callback.
+- `BrowserUpdateInstaller.downloadAndVerify` is blocking and polls DownloadManager. It removes the active request on several failures and thread interruption during its sleep, but has no explicit cancellation/progress contract and needs a complete cleanup review.
+- The current installer helper returns a DownloadManager content URI after checks. The Activity launches Android's installer, but does not persist the expected version or verify after returning/relaunching that the update actually installed.
+- The current JVM workflow (run #46, commit `4750cffa8d409d7db13e71a34fd9b9bb33938ecc`) completed successfully. Its archived JUnit XML reports **61 tests, 61 passed, 0 failures, 0 errors**: 50 address resolver, 2 tab-selection bounds, and 9 update-checker tests. This is JVM unit evidence only, not a physical-device updater test or APK build.
+- The public publisher key resource remains empty; the fail-closed test verifies that missing-key behaviour. It does not make updater discovery or installation operational.
