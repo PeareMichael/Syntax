@@ -30,7 +30,7 @@ public final class BrowserUpdateInstaller {
         DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
         if (manager == null) throw new IOException("Android DownloadManager is unavailable.");
 
-        String fileName = "syntax-update-" + manifest.versionCode + ".apk";
+        String fileName = "syntax-update-" + manifest.versionCode + "-" + System.currentTimeMillis() + ".apk";
         DownloadManager.Request request = new DownloadManager.Request(Uri.parse(manifest.apkUrl));
         request.setTitle("SYNTAX update " + manifest.versionName);
         request.setDescription("Downloading and verifying SYNTAX");
