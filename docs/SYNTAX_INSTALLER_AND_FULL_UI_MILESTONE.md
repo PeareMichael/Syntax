@@ -1,61 +1,56 @@
 # SYNTAX Installer, Installer UI and Full-App Theme Milestone
 
-**Status:** Active — first installer dashboard implementation committed; verification and full-app polish outstanding  
-**Working branch:** `feature/installer-full-ui-milestone`  
-**Baseline:** `feature/green-black-brand-refresh` at `bac64c9a26fb5440879905da54a230894021fa35`  
-**Owner:** SYNTAX project owner  
+**Status:** Source implementation and no-emulator validation passing; rendered UI and owner-run device acceptance remain open.  
+**Working branch:** `fix/installer-retained-state-lifecycle`  
+**Current source checkpoint:** `8e3476427a4455e37d9fa5650b9ee23ba28ae7a1`  
+**Pull request:** [#19 — draft, open, unmerged](https://github.com/PeareMichael/Syntax/pull/19)  
 **Device 1:** Host-app updater, installer experience and full-app theme  
-**Device 2:** Independent Plugin Management System (PMS)
+**Device 2:** Independent Plugin Management System (PMS) SDK/contract workstream
 
 ## Goal
 
 Deliver these three parts together as one milestone, extending the approved SYNTAX browser baseline rather than replacing it:
 
-1. A complete secure host-application update/installer engine.
-2. A dedicated, polished Installer & Updates screen with functional subpanels.
+1. A secure host-application update/installer engine.
+2. A dedicated Installer & Updates screen with functional subpanels.
 3. A coherent black-and-green UI theme applied throughout the application.
 
-The existing browser layout, navigation, tabs, working browser functions, Android signing identity and updater publisher trust anchor must be preserved.
+Preserve the two owner-approved layouts exactly: the existing browser layout and the existing Installer & Updates layout, including their structure, tabs, panels and controls. Do not redesign or rearrange them. Keep the existing app signing identity and updater publisher trust anchor unchanged.
 
-## Device 1 work sequence
+## Device 1 acceptance checklist
 
-- [ ] Audit and retain the existing update discovery, signed-manifest verification, APK download, digest/package/version/signer checks and Android installer hand-off.
-- [ ] Close any engine gaps found by source and test review; expose observable operation states/progress without weakening verification.
-- [x] Add a dedicated Installer & Updates entry point in the SYNTAX menu and Settings.
-- [x] Add the initial themed installer dashboard with current version, update status, check, download/verification, Android hand-off, outcome and retry controls. Further lifecycle and UI review remains outstanding.
-- [x] Add Overview, Package and Security subpanels, including retained package metadata and digest. Expand/validate their interactions during the remaining UI review.
-- [x] Add safe cancellation during DownloadManager transfer and private-cache copy, removing the in-flight download/temp file when cancellation is observed.\n- [ ] Complete lifecycle/accessibility review and test every control, including activity recreation, pending package recovery and Android installer cancellation/retry.
-- [x] Extend the app-wide theme to shared dialog surfaces and establish matching installer cards, controls and progress/status styling.\n- [ ] Complete visual polish and consistency review for Settings, Downloads, Bookmarks, History, Privacy and every remaining subpanel.
-- [ ] Preserve the approved browser baseline and verify browser regression tests.
-- [ ] Run CI/unit tests and source/security review. A dashboard launch instrumentation test has been authored but not run. Record CI separately from physical-phone acceptance.
-- [ ] Obtain physical Galaxy A14 validation for the installer lifecycle and full UI before milestone acceptance.
+- [x] Update discovery, signed-manifest verification, APK download, digest/package/version/signer checks and Android's user-confirmed installer hand-off are implemented in source.
+- [x] Installer dashboard and Overview, Package and Security panels are implemented; cancellation, retained package recovery, metadata rollback and activity recreation handling have focused source tests.
+- [x] Cancellation and package-persistence transitions are synchronized.
+- [x] Expired-cache cleanup preserves the exact pending verified APK, removes only expired unreferenced update archives and leaves unrelated cache files untouched.
+- [x] Installer regression instrumentation cases are authored and compile.
+- [x] Browser source regression suite covers WebView restrictions/rendering, homepage validation, bookmarks, site permissions, signed update manifest/digest, downloads, tabs, history and permission cancellation.
+- [x] Source review confirms JavaScript is enabled for normal browsing, local file/content access is disabled, file-origin universal access is disabled, mixed content is blocked, Safe Browsing is enabled, third-party cookies are disabled and no native JavaScript bridge is exposed.
+- [x] Black-and-green theme resources and shared app/dialog theme are present in source.
+- [x] No-emulator JVM and instrumentation-source validation passed on the current checkpoint.
+- [ ] Execute instrumentation tests on an emulator — intentionally skipped by owner instruction; do not schedule.
+- [ ] Rendered UI, dialogs, menus, progress and accessibility acceptance — remains unverified without runtime execution.
+- [ ] Owner-run Galaxy A14 Android 15 validation — pending a future APK build explicitly approved by the owner. The assistant must not test on the owner's phone.
 
-## Device 2 coordination
+## Device 2 coordination and PMS
 
-Device 2 works independently on `work/plugin-management-device-2`. Device 1 must not edit or block that branch, depend on its schedule, or route plugin installation through the host-app updater.
+Device 2 is the independent `PeareMichael/Syntax-plugin-foundation` repository, branch `device-2/v0.7-host-integration-prep`. Do not import its code into this branch or treat its SDK tests as proof of a production Android host.
 
-Latest observed Device 2 state at milestone kickoff:
-- PMS 0.1–0.6 are marked implemented in its milestone record.
-- Its record reports 85 JVM tests passing and Android instrumentation test source compilation.
-- Instrumentation execution and physical-phone validation remain outstanding.
-- PMS 0.5 is a fake-adapter contract/test path, not a production plugin package installer or execution runtime.
-- Device 2's latest verification workflow was pending when inspected; do not mark its final verification complete until the run is read back.
-
-After Device 1 completion and verification, inspect Device 2's actual branch head and evidence, then integrate only the implementation that is genuinely complete. Conduct a joint architecture, security, compatibility, lifecycle and functionality review before accepting integration. Keep host-app updates and plugin package lifecycle separate.
+The host baseline reviewed for PMS is contract `0.1.0-draft` / API `1.0.0`; Device 2's immutable contract pin is `0.2.0-draft` / API `1.1.0`, with an additive default-deny diagnostics-report capability. The pinned contract's schema/fixture reference validation passed, but the version mismatch must be explicitly reconciled and repinned before host integration. The real Android plugin host, broker, publisher trust, package admission, runtime and host-backed integration tests remain unimplemented/unverified. Keep PMS integration blocked rather than inventing an adapter or claiming production readiness.
 
 ## Security and approval boundaries
 
-- Preserve the existing Android app signing identity and updater publisher trust anchor.
-- Do not generate, rotate, export or replace signing keys.
+- Preserve the existing Android app signing identity and updater publisher trust anchor; do not generate, rotate, export or replace signing keys.
 - Android's normal installation confirmation remains mandatory; no silent install or platform-security bypass.
-- No GitHub release publication, APK build/sign/release, merge, deployment or other irreversible/external action without explicit owner approval.
+- Build/assemble APKs, signing, release, publication, deployment and merge require explicit owner approval.
+- Build and signed-release workflows must remain manual-dispatch-only. Do not dispatch them without explicit approval.
 - Do not claim tests, publication or physical-device checks passed without direct evidence.
-- Do not use Termux or emulator testing as a substitute for physical-phone validation.
+- Emulator tests are intentionally skipped. The owner will personally test the APK after explicitly approving its build.
+- Do not change either approved UI layout.
 
 ## Acceptance
 
-The milestone is complete only when all three Device 1 deliverables are implemented and reviewed, automated checks pass, the browser baseline remains intact, physical-device checks are recorded, and the Device 2 integration review is complete with limitations clearly documented.
-
+The milestone is not complete until source checks, browser and installer runtime behaviour, rendered UI/theme review and owner-run physical-device acceptance are recorded. PMS host integration remains a separate blocked workstream and must not be represented as accepted merely because the Device 1 installer milestone is complete.
 
 ## Implementation checkpoint — 25 December 2026
 
@@ -433,3 +428,15 @@ Read-back verified:
 - No APK assembly, signing, release, publication, deployment or merge was performed.
 
 This correction supersedes the earlier source-review statement that no further confirmed installer defect had been found. The cleanup defect is corrected in source and compile-validated; runtime acceptance remains open.
+
+
+## Latest verified checkpoint — 25 December 2026
+
+- [Run 51860272442](https://github.com/PeareMichael/Syntax/actions/runs/51860272442) completed successfully against the exact source SHA `8e3476427a4455e37d9fa5650b9ee23ba28ae7a1`.
+- The sole `unit-tests` job succeeded. Its log confirms `testDebugUnitTest` completed with `BUILD SUCCESSFUL`, followed by `compileDebugAndroidTestJavaWithJavac` with `BUILD SUCCESSFUL`.
+- This workflow installs the Android SDK platform only. It does not assemble an APK, start an emulator or execute instrumentation tests.
+- Read-only browser source acceptance reviewed WebView restrictions, mixed-content handling, safe browsing, third-party cookies, non-standard scheme blocking, per-origin HTTPS media/location prompts, Android runtime permission gating, pending chooser/permission cancellation, renderer recovery and WebView teardown. No additional confirmed defect was found in this pass.
+- Theme source review confirmed the shared dark app/dialog theme and black, dark-surface, green, light-text and muted-text resources. Visual rendering remains unverified.
+- PMS source reconciliation remains as stated above: the immutable Device 2 0.2.0/API 1.1.0 contract pin is not interchangeable with the reviewed host 0.1.0/API 1.0.0 draft. Device 2's closeout explicitly says real host integration is blocked pending Device 1 host entrypoint, bridge, capability enforcement, session/lifecycle, trust/admission and approved test-install evidence.
+- No further source change was justified by this read-only review. The previous confirmed retained-cache cleanup defect remains fixed in commit `c2aa7369a58d5573dec172cd8c0b08604c65d346`; its regression test compiled in run 51860141779.
+- PR #19 remains open, draft and unmerged. No APK build/sign/release, publication, deployment, emulator test or phone test was performed.
