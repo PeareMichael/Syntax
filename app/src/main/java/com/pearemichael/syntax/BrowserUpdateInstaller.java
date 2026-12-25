@@ -53,7 +53,7 @@ public final class BrowserUpdateInstaller {
                 long total = cursor.getLong(
                     cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
                 if (!BrowserUpdateManifest.isWithinApkSizeLimit(received)
-                    || !BrowserUpdateManifest.isWithinApkSizeLimit(total)) {
+                    || (total >= 0L && !BrowserUpdateManifest.isWithinApkSizeLimit(total))) {
                     manager.remove(id);
                     throw new IOException("Update APK exceeds the permitted download size.");
                 }
