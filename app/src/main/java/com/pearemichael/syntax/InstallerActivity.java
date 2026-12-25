@@ -82,8 +82,46 @@ public final class InstallerActivity extends Activity {
         pendingVersionCode = prefs.getLong(KEY_VERSION_CODE, 0L);
         pendingVersionName = prefs.getString(KEY_VERSION_NAME, null);
         pendingDigest = prefs.getString(KEY_DIGEST, null);
-        if (pendingUri == null || pendingVersionCode <= 0L || pendingVersionName == null) {
+        boolean validDigest = pendingDigest != null
+            && pendingDigest.matches("(?i)[0-9a-f]{64}");
+        boolean validUri = pendingUri != null
+            && "content".equals(pendingUri.getScheme())
+            && (getPackageName() + ".updates").equals(pendingUri.getAuthority());
+        if (!validUri || pendingVersionCode <= 0L || pendingVersionName == null || !validDigest) {
             clearPending();
+            return;
+        }
+        try {
+            PackageInfo installed;
+            if (Build.VERSION.SDK_INT >= 33) {
+                installed = getPackageManager().getPackageInfo(getPackageName(),
+                    android.content.pm.PackageManager.PackageInfoFlags.of(0));
+            } else {
+                //noinspection deprecation
+                installed = getPackageManager().getPackageInfo(getPackageName(), 0);
+            }
+            long installedCode = Build.VERSION.SDK_INT >= 28
+                ? installed.getLongVersionCode() : installed.versionCode;
+            BrowserUpdateInstallResult.Outcome outcome = BrowserUpdateInstallResult.classify(
+                pendingVersionCode, pendingVersionName, installedCode, installed.versionName);
+            if (outcome == BrowserUpdateInstallResult.Outcome.INSTALLED
+                || outcome == BrowserUpdateInstallResult.Outcome.NEWER_VERSION_PRESENT) {
+                clearPending();
+                lastStatus = "The retained update is already installed; no retry is needed.";
+                return;
+            }
+        } catch (android.content.pm.PackageManager.NameNotFoundException error) {
+            clearPending();
+            lastStatus = "The installed SYNTAX package could not be verified. The retained update was discarded.";
+            return;
+        }
+        java.io.File retained = new java.io.File(getCacheDir(), "verified-updates");
+        // A persisted content URI is useful only while its private cached package still exists.
+        String fileName = pendingUri.getLastPathSegment();
+        java.io.File packageFile = fileName == null ? null : new java.io.File(retained, fileName);
+        if (packageFile == null || !packageFile.isFile() || !packageFile.canRead()) {
+            clearPending();
+            lastStatus = "The retained update package is no longer available. Check for updates to download it again.";
         } else {
             lastStatus = "A verified update is retained and ready for installation.";
         }
