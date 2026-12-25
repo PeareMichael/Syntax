@@ -13,7 +13,7 @@
 - [x] Persisted homepage preference and validation.
 - [x] Bookmark persistence, save/list/open/edit/delete.
 - [x] History recording, listing and clear-all.
-- [x] Up to 20 tabs, tab creation/switch/close and lazy URL-session restoration.
+- [x] Up to 8 tabs, tab creation/switch/close and lazy URL-session restoration.
 - [x] Android DownloadManager integration, download list/status, cancel and open completed file.
 - [x] Sanitised download filenames.
 - [x] User-mediated camera/microphone/location prompts, optional remembered per-origin allow/block decisions, a site-permission management/revocation screen and Android runtime permission checks.
