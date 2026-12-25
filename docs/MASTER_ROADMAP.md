@@ -1,6 +1,6 @@
 # SYNTAX — Master Product Roadmap
 
-**Status:** Initial baseline — proposed for staged implementation  
+**Status:** Goal -1 active; product roadmap retained as the authoritative post-consolidation plan  
 **Product:** SYNTAX  
 **Primary repository:** https://github.com/PeareMichael/Syntax  
 **Default branch:** `main`  
@@ -30,8 +30,8 @@ SYNTAX is an Android browser and reusable plugin platform. It will provide a rel
 
 The project has two primary product goals:
 
-1. **SYNTAX Browser:** a native Android application with a secure GitHub-based browser update flow and GitHub-based plugin discovery, download, installation, update and removal. The initial rendering engine will be selected through an explicit technical evaluation; the browser application itself is not a website wrapped in an APK.
-2. **Universal Diagnostics Plugin and Master Template:** a complete reference plugin and cloneable foundation for future plugins, developed in a separate plugin repository against the browser's versioned host contract. The browser and plugin are co-designed and tested together, while remaining independently versioned and installable.
+1. **SYNTAX Browser:** a native Android application with a secure GitHub-based browser update flow and GitHub-based plugin discovery, download, installation, update and removal. Goal 0 uses Android System WebView behind a replaceable internal engine boundary; later full-browser engine reconsideration remains evidence-led. The browser application itself is not a website wrapped in an APK.
+2. **Universal Diagnostics Plugin and Master Template:** a complete reference plugin and cloneable foundation for future plugins, maintained in the SYNTAX monorepo as independently packaged, versioned and installable plugins against the browser's versioned host contract. The browser and plugin are co-designed and tested together.
 
 The browser and plugin foundation must be designed and tested together. The first complete plugin will be a diagnostics/admin plugin based on the universal template. It will serve as the end-to-end proof that the browser, plugin host, permissions, lifecycle, UI and package/update mechanisms work together.
 
@@ -448,7 +448,7 @@ The plan is deliberately limited to:
 1. A reliable native Android browser with GitHub-based browser updates.
 2. An independently installable plugin platform, proven by Universal Diagnostics and a second plugin generated from the master template.
 
-The separate plugin repository has a companion planning document at [`docs/SYNTAX_PLUGIN_COMPATIBILITY_PLAN.md`](https://github.com/PeareMichael/-Adim-diagnostics-plugin/blob/main/docs/SYNTAX_PLUGIN_COMPATIBILITY_PLAN.md). Its existing EXTENZA implementation and approved project plan remain intact. The companion document is a SYNTAX planning track only; it does not assert that the current plugin is SYNTAX-compatible.
+**Historical note (24 December 2026):** an earlier planning track considered a separate diagnostics repository and reviewed EXTENZA material for reusable concepts. That track is not the current SYNTAX delivery layout. The accepted initial layout is the SYNTAX monorepo with independent plugin package boundaries; EXTENZA remains a lessons-learned reference and is not copied blindly.
 
 The detailed plan supersedes no existing security or approval boundary. In particular, no signing-key creation/change or signing operation is authorised by planning; each still requires explicit approval. Browser installation must use Android's supported installer flow, and the plan does not promise silent self-installation.
 
@@ -458,11 +458,10 @@ The detailed plan supersedes no existing security or approval boundary. In parti
 1. Verify and record repository access, branch and Actions configuration.
 2. Establish the project development/prevention standard in GitHub.
 3. Create the browser architecture and versioned plugin-contract specifications in SYNTAX.
-4. Audit the separate diagnostics repository and identify EXTENZA-specific code versus reusable concepts.
-5. Cross-review and record the same SYNTAX compatibility contract in both repositories before dependent implementation.
-6. Review the architecture before beginning browser implementation.
-7. Implement and verify the browser foundation and minimal plugin host.
-8. Adapt/build Universal Diagnostics against the agreed contract, verify it end-to-end, then freeze the master template.
+4. Keep EXTENZA as a lessons-learned reference only; do not make a separate diagnostics repository a prerequisite.
+5. Keep the SYNTAX host contract and independent plugin packages versioned in the SYNTAX monorepo.
+6. After Goal -1 exits, implement and verify Goal 0 before resuming the full plugin host/runtime work.
+7. Implement Universal Diagnostics only after the host/runtime foundation is ready; then prove the reusable template with the second independent plugin.
 
 ## 12. Development rulebook and AUTO SUGGEST
 
@@ -473,9 +472,9 @@ The governing working standard is [`docs/DEVELOPMENT_RULES.md`](DEVELOPMENT_RULE
 1. Use the Phase A and architecture-readiness addendum in `FIRST_TWO_GOALS_ACTION_PLAN.md` as the current checkpoint.
 2. Complete the target Android/device policy, browser-engine proof and plugin-runtime proof before accepting the architecture.
 3. Specify the browser-owned versioned plugin API, manifest/package format, threat model, data/migration contract and test fixtures.
-4. Record the same SYNTAX contract version and compatibility range in the separate plugin repository without merging or replacing EXTENZA history.
-5. Review the complete architecture and compatibility contract before substantial implementation.
-6. Only after those gates pass, begin the smallest native browser foundation and minimum plugin-host proof.
+4. Keep the SYNTAX contract version and compatibility range in the same monorepo; preserve independent plugin package/version/release boundaries.
+5. Complete Goal -1 consolidation before resuming Goal 0 implementation.
+6. Do not implement a full plugin runtime before Goal 0 is complete and its dependencies are ready.
 
 The existing EXTENZA branch divergence and release provenance discrepancy are recorded in the companion plugin compatibility plan. Do not merge the divergent branches as a shortcut.
 
