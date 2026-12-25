@@ -254,6 +254,10 @@ public final class BrowserEngineSmokeTest {
                 null, store.getDecision("https://example.com", SitePermissionStore.CAMERA));
             assertFalse("Unsupported schemes must not be remembered",
                 store.setDecision("file:///tmp/page", SitePermissionStore.LOCATION, true));
+            assertFalse("Sensitive site permissions must not be remembered for insecure HTTP origins",
+                store.setDecision("http://example.com/page", SitePermissionStore.CAMERA, true));
+            assertEquals("An insecure HTTP origin must never receive a remembered allow decision",
+                null, store.getDecision("http://example.com", SitePermissionStore.CAMERA));
         } finally {
             store.clearAll();
             android.content.SharedPreferences.Editor editor = preferences.edit();
