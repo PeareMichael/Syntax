@@ -178,7 +178,7 @@ public final class CapabilityBroker {
                             || "warning".equals(severity) || "error".equals(severity))) {
                         return error(requestId, "INVALID_PARAMS", "Invalid panel severity");
                     }
-                    if (!params.has("actions") || !params.getJSONArray("actions").isEmpty()) {
+                    if (!params.has("actions") || params.getJSONArray("actions").length() != 0) {
                         return error(requestId, "INVALID_PARAMS", "Panel actions are not supported");
                     }
                     services.presentInformationPanel(pluginId, title, body, severity);
