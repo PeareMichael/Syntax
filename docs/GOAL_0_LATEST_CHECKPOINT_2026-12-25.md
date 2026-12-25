@@ -174,3 +174,16 @@ Date: 25 December 2026
 - Do not merge, publish publicly, or mark Goal 0 complete. Device 2 integration remains gated until Goal 0 acceptance.
 
 **Current decision:** continue safe source/security review and prepare the physical-device handoff. Do not create/configure the updater publisher key, claim physical acceptance, or call this validation APK the final Goal 0 release without the outstanding approvals and evidence.
+
+## User-directed physical-test route — Diagnostics Plugin Foundation — 25 December 2026
+
+- User direction is to use the separate **Diagnostics Plugin Foundation** for physical Galaxy A14 testing and evidence collection. Do not substitute Termux testing, computer-only checks or emulator testing as the acceptance route.
+- Device 2 repository: `PeareMichael/Syntax-plugin-foundation`; active preparation branch: `device-2/v0.7-host-integration-prep`; latest branch head rechecked as `eb040e4243d6d865da2e54e684a137a2df48775b`.
+- Device 2 V0.7 independent SDK preparation is complete and can continue independently. Its SDK/fake-transport tests and prepared compatibility vectors are not real SYNTAX-host or physical-device evidence.
+- Re-read Device 2's `docs/DEVICE_2_HOST_HANDOFF.md` and `docs/V0_7_DEVICE_2_CLOSEOUT_HANDOFF.md`. The plugin requires Device 1 to provide an actual host runtime/entrypoint, concrete session-bound bridge, host-owned capability/lifecycle enforcement, diagnostics consent/redaction mapping, and a trusted test-install/removal route. Its current demo package has a zero-placeholder signature and is explicitly non-installable.
+- Re-read Device 1 architecture at this branch head: `PluginHost` is currently a later boundary; no production plugin runtime, bridge, admission/trust store or real host-backed test path is implemented. Android System WebView for ordinary browsing is not itself a plugin runtime and must not be treated as one.
+- Therefore the user's chosen physical-test route is recorded, but **plugin-driven physical testing is currently BLOCKED on Device 1 host implementation and security design**. Do not claim the plugin can already run in SYNTAX, and do not install Device 2's placeholder package.
+- The next safe integration step is a reviewed, minimal host/runtime design that maps the pinned Device 2 contract without changing its immutable snapshot or inventing SDK semantics. Runtime isolation, session binding, capability enforcement, diagnostics privacy and package trust must be evidenced before a test package is admitted. Any new runtime/dependency or change to the Goal 0 scope must be surfaced as a real scope decision rather than silently added.
+- This user direction supersedes any suggestion that manual-only testing is the intended final path. It does not waive the existing security, signing-key, install and release approvals.
+
+**Current status:** Device 2 remains working independently; Device 1 continues the browser/updater foundation. Goal 0 is not complete. Physical acceptance must use the Diagnostics Plugin Foundation once a real, reviewed Device 1 host path exists.
