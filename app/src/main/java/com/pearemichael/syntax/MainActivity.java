@@ -991,11 +991,6 @@ public final class MainActivity extends Activity {
       .setPositiveButton("Continue",(d,w)->prepareUpdateInstall())
       .show();
  }
- private void clearVerifiedUpdateState(){
-  getSharedPreferences("syntax_update_state",MODE_PRIVATE).edit()
-      .remove("verified_update_uri").remove("verified_update_version_code")
-      .remove("verified_update_version_name").remove("verified_update_created_at").apply();
- }
  private void prepareUpdateInstall(){
   if(pendingUpdateUri==null)return;
   if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
