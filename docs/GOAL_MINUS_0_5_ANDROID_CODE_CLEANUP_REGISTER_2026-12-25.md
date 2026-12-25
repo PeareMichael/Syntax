@@ -3,7 +3,7 @@
 **Assessment date:** 25 December 2026  
 **Source baseline:** `bb657c1219cb5320c99e0e2fd8f8c3d1303d7971`  
 **Working branch:** `goal-minus-0.5/engineering-readiness`  
-**Status:** Initial read-only assessment; no application source changed.
+**Status:** Initial read-only assessment; no application source changed. The register is being reconciled with exact-head APK-free CI evidence.
 
 | ID | Path / area | Finding | Classification | Risk | Disposition / next action |
 |---|---|---|---|---|---|
@@ -23,7 +23,7 @@
 - The manifest requests INTERNET only; cleartext traffic is disabled; app backup is disabled.
 - WebView JavaScript is enabled for ordinary websites, but no broad native JavaScript bridge is installed.
 - File/content access and mixed content are disabled; Safe Browsing is enabled; third-party cookies are disabled.
-- Current documented exact-code CI evidence is 34/34 JVM tests passed on code head `2b87e442e0f4a703aa93f18da578b1f0e402d39f`. Current Goal -0.5 workflow runs are tracked separately in the baseline report.
+- Historical exact-code CI evidence is 34/34 JVM tests passed on code head `2b87e442e0f4a703aa93f18da578b1f0e402d39f`. Current Goal -0.5 exact-head JVM CI run `51707922937` passed on `71caae13de4489ffb0166f04e6b484b15c88cf0c`; the JUnit XML artifact was uploaded, but its exact test count has not been extracted. Contract validation run `51707922833` also passed on the same commit. See the baseline report for exact job/step evidence.
 
 ## Cleanup policy
 
