@@ -1,6 +1,6 @@
 # SYNTAX GitHub Update Manifest
 
-**Status:** Verifier and update handoff are implemented in source; publisher trust anchor and a published release are not configured. No update can be authorised until the key is pinned.
+**Status:** Verifier and update handoff are implemented in source; publisher trust anchor remains unconfigured and signed update acceptance remains blocked. No update can be authorised until a dedicated RSA public key is pinned.
 
 ## Discovery
 
@@ -62,5 +62,10 @@ The app may need the user to enable its Android “Install unknown apps” permi
 
 - No publisher public key is pinned.
 - No signed release asset has been published on the protected/default branch.
-- No APK build, download, signature verification or installation has been run.
+- A personal-use release APK was assembled and signed using the existing authorised Android development key in run [51781960359](https://github.com/PeareMichael/Syntax/actions/runs/51781960359); this did not validate the update-manifest RSA trust anchor, release asset publication, DownloadManager flow or device installation.
 - The implementation is source-only until the release key, signed asset and authorised runtime evidence exist.
+
+
+## Verified signing/build boundary — 25 December 2026
+
+The existing Android APK-signing identity is distinct from the RSA update-manifest trust anchor. Release validation run `51781960359` confirmed the installed keystore fingerprint and signed APK continuity; this does not satisfy the updater publisher-authentication requirement. Do not place a public APK in a public Actions artifact or release until the exact distribution model is approved and the RSA trust anchor is established.
