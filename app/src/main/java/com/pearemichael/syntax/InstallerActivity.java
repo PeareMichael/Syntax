@@ -156,6 +156,18 @@ public final class InstallerActivity extends Activity {
         progressText.setPadding(dp(2), dp(5), dp(2), 0);
         progressText.setVisibility(busy ? View.VISIBLE : View.GONE);
         root.addView(progressText);
+        cancelButton = button("Cancel download", false);
+        cancelButton.setVisibility(downloadInProgress ? View.VISIBLE : View.GONE);
+        cancelButton.setEnabled(downloadInProgress && !cancelRequested);
+        cancelButton.setOnClickListener(v -> {
+            cancelRequested = true;
+            lastStatus = "Cancelling download safely…";
+            if (progressText != null) progressText.setText(lastStatus);
+            cancelButton.setEnabled(false);
+        });
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(-1, dp(42));
+        cancelParams.topMargin = dp(6);
+        root.addView(cancelButton, cancelParams);
 
         setContentView(root);
         renderPanel();
@@ -200,17 +212,6 @@ public final class InstallerActivity extends Activity {
         addAction(downloadButton);
         downloadButton.setEnabled(!busy && availableUpdate != null);
         downloadButton.setOnClickListener(v -> downloadUpdate());
-
-        cancelButton = button("Cancel download", false);
-        addAction(cancelButton);
-        cancelButton.setVisibility(downloadInProgress ? View.VISIBLE : View.GONE);
-        cancelButton.setEnabled(downloadInProgress && !cancelRequested);
-        cancelButton.setOnClickListener(v -> {
-            cancelRequested = true;
-            lastStatus = "Cancelling download safely…";
-            if (progressText != null) progressText.setText(lastStatus);
-            cancelButton.setEnabled(false);
-        });
 
         installButton = button("Install verified update", false);
         addAction(installButton);
@@ -450,6 +451,10 @@ public final class InstallerActivity extends Activity {
         if (progressText != null) {
             progressText.setVisibility(value ? View.VISIBLE : View.GONE);
             progressText.setText(lastStatus);
+        }
+        if (cancelButton != null) {
+            cancelButton.setVisibility(downloadInProgress ? View.VISIBLE : View.GONE);
+            cancelButton.setEnabled(downloadInProgress && !cancelRequested);
         }
         if (content != null) renderPanel();
     }
