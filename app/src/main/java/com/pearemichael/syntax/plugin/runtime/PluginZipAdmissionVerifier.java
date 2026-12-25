@@ -101,7 +101,10 @@ public final class PluginZipAdmissionVerifier {
         if (!constantTimeEquals(archiveDigest, expected.sha256))
             throw new SecurityException("Archive digest mismatch");
 
-        File root = privatePackageRoot.getCanonicalFile();
+        File requestedRoot = privatePackageRoot.getAbsoluteFile();
+        if (Files.isSymbolicLink(requestedRoot.toPath()))
+            throw new SecurityException("Package root symlink rejected");
+        File root = requestedRoot.getCanonicalFile();
         if (!root.exists() && !root.mkdirs() && !root.isDirectory())
             throw new IOException("Cannot create private package root");
         if (Files.isSymbolicLink(root.toPath())) throw new SecurityException("Package root symlink rejected");
