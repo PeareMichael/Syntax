@@ -18,8 +18,10 @@ jobs:
       SYNTAX_DEV_ANDROID_KEY_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_PASSWORD }}
       SYNTAX_UPDATE_PRIVATE_KEY: ${{ secrets.SYNTAX_UPDATE_PRIVATE_KEY }}
     steps:
-      - name: Checkout exact source commit
+      - name: Checkout exact Goal 0 source branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: implementation/android-browser-foundation
       - name: Set up JDK 17
         uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4.5.0
         with:
