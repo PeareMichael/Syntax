@@ -597,3 +597,15 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - This pass found no confirmed defect warranting a production source change. Test gaps are recorded as missing acceptance evidence, not presumed implementation failures.
 - Current-source JVM/API 35 tests, compilation, emulator behavior and device behavior remain unverified. No build, signing, Actions run, artifact, installation, release, deployment or merge was performed.
 - Next: continue source-only review of the UI and acceptance contracts, then prepare a single consolidated exact-commit validation proposal. Respect the owner-approved prohibition on unrequested debug APK builds and all operation-specific approval gates.
+
+
+## UI, manifest and platform-configuration audit — 25 December 2026
+
+- Re-read the UI construction and first 300 lines of `MainActivity.java`, including address entry, navigation controls, bookmarks/history/settings controls, tabs/download controls, progress indicator, edge-to-edge inset handling, WebView configuration, URL-scheme restriction, main-frame history handling, renderer callback and file-picker launch path.
+- Re-read `AndroidManifest.xml`, `styles.xml`, `colors.xml`, `strings.xml` and `app/build.gradle`. Confirmed package/namespace `com.pearemichael.syntax`, Java 17, minSdk 26, targetSdk 35, compileSdk 36, INTERNET and optional media hardware declarations, no backup, dark theme, and explicit HTTP cleartext support required for a general-purpose browser.
+- The visible controls reviewed have accessibility content descriptions, including address, Go, back/forward/reload/home/settings, bookmarks/history, tabs/downloads/new tab and loading progress. This is source inspection only; TalkBack order, focus traversal, touch-target sizing and contrast remain runtime/manual acceptance items.
+- The manifest includes `REQUEST_INSTALL_PACKAGES`; that permission is used only for the user-mediated update installer flow and does not grant silent installation. Physical install and package-installer acceptance remain gated.
+- No confirmed source/configuration defect was identified in this pass. No production source or build configuration was changed.
+- Read-back identifiers: `MainActivity.java` blob `9fe5dddc09214b83a0f3cb1a74a8b37b2cd7b727`; `AndroidManifest.xml` blob `91c352f14edf839b4aeddd9569c46c86a4d4f06d`; `app/build.gradle` blob `4eda067c8ed5239167a791139db4232515fe89ba`; `styles.xml` blob `b1beef4984ae17c6dc3012099e130017e8b3453e`; `strings.xml` blob `3ac7ed38a1217607ca9e9cf585a3d0b5346c7f2f`; `colors.xml` blob `13eed34bafa3e7e21bf74dae36950c1892c597cc`.
+
+**State:** Goal 0 remains incomplete. No build, signing, workflow dispatch, artifact creation, installation, release, deployment or merge was performed. Continue source-only review and consolidate the outstanding validation prerequisites; preserve the exact approvals documented in `docs/DEVELOPMENT_RULES.md`.
