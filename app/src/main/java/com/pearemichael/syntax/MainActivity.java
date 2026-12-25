@@ -903,6 +903,16 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
   super.onActivityResult(requestCode,resultCode,data);
+  if(requestCode==REQUEST_FILE_CHOOSER){
+   android.webkit.ValueCallback<Uri[]> callback=pendingFileChooserCallback;
+   pendingFileChooserCallback=null;
+   if(callback!=null){
+    Uri[] results=resultCode==RESULT_OK
+        ?WebChromeClient.FileChooserParams.parseResult(resultCode,data):null;
+    callback.onReceiveValue(results);
+   }
+   return;
+  }
   if(requestCode==REQUEST_INSTALL_PERMISSION&&pendingUpdateUri!=null){
    if(Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls()){
     prepareUpdateInstall();
@@ -1064,19 +1074,6 @@ public final class MainActivity extends Activity {
   GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
  }
  private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
- @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
-  if(requestCode==REQUEST_FILE_CHOOSER){
-   android.webkit.ValueCallback<Uri[]> callback=pendingFileChooserCallback;
-   pendingFileChooserCallback=null;
-   if(callback!=null){
-    Uri[] results=resultCode==RESULT_OK
-        ?WebChromeClient.FileChooserParams.parseResult(resultCode,data):null;
-    callback.onReceiveValue(results);
-   }
-   return;
-  }
-  super.onActivityResult(requestCode,resultCode,data);
- }
  @Override public void onBackPressed(){
   if(browser!=null&&browser.canGoBack())browser.goBack();else super.onBackPressed();
  }
