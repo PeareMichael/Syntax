@@ -96,6 +96,13 @@ public final class PluginManagementActivity extends Activity {
     }
 
     private void showDetails(PluginRecord record) {
+        List<String> actions = new java.util.ArrayList<>();
+        if (!record.declaredCapabilities.isEmpty()) actions.add("Manage permissions");
+        if (record.state == PluginRecord.State.INSTALLED_DISABLED) actions.add("Enable");
+        else if (record.state == PluginRecord.State.ENABLED) actions.add("Disable");
+        if (record.state != PluginRecord.State.INSTALL_PENDING) actions.add("Remove record");
+        actions.add("Close");
+
         String message = "Package: " + record.packageName
             + "\\nVersion: " + record.version
             + "\\nState: " + record.state.name()
@@ -103,24 +110,90 @@ public final class PluginManagementActivity extends Activity {
             + "\\nDescription: " + (record.description.isEmpty() ? "Not specified" : record.description)
             + "\\nDeclared capabilities: " + (record.declaredCapabilities.isEmpty()
                 ? "None" : android.text.TextUtils.join(", ", record.declaredCapabilities))
-            + "\\n\\nMetadata only. Plugin code is not executed by this screen.";
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
-            .setTitle(record.displayName).setMessage(message)
-            .setNegativeButton("Close", null);
-        if (record.state == PluginRecord.State.INSTALLED_DISABLED) {
-            dialog.setPositiveButton("Enable", (d, which) -> updateLifecycle(record, true));
-        } else if (record.state == PluginRecord.State.ENABLED) {
-            dialog.setPositiveButton("Disable", (d, which) -> updateLifecycle(record, false));
+            + "\\n\\nCapabilities are denied until you explicitly grant them. Plugin code is not executed here.";
+        new AlertDialog.Builder(this).setTitle(record.displayName).setMessage(message)
+            .setItems(actions.toArray(new String[0]), (dialog, which) -> {
+                String action = actions.get(which);
+                if ("Manage permissions".equals(action)) showPermissionManager(record);
+                else if ("Enable".equals(action)) updateLifecycle(record, true);
+                else if ("Disable".equals(action)) updateLifecycle(record, false);
+                else if ("Remove record".equals(action)) confirmRemoveRecord(record);
+            }).setNegativeButton("Close", null).show();
+    }
+
+    private void showPermissionManager(PluginRecord record) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(12), dp(4), dp(12), dp(4));
+        try {
+            com.pearemichael.syntax.plugin.PluginPermissionManager manager =
+                new com.pearemichael.syntax.plugin.PluginPermissionManager(
+                    new LocalPluginRepository(this),
+                    new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()));
+            for (String capability : record.declaredCapabilities) {
+                com.pearemichael.syntax.plugin.PluginPermissionStore.Decision decision =
+                    new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir())
+                        .get(record.id, capability);
+                String state = decision == null ? "Denied by default"
+                    : (decision.granted ? "Allowed by user" : "Denied by user");
+                Button item = button(capability + "\\n" + state);
+                item.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+                item.setOnClickListener(view -> showPermissionChoice(record, capability));
+                panel.addView(item, new LinearLayout.LayoutParams(-1, dp(58)));
+            }
+            new AlertDialog.Builder(this).setTitle("Plugin permissions")
+                .setView(panel).setNegativeButton("Close", null).show();
+        } catch (IOException error) {
+            status.setText("Permission decisions could not be read");
         }
-        if (record.state != PluginRecord.State.INSTALL_PENDING) {
-            dialog.setNeutralButton("Remove record", (d, which) ->
-                new AlertDialog.Builder(this).setTitle("Remove plugin record?")
-                    .setMessage("This removes only the PMS metadata record. It does not delete plugin package files or execute plugin code.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Remove record", (confirm, choice) -> removeRecord(record))
-                    .show());
+    }
+
+    private void showPermissionChoice(PluginRecord record, String capability) {
+        String[] choices = {"Allow capability", "Deny capability", "Revoke decision"};
+        new AlertDialog.Builder(this).setTitle(capability)
+            .setItems(choices, (dialog, which) -> {
+                if (which == 0) {
+                    new AlertDialog.Builder(this).setTitle("Grant capability?")
+                        .setMessage("Allow " + record.displayName + " to request " + capability
+                            + "? This records your explicit decision; it does not execute plugin code.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Grant", (confirm, choice) ->
+                            savePermissionDecision(record, capability, true))
+                        .show();
+                } else if (which == 1) {
+                    savePermissionDecision(record, capability, false);
+                } else {
+                    try {
+                        new com.pearemichael.syntax.plugin.PluginPermissionManager(
+                            new LocalPluginRepository(this),
+                            new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()))
+                            .revoke(record.id, capability);
+                        showPermissionManager(record);
+                    } catch (IOException error) {
+                        status.setText("Could not revoke capability decision");
+                    }
+                }
+            }).setNegativeButton("Cancel", null).show();
+    }
+
+    private void savePermissionDecision(PluginRecord record, String capability, boolean granted) {
+        try {
+            new com.pearemichael.syntax.plugin.PluginPermissionManager(
+                new LocalPluginRepository(this),
+                new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()))
+                .recordExplicitDecision(record.id, capability, granted);
+            showPermissionManager(record);
+        } catch (IOException | IllegalArgumentException error) {
+            status.setText("Could not save capability decision");
         }
-        dialog.show();
+    }
+
+    private void confirmRemoveRecord(PluginRecord record) {
+        new AlertDialog.Builder(this).setTitle("Remove plugin record?")
+            .setMessage("This removes only the PMS metadata record. It does not delete plugin package files or execute plugin code.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Remove record", (confirm, choice) -> removeRecord(record))
+            .show();
     }
 
     private void updateLifecycle(PluginRecord record, boolean enable) {
