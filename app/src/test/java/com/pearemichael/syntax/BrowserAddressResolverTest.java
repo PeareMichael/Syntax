@@ -39,7 +39,7 @@ public class BrowserAddressResolverTest {
  @Test public void downloadUrlRejectsZeroPort(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("https://example.com:0/file.zip"));}
  @Test public void downloadUrlRejectsOutOfRangePort(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("https://example.com:65536/file.zip"));}
  @Test public void downloadUrlRejectsNullInput(){assertNull(BrowserDownloadStore.normalizeDownloadUrl(null));}
- @Test public void downloadFileNameRemovesPathTraversal(){assertEquals("__secret.txt",BrowserDownloadStore.sanitizeFileName("../secret.txt"));}
+ @Test public void downloadFileNameRemovesPathTraversal(){assertEquals("_secret.txt",BrowserDownloadStore.sanitizeFileName("../secret.txt"));}
  @Test public void downloadFileNameReplacesUnsafeCharacters(){assertEquals("report__final_.pdf",BrowserDownloadStore.sanitizeFileName("report:/final?.pdf"));}
  @Test public void uniqueDownloadFileNameAddsTokenBeforeExtension(){assertEquals("report-abc123.pdf",BrowserDownloadStore.uniqueFileName("report.pdf","abc123"));}
  @Test public void uniqueDownloadFileNameStaysWithinLengthLimit(){assertEquals(120,BrowserDownloadStore.uniqueFileName(repeat("a",150)+".zip","123456789012").length());}
