@@ -133,7 +133,7 @@ public final class PluginInstallCoordinatorTest {
         assertFalse(coordinator.cancel(available.id, pending.requestId));
     }
 
-    @Test public void nullDescriptorIsRejectedBeforeAdapterInvocation() {
+    @Test public void nullDescriptorIsRejectedBeforeAdapterInvocation() throws Exception {
         final boolean[] called = {false};
         PluginInstallAdapter adapter = new PluginInstallAdapter() {
             @Override public Result install(PluginPackageDescriptor descriptor) {
