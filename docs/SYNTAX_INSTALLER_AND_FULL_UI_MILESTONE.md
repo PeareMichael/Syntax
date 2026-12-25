@@ -561,3 +561,29 @@ Exact commits and read-back:
 - No-emulator validation [run 51861500409](https://github.com/PeareMichael/Syntax/actions/runs/51861500409) completed successfully on exact HEAD `3e5d3f2d4a62187431106d9e99affab641457a18`. The JVM unit-test task and instrumentation Java source compilation both completed successfully. This did not execute instrumentation tests, assemble an APK, start an emulator or install to a device.
 
 This is a cache lifecycle safety correction only. Both approved layouts and the black-and-green UI/theme resources remain untouched. PMS host integration remains blocked on the separately documented upstream host and contract reconciliation. Build/release workflows remain manual-only; no build, signing, release, publication, deployment, device test or merge was performed.
+
+
+## Additional source-acceptance pass — 25 December 2026
+
+### Live branch and PR recovery
+
+- Active branch read-back: `fix/installer-retained-state-lifecycle`, HEAD `8855657dfffd9c68e212ecc5ce2f9e59fccd3498`.
+- PR #19 remains open, draft and unmerged; its head SHA matches the active branch.
+- PR changed-file inventory remains limited to the two workflow files, installer source/test files and this milestone document. No layout XML or browser UI layout file is changed by this PR.
+
+### Installer lifecycle review
+
+- Re-read `BrowserUpdateInstaller.java` (blob `db934eb6ce3d7a85afce3bc65843afd5097415e7`), `InstallerActivity.java` (blob `797c3aed17256d80667f0805626bb5915e00d986`) and `InstallerActivityTest.java` (blob `32fd1c0a7d9efba16db25efb48eb67c8db63cf12`) from the live branch.
+- Reviewed download manifest validation, DownloadManager completion/failure/timeout/cancellation, APK size bounds, private-cache copy and digest verification, package/version/signer checks, retained FileProvider URI validation, synchronous preference persistence and rollback, Activity configuration retention, cancellation-vs-persistence locking, exact-file deletion and fail-closed expired-cache cleanup.
+- Rechecked the focused regression cases for retained metadata recovery, configuration recreation, cancellation before/after persistence, trusted-vs-untrusted URI deletion, invalid pending metadata fail-closed cleanup and preservation of the exact pending archive.
+- No additional confirmed defect was established in this source pass. No speculative source change or extra dependency was introduced.
+
+### Workflow and validation boundaries
+
+- The no-emulator unit-test workflow remains limited to `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac`; it does not assemble APKs or execute instrumentation tests.
+- Latest branch-head validation remains [run 51861903386](https://github.com/PeareMichael/Syntax/actions/runs/51861903386), successful on exact HEAD `8855657dfffd9c68e212ecc5ce2f9e59fccd3498`.
+- Build and signed-release workflows were re-read and both expose only `workflow_dispatch`. Neither was dispatched. The APK-assembly and signing steps remain behind those manual workflows and were not run.
+- Emulator tests remain skipped. No phone testing was performed; owner-run Galaxy A14 validation remains pending a future APK build explicitly approved by the owner.
+- Both owner-approved layouts remain unchanged. Rendered visual/accessibility acceptance remains open because no emulator or device test was performed.
+- PMS / Device 2 integration remains blocked: no accepted Device 1 host integration resolving trust/admission, consent, manager/lifecycle wiring and the immutable contract mismatch was found. Experimental runtime branches remain separate evidence, not an accepted host baseline.
+- No APK build/assembly, signing, release, publication, deployment, merge or device test was performed.
