@@ -164,9 +164,9 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 
 ## Current branch checkpoint — 25 December 2026
 
-- Current source head after the permission-cancellation hardening is `959747d46cad5008c5099863ab0088cec8d7da0a`; the latest documentation-only branch head is `a0dab2821c41dcb61d46bbde251adc08ec5aa574`. PR #1 remains open/draft with `main` as its base and tracks the documentation head. No merge occurred.
+- Current source head after the permission-cancellation hardening is `959747d46cad5008c5099863ab0088cec8d7da0a`. PR #1 remains open/draft with `main` as its base and tracks the latest documentation checkpoint. No merge occurred.
 - Permission-flow source changes are on the branch through `959747d46cad5008c5099863ab0088cec8d7da0a`; latest MainActivity blob is `d11b46bc0eb14912ea3fbe3b95a7cd1e414d8946`. They address stale site-dialog actions, callback cleanup, and serialization of overlapping Android runtime permission prompts.
-- The Goal 0 status record was read back after the current checkpoint update; latest verified blob: `09334bc8588de6be81d2a39d2d2c2377b36bfcdd`.
+- The Goal 0 status record was read back after the current checkpoint update and its latest contents were verified.
 - Queried workflow-dispatch runs for the latest source commit: none exist. No workflow run was started.
 - Rechecked the execution environment: Java exists, but Gradle, Android SDK, ADB and a project Gradle wrapper are unavailable in this runtime. No local compile or emulator route is currently available.
 - The default-branch workflow dispatch limitation remains unchanged: `.github/workflows/android-browser-build.yml` is on the implementation branch, not `main`; connected GitHub tools still provide no workflow-dispatch action. Do not modify `main`, merge PR #1 or create a push-trigger workaround.
