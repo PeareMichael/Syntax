@@ -23,8 +23,21 @@ public final class BrowserUpdateInstaller {
 
     private BrowserUpdateInstaller() { }
 
+    /** Receives worker-thread progress and cancellation checks. */
+    public interface ProgressListener {
+        boolean isCancelled();
+        void onProgress(long downloadedBytes, long totalBytes);
+    }
+
     /** Blocking operation; callers must run this away from the UI thread. */
     public static Uri downloadAndVerify(Context context, BrowserUpdateManifest manifest)
+            throws IOException, GeneralSecurityException, InterruptedException {
+        return downloadAndVerify(context, manifest, null);
+    }
+
+    /** Blocking operation with cooperative cancellation and DownloadManager progress. */
+    public static Uri downloadAndVerify(Context context, BrowserUpdateManifest manifest,
+                                        ProgressListener listener)
             throws IOException, GeneralSecurityException, InterruptedException {
         DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
         if (manager == null) throw new IOException("Android DownloadManager is unavailable.");
@@ -42,6 +55,11 @@ public final class BrowserUpdateInstaller {
         long deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS;
         boolean complete = false;
         while (SystemClock.elapsedRealtime() < deadline) {
+            if (Thread.currentThread().isInterrupted()
+                    || (listener != null && listener.isCancelled())) {
+                manager.remove(id);
+                throw new InterruptedException("Update download was cancelled.");
+            }
             DownloadManager.Query query = new DownloadManager.Query().setFilterById(id);
             try (android.database.Cursor cursor = manager.query(query)) {
                 if (cursor == null || !cursor.moveToFirst()) {
@@ -57,6 +75,7 @@ public final class BrowserUpdateInstaller {
                     manager.remove(id);
                     throw new IOException("Update APK exceeds the permitted download size.");
                 }
+                if (listener != null) listener.onProgress(received, total);
                 int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
                 if (status == DownloadManager.STATUS_SUCCESSFUL) {
                     complete = true;
