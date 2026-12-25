@@ -23,4 +23,5 @@ public interface PluginPermissionStore {
     void put(Decision decision) throws IOException;
     boolean remove(String pluginId, String capability) throws IOException;
     List<Decision> list(String pluginId) throws IOException;
+    boolean removeAll(String pluginId) throws IOException;
 }
