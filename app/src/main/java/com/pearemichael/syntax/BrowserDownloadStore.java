@@ -1,0 +1,159 @@
+package com.pearemichael.syntax;
+
+import android.app.DownloadManager;
+import android.content.Context;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Environment;
+import android.webkit.CookieManager;
+import android.webkit.URLUtil;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/** Host-owned DownloadManager integration; files stay in the app's external-files Downloads directory. */
+public final class BrowserDownloadStore {
+    private static final String PREFS = "syntax_browser_preferences";
+    private static final String KEY_IDS = "browser_download_ids";
+
+    public static final class Download {
+        public final long id;
+        public final String title;
+        public final int status;
+        public final long receivedBytes;
+        public final long totalBytes;
+        public final String mimeType;
+        public final int reason;
+
+        private Download(long id, String title, int status, long receivedBytes,
+                         long totalBytes, String mimeType, int reason) {
+            this.id = id;
+            this.title = title;
+            this.status = status;
+            this.receivedBytes = receivedBytes;
+            this.totalBytes = totalBytes;
+            this.mimeType = mimeType;
+            this.reason = reason;
+        }
+
+        public boolean isComplete() {
+            return status == DownloadManager.STATUS_SUCCESSFUL;
+        }
+
+        public boolean isActive() {
+            return status == DownloadManager.STATUS_PENDING
+                || status == DownloadManager.STATUS_RUNNING
+                || status == DownloadManager.STATUS_PAUSED;
+        }
+    }
+
+    private final Context context;
+    private final DownloadManager manager;
+
+    public BrowserDownloadStore(Context context) {
+        this.context = context.getApplicationContext();
+        this.manager = (DownloadManager) this.context.getSystemService(Context.DOWNLOAD_SERVICE);
+    }
+
+    public long enqueue(String inputUrl, String userAgent, String mimeType, String contentDisposition) {
+        String url = BrowserAddressResolver.resolveWebAddress(inputUrl);
+        if (url == null || manager == null) return -1L;
+
+        String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
+        fileName = sanitizeFileName(fileName);
+        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+        request.setTitle(fileName);
+        request.setDescription("Downloading with SYNTAX");
+        request.setMimeType(mimeType);
+        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+        request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName);
+        if (userAgent != null && !userAgent.trim().isEmpty()) {
+            request.addRequestHeader("User-Agent", userAgent);
+        }
+        String cookie = CookieManager.getInstance().getCookie(url);
+        if (cookie != null && !cookie.isEmpty()) request.addRequestHeader("Cookie", cookie);
+
+        long id = manager.enqueue(request);
+        remember(id);
+        return id;
+    }
+
+    public List<Download> getDownloads() {
+        if (manager == null) return Collections.emptyList();
+        List<Download> results = new ArrayList<>();
+        for (long id : readIds()) {
+            DownloadManager.Query query = new DownloadManager.Query().setFilterById(id);
+            try (Cursor cursor = manager.query(query)) {
+                if (cursor == null || !cursor.moveToFirst()) continue;
+                results.add(new Download(
+                    id,
+                    cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE)),
+                    cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)),
+                    cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)),
+                    cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)),
+                    cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_MEDIA_TYPE)),
+                    cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))));
+            }
+        }
+        return Collections.unmodifiableList(results);
+    }
+
+    public boolean cancel(long id) {
+        if (manager == null) return false;
+        int removed = manager.remove(id);
+        forget(id);
+        return removed > 0;
+    }
+
+    public Uri getCompletedUri(long id) {
+        if (manager == null) return null;
+        return manager.getUriForDownloadedFile(id);
+    }
+
+    public static String sanitizeFileName(String input) {
+        String value = input == null ? "download" : input.trim();
+        value = value.replaceAll("[\\\\/\\\\\\\\:*?\\\"<>|\\\\p{Cntrl}]", "_");
+        value = value.replaceAll("^\\\\.+", "");
+        if (value.isEmpty()) value = "download";
+        if (value.length() > 120) value = value.substring(0, 120);
+        return value;
+    }
+
+    private void remember(long id) {
+        List<Long> ids = readIds();
+        ids.add(id);
+        JSONArray array = new JSONArray();
+        for (Long value : ids) array.put(value);
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_IDS, array.toString()).apply();
+    }
+
+    private void forget(long id) {
+        List<Long> ids = readIds();
+        ids.remove(id);
+        JSONArray array = new JSONArray();
+        for (Long value : ids) array.put(value);
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_IDS, array.toString()).apply();
+    }
+
+    private List<Long> readIds() {
+        List<Long> ids = new ArrayList<>();
+        String raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_IDS, "[]");
+        try {
+            JSONArray array = new JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                long id = array.optLong(i, -1L);
+                if (id > 0L && !ids.contains(id)) ids.add(id);
+            }
+        } catch (JSONException ignored) {
+            // Corrupt tracking metadata is ignored; system-managed files are not removed.
+        }
+        return ids;
+    }
+}
