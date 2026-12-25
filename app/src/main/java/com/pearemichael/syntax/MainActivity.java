@@ -384,6 +384,10 @@ public final class MainActivity extends Activity {
  }
  private void promptLocationPermission(WebView owner,String origin,
      android.webkit.GeolocationPermissions.Callback callback){
+  if(!isSecurePermissionOrigin(origin)){
+   callback.invoke(origin,false,false);
+   return;
+  }
   if(pendingLocationRuntimePermissionInFlight){
    callback.invoke(origin,false,false);return;
   }
@@ -391,10 +395,6 @@ public final class MainActivity extends Activity {
    pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
    clearPendingLocationCallback(pendingLocationCallback);
    if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
-  }
-  if(!isSecurePermissionOrigin(origin)){
-   callback.invoke(origin,false,false);
-   return;
   }
   pendingLocationCallback=callback;pendingLocationOrigin=origin;pendingLocationWebView=owner;
   SitePermissionStore decisions=new SitePermissionStore(this);
