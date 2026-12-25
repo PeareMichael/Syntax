@@ -87,11 +87,11 @@ public final class BrowserUpdateInstaller {
             throw new IOException("Downloaded update file is unavailable.");
         }
 
-        File archive = File.createTempFile("syntax-update-check-", ".apk", context.getCacheDir());
+        File archive = null;
         try {
+            archive = File.createTempFile("syntax-update-check-", ".apk", context.getCacheDir());
             try (InputStream input = context.getContentResolver().openInputStream(downloadedUri)) {
                 if (!manifest.verifyApkDigest(input)) {
-                    manager.remove(id);
                     throw new GeneralSecurityException("Downloaded APK SHA-256 does not match the signed manifest.");
                 }
             }
@@ -103,8 +103,10 @@ public final class BrowserUpdateInstaller {
             throw error;
         } finally {
             // Android's installer receives the DownloadManager content URI, not this inspection copy.
-            //noinspection ResultOfMethodCallIgnored
-            archive.delete();
+            if (archive != null) {
+                //noinspection ResultOfMethodCallIgnored
+                archive.delete();
+            }
         }
     }
 
