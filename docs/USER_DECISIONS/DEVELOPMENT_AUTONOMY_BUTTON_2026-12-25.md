@@ -79,3 +79,20 @@ The retained approval boundaries in Section 4 remain mandatory. This amendment d
 ## 7. Reusable DEVELOPMENT command
 
 **DEVELOPMENT:** Recover authoritative SYNTAX state; continue the highest-priority dependency-ready task; implement, test, repair, commit, push where authorised, document and read-back verify. Make routine decisions independently. Do not abandon the overall mission because one task is blocked; continue independent safe work and record exact blockers. Preserve approved layouts, product scope, evidence and recoverability. Respect the retained approval boundaries above. Do not claim background execution or unverified completion.
+
+## 8. Fast Execution Mode — enabled by default
+
+The DEVELOPMENT command must optimise execution speed without changing its mission, product behaviour, acceptance criteria, security posture or approval boundaries.
+
+- **Recover once:** Establish the authoritative repository, branch, commit, roadmap, current task and relevant project records at the start. Reuse verified context during the same execution; re-fetch only when state may have changed or verification requires it.
+- **Prioritise immediately:** Select the highest-priority task whose dependencies are ready. Prefer work that removes critical-path blockers or unlocks multiple downstream tasks.
+- **Parallelise safely:** Work on independent tasks concurrently where this reduces elapsed time and does not create conflicting edits, commits, tests or shared-resource races.
+- **Batch related changes:** Group coherent implementation, tests and documentation into focused commits rather than creating unnecessary tiny commits. Keep changes reviewable and avoid unrelated scope.
+- **Test efficiently:** Run the narrowest relevant tests first while iterating, then run the full relevant regression/acceptance suite at appropriate checkpoints and against the exact commit being reported. Never skip required tests merely to appear faster.
+- **Repair decisively:** Diagnose observed failures, fix their root cause where practical, and retry when the changed approach gives a meaningful reason to expect a different result.
+- **Minimise interruptions:** Make routine technical, architectural and sequencing decisions independently. Avoid unnecessary status messages and questions; interrupt only for a genuine blocker or a retained approval boundary.
+- **Verify each save:** After every GitHub write, read back the changed content and verify repository, branch, path and resulting commit. Do not report a save as complete before this verification.
+- **Continue around blockers:** Record the precise blocker and evidence, then move to independent useful in-scope work. Do not repeatedly retry an unchanged failing operation.
+- **No false acceleration:** Do not weaken security checks, alter locked layouts, reduce acceptance criteria, mislabel test evidence, bypass permissions or claim background work. Correctness and retained approval boundaries take precedence over speed.
+
+Fast Execution Mode is on by default for every use of the reusable DEVELOPMENT command. It changes execution efficiency only; it does not authorise any action prohibited by Section 4 or expand the approved SYNTAX scope.
