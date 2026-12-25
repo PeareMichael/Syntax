@@ -46,11 +46,6 @@ public final class MainActivity extends Activity {
  private AlertDialog tabDialog;
  private final java.util.HashSet<WebView> loadingTabs=new java.util.HashSet<>();
  private static final int REQUEST_SITE_MEDIA=7101, REQUEST_SITE_LOCATION=7102;
- private static final int REQUEST_INSTALL_PERMISSION=7103;
- private static final int REQUEST_UPDATE_INSTALL_RESULT=7105;
- private Uri pendingUpdateUri;
- private long pendingUpdateVersionCode;
- private String pendingUpdateVersionName;
  private android.webkit.ValueCallback<Uri[]> pendingFileChooserCallback;
  private WebView pendingFileChooserWebView;
  private static final int REQUEST_FILE_CHOOSER=7104;
@@ -66,7 +61,6 @@ public final class MainActivity extends Activity {
 
  @Override protected void onCreate(Bundle state) {
   super.onCreate(state);
-  if(state!=null){String pending=state.getString("syntax.pendingUpdateUri");if(pending!=null)pendingUpdateUri=Uri.parse(pending);pendingUpdateVersionCode=state.getLong("syntax.pendingUpdateVersionCode",0L);pendingUpdateVersionName=state.getString("syntax.pendingUpdateVersionName");}
   if(Build.VERSION.SDK_INT>=35){
    getWindow().setStatusBarColor(Color.TRANSPARENT);
    getWindow().setNavigationBarColor(Color.TRANSPARENT);
@@ -823,7 +817,7 @@ public final class MainActivity extends Activity {
       .setView(panel)
       .setNegativeButton("Close",null)
       .create();
-  String[] actions={"Back","Forward","Refresh","New Tab","Bookmarks","History","Downloads","Settings","Browser Privacy","Exit"};
+  String[] actions={"Back","Forward","Refresh","New Tab","Bookmarks","History","Downloads","Installer & Updates","Settings","Browser Privacy","Exit"};
   for(String action:actions){
    Button item=button(action,false);
    item.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
@@ -848,6 +842,7 @@ public final class MainActivity extends Activity {
   if("Bookmarks".equals(action)){showBookmarks();return;}
   if("History".equals(action)){showHistory();return;}
   if("Downloads".equals(action)){showDownloads();return;}
+  if("Installer & Updates".equals(action)){startActivity(new Intent(this,InstallerActivity.class));return;}
   if("Settings".equals(action)){showSettings();return;}
   if("Browser Privacy".equals(action)){showPrivacyOptions();return;}
   if("Exit".equals(action)){finish();}
@@ -878,9 +873,9 @@ public final class MainActivity extends Activity {
   sitePermissions.setTextSize(13);
   sitePermissions.setOnClickListener(v->showSitePermissions());
   container.addView(sitePermissions,new LinearLayout.LayoutParams(-1,dp(42)));
-  Button updates=button("Check for updates",false);
+  Button updates=button("Installer & Updates",false);
   updates.setTextSize(13);
-  updates.setOnClickListener(v->checkForUpdates());
+  updates.setOnClickListener(v->startActivity(new Intent(this,InstallerActivity.class)));
   container.addView(updates,new LinearLayout.LayoutParams(-1,dp(42)));
   new AlertDialog.Builder(this)
    .setTitle("Browser settings")
@@ -897,101 +892,7 @@ public final class MainActivity extends Activity {
    .setNeutralButton("Clear browsing data",(dialog,which)->confirmClearBrowsingData())
    .show();
  }
- private void checkForUpdates(){
-  AlertDialog waiting=new AlertDialog.Builder(this).setTitle("Checking for updates")
-      .setMessage("Checking the official SYNTAX GitHub release and verifying its publisher signature.")
-      .setCancelable(false).create();
-  waiting.show();
-  new Thread(()->{
-   BrowserUpdateManifest update=null;
-   Exception failure=null;
-   try{update=BrowserUpdateChecker.checkForUpdate(getApplicationContext());}
-   catch(Exception error){failure=error;}
-   final BrowserUpdateManifest result=update;
-   final Exception problem=failure;
-   runOnUiThread(()->{
-    if(waiting.isShowing())waiting.dismiss();
-    if(isFinishing()||isDestroyed())return;
-    if(problem!=null){
-     new AlertDialog.Builder(this).setTitle("Update check unavailable")
-         .setMessage(problem.getMessage()==null?"The update could not be verified.":problem.getMessage())
-         .setPositiveButton("OK",null).show();
-    }else if(result==null){
-     new AlertDialog.Builder(this).setTitle("SYNTAX is up to date")
-         .setMessage("No newer signed release is available.")
-         .setPositiveButton("OK",null).show();
-    }else{
-     showUpdateAvailable(result);
-    }
-   });
-  },"syntax-update-check").start();
- }
- private void showUpdateAvailable(BrowserUpdateManifest update){
-  new AlertDialog.Builder(this).setTitle("SYNTAX update available")
-      .setMessage("Version "+update.versionName+" is available. The APK will be downloaded, checked against its signed SHA-256 digest and signing certificate, then handed to Android for your confirmation.")
-      .setNegativeButton("Later",null)
-      .setPositiveButton("Download and verify",(dialog,which)->downloadAndVerifyUpdate(update))
-      .show();
- }
- private void downloadAndVerifyUpdate(BrowserUpdateManifest update){
-  AlertDialog waiting=new AlertDialog.Builder(this).setTitle("Downloading update")
-      .setMessage("Android DownloadManager is downloading the APK. SYNTAX will verify it before opening the installer.")
-      .setCancelable(false).create();
-  waiting.show();
-  new Thread(()->{
-   Uri verified=null;
-   Exception failure=null;
-   try{verified=BrowserUpdateInstaller.downloadAndVerify(getApplicationContext(),update);}
-   catch(Exception error){failure=error;}
-   final Uri result=verified;
-   final Exception problem=failure;
-   runOnUiThread(()->{
-    if(waiting.isShowing())waiting.dismiss();
-    if(isFinishing()||isDestroyed())return;
-    if(problem!=null){
-     new AlertDialog.Builder(this).setTitle("Update verification failed")
-         .setMessage(problem.getMessage()==null?"The downloaded APK was rejected.":problem.getMessage())
-         .setPositiveButton("OK",null).show();
-    }else{
-     pendingUpdateUri=result;
-     pendingUpdateVersionCode=update.versionCode;
-     pendingUpdateVersionName=update.versionName;
-     new AlertDialog.Builder(this).setTitle("Update verified")
-         .setMessage("The release signature, APK digest, package version and installed signing certificate match. Continue to Android's installer?")
-         .setNegativeButton("Cancel",null)
-         .setPositiveButton("Continue",(d,w)->prepareUpdateInstall())
-         .show();
-    }
-   });
-  },"syntax-update-download").start();
- }
- private void prepareUpdateInstall(){
-  if(pendingUpdateUri==null)return;
-  if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
-   new AlertDialog.Builder(this).setTitle("Allow update installation")
-       .setMessage("Android requires you to allow SYNTAX to request installation of updates. You can change this permission in system settings.")
-       .setNegativeButton("Cancel",null)
-       .setPositiveButton("Open settings",(dialog,which)->{
-        Intent settings=new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-            Uri.parse("package:"+getPackageName()));
-        startActivityForResult(settings,REQUEST_INSTALL_PERMISSION);
-       }).show();
-   return;
-  }
-  launchUpdateInstaller();
- }
- private void launchUpdateInstaller(){
-  if(pendingUpdateUri==null)return;
-  Intent installer=new Intent(Intent.ACTION_INSTALL_PACKAGE);
-  installer.setDataAndType(pendingUpdateUri,"application/vnd.android.package-archive");
-  installer.putExtra(Intent.EXTRA_RETURN_RESULT,true);
-  installer.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-  try{startActivityForResult(installer,REQUEST_UPDATE_INSTALL_RESULT);}
-  catch(android.content.ActivityNotFoundException|SecurityException error){
-   Toast.makeText(this,"Android package installer could not be opened. The verified update is retained for retry.",Toast.LENGTH_LONG).show();
-  }
- }
- @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
   super.onActivityResult(requestCode,resultCode,data);
   if(requestCode==REQUEST_FILE_CHOOSER){
    android.webkit.ValueCallback<Uri[]> callback=pendingFileChooserCallback;
@@ -1002,58 +903,7 @@ public final class MainActivity extends Activity {
         ?WebChromeClient.FileChooserParams.parseResult(resultCode,data):null;
     callback.onReceiveValue(results);
    }
-   return;
   }
-  if(requestCode==REQUEST_INSTALL_PERMISSION&&pendingUpdateUri!=null){
-   if(Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls()){
-    prepareUpdateInstall();
-   }else{
-    Toast.makeText(this,"Update installation permission was not enabled. The verified update is retained.",Toast.LENGTH_SHORT).show();
-   }
-   return;
-  }
-  if(requestCode==REQUEST_UPDATE_INSTALL_RESULT){
-   handleUpdateInstallResult(resultCode,data);
-  }
- }
- private void handleUpdateInstallResult(int resultCode,Intent data){
-  if(pendingUpdateUri==null||pendingUpdateVersionCode<=0L||pendingUpdateVersionName==null)return;
-  long installedVersionCode=-1L;
-  String installedVersionName=null;
-  try{
-   android.content.pm.PackageInfo installed;
-   if(Build.VERSION.SDK_INT>=33){
-    installed=getPackageManager().getPackageInfo(getPackageName(),
-        android.content.pm.PackageManager.PackageInfoFlags.of(0));
-   }else{
-    //noinspection deprecation
-    installed=getPackageManager().getPackageInfo(getPackageName(),0);
-   }
-   installedVersionCode=Build.VERSION.SDK_INT>=28?installed.getLongVersionCode():installed.versionCode;
-   installedVersionName=installed.versionName;
-  }catch(android.content.pm.PackageManager.NameNotFoundException ignored){
-   // A missing installed package is never treated as a successful update.
-  }
-  BrowserUpdateInstallResult.Outcome outcome=BrowserUpdateInstallResult.classify(
-      pendingUpdateVersionCode,pendingUpdateVersionName,installedVersionCode,installedVersionName);
-  if(outcome==BrowserUpdateInstallResult.Outcome.INSTALLED
-      ||outcome==BrowserUpdateInstallResult.Outcome.NEWER_VERSION_PRESENT){
-   String message=outcome==BrowserUpdateInstallResult.Outcome.INSTALLED
-       ?"SYNTAX update installed and verified."
-       :"A newer SYNTAX version is already installed. The requested update is no longer needed.";
-   pendingUpdateUri=null;pendingUpdateVersionCode=0L;pendingUpdateVersionName=null;
-   Toast.makeText(this,message,Toast.LENGTH_LONG).show();
-   return;
-  }
-  String detail=resultCode==RESULT_CANCELED
-      ?"Android installer was cancelled or the update was not installed."
-      :"Android installer returned without the requested version being present.";
-  new AlertDialog.Builder(this).setTitle("Update not confirmed")
-      .setMessage(detail+" The verified APK is retained privately so you can retry.")
-      .setPositiveButton("Retry installation",(dialog,which)->prepareUpdateInstall())
-      .setNegativeButton("Discard update",(dialog,which)->{
-       pendingUpdateUri=null;pendingUpdateVersionCode=0L;pendingUpdateVersionName=null;
-      }).show();
  }
  private void confirmClearBrowsingData(){
   new AlertDialog.Builder(this).setTitle("Clear browsing data?")
@@ -1078,6 +928,7 @@ public final class MainActivity extends Activity {
        });
       }).show();
  }
+
  private void addCurrentBookmark(){
   if(browser==null)return;
   BookmarkStore store=new BookmarkStore(this);
@@ -1224,9 +1075,6 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onSaveInstanceState(Bundle out){
   saveTabSession();
-  if(pendingUpdateUri!=null)out.putString("syntax.pendingUpdateUri",pendingUpdateUri.toString());
-  out.putLong("syntax.pendingUpdateVersionCode",pendingUpdateVersionCode);
-  if(pendingUpdateVersionName!=null)out.putString("syntax.pendingUpdateVersionName",pendingUpdateVersionName);
   super.onSaveInstanceState(out);
  }
  @Override protected void onDestroy(){

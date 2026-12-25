@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - implementation/android-browser-foundation
+      - feature/installer-full-ui-milestone
 
 permissions:
   contents: read
@@ -45,6 +46,9 @@ jobs:
 
       - name: Run JVM unit tests only (no APK assembly or emulator)
         run: ./gradlew --no-daemon --stacktrace testDebugUnitTest
+
+      - name: Compile Android instrumentation test sources only (no emulator or APK assembly)
+        run: ./gradlew --no-daemon --stacktrace compileDebugAndroidTestJavaWithJavac
 
       - name: Upload JVM unit test reports
         if: always()

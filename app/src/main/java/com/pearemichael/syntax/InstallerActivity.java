@@ -1,0 +1,635 @@
+package com.pearemichael.syntax;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/**
+ * Dedicated, native SYNTAX host-app installer dashboard.
+ * The host updater remains separate from the Plugin Management System.
+ */
+public final class InstallerActivity extends Activity {
+    private static final int BG = Color.rgb(0, 0, 0);
+    private static final int SURFACE = Color.rgb(8, 14, 9);
+    private static final int GREEN = Color.rgb(57, 255, 20);
+    private static final int GREEN_DARK = Color.rgb(13, 92, 27);
+    private static final int TEXT = Color.rgb(220, 255, 214);
+    private static final int MUTED = Color.rgb(139, 177, 132);
+    private static final int REQUEST_INSTALL_PERMISSION = 8101;
+    private static final int REQUEST_INSTALL_RESULT = 8102;
+    private static final String PREFS = "syntax.installer.panel";
+    private static final String KEY_URI = "pending.uri";
+    private static final String KEY_VERSION_CODE = "pending.versionCode";
+    private static final String KEY_VERSION_NAME = "pending.versionName";
+    private static final String KEY_DIGEST = "pending.sha256";
+
+    private LinearLayout root;
+    private LinearLayout content;
+    private ProgressBar activityProgress;
+    private TextView statusValue;
+    private TextView versionValue;
+    private TextView packageValue;
+    private TextView detailValue;
+    private TextView progressText;
+    private int progressPercent = -1;
+    private Button cancelButton;
+    private volatile boolean cancelRequested;
+    private boolean downloadInProgress;
+    private Button checkButton;
+    private Button downloadButton;
+    private Button installButton;
+    private Button retryButton;
+    private Uri pendingUri;
+    private long pendingVersionCode;
+    private String pendingVersionName;
+    private String pendingDigest;
+    private BrowserUpdateManifest availableUpdate;
+    private boolean busy;
+    private String activePanel = "Overview";
+    private String lastStatus = "Ready to check for updates.";
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        loadPending();
+        if (state != null) {
+            activePanel = state.getString("panel", activePanel);
+            lastStatus = state.getString("status", lastStatus);
+        }
+        render();
+    }
+
+    private void loadPending() {
+        android.content.SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        String uri = prefs.getString(KEY_URI, null);
+        pendingUri = uri == null ? null : Uri.parse(uri);
+        pendingVersionCode = prefs.getLong(KEY_VERSION_CODE, 0L);
+        pendingVersionName = prefs.getString(KEY_VERSION_NAME, null);
+        pendingDigest = prefs.getString(KEY_DIGEST, null);
+        boolean validDigest = pendingDigest != null
+            && pendingDigest.matches("(?i)[0-9a-f]{64}");
+        boolean validUri = pendingUri != null
+            && "content".equals(pendingUri.getScheme())
+            && (getPackageName() + ".updates").equals(pendingUri.getAuthority());
+        if (!validUri || pendingVersionCode <= 0L || pendingVersionName == null || !validDigest) {
+            clearPending();
+            return;
+        }
+        try {
+            PackageInfo installed;
+            if (Build.VERSION.SDK_INT >= 33) {
+                installed = getPackageManager().getPackageInfo(getPackageName(),
+                    android.content.pm.PackageManager.PackageInfoFlags.of(0));
+            } else {
+                //noinspection deprecation
+                installed = getPackageManager().getPackageInfo(getPackageName(), 0);
+            }
+            long installedCode = Build.VERSION.SDK_INT >= 28
+                ? installed.getLongVersionCode() : installed.versionCode;
+            BrowserUpdateInstallResult.Outcome outcome = BrowserUpdateInstallResult.classify(
+                pendingVersionCode, pendingVersionName, installedCode, installed.versionName);
+            if (outcome == BrowserUpdateInstallResult.Outcome.INSTALLED
+                || outcome == BrowserUpdateInstallResult.Outcome.NEWER_VERSION_PRESENT) {
+                clearPending();
+                lastStatus = "The retained update is already installed; no retry is needed.";
+                return;
+            }
+        } catch (android.content.pm.PackageManager.NameNotFoundException error) {
+            clearPending();
+            lastStatus = "The installed SYNTAX package could not be verified. The retained update was discarded.";
+            return;
+        }
+        java.io.File retained = new java.io.File(getCacheDir(), "verified-updates");
+        // A persisted content URI is useful only while its private cached package still exists.
+        String fileName = pendingUri.getLastPathSegment();
+        boolean safeFileName = BrowserUpdateInstaller.isSafeRetainedFilename(fileName);
+        java.io.File packageFile = safeFileName ? new java.io.File(retained, fileName) : null;
+        if (packageFile == null || !packageFile.isFile() || !packageFile.canRead()) {
+            clearPending();
+            lastStatus = "The retained update package is no longer available. Check for updates to download it again.";
+        } else {
+            lastStatus = "A verified update is retained and ready for installation.";
+        }
+    }
+
+    private void savePending() {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_URI, pendingUri == null ? null : pendingUri.toString())
+            .putLong(KEY_VERSION_CODE, pendingVersionCode)
+            .putString(KEY_VERSION_NAME, pendingVersionName)
+            .putString(KEY_DIGEST, pendingDigest)
+            .apply();
+    }
+
+    private void clearPending() {
+        pendingUri = null;
+        pendingVersionCode = 0L;
+        pendingVersionName = null;
+        pendingDigest = null;
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().clear().apply();
+    }
+
+    private void render() {
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(BG);
+        root.setPadding(dp(16), dp(10), dp(16), dp(12));
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets safe = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout());
+                view.setPadding(dp(16) + safe.left, dp(10) + safe.top,
+                    dp(16) + safe.right, dp(12) + safe.bottom);
+                return insets;
+            });
+        }
+
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        Button back = button("‹", false);
+        back.setTextSize(30);
+        back.setContentDescription("Back to browser");
+        header.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        back.setOnClickListener(v -> finish());
+        LinearLayout heading = new LinearLayout(this);
+        heading.setOrientation(LinearLayout.VERTICAL);
+        heading.setPadding(dp(12), 0, 0, 0);
+        TextView title = text("INSTALLER & UPDATES", 18, GREEN, true);
+        TextView subtitle = text("SYNTAX SYSTEM CONTROL", 10, MUTED, true);
+        heading.addView(title);
+        heading.addView(subtitle);
+        header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1f));
+        root.addView(header);
+
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setPadding(0, dp(12), 0, dp(12));
+        addTab(tabs, "Overview");
+        addTab(tabs, "Package");
+        addTab(tabs, "Security");
+        root.addView(tabs);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(0, 0, 0, dp(12));
+        scroll.addView(content);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        activityProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        activityProgress.setMax(100);
+        activityProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));
+        activityProgress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(GREEN));
+        activityProgress.setIndeterminate(busy && progressPercent < 0);
+        if (progressPercent >= 0) activityProgress.setProgress(progressPercent);
+        activityProgress.setVisibility(busy ? View.VISIBLE : View.GONE);
+        root.addView(activityProgress, new LinearLayout.LayoutParams(-1, dp(4)));
+        progressText = text(busy ? lastStatus : "", 10, MUTED, false);
+        progressText.setPadding(dp(2), dp(5), dp(2), 0);
+        progressText.setVisibility(busy ? View.VISIBLE : View.GONE);
+        root.addView(progressText);
+        cancelButton = button("Cancel download", false);
+        cancelButton.setVisibility(downloadInProgress ? View.VISIBLE : View.GONE);
+        cancelButton.setEnabled(downloadInProgress && !cancelRequested);
+        cancelButton.setOnClickListener(v -> {
+            cancelRequested = true;
+            lastStatus = "Cancelling download safely…";
+            if (progressText != null) progressText.setText(lastStatus);
+            cancelButton.setEnabled(false);
+        });
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(-1, dp(42));
+        cancelParams.topMargin = dp(6);
+        root.addView(cancelButton, cancelParams);
+
+        setContentView(root);
+        renderPanel();
+    }
+
+    private void addTab(LinearLayout row, String name) {
+        Button tab = button(name, activePanel.equals(name));
+        tab.setTextSize(12);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        params.rightMargin = dp(5);
+        row.addView(tab, params);
+        tab.setOnClickListener(v -> {
+            activePanel = name;
+            render();
+        });
+    }
+
+    private void renderPanel() {
+        content.removeAllViews();
+        if ("Package".equals(activePanel)) {
+            renderPackagePanel();
+        } else if ("Security".equals(activePanel)) {
+            renderSecurityPanel();
+        } else {
+            renderOverviewPanel();
+        }
+    }
+
+    private void renderOverviewPanel() {
+        card("INSTALLED VERSION", currentVersion());
+        card("UPDATE STATUS", lastStatus);
+        card("INSTALLER STATE", pendingUri == null
+            ? "No verified update package is waiting."
+            : "Verified package " + pendingVersionName + " is retained for Android installation.");
+
+        checkButton = button(busy ? "Checking…" : "Check for updates", true);
+        addAction(checkButton);
+        checkButton.setEnabled(!busy);
+        checkButton.setOnClickListener(v -> checkForUpdates());
+
+        downloadButton = button(busy ? "Working…" : "Download and verify update", false);
+        addAction(downloadButton);
+        downloadButton.setEnabled(!busy && availableUpdate != null);
+        downloadButton.setOnClickListener(v -> downloadUpdate());
+
+        installButton = button("Install verified update", false);
+        addAction(installButton);
+        installButton.setEnabled(!busy && pendingUri != null);
+        installButton.setOnClickListener(v -> prepareInstall());
+
+        retryButton = button("Retry installation", false);
+        addAction(retryButton);
+        retryButton.setEnabled(!busy && pendingUri != null);
+        retryButton.setOnClickListener(v -> prepareInstall());
+
+        TextView note = text("SYNTAX verifies the signed release manifest, APK digest, package identity, version and installed signing certificate before Android receives the package. Android's own confirmation remains required.", 12, MUTED, false);
+        note.setPadding(dp(4), dp(14), dp(4), dp(4));
+        content.addView(note);
+    }
+
+    private void renderPackagePanel() {
+        card("PACKAGE ID", BrowserUpdateManifest.EXPECTED_PACKAGE);
+        card("INSTALLED VERSION", currentVersion());
+        card("AVAILABLE RELEASE", availableUpdate == null
+            ? "No newer signed release is currently selected."
+            : availableUpdate.versionName + " (version code " + availableUpdate.versionCode + ")");
+        card("RETAINED UPDATE", pendingUri == null
+            ? "None — download and verification must complete before installation."
+            : pendingVersionName + " (version code " + pendingVersionCode + ")");
+        card("VERIFIED SHA-256", pendingDigest == null ? "Not available until a package is verified." : pendingDigest);
+        card("PACKAGE LOCATION", pendingUri == null ? "No retained package" : "Private app update cache via FileProvider");
+        card("DOWNLOAD / VERIFICATION", downloadInProgress ? lastStatus
+            : pendingUri != null ? "Package checks passed. Ready for Android confirmation."
+            : "Waiting for a signed update to be selected.");
+        Button install = button("Continue to Android installer", true);
+        addAction(install);
+        install.setEnabled(pendingUri != null && !busy);
+        install.setOnClickListener(v -> prepareInstall());
+        Button back = button("Back to overview", false);
+        addAction(back);
+        back.setOnClickListener(v -> { activePanel = "Overview"; render(); });
+    }
+
+    private void renderSecurityPanel() {
+        boolean installPermission = Build.VERSION.SDK_INT < 26
+            || getPackageManager().canRequestPackageInstalls();
+        card("PUBLISHER TRUST", availableUpdate != null
+            ? "VERIFIED — the selected release manifest signature matches the public key pinned in this app."
+            : "NOT YET VERIFIED — check for updates to validate the official release manifest.");
+        card("APK INTEGRITY", pendingUri != null
+            ? "VERIFIED — the retained APK SHA-256 matches the signed manifest."
+            : "PENDING — the APK digest is checked after download, before installation is offered.");
+        card("PACKAGE IDENTITY", "The APK package name and version must match the signed SYNTAX manifest.");
+        card("SIGNING IDENTITY", pendingUri != null
+            ? "VERIFIED — the APK signer matches the currently installed SYNTAX signing certificate."
+            : "PENDING — the downloaded APK signer is compared with the installed app before hand-off.");
+        card("INSTALL PERMISSION", installPermission
+            ? "AVAILABLE — Android allows SYNTAX to request package installation. System confirmation is still required."
+            : "NOT ENABLED — Android must grant this app permission before the system installer can be opened.");
+        card("FINAL INSTALLATION", "ANDROID CONTROLLED — Android's system installer presents the required user confirmation. SYNTAX never installs silently.");
+        Button back = button("Back to overview", false);
+        addAction(back);
+        back.setOnClickListener(v -> { activePanel = "Overview"; render(); });
+    }
+
+    private void card(String heading, String value) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable shape = rounded(SURFACE, dp(16));
+        shape.setStroke(dp(1), GREEN_DARK);
+        panel.setBackground(shape);
+        TextView label = text(heading, 10, MUTED, true);
+        TextView body = text(value, 14, TEXT, false);
+        body.setPadding(0, dp(7), 0, 0);
+        panel.addView(label);
+        panel.addView(body);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.bottomMargin = dp(10);
+        content.addView(panel, params);
+    }
+
+    private void addAction(Button action) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(48));
+        params.topMargin = dp(5);
+        params.bottomMargin = dp(5);
+        content.addView(action, params);
+    }
+
+    private void checkForUpdates() {
+        if (busy) return;
+        setBusy(true, "Checking the official SYNTAX release and verifying its publisher signature…");
+        new Thread(() -> {
+            BrowserUpdateManifest result = null;
+            Exception failure = null;
+            try { result = BrowserUpdateChecker.checkForUpdate(getApplicationContext()); }
+            catch (Exception error) { failure = error; }
+            BrowserUpdateManifest update = result;
+            Exception problem = failure;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                setBusy(false, null);
+                if (problem != null) {
+                    availableUpdate = null;
+                    lastStatus = "Update check failed: " + safeMessage(problem);
+                } else if (update == null) {
+                    availableUpdate = null;
+                    lastStatus = "SYNTAX is up to date. No newer signed release is available.";
+                } else {
+                    availableUpdate = update;
+                    lastStatus = "Version " + update.versionName + " is available and its publisher signature is valid.";
+                }
+                activePanel = "Overview";
+                render();
+            });
+        }, "syntax-installer-check").start();
+    }
+
+    private void downloadUpdate() {
+        if (busy || availableUpdate == null) return;
+        BrowserUpdateManifest update = availableUpdate;
+        cancelRequested = false;
+        downloadInProgress = true;
+        setBusy(true, "Downloading the release APK. Verification will run before installation is offered.");
+        new Thread(() -> {
+            Uri verified = null;
+            Exception failure = null;
+            try {
+                verified = BrowserUpdateInstaller.downloadAndVerify(getApplicationContext(), update,
+                    new BrowserUpdateInstaller.ProgressListener() {
+                        @Override public void onProgress(String stage, int percent, long completed, long total) {
+                            runOnUiThread(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                progressPercent = percent;
+                                lastStatus = percent >= 0
+                                    ? stage + ": " + percent + "% (" + completed + " / " + total + " bytes)"
+                                    : stage + "…";
+                                if (activityProgress != null) {
+                                    activityProgress.setIndeterminate(percent < 0);
+                                    if (percent >= 0) activityProgress.setProgress(percent);
+                                }
+                                if (progressText != null) progressText.setText(lastStatus);
+                            });
+                        }
+                        @Override public boolean isCancelled() { return cancelRequested; }
+                    });
+            }
+            catch (Exception error) { failure = error; }
+            Uri result = verified;
+            Exception problem = failure;
+            runOnUiThread(() -> {
+                downloadInProgress = false;
+                cancelRequested = false;
+                if (isFinishing() || isDestroyed()) return;
+                setBusy(false, null);
+                if (problem instanceof InterruptedException) {
+                    lastStatus = pendingUri == null
+                        ? "Download cancelled. No new package was retained."
+                        : "Download cancelled. Your previously verified package remains available.";
+                } else if (problem != null) {
+                    lastStatus = "Download or verification failed: " + safeMessage(problem);
+                } else {
+                    pendingUri = result;
+                    pendingVersionCode = update.versionCode;
+                    pendingVersionName = update.versionName;
+                    pendingDigest = update.sha256;
+                    savePending();
+                    lastStatus = "Update " + update.versionName + " verified and retained. Ready for Android installation.";
+                }
+                activePanel = "Overview";
+                render();
+            });
+        }, "syntax-installer-download").start();
+    }
+
+    private void prepareInstall() {
+        if (pendingUri == null || busy) return;
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            new AlertDialog.Builder(this)
+                .setTitle("Allow update installation")
+                .setMessage("Android requires you to allow SYNTAX to request installation. You can change this permission in system settings.")
+                .setNegativeButton("Not now", null)
+                .setPositiveButton("Open settings", (dialog, which) -> {
+                    Intent settings = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()));
+                    startActivityForResult(settings, REQUEST_INSTALL_PERMISSION);
+                }).show();
+            return;
+        }
+        launchInstaller();
+    }
+
+    private void launchInstaller() {
+        if (pendingUri == null || busy) return;
+        final Uri candidate = pendingUri;
+        final long versionCode = pendingVersionCode;
+        final String versionName = pendingVersionName;
+        final String digest = pendingDigest;
+        setBusy(true, "Rechecking the retained package, digest, package identity and signing certificate…");
+        new Thread(() -> {
+            Exception failure = null;
+            try {
+                BrowserUpdateInstaller.verifyRetainedUpdate(
+                    getApplicationContext(), candidate, versionCode, versionName, digest);
+            } catch (Exception error) {
+                failure = error;
+            }
+            Exception problem = failure;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                setBusy(false, null);
+                if (problem != null) {
+                    clearPending();
+                    lastStatus = "Retained update failed its final security check and was discarded: "
+                        + safeMessage(problem);
+                    render();
+                    return;
+                }
+                openAndroidInstaller(candidate);
+            });
+        }, "syntax-installer-final-verification").start();
+    }
+
+    private void openAndroidInstaller(Uri verifiedUri) {
+        Intent installer = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+        installer.setDataAndType(verifiedUri, "application/vnd.android.package-archive");
+        installer.putExtra(Intent.EXTRA_RETURN_RESULT, true);
+        installer.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(installer, REQUEST_INSTALL_RESULT);
+            lastStatus = "Android package installer opened. Complete or cancel its confirmation to return here.";
+            render();
+        } catch (android.content.ActivityNotFoundException | SecurityException error) {
+            lastStatus = "Android installer could not be opened. The verified package is retained for retry.";
+            render();
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_INSTALL_PERMISSION) {
+            if (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) {
+                launchInstaller();
+            } else {
+                lastStatus = "Installation permission was not enabled. The verified package remains available.";
+                render();
+            }
+        } else if (requestCode == REQUEST_INSTALL_RESULT) {
+            verifyInstallOutcome(resultCode);
+        }
+    }
+
+    private void verifyInstallOutcome(int resultCode) {
+        if (pendingVersionCode <= 0L || pendingVersionName == null) return;
+        try {
+            PackageInfo info;
+            if (Build.VERSION.SDK_INT >= 33) {
+                info = getPackageManager().getPackageInfo(getPackageName(),
+                    android.content.pm.PackageManager.PackageInfoFlags.of(0));
+            } else {
+                //noinspection deprecation
+                info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            }
+            long installed = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+            String installedName = info.versionName;
+            BrowserUpdateInstallResult.Outcome outcome = BrowserUpdateInstallResult.classify(
+                pendingVersionCode, pendingVersionName, installed, installedName);
+            if (outcome == BrowserUpdateInstallResult.Outcome.INSTALLED
+                || outcome == BrowserUpdateInstallResult.Outcome.NEWER_VERSION_PRESENT) {
+                clearPending();
+                lastStatus = "Installation verified. Installed version: " + installedName + ".";
+            } else {
+                lastStatus = resultCode == RESULT_CANCELED
+                    ? "Installation was cancelled. The verified package is retained so you can retry."
+                    : "The requested version is not installed. The verified package is retained for retry.";
+            }
+        } catch (android.content.pm.PackageManager.NameNotFoundException error) {
+            lastStatus = "Could not verify the installed SYNTAX package. The pending update was retained.";
+        }
+        render();
+    }
+
+    private void setBusy(boolean value, String status) {
+        busy = value;
+        if (status != null) lastStatus = status;
+        if (value) progressPercent = -1;
+        if (activityProgress != null) {
+            activityProgress.setVisibility(value ? View.VISIBLE : View.GONE);
+            activityProgress.setIndeterminate(value && progressPercent < 0);
+            if (progressPercent >= 0) activityProgress.setProgress(progressPercent);
+        }
+        if (progressText != null) {
+            progressText.setVisibility(value ? View.VISIBLE : View.GONE);
+            progressText.setText(lastStatus);
+        }
+        if (cancelButton != null) {
+            cancelButton.setVisibility(downloadInProgress ? View.VISIBLE : View.GONE);
+            cancelButton.setEnabled(downloadInProgress && !cancelRequested);
+        }
+        if (content != null) renderPanel();
+    }
+
+    private String currentVersion() {
+        try {
+            PackageInfo info;
+            if (Build.VERSION.SDK_INT >= 33) {
+                info = getPackageManager().getPackageInfo(getPackageName(),
+                    android.content.pm.PackageManager.PackageInfoFlags.of(0));
+            } else {
+                //noinspection deprecation
+                info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            }
+            long code = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+            return info.versionName + " (code " + code + ")";
+        } catch (android.content.pm.PackageManager.NameNotFoundException error) {
+            return "Unable to read installed version";
+        }
+    }
+
+    private String safeMessage(Exception error) {
+        return error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
+    }
+
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        return view;
+    }
+
+    private Button button(String label, boolean primary) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setTextColor(primary ? Color.BLACK : GREEN);
+        button.setTextSize(14);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        button.setAllCaps(false);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setPadding(dp(12), 0, dp(12), 0);
+        GradientDrawable shape = rounded(primary ? GREEN : SURFACE, dp(primary ? 22 : 14));
+        if (!primary) shape.setStroke(dp(1), GREEN_DARK);
+        button.setBackground(shape);
+        button.setStateListAnimator(null);
+        return button;
+    }
+
+    private GradientDrawable rounded(int color, int radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(radius);
+        return shape;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    @Override protected void onDestroy() {
+        if (downloadInProgress) cancelRequested = true;
+        super.onDestroy();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        out.putString("panel", activePanel);
+        out.putString("status", lastStatus);
+        super.onSaveInstanceState(out);
+    }
+}

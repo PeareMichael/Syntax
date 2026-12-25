@@ -25,9 +25,26 @@ public final class BrowserUpdateInstaller {
 
     private BrowserUpdateInstaller() { }
 
+    /** Receives coarse download and verification progress on the worker thread. */
+    public interface ProgressListener {
+        void onProgress(String stage, int percent, long completedBytes, long totalBytes);
+        default boolean isCancelled() { return false; }
+    }
+
     /** Blocking operation; callers must run this away from the UI thread. */
     public static Uri downloadAndVerify(Context context, BrowserUpdateManifest manifest)
             throws IOException, GeneralSecurityException, InterruptedException {
+        return downloadAndVerify(context, manifest, null);
+    }
+
+    /** Blocking operation with optional progress callbacks; callers must use a worker thread. */
+    public static Uri downloadAndVerify(Context context, BrowserUpdateManifest manifest,
+                                        ProgressListener listener)
+            throws IOException, GeneralSecurityException, InterruptedException {
+        if (context == null || manifest == null) {
+            throw new IllegalArgumentException("Application context and verified update manifest are required.");
+        }
+        validateDownloadManifest(manifest);
         DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
         if (manager == null) throw new IOException("Android DownloadManager is unavailable.");
 
@@ -44,6 +61,10 @@ public final class BrowserUpdateInstaller {
         long deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS;
         boolean complete = false;
         while (SystemClock.elapsedRealtime() < deadline) {
+            if (listener != null && listener.isCancelled()) {
+                manager.remove(id);
+                throw new InterruptedException("Update download cancelled.");
+            }
             DownloadManager.Query query = new DownloadManager.Query().setFilterById(id);
             try (android.database.Cursor cursor = manager.query(query)) {
                 if (cursor == null || !cursor.moveToFirst()) {
@@ -60,6 +81,10 @@ public final class BrowserUpdateInstaller {
                     throw new IOException("Update APK exceeds the permitted download size.");
                 }
                 int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                if (listener != null) {
+                    int percent = total > 0L ? (int) Math.min(100L, (received * 100L) / total) : -1;
+                    listener.onProgress("Downloading update", percent, received, total);
+                }
                 if (status == DownloadManager.STATUS_SUCCESSFUL) {
                     complete = true;
                     break;
@@ -89,21 +114,25 @@ public final class BrowserUpdateInstaller {
             throw new IOException("Downloaded update file is unavailable.");
         }
 
+        if (listener != null) listener.onProgress("Verifying APK digest", -1, 0L, 0L);
         File archive = null;
         try {
             File directory = new File(context.getCacheDir(), "verified-updates");
             if (!directory.exists() && !directory.mkdirs()) throw new IOException("Private update cache could not be created.");
             removeExpiredVerifiedUpdates(directory);
             archive = File.createTempFile("syntax-update-" + manifest.versionCode + "-", ".apk", directory);
-            copyToFile(context, downloadedUri, archive);
+            if (listener != null && listener.isCancelled()) throw new InterruptedException("Update verification cancelled.");
+            copyToFile(context, downloadedUri, archive, listener);
             try (InputStream input = new FileInputStream(archive)) {
                 if (!manifest.verifyApkDigest(input)) throw new GeneralSecurityException("Downloaded APK SHA-256 does not match the signed manifest.");
             }
+            if (listener != null) listener.onProgress("Checking package and signing certificate", -1, 0L, 0L);
             verifyPackageAndSigner(context, archive, manifest);
+            if (listener != null) listener.onProgress("Update verified", 100, 1L, 1L);
             Uri verifiedUri = FileProvider.getUriForFile(context, context.getPackageName() + ".updates", archive);
             manager.remove(id);
             return verifiedUri;
-        } catch (IOException | GeneralSecurityException | RuntimeException error) {
+        } catch (IOException | GeneralSecurityException | InterruptedException | RuntimeException error) {
             manager.remove(id);
             if (archive != null) {
                 //noinspection ResultOfMethodCallIgnored
@@ -111,6 +140,67 @@ public final class BrowserUpdateInstaller {
             }
             throw error;
         }
+    }
+
+    /** Revalidates a retained private package immediately before installer hand-off. */
+    public static void verifyRetainedUpdate(Context context, Uri uri, long versionCode,
+                                            String versionName, String expectedSha256)
+            throws IOException, GeneralSecurityException {
+        String authority = context.getPackageName() + ".updates";
+        if (uri == null || !"content".equals(uri.getScheme())
+                || !authority.equals(uri.getAuthority())
+                || versionCode <= 0L || versionName == null
+                || expectedSha256 == null || !expectedSha256.matches("(?i)[0-9a-f]{64}")) {
+            throw new GeneralSecurityException("Retained update metadata is invalid.");
+        }
+
+        String fileName = uri.getLastPathSegment();
+        if (!isSafeRetainedFilename(fileName)) {
+            throw new GeneralSecurityException("Retained update filename is invalid.");
+        }
+        File directory = new File(context.getCacheDir(), "verified-updates").getCanonicalFile();
+        File archive = new File(directory, fileName).getCanonicalFile();
+        if (!directory.equals(archive.getParentFile()) || !archive.isFile()
+                || !archive.canRead() || !BrowserUpdateManifest.isWithinApkSizeLimit(archive.length())
+                || archive.length() <= 0L) {
+            throw new IOException("Retained update is missing, unreadable, or outside the private cache.");
+        }
+        Uri expectedUri = FileProvider.getUriForFile(context, authority, archive);
+        if (!expectedUri.equals(uri)) {
+            throw new GeneralSecurityException("Retained update URI does not identify the expected private cache file.");
+        }
+
+        String digest = expectedSha256.toLowerCase(java.util.Locale.US);
+        BrowserUpdateManifest retained = new BrowserUpdateManifest(
+                BrowserUpdateManifest.EXPECTED_PACKAGE, versionCode, versionName,
+                "https://github.com/PeareMichael/Syntax/releases/download/retained/retained.apk",
+                digest);
+        try (InputStream input = new FileInputStream(archive)) {
+            if (!retained.verifyApkDigest(input)) {
+                throw new GeneralSecurityException("Retained update SHA-256 no longer matches the verified manifest.");
+            }
+        }
+        verifyPackageAndSigner(context, archive, retained);
+    }
+
+    static void validateDownloadManifest(BrowserUpdateManifest manifest)
+            throws GeneralSecurityException {
+        if (manifest == null
+                || !BrowserUpdateManifest.EXPECTED_PACKAGE.equals(manifest.packageName)
+                || manifest.versionCode <= 0L
+                || manifest.versionName == null
+                || !manifest.versionName.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")
+                || manifest.sha256 == null
+                || !manifest.sha256.matches("(?i)[0-9a-f]{64}")
+                || manifest.apkUrl == null || manifest.apkUrl.trim().isEmpty()) {
+            throw new GeneralSecurityException("Update manifest metadata is invalid.");
+        }
+        BrowserUpdateManifest.validateReleaseUrl(manifest.apkUrl);
+    }
+
+    static boolean isSafeRetainedFilename(String fileName) {
+        return fileName != null
+            && fileName.matches("syntax-update-[0-9]+-[A-Za-z0-9_-]+\\.apk");
     }
 
     private static void removeExpiredVerifiedUpdates(File directory) {
@@ -123,7 +213,8 @@ public final class BrowserUpdateInstaller {
         }
     }
 
-    private static void copyToFile(Context context, Uri source, File destination) throws IOException {
+    private static void copyToFile(Context context, Uri source, File destination,
+                                   ProgressListener listener) throws IOException, InterruptedException {
         try (InputStream input = context.getContentResolver().openInputStream(source);
              FileOutputStream output = new FileOutputStream(destination)) {
             if (input == null) throw new IOException("Cannot read downloaded update.");
@@ -131,6 +222,9 @@ public final class BrowserUpdateInstaller {
             int count;
             long total = 0L;
             while ((count = input.read(buffer)) != -1) {
+                if (listener != null && listener.isCancelled()) {
+                    throw new InterruptedException("Update verification cancelled.");
+                }
                 total += count;
                 if (!BrowserUpdateManifest.isWithinApkSizeLimit(total)) {
                     throw new IOException("Update APK exceeds the permitted download size.");
@@ -159,13 +253,23 @@ public final class BrowserUpdateInstaller {
         }
         long updateVersion = Build.VERSION.SDK_INT >= 28
             ? update.getLongVersionCode() : update.versionCode;
+        long installedVersion = Build.VERSION.SDK_INT >= 28
+            ? installed.getLongVersionCode() : installed.versionCode;
         if (updateVersion != manifest.versionCode
             || !manifest.versionName.equals(update.versionName)) {
             throw new GeneralSecurityException("Downloaded APK version does not match its manifest.");
         }
+        if (!isStrictUpgrade(updateVersion, installedVersion)) {
+            throw new GeneralSecurityException("Downloaded APK is not newer than the installed SYNTAX version.");
+        }
         if (!sameSigners(signerDigests(update), signerDigests(installed))) {
             throw new GeneralSecurityException("Downloaded APK signing certificate does not match the installed app.");
         }
+    }
+
+    static boolean isStrictUpgrade(long candidateVersion, long installedVersion) {
+        return candidateVersion > 0L && installedVersion >= 0L
+            && candidateVersion > installedVersion;
     }
 
     private static byte[][] signerDigests(PackageInfo info) throws GeneralSecurityException {

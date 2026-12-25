@@ -1,0 +1,144 @@
+# SYNTAX Installer, Installer UI and Full-App Theme Milestone
+
+**Status:** Active — first installer dashboard implementation committed; verification and full-app polish outstanding  
+**Working branch:** `feature/installer-full-ui-milestone`  
+**Baseline:** `feature/green-black-brand-refresh` at `bac64c9a26fb5440879905da54a230894021fa35`  
+**Owner:** SYNTAX project owner  
+**Device 1:** Host-app updater, installer experience and full-app theme  
+**Device 2:** Independent Plugin Management System (PMS)
+
+## Goal
+
+Deliver these three parts together as one milestone, extending the approved SYNTAX browser baseline rather than replacing it:
+
+1. A complete secure host-application update/installer engine.
+2. A dedicated, polished Installer & Updates screen with functional subpanels.
+3. A coherent black-and-green UI theme applied throughout the application.
+
+The existing browser layout, navigation, tabs, working browser functions, Android signing identity and updater publisher trust anchor must be preserved.
+
+## Device 1 work sequence
+
+- [ ] Audit and retain the existing update discovery, signed-manifest verification, APK download, digest/package/version/signer checks and Android installer hand-off.
+- [ ] Close any engine gaps found by source and test review; expose observable operation states/progress without weakening verification.
+- [x] Add a dedicated Installer & Updates entry point in the SYNTAX menu and Settings.
+- [x] Add the initial themed installer dashboard with current version, update status, check, download/verification, Android hand-off, outcome and retry controls. Further lifecycle and UI review remains outstanding.
+- [x] Add Overview, Package and Security subpanels, including retained package metadata and digest. Expand/validate their interactions during the remaining UI review.
+- [x] Add safe cancellation during DownloadManager transfer and private-cache copy, removing the in-flight download/temp file when cancellation is observed.\n- [ ] Complete lifecycle/accessibility review and test every control, including activity recreation, pending package recovery and Android installer cancellation/retry.
+- [x] Extend the app-wide theme to shared dialog surfaces and establish matching installer cards, controls and progress/status styling.\n- [ ] Complete visual polish and consistency review for Settings, Downloads, Bookmarks, History, Privacy and every remaining subpanel.
+- [ ] Preserve the approved browser baseline and verify browser regression tests.
+- [ ] Run CI/unit tests and source/security review. A dashboard launch instrumentation test has been authored but not run. Record CI separately from physical-phone acceptance.
+- [ ] Obtain physical Galaxy A14 validation for the installer lifecycle and full UI before milestone acceptance.
+
+## Device 2 coordination
+
+Device 2 works independently on `work/plugin-management-device-2`. Device 1 must not edit or block that branch, depend on its schedule, or route plugin installation through the host-app updater.
+
+Latest observed Device 2 state at milestone kickoff:
+- PMS 0.1–0.6 are marked implemented in its milestone record.
+- Its record reports 85 JVM tests passing and Android instrumentation test source compilation.
+- Instrumentation execution and physical-phone validation remain outstanding.
+- PMS 0.5 is a fake-adapter contract/test path, not a production plugin package installer or execution runtime.
+- Device 2's latest verification workflow was pending when inspected; do not mark its final verification complete until the run is read back.
+
+After Device 1 completion and verification, inspect Device 2's actual branch head and evidence, then integrate only the implementation that is genuinely complete. Conduct a joint architecture, security, compatibility, lifecycle and functionality review before accepting integration. Keep host-app updates and plugin package lifecycle separate.
+
+## Security and approval boundaries
+
+- Preserve the existing Android app signing identity and updater publisher trust anchor.
+- Do not generate, rotate, export or replace signing keys.
+- Android's normal installation confirmation remains mandatory; no silent install or platform-security bypass.
+- No GitHub release publication, APK build/sign/release, merge, deployment or other irreversible/external action without explicit owner approval.
+- Do not claim tests, publication or physical-device checks passed without direct evidence.
+- Do not use Termux or emulator testing as a substitute for physical-phone validation.
+
+## Acceptance
+
+The milestone is complete only when all three Device 1 deliverables are implemented and reviewed, automated checks pass, the browser baseline remains intact, physical-device checks are recorded, and the Device 2 integration review is complete with limitations clearly documented.
+
+
+## Implementation checkpoint — 25 December 2026
+
+Device 1 implementation branch created from the approved browser baseline. Latest observed branch head: `4793b2cccaca152d98948d3eec5811e333ede272`.
+
+Committed implementation:
+- `app/src/main/java/com/pearemichael/syntax/InstallerActivity.java`: dedicated native dashboard with Overview, Package and Security panels; update check; download/verification; retained package details; Android install permission/confirmation hand-off; outcome verification and retry.
+- `app/src/main/java/com/pearemichael/syntax/MainActivity.java`: Installer & Updates entry added to the overflow menu and Settings.
+- `app/src/main/java/com/pearemichael/syntax/BrowserUpdateInstaller.java`: optional progress listener for DownloadManager percentage and digest/package/signer verification stages, plus cancellation checks during download and private-cache copy. Existing no-listener API remains available.
+- `app/src/main/res/values/styles.xml`: app-wide dark surfaces, readable light text, green accent and shared dark alert-dialog theme.
+- `app/src/androidTest/java/com/pearemichael/syntax/InstallerActivityTest.java`: instrumentation smoke test authored for dashboard launch and subpanel presence; not executed.
+- `app/src/main/AndroidManifest.xml`: non-exported installer activity registered.
+
+Verification state:
+- Source files and branch head have been read back from GitHub.
+- No CI result exists for this feature branch yet; the existing unit-test workflow is configured to run on pushes to `implementation/android-browser-foundation`, not this feature branch. No APK build/sign/release was started.
+- No physical-device installer or full-theme validation has been performed.
+- The existing official-release updater discovery remains blocked until the matching signed APK and manifest are published with explicit owner approval.
+- This checkpoint does not mark the milestone complete. Remaining work includes source/build validation, installer lifecycle/security review, progress/cancellation polish, all-screen theme refinement, physical Galaxy A14 validation and the later Device 2 integration/review.
+
+
+Additional installer interface behaviour: a Cancel download control is shown only during a download. Cancellation is observed by the engine's polling/copy loops and removes the active DownloadManager request and partial verified-cache file. This is source-level implementation only until compiled and exercised on a device.
+
+
+## Device 2 coordination checkpoint — 25 December 2026
+
+Device 2 has completed its assigned PMS 0.1–0.6 implementation and stopped for owner review on independent branch `work/plugin-management-device-2`, head `2c4652cd094d20b27883c9dc9d94df4a2ef6148b`.
+
+Verified evidence:
+- PMS closeout: `docs/PLUGIN_MANAGEMENT_CLOSEOUT_2026-12-25.md`.
+- Final JVM and instrumentation-source compile workflow: [run 51839744414](https://github.com/PeareMichael/Syntax/actions/runs/51839744414), completed successfully on tested code head `938c9790f37a93bfac7e9ffae0c79749e4a49cb5`.
+- 85 JVM tests passed; 0 failures, 0 errors, 0 skipped. Android instrumentation test sources compiled.
+- Instrumented PMS UI test and physical-phone validation remain outstanding.
+- PMS 0.5 is a fake/test adapter contract only; it is not a production plugin package installer. Plugin execution/runtime and marketplace are out of scope.
+
+Integration sequencing: keep Device 2 independent while Device 1 completes this installer/full-app-theme milestone. After Device 1 milestone acceptance, bring the Device 2 PMS changes into a controlled integration review, inspect compatibility and conflicts, run combined regression checks, and conduct the planned owner review. No merge or cross-branch integration is authorised by this checkpoint.
+
+
+## Device 1 follow-on implementation checkpoint — 25 December 2026
+
+Further changes after the initial dashboard:
+- Download cancellation remains visible at the installer-screen level while switching between Overview, Package and Security.
+- Cancellation is handled by the engine during DownloadManager polling and private-cache copying; the active DownloadManager request and partial verified-cache file are removed.
+- Cancellation status distinguishes a first-time download from cancellation when a previously verified package is already retained.
+- Package and Security subpanels now show state-aware release, retained package, digest, publisher verification and Android install-permission information instead of presenting every check as already passed.
+- Instrumentation smoke test now exercises navigation into Package and Security and checks their panel content.
+- JVM workflow is configured to compile Android instrumentation test sources without emulator use or APK assembly.
+
+Verification:
+- Prior source checkpoint `78db67f5a4439758fa692ae435a62686582b048a` passed the JVM unit-test workflow (run [51840581811](https://github.com/PeareMichael/Syntax/actions/runs/51840581811)).
+- Expanded test run [51840818980](https://github.com/PeareMichael/Syntax/actions/runs/51840818980) was running against `b0ce08c47cb688fdf084e71648c90cc97174368e` at the time of this checkpoint. It includes the instrumentation-source compile step. The later cancellation-message correction is a source change after that run began; a fresh run is required before recording final CI status.
+- No APK was assembled or signed, no release was published, and no phone validation was performed by these CI runs.
+
+Remaining milestone work: complete CI on the latest source head, continue full-app visual consistency and lifecycle/security review, and obtain physical Galaxy A14 validation of the installer and themed screens. Device 2 PMS remains independent and will be integrated only after this milestone is accepted, followed by a joint review.
+
+## Device 1 audit and verification checkpoint — 25 December 2026
+
+Latest source head: `649258c620ef3f76ec870d0007a8a94cd69510b5` on `feature/installer-full-ui-milestone` (draft PR [#17](https://github.com/PeareMichael/Syntax/pull/17)).
+
+Changes after the previous checkpoint:
+- Removed the unreachable duplicate updater dialog/download/install flow from `MainActivity`. The dedicated `InstallerActivity` is now the single host-update UI and orchestration path. Browser settings, browser privacy, tabs, bookmarks, history, downloads and file chooser result handling remain in `MainActivity`.
+- Preserved and restored the existing Clear Browsing Data action during the cleanup; method-signature comparison against the approved baseline confirms that the only removed methods are the six legacy updater methods now superseded by the dedicated installer.
+- Pending installer recovery now validates the persisted FileProvider URI authority, SHA-256 format, pending version against the currently installed app, and the existence/readability of the retained private-cache APK. An update already installed (or superseded by a newer installed version) is cleared from the pending state rather than offered for reinstall.
+- Progress callbacks now avoid updating destroyed installer activities, and the retained package filename is constrained to the generated update filename format.
+- Installer instrumentation test sources exercise Overview, Package and Security panel navigation and key panel content.
+
+Automated verification:
+- Workflow [51842099334](https://github.com/PeareMichael/Syntax/actions/runs/51842099334) completed successfully on head `649258c620ef3f76ec870d0007a8a94cd69510b5`.
+- The uploaded JVM XML reports were downloaded and inspected: **75 tests passed; 0 failures, 0 errors, 0 skipped** (47 address resolver, 6 tab selection, 8 update checker, 5 install-result classification, 9 signed-manifest tests).
+- `compileDebugAndroidTestJavaWithJavac` also completed successfully, compiling the installer instrumentation test sources.
+- This workflow does not assemble an APK, execute Android instrumentation tests, run an emulator, or validate on a physical device.
+- An earlier run failed because the legacy-updater cleanup also removed the Clear Browsing Data method; that method was restored from the approved baseline, and the successful run above validates the corrected source.
+
+Still outstanding: execute the instrumentation UI test on an appropriate device, validate the installer/update lifecycle and complete themed screens on the Galaxy A14, finish the full-app visual consistency review, and conduct the Device 2 PMS integration/joint review after Device 1 acceptance. No APK was built or signed, no release was published, and no branch was merged.
+
+## Latest UI and Android 15 layout checkpoint — 25 December 2026
+
+Latest source head: `2a6c7d9871ad01e2f6c07a482322da03d98cc9b7` on `feature/installer-full-ui-milestone` (draft PR [#17](https://github.com/PeareMichael/Syntax/pull/17)).
+
+- Extended the shared black/green theme with muted green control states, activated controls, subtle interaction highlights and matching hint colours across the app and alert dialogs.
+- Added Android 11+ edge-to-edge system-bar and display-cutout inset handling to the Installer & Updates screen. This is important for the Android 15 / API 35 target device and keeps the header, scroll area and bottom controls clear of system UI.
+- Preserved the approved browser layout and shared browser navigation/dialog behaviours.
+
+Latest validation: [workflow run 51842395759](https://github.com/PeareMichael/Syntax/actions/runs/51842395759) completed successfully on this exact source head. The downloaded XML reports confirm **75 JVM tests passed, 0 failures, 0 errors, 0 skipped**. Android instrumentation test sources compiled successfully. The workflow does not assemble an APK or execute instrumentation tests. No APK build/sign/release, publication, merge or physical-phone test occurred.
+
+The remaining acceptance work is full visual inspection on the Galaxy A14, physical installer/update lifecycle testing (including Android's install permission and confirmation, cancel/retry, retained package recovery), execution of the installer instrumentation test on a device, and the final Device 2 PMS integration/joint review after this milestone is accepted.
