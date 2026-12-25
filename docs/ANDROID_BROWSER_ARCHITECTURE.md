@@ -79,7 +79,7 @@ These are configuration facts, not proof of complete browser security or process
 
 Present in source: native address/search and navigation, homepage preference, HTTP(S) resolver, WebView configuration, bookmark save/list/open/edit/delete, history recording/list/clear, multi-WebView tabs with lazy URL-session restoration (up to 20), DownloadManager integration with status/cancel/open, per-request camera/microphone/location consent plus Android runtime permissions, and confirmed clear-browsing-data controls.
 
-Still outstanding: GitHub update discovery and signed-manifest validation, verified APK download/install handoff, renderer-crash recovery, accessibility review, comprehensive runtime tests, minimum-API/device coverage and physical-device evidence. Per-origin permission decisions are prompted each time rather than persistently managed. Tab restore saves URLs/selected index, not each tab's complete navigation stack. All newly added features remain unverified at runtime.
+Present in source: GitHub latest-release discovery, signed RSA manifest validation, bounded APK download, SHA-256 verification, package/version inspection, installed signing-certificate comparison and Android installer handoff with explicit user confirmation. The pinned publisher public key is intentionally empty, so update verification fails closed until the official public key and signed release asset are configured. Still outstanding: renderer-crash recovery, persistent per-origin permission management, accessibility review, comprehensive runtime tests, minimum-API/device coverage and physical-device evidence. Tab restore saves URLs/selected index, not each tab's complete navigation stack. All newly added features remain unverified at runtime.
 
 ## 8. Acceptance gates
 
@@ -100,3 +100,4 @@ Still outstanding: GitHub update discovery and signed-manifest validation, verif
 | ENG-002 | Keep native browser chrome and trusted UI outside web content | Clear separation of user controls from untrusted pages | No change without explicit architecture review |
 | ENG-003 | Extract interfaces incrementally, not via a speculative rewrite | Preserve working implementation and keep changes testable | A concrete feature/test seam requires extraction |
 | ENG-004 | Do not claim WebView is a SYNTAX sandbox | Provider/process boundaries are platform-controlled | Only revise with specific, tested isolation evidence |
+| ENG-005 | Require a pinned RSA publisher key and signed manifest before APK update handoff | GitHub HTTPS and a matching digest alone do not establish publisher authenticity | Key rotation or a separately approved trust-anchor design |
