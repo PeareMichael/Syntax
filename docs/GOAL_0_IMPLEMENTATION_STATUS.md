@@ -334,3 +334,9 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - No current-head validation run has been triggered. The exact-head build/test/emulator workflow still cannot be dispatched through the available connected GitHub tools; it remains absent from the default branch, and this runtime still lacks Gradle and the Android SDK/ADB.
 - No changes to `main`, no merge, and no GitHub Actions minutes consumed. PR #1 remains draft/open/unmerged.
 - Goal 0 is not complete. Current-head JVM tests, APK assembly and signature checks, API 35 emulator instrumentation, live browser behavior, file chooser behavior, and compact-screen visual/accessibility checks still require execution evidence. Device 2 remains paused.
+
+## File chooser Activity-result integration correction — 25 December 2026
+
+- Static integration review caught that file-picker handling had initially been added as a second `onActivityResult` override alongside the existing update-installer permission handler, which would prevent compilation.
+- Merged file-picker and update-installer result handling into the single existing override. Read-back verified exactly one override remains and both request codes are handled.
+- Latest `MainActivity.java` blob: `62594272c5eeddfd9d1b97ea302b892df2d6673b`. No Gradle compile has run; this source-level correction is not a build verification.
