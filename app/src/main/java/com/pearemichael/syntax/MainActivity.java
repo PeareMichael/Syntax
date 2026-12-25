@@ -965,7 +965,8 @@ public final class MainActivity extends Activity {
   installer.setDataAndType(pendingUpdateUri,"application/vnd.android.package-archive");
   installer.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
   android.content.SharedPreferences state=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
-  state.edit().putLong("expected_version_code",pendingUpdateVersionCode)
+  state.edit().remove("installer_returned").remove("installer_result")
+      .putLong("expected_version_code",pendingUpdateVersionCode)
       .putString("expected_version_name",pendingUpdateVersionName)
       .putString("staged_download_uri",pendingUpdateUri.toString())
       .putLong("handoff_time",System.currentTimeMillis()).apply();
@@ -1196,7 +1197,8 @@ public final class MainActivity extends Activity {
       expected,installed,returned,result,handoffTime,System.currentTimeMillis());
   if(outcome==BrowserUpdateInstallState.Outcome.WAITING)return;
   state.edit().remove("expected_version_code").remove("expected_version_name")
-      .remove("staged_download_uri").remove("handoff_time").apply();
+      .remove("staged_download_uri").remove("handoff_time")
+      .remove("installer_returned").remove("installer_result").apply();
   if(stagedUri!=null){
    BrowserUpdateInstaller.discardDownloadedUpdate(this,Uri.parse(stagedUri));
   }
