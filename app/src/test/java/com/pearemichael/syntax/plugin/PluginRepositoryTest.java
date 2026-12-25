@@ -208,4 +208,16 @@ public final class PluginRepositoryTest {
         assertEquals(PluginInstallAdapter.Status.CANCELLED, cancelled.status);
         assertEquals(PluginRecord.State.AVAILABLE, repository.get(available.id).state);
     }
+
+    @Test public void pendingInstallRequiresBoundedSafeRequestIdentifier() {
+        assertThrows(IllegalArgumentException.class, () -> new PluginInstallAdapter.Result(
+            PluginInstallAdapter.Status.PENDING, "", ""));
+        assertThrows(IllegalArgumentException.class, () -> new PluginInstallAdapter.Result(
+            PluginInstallAdapter.Status.PENDING, "../unsafe", ""));
+        assertThrows(IllegalArgumentException.class, () -> new PluginInstallAdapter.Result(
+            PluginInstallAdapter.Status.FAILED, "", "invalid error code"));
+        assertEquals("request-1", new PluginInstallAdapter.Result(
+            PluginInstallAdapter.Status.PENDING, "request-1", "").requestId);
+    }
+
 }
