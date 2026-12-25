@@ -67,19 +67,19 @@ These are configuration facts, not proof of complete browser security or process
 
 ## 6. Lifecycle and failure handling
 
-- Create the engine on the Activity/UI thread.
-- Save browser session state during Activity state saving; restore only when WebView reports a restorable state.
-- Stop loading and detach clients before destroying the WebView.
-- Keep engine callbacks guarded against a destroyed Activity.
-- A renderer crash, provider absence, low-memory event and process recreation need explicit tests before claiming resilient recovery.
-- Do not promise tab isolation while all tabs share one WebView/profile process model.
-- Back navigation should first consume WebView history; otherwise delegate to Android navigation.
+- Create each tab's WebView on the Activity/UI thread.
+- Persist up to 20 validated tab URLs and the selected index; restore tabs lazily. This does not restore each WebView's complete back/forward stack or renderer state.
+- Stop loading, detach clients and destroy every WebView before Activity teardown.
+- Keep progress UI tied to the active tab; background tabs must not overwrite active navigation state.
+- A renderer crash, provider absence, low-memory event and process recreation still need explicit tests before claiming resilient recovery.
+- Tabs currently share the Android WebView profile/cookie store; do not promise per-tab isolation.
+- Back navigation should first consume active WebView history; otherwise delegate to Android navigation.
 
 ## 7. Current implementation gap
 
-Present: one WebView, address/search, Go, back/forward/reload/home, loading progress, local homepage preference, HTTP(S) resolver, basic WebView hardening, save/restore attempt, bookmark save/list/open/delete controls, and history recording/list/clear controls.
+Present in source: native address/search and navigation, homepage preference, HTTP(S) resolver, WebView configuration, bookmark save/list/open/edit/delete, history recording/list/clear, multi-WebView tabs with lazy URL-session restoration (up to 20), DownloadManager integration with status/cancel/open, per-request camera/microphone/location consent plus Android runtime permissions, and confirmed clear-browsing-data controls.
 
-Not yet present or not yet verified: tab model/UI, download coordinator, site permission UI, broader clear-data controls, update discovery/validation/handoff, renderer-crash recovery, accessibility review, bookmark/history instrumentation execution and physical-device evidence. History and bookmark features have source and test coverage but remain unverified at runtime.
+Still outstanding: GitHub update discovery and signed-manifest validation, verified APK download/install handoff, renderer-crash recovery, accessibility review, comprehensive runtime tests, minimum-API/device coverage and physical-device evidence. Per-origin permission decisions are prompted each time rather than persistently managed. Tab restore saves URLs/selected index, not each tab's complete navigation stack. All newly added features remain unverified at runtime.
 
 ## 8. Acceptance gates
 
