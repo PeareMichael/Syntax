@@ -367,3 +367,21 @@ The `recovery/development-identities-verified` branch has one commit ahead of Go
 The development identities were verified read-only. This is not an APK build or signing approval. Do not ask the owner to recreate or re-enter those development secrets. Production/personal-use release identity and custody remain separate.
 
 No secret values were read, copied or written during this audit. No APK build, signing, installation, merge, release, publication, deployment, branch deletion or history rewrite was performed.
+
+
+## 13. Completion of the 49-commit / 28-path operating-contract branch audit — 25 December 2026
+
+The full unique commit set from docs/consolidated-syntax-operating-contract relative to Goal -1 was paginated and reconciled: **49 unique commits**, each individually fetched and patch-inspected. The 28 changed paths were compared file-by-file with the Goal -1 tree. This closes the patch-level audit for this branch family.
+
+The 49 commits fall into these dispositions:
+
+- **Canonical Work Menu and autonomy:** eight control-specific commits consolidated into one authoritative nine-control contract. Duplicate legacy button definitions were reduced to pointers. AUTO SUGGEST remains separate and recommendation-only. The CONTINUE execution-depth requirement is retained.
+- **Initial browser foundation and build inputs:** initial Android app, Gradle 9.6 wrapper, Android manifest, app Gradle configuration and resource files preserved. The current Goal -1 build inputs are identical where appropriate; the Gradle Wrapper JAR is byte-identical.
+- **Browser code and tests:** older 33-line resolver and 12-case test were superseded by the current 137-line hardened resolver and 26 regression cases. MainActivity was expanded with renderer recovery, safe navigation, API-level insets and control IDs. The current API 35 instrumentation source is newer and uses main-thread WebView access.
+- **Android CI history:** the historical automatic push/PR APK build was superseded by a manual workflow_dispatch approval gate. KVM udev mutation/hard requirement was rejected in favour of runtime KVM detection and TCG fallback. SDK path, AVD storage, boot waits and log capture were improved in historical steps; the current selected workflow retains bounded diagnostics and the manual approval gate. No APK-producing workflow was dispatched.
+- **Historical documentation:** earlier build, emulator and test failures remain preserved in the implementation checkpoint, labelled as dated evidence rather than current status.
+- **Repository hygiene:** the source branch's .gitattributes policy was adopted; the Goal -1 .gitignore is more protective than the source version and remains selected.
+
+The 28-path file review confirmed that no older source-branch file should overwrite the more complete Goal -1 code. The current contract README now explicitly distinguishes the main 0.1.0-draft baseline from the unaccepted 0.2.0 candidate on the isolated Goal -1 branch.
+
+**Disposition:** all 49 commits and 28 changed paths are reviewed and accounted for. Keep the original source branch intact. This closes this branch-family audit only; it does not close Goal -1 overall.

@@ -407,3 +407,10 @@ No APK build, signing operation, install, emulator/device run, merge, release, p
 Latest successful code/test checkpoint: ecaf9076ce32778605bd9424424ca2007a47142a. JVM run [51704286763](https://github.com/PeareMichael/Syntax/actions/runs/51704286763) and JUnit artifact [17815289095](https://github.com/PeareMichael/Syntax/actions/runs/51704286763/artifacts/17815289095) confirm 34/34 passed; contract/reference run [51704286805](https://github.com/PeareMichael/Syntax/actions/runs/51704286805) succeeded. Current head 6bb733e5e3aad5f228d8e1b1500fa037427c6b13 contains only documentation changes after the tested code head; no exact-head run is claimed.
 
 No APK build, signing, installation, emulator/device run, merge, release, publication, deployment, branch deletion, PR closure or history rewrite was performed. Goal -0.5 remains accepted but not active.
+
+
+## 14. Operating-contract branch audit closed — 25 December 2026
+
+The 49-commit / 28-path audit of docs/consolidated-syntax-operating-contract is complete. All 49 unique commits were fetched and patch-inspected; all 28 changed paths were compared against Goal -1 and classified. The canonical nine-control Work Menu is preserved, older browser/build code is superseded by the more complete Goal -1 tree, historical CI experiments are retained as evidence, the manual APK approval gate is preserved, and .gitattributes has been adopted.
+
+This removes the operating-contract branch family from the remaining patch-review list. Goal -1 still remains active because the 98 commits ahead on contract/diagnostics-report-v1 have not been individually patch-inspected, the remaining browser/recovery history still needs full patch-level disposition, and final owner acceptance is open.
