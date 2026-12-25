@@ -28,6 +28,7 @@ public final class BrowserUpdateInstaller {
     /** Receives coarse download and verification progress on the worker thread. */
     public interface ProgressListener {
         void onProgress(String stage, int percent, long completedBytes, long totalBytes);
+        default boolean isCancelled() { return false; }
     }
 
     /** Blocking operation; callers must run this away from the UI thread. */
@@ -56,6 +57,10 @@ public final class BrowserUpdateInstaller {
         long deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS;
         boolean complete = false;
         while (SystemClock.elapsedRealtime() < deadline) {
+            if (listener != null && listener.isCancelled()) {
+                manager.remove(id);
+                throw new InterruptedException("Update download cancelled.");
+            }
             DownloadManager.Query query = new DownloadManager.Query().setFilterById(id);
             try (android.database.Cursor cursor = manager.query(query)) {
                 if (cursor == null || !cursor.moveToFirst()) {
