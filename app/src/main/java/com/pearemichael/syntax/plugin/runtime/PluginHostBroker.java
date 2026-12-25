@@ -68,7 +68,7 @@ public final class PluginHostBroker {
         try{
             if(session==null||session.owner!=this)throw new SecurityException("Foreign session");
             synchronized(session){
-                if(!session.active)throw new SecurityException("Session is closed");
+                if(!session.active)throw new ClosedSessionException();
                 if(request==null||request.toString().getBytes(StandardCharsets.UTF_8).length>MAX_MESSAGE_BYTES)
                     throw new IllegalArgumentException("Message exceeds protocol limit");
                 requireKeys(request,"protocol","type","id","method","params");
@@ -86,7 +86,8 @@ public final class PluginHostBroker {
             if(!plugin.declaredCapabilities.contains(capability)||!permissions.isGranted(session.pluginId,capability))
                 throw new SecurityException("Capability denied");
             return success(id,invoke(session.pluginId,method,params));
-        }catch(SecurityException denied){return failure(id,"PERMISSION_DENIED","The requested capability is not available.");}
+        }catch(ClosedSessionException closed){return failure(id,"SESSION_CLOSED","The plugin session is closed.");}
+        catch(SecurityException denied){return failure(id,"PERMISSION_DENIED","The requested capability is not available.");}
         catch(UnsupportedOperationException unknown){return failure(id,"UNKNOWN_METHOD","The method is not supported.");}
         catch(IllegalArgumentException invalid){return failure(id,"INVALID_PARAMS","The request is invalid.");}
         catch(Exception failure){return failure(id,"INTERNAL_ERROR","The host operation could not be completed.");}
@@ -96,7 +97,7 @@ public final class PluginHostBroker {
             requireKeys(p,"title","body","severity","actions");
             String title=bounded(p.getString("title"),1,80),body=bounded(p.getString("body"),0,8192),severity=p.getString("severity");
             if(!("info".equals(severity)||"success".equals(severity)||"warning".equals(severity)||"error".equals(severity))
-                    ||p.getJSONArray("actions").length()!=0)throw new IllegalArgumentException("Invalid panel");
+                    ||!(p.opt("actions") instanceof JSONArray)||p.getJSONArray("actions").length()!=0)throw new IllegalArgumentException("Invalid panel");
             String panelId=panels.present(pluginId,title,body,severity);
             if(panelId==null||!panelId.matches("[A-Za-z0-9._-]{1,64}"))throw new IllegalStateException("Invalid panel ID");
             return new JSONObject().put("panelId",panelId).put("presentation","accepted");
@@ -129,6 +130,7 @@ public final class PluginHostBroker {
             if(!oneOf(id,"browser","update","plugin_runtime","plugin_storage","network")||!oneOf(x.getString("status"),"ok","degraded","unavailable","unknown")||!seen.add(id))throw new IllegalArgumentException("Invalid subsystem");}
     }
     private static boolean oneOf(String v,String...values){for(String x:values)if(x.equals(v))return true;return false;}
+    private static final class ClosedSessionException extends SecurityException { }
     private static JSONObject success(String id,JSONObject result)throws JSONException{return new JSONObject().put("protocol",PROTOCOL).put("type","response").put("id",id).put("ok",true).put("result",result);}
     private static JSONObject failure(String id,String code,String message){try{return new JSONObject().put("protocol",PROTOCOL).put("type","response").put("id",id).put("ok",false).put("error",new JSONObject().put("code",code).put("message",message));}catch(JSONException ignored){return new JSONObject();}}
 }

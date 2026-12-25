@@ -107,7 +107,8 @@ public final class PluginHostRuntimeTest {
         manager.start(ID);
         JSONArray grants=start[0].getJSONObject("params").getJSONArray("grantedCapabilities");
         assertEquals(3,grants.length());
-        assertEquals("health.summary.read",grants.getJSONObject(0).getString("id"));
+        java.util.Set<String> grantIds=new java.util.HashSet<>();for(int i=0;i<grants.length();i++)grantIds.add(grants.getJSONObject(i).getString("id"));
+        assertTrue(grantIds.contains("health.summary.read"));
         manager.onPermissionRevoked(ID,"health.summary.read");
         assertFalse(manager.hasActiveRuntime());
     }

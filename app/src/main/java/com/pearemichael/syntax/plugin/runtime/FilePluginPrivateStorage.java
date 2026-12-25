@@ -22,6 +22,7 @@ public final class FilePluginPrivateStorage implements PluginHostBroker.PrivateS
         return new JSONObject().put("found",true).put("value",wrapper.get("value"));
     }
     @Override public synchronized JSONObject put(String id,String key,Object value)throws IOException,JSONException{
+        validateJson(value,0);
         byte[] bytes=new JSONObject().put("value",value).toString().getBytes(StandardCharsets.UTF_8);
         if(bytes.length>MAX_VALUE)throw new IOException("Value exceeds per-item quota");
         File dir=directory(id);if(!dir.exists()&&!dir.mkdirs()&&!dir.isDirectory())throw new IOException("Cannot create plugin storage");
@@ -35,6 +36,14 @@ public final class FilePluginPrivateStorage implements PluginHostBroker.PrivateS
     }
     @Override public synchronized JSONObject delete(String id,String key)throws IOException,JSONException{
         File f=file(id,key);boolean deleted=f.exists()&&Files.deleteIfExists(f.toPath());return new JSONObject().put("deleted",deleted);
+    }
+    private static void validateJson(Object value,int depth){
+        if(depth>16)throw new IllegalArgumentException("JSON nesting limit exceeded");
+        if(value==null||value==JSONObject.NULL||value instanceof String||value instanceof Boolean)return;
+        if(value instanceof Number){double n=((Number)value).doubleValue();if(Double.isNaN(n)||Double.isInfinite(n))throw new IllegalArgumentException("Invalid JSON number");return;}
+        if(value instanceof JSONObject){JSONObject o=(JSONObject)value;if(o.length()>256)throw new IllegalArgumentException("Too many object members");java.util.Iterator<String> it=o.keys();while(it.hasNext())validateJson(o.opt(it.next()),depth+1);return;}
+        if(value instanceof org.json.JSONArray){org.json.JSONArray a=(org.json.JSONArray)value;if(a.length()>256)throw new IllegalArgumentException("Too many array members");for(int i=0;i<a.length();i++)validateJson(a.opt(i),depth+1);return;}
+        throw new IllegalArgumentException("Value is not JSON data");
     }
     private File directory(String id)throws IOException{
         if(id==null||!id.matches("[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*"))throw new IllegalArgumentException("Invalid plugin ID");
