@@ -16,21 +16,23 @@
 
 ## Current JVM test evidence
 
-GitHub Actions workflow **#87** (run ID `51804656092`) completed successfully on branch `syntax/goal0-tab-address-updater-prep`, commit `3f838c31b792446a5d5f102791532a02b262475c`. Its JUnit XML artifact (artifact ID `17856375640`) was downloaded and inspected.
+Latest GitHub Actions workflow **#119** (run ID `51815327747`) completed successfully on branch `syntax/goal0-tab-address-updater-prep`, exact source commit `a3c5805cffb9953ae748607fd2112cf4ca2af3a8`. Its JUnit XML artifact (artifact ID `17859344142`) was downloaded and inspected.
 
-**Exact result: 75 tests, 75 passed, 0 failures, 0 errors, 0 skipped.**
+**Exact result: 81 tests, 81 passed, 0 failures, 0 errors, 0 skipped.**
 
 | JUnit suite | Tests | Passed |
 |---|---:|---:|
 | `BrowserAddressResolverTest` | 50 | 50 |
-| `BrowserTabSelectionTest` | 2 | 2 |
+| `BrowserTabSelectionTest` | 8 | 8 |
 | `BrowserUpdateCheckerTest` | 9 | 9 |
 | `BrowserUpdateHandoffStateTest` | 5 | 5 |
 | `BrowserUpdateInstallStateTest` | 5 | 5 |
 | `BrowserUpdateManifestCancellationTest` | 4 | 4 |
-| **Total** | **75** | **75** |
+| **Total** | **81** | **81** |
 
-The handoff-state tests cover recovery-window boundaries, incomplete metadata rejection, generation advancement/wrap and stale callback fencing. These are JVM tests; they do not exercise Android Activity recreation, DownloadManager, Android's package installer or actual package replacement.
+The tab-selection suite now covers valid and invalid indexes, closing a tab before/at/after the selected tab, closing the final selected tab, empty-tab state, and restored-index clamping. `MainActivity.closeTab` uses the same tested selection helper. The resolver suite retains 50 cases, including case-insensitive single-label hostname handling, IDN/port parsing, malformed inputs and search fallback.
+
+This workflow ran JVM unit tests only. It did **not** assemble an APK, run an emulator, install an app, or perform physical-phone testing. The earlier 75/75 result on commit `3f838c31b792446a5d5f102791532a02b262475c` remains historical evidence; the 81/81 result above supersedes it for the current tab-selection source.
 
 ## Remaining validation and acceptance work
 
@@ -51,7 +53,7 @@ The updater publisher RSA identity is separate from Android APK signing and any 
 - [x] Installer handoff state is persisted before launch.
 - [x] Expected installer-launch failures clear pending state and staged downloads.
 - [x] Stale delayed callbacks are fenced by handoff generation.
-- [x] JVM workflow passes with inspected JUnit XML: 75/75.
+- [x] Latest JVM workflow passes with inspected JUnit XML: 81/81 on `a3c5805cffb9953ae748607fd2112cf4ca2af3a8`.
 - [ ] Physical-phone Activity/process lifecycle and permission recovery verified.
 - [ ] Android installer confirmation, package replacement and app-data continuity verified.
 - [ ] Publisher identity/public key explicitly approved and configured.
