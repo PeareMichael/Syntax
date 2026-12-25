@@ -27,7 +27,8 @@
 
 - [x] Instrumentation coverage added for homepage persistence/validation, bookmark CRUD/edit, history, tab-session persistence, download filename sanitisation and site permission remember/revoke.
 - [x] Instrumentation test source added for RSA-signed manifest verification, manifest tampering rejection and APK digest mismatch rejection.
-- [ ] Unit tests executed on current source.
+- [ ] Unit tests pass on current source.
+- [x] Unit-test-only workflow run #1 reached Java compilation and exposed an incorrect download callback override in `MainActivity`; corrected by moving download handling to `WebView.setDownloadListener` (commit `018705dea3e3a3778b554ca56e85e2a8e85cb51c`). The first run failed before executing tests; the correction has not yet been rerun.
 - [ ] Instrumentation tests executed on API 35.
 - [ ] Browser flows visually and functionally checked on emulator.
 - [ ] Physical Android installation and operation verified.
