@@ -126,7 +126,7 @@ public final class SitePermissionStore {
         String scheme = uri.getScheme();
         String host = uri.getHost();
         if (scheme == null || host == null
-            || !("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+            || !"https".equalsIgnoreCase(scheme)
             || uri.getUserInfo() != null || uri.getPort() > 65535 || uri.getPort() == 0) {
             return null;
         }
