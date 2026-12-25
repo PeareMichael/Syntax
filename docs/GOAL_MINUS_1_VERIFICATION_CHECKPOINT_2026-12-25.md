@@ -61,3 +61,17 @@ The earlier contract-validation run [51697870443](https://github.com/PeareMichae
 5. Re-read all authoritative records at their final commit and produce the Goal -1 recovery/acceptance handover.
 
 **No later goal is being advanced by this checkpoint.**
+
+
+## 5. Follow-up Goal -1 code-review correction and exact-head verification — 2026-12-25 01:07 UTC
+
+A source review found that explicit port zero was accepted by the resolver/navigation checks. The Goal -1 branch corrected both checks to require explicit ports from 1 through 65535 and added regression coverage.
+
+Tested commit: `62a8b04ed98370def8bc1479dca49b3830846c86`.
+
+- JVM-only run [51698859913](https://github.com/PeareMichael/Syntax/actions/runs/51698859913) — success.
+- JUnit artifact [17812859766](https://github.com/PeareMichael/Syntax/actions/runs/51698859913/artifacts/17812859766) inspected: 26 resolver tests + 8 navigation-policy tests = **34/34 passed**, zero skipped/failures/errors.
+- Contract/reference run [51698859886](https://github.com/PeareMichael/Syntax/actions/runs/51698859886) — success on the same exact commit. It completed the Python/Ajv validators, deterministic corpus, 28 structural rejections and 16 deferred package-stage cases.
+- Root `.gitignore` was added afterward to exclude local build output and common local signing/private-key files. A recursive current-tree check found no tracked APK/AAB/APKS or common keystore/private-key formats.
+
+The subsequent changes to audit documents and README are documentation-only. The exact code/test checkpoint remains commit `62a8b04ed98370def8bc1479dca49b3830846c86`. No APK was assembled, signed, installed or released; API 35 instrumentation and physical-device acceptance remain unverified.
