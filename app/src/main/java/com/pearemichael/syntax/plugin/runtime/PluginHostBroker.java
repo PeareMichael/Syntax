@@ -71,6 +71,7 @@ public final class PluginHostBroker {
                 if(!session.active)throw new ClosedSessionException();
                 if(request==null||request.toString().getBytes(StandardCharsets.UTF_8).length>MAX_MESSAGE_BYTES)
                     throw new IllegalArgumentException("Message exceeds protocol limit");
+                request=StrictJsonParser.parseObject(request.toString(),MAX_MESSAGE_BYTES);
                 requireKeys(request,"protocol","type","id","method","params");
                 if(!PROTOCOL.equals(request.getString("protocol"))||!"request".equals(request.getString("type")))
                     throw new IllegalArgumentException("Unsupported protocol envelope");
