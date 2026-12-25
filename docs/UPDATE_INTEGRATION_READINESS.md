@@ -200,3 +200,10 @@ The updater publisher RSA identity is separate from Android APK signing and any 
 - The workflow is triggered by manual dispatch or by a push commit message containing `[SYNTAX_UPDATER_SIGNING_PREFLIGHT]`; ordinary pushes do not run the job.
 - The preflight result is not yet verified. Do not treat the secret as confirmed usable or the keypair as matched until the GitHub Actions run completes successfully.
 - After the preflight passes, next work is to integrate signing into the controlled update-manifest/release process, test tamper rejection against the Android verifier, and then continue physical-phone update acceptance. Android's installation confirmation remains mandatory.
+
+
+## Publisher preflight diagnostic — 25 December 2026
+
+- First preflight run [51821464792](https://github.com/PeareMichael/Syntax/actions/runs/51821464792) confirmed the secret is non-empty but OpenSSL could not parse its value as a PEM private key. The secret value was not printed or exposed in logs.
+- Updated the preflight to normalize common pasted PEM line endings/BOM and literal newline separators, while rejecting non-PEM values with a safe instruction that does not display the secret.
+- The preflight must pass both the private/public key byte comparison and RSA/SHA-256 sign/verify check before the publisher identity is accepted. A new run is required on the latest commit.
