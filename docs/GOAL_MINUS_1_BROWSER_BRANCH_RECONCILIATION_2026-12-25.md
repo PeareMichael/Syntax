@@ -337,3 +337,16 @@ AUTO SUGGEST remains a separate recommendation-only helper, not a tenth permanen
 The current README links to the canonical operating contract; `DEVELOPMENT_RULES.md` and the legacy buttons document point back to it rather than maintaining duplicate button semantics. No Work Menu UI, labels or behaviour were changed by this audit.
 
 **Remaining:** the 49-commit / 28-path comparison against Goal -1 is not yet a complete patch-by-patch review of every shared browser/build/operating-contract change. Preserve the source branch and complete that broader path/commit disposition before Goal -1 acceptance.
+
+
+## 11. Full 28-path operating-contract branch file comparison — 25 December 2026
+
+The 28 changed paths from docs/consolidated-syntax-operating-contract were reviewed against the Goal -1 tree:
+
+- Identical build inputs: app/build.gradle, root build.gradle, app/src/main/AndroidManifest.xml, colors.xml, strings.xml, styles.xml, gradle.properties, Gradle wrapper properties, gradlew, gradlew.bat, and the Gradle Wrapper JAR (same blob SHA b1b8ef56b44f16b14dc800fa8103a6d89abb526f).
+- More complete in Goal -1: .gitignore now excludes APK/AAB outputs, local environment files and signing/private-key material; ids.xml contains IDs for the address bar and all navigation controls; MainActivity.java includes safe navigation, renderer recovery, UI insets and control IDs; BrowserAddressResolver.java and its tests include IDN, host/port, invalid-port, credential and raw-path cases; the instrumentation test includes main-thread access, API 35 insets and navigation touch-target assertions.
+- Superseded by canonical current records: README links to the current work order and roadmap; ANDROID_IMPLEMENTATION_CHECKPOINT.md is now a historical evidence ledger with later exact-head evidence; DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md is an index to the canonical operating contract; DEVELOPMENT_RULES.md, FIRST_TWO_GOALS_ACTION_PLAN.md and IMPLEMENTATION_READINESS_GATE.md carry the reconciled Goal -1 / Goal -0.5 / Goal 0 sequence; SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md includes the nine-control menu and 25 December priority overlay.
+- Contract index correction: the Goal -1 docs/contracts/README.md describes the consolidated 0.2.0 candidate but omitted the main-branch 0.1.0 baseline distinction. The version reconciliation note is added below; 0.2.0 remains unaccepted.
+- Cross-platform line endings: the source branch had a small .gitattributes file that was absent from Goal -1. The wrapper files themselves are identical and the Gradle Wrapper JAR is byte-identical, but the line-ending policy is useful for reproducible Windows/Linux checkout. It is now adopted with * text=auto, gradlew LF, gradlew.bat CRLF and *.jar binary.
+
+No source-branch build configuration or stale UI code was copied over the more complete Goal -1 implementation. The source branch and its original history remain preserved.

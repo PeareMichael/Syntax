@@ -2,7 +2,9 @@
 
 This directory contains the browser-owned draft host contract for the first two SYNTAX goals.
 
-**Current draft:** `syntax.plugin-host 0.2.0-draft`  
+**Consolidated candidate draft:** `syntax.plugin-host 0.2.0-draft`  
+**Main-branch baseline:** `syntax.plugin-host 0.1.0-draft`  
+**Version reconciliation:** The 0.2.0-draft extension is the candidate on the isolated Goal -1 consolidation branch; it is not the accepted main-branch contract. It remains pending explicit owner acceptance and must not be described as promoted to main. See [Implementation Readiness and Contract Reconciliation](../IMPLEMENTATION_READINESS_GATE.md) before selecting or integrating a contract version.  
 **Status:** Draft extension; pending owner acceptance, privacy/threat review, full validation, publisher trust and Android device evidence.
 
 | Document | Purpose |

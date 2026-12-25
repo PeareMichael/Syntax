@@ -210,3 +210,13 @@ The final handover document is now explicitly classified:
 | `docs/GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md` | `goal-minus-1/project-consolidation` | Recovery/continuity handover. Preserve as a governance and evidence record; its earlier completion wording is superseded by the current Goal -1 status correction while final audit and owner acceptance remain open. |
 
 The disposition table therefore contains 91 non-self paths. The matrix itself is the 92nd changed path. The live PR reports zero removed paths; no file, branch, PR or history was deleted.
+
+## 8. Additional adopted file and live PR inventory — 25 December 2026
+
+The .gitattributes file was adopted from the preserved operating-contract branch after comparing the 28 changed paths. It defines * text=auto, forces gradlew to LF, gradlew.bat to CRLF and treats *.jar as binary. The wrapper scripts and JAR were already byte-identical across the compared branches; this adds checkout policy, not a build dependency.
+
+| File | Origin | Classification and disposition |
+|---|---|---|
+| .gitattributes | docs/consolidated-syntax-operating-contract | Cross-platform text/binary and line-ending attributes. Adopted into Goal -1. |
+
+The live PR now contains 93 changed paths: 92 non-self paths classified in the matrix and the matrix itself as path 93. This supersedes the earlier 92-path snapshot in §7.

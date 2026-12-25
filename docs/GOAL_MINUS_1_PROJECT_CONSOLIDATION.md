@@ -355,3 +355,9 @@ This section supersedes the earlier closeout wording in §9 and any linked docum
 ### Unchanged approval boundaries
 
 No APK build, signing, installation, emulator/device run, merge, release, publication, deployment, branch deletion, PR closure or history rewrite is authorised by this status correction. PR #10 remains open/draft. The separate plugin repository remains untouched and unselected.
+
+## 11. Operating-contract file review and additional baseline policy — 25 December 2026
+
+The 28-path comparison against docs/consolidated-syntax-operating-contract is recorded in the browser/operating-contract reconciliation audit. Build inputs and wrapper files were compared; the current Goal -1 implementation is more complete than the source branch for browser code, tests, IDs and .gitignore. The source branch's .gitattributes was adopted to make line endings and binary classification explicit. The contract index now states that 0.2.0 is only the isolated candidate while main remains 0.1.0-draft.
+
+The PR file count increases from 92 to 93 (92 non-self paths plus the disposition matrix itself). The new file is included in the updated matrix. Goal -1 remains active; this does not authorize advancing to Goal -0.5.
