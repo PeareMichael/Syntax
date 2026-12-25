@@ -182,4 +182,31 @@ public final class BrowserEngineSmokeTest {
             store.close();
         }
     }
+
+    @Test
+    public void historyStoreRecordsListsRejectsUnsafeUrlsAndClears() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        HistoryStore store = new HistoryStore(context);
+        String url = "https://history-" + java.util.UUID.randomUUID() + ".example/page";
+        try {
+            assertTrue("A successful HTTP(S) visit should be recorded",
+                store.recordVisit("SYNTAX history test", url));
+            assertFalse("Unsupported schemes must not enter history",
+                store.recordVisit("Unsafe", "javascript:alert(1)"));
+            assertFalse("Duplicate page-finished callbacks should be suppressed",
+                store.recordVisit("SYNTAX history test", url));
+
+            java.util.List<HistoryStore.Visit> visits = store.getRecentVisits(10);
+            assertFalse("Recorded visit should be listed", visits.isEmpty());
+            assertEquals("SYNTAX history test", visits.get(0).title);
+            assertEquals(url, visits.get(0).url);
+            assertTrue("Visit timestamp should be recorded", visits.get(0).visitedAt > 0L);
+
+            assertTrue("Clear history should remove stored visits", store.clearHistory() >= 1);
+            assertTrue("History should be empty after clearing", store.getRecentVisits(10).isEmpty());
+        } finally {
+            store.clearHistory();
+            store.close();
+        }
+    }
 }
