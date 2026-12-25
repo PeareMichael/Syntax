@@ -148,3 +148,18 @@ Treat `com.pearemichael.syntax.universaldiagnostics` as an earlier provisional p
 ## 5. Safety
 
 This is a reconciliation record, not an authorization to create publisher keys, sign, build APKs, publish, deploy, merge, delete branches or rewrite history. No code, workflows or secrets were changed by this decision analysis.
+
+
+### R-13 — Development signing status versus stale setup documentation
+**Conflicting sources:**
+- `docs/DEVELOPMENT_SIGNING_AND_ACTIONS_SECRETS.md` still marks keystore generation and secret verification as incomplete.
+- The verified read-only Actions run `51682328730`, exact commit `a2048666622faca350bfbce7822745f835f12553`, completed successfully. Its job `159760552258` validated required secret presence/formats, Android PKCS12 private-key validity and Ed25519 key parsing/public-key match.
+
+**Working resolution:** The development signing identity provisioning/verification task is complete. Do not ask the user to recreate or re-enter the development secrets. This evidence does not mean an APK has been signed or built. Keep signing operations separately approval-gated. Update setup/checklist documentation to mark the successful read-only validation and retain exact run/commit provenance. Do not copy any secret values into GitHub documentation.
+
+### R-14 — Development identities versus production release/publisher trust
+**Conflicting sources:**
+- Development signing records refer to the user-created development Android keystore and development Ed25519 identity.
+- `SIGNING_AND_KEY_CUSTODY.md` and `PUBLISHER_TRUST_AND_UPDATE_SECURITY.md` describe production release signing and publisher trust/key lifecycle.
+
+**Working resolution:** Keep the identities and purposes distinct. The development Android key and development publisher key have passed read-only validation; they have not thereby been used to sign an APK or plugin. Production release-key custody, production publisher enrolment/trust, rotation/revocation and anti-rollback remain design/approval-gated work. Do not infer production readiness from development secret verification.
