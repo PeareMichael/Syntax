@@ -27,6 +27,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
+import android.widget.TextView;
 
 public final class MainActivity extends Activity {
  private static final int BG=Color.rgb(16,15,20), SURFACE=Color.rgb(36,33,45);
@@ -46,6 +47,7 @@ public final class MainActivity extends Activity {
  private static final int REQUEST_SITE_MEDIA=7101, REQUEST_SITE_LOCATION=7102;
  private static final int REQUEST_INSTALL_PERMISSION=7103;
  private Uri pendingUpdateUri;
+ private Thread updateDownloadWorker;
  private android.webkit.ValueCallback<Uri[]> pendingFileChooserCallback;
  private WebView pendingFileChooserWebView;
  private static final int REQUEST_FILE_CHOOSER=7104;
@@ -861,34 +863,81 @@ public final class MainActivity extends Activity {
       .show();
  }
  private void downloadAndVerifyUpdate(BrowserUpdateManifest update){
+  if(updateDownloadWorker!=null&&updateDownloadWorker.isAlive())return;
+  ProgressBar downloadProgress=new ProgressBar(this,null,
+      android.R.attr.progressBarStyleHorizontal);
+  downloadProgress.setMax(100);
+  TextView progressText=new TextView(this);
+  progressText.setTextColor(TEXT);
+  progressText.setText("Preparing secure download…");
+  progressText.setPadding(dp(20),dp(8),dp(20),dp(4));
+  LinearLayout progressContent=new LinearLayout(this);
+  progressContent.setOrientation(LinearLayout.VERTICAL);
+  progressContent.setPadding(dp(20),dp(8),dp(20),dp(4));
+  progressContent.addView(progressText,new LinearLayout.LayoutParams(-1,-2));
+  progressContent.addView(downloadProgress,new LinearLayout.LayoutParams(-1,dp(8)));
   AlertDialog waiting=new AlertDialog.Builder(this).setTitle("Downloading update")
-      .setMessage("Android DownloadManager is downloading the APK. SYNTAX will verify it before opening the installer.")
-      .setCancelable(false).create();
+      .setMessage("The APK will be verified before Android's installer is opened.")
+      .setView(progressContent).setCancelable(false)
+      .setNegativeButton("Cancel",(dialog,which)->{
+       Thread worker=updateDownloadWorker;
+       if(worker!=null)worker.interrupt();
+      }).create();
   waiting.show();
-  new Thread(()->{
+  Thread worker=new Thread(()->{
    Uri verified=null;
    Exception failure=null;
-   try{verified=BrowserUpdateInstaller.downloadAndVerify(getApplicationContext(),update);}
-   catch(Exception error){failure=error;}
+   try{
+    verified=BrowserUpdateInstaller.downloadAndVerify(getApplicationContext(),update,
+        new BrowserUpdateInstaller.ProgressListener(){
+         @Override public boolean isCancelled(){
+          return Thread.currentThread().isInterrupted();
+         }
+         @Override public void onProgress(long received,long total){
+          runOnUiThread(()->{
+           if(!waiting.isShowing()||isFinishing()||isDestroyed())return;
+           if(total>0){
+            int percent=(int)Math.min(100L,(received*100L)/total);
+            downloadProgress.setIndeterminate(false);
+            downloadProgress.setProgress(percent);
+            progressText.setText("Downloaded "+android.text.format.Formatter
+                .formatShortFileSize(MainActivity.this,received)+" of "+
+                android.text.format.Formatter.formatShortFileSize(MainActivity.this,total));
+           }else{
+            downloadProgress.setIndeterminate(true);
+            progressText.setText("Downloaded "+
+                android.text.format.Formatter.formatShortFileSize(MainActivity.this,received));
+           }
+          });
+         }
+        });
+   }catch(Exception error){failure=error;}
    final Uri result=verified;
    final Exception problem=failure;
    runOnUiThread(()->{
+    if(updateDownloadWorker==Thread.currentThread())updateDownloadWorker=null;
     if(waiting.isShowing())waiting.dismiss();
     if(isFinishing()||isDestroyed())return;
     if(problem!=null){
-     new AlertDialog.Builder(this).setTitle("Update verification failed")
-         .setMessage(problem.getMessage()==null?"The downloaded APK was rejected.":problem.getMessage())
-         .setPositiveButton("OK",null).show();
+     if(problem instanceof InterruptedException){
+      Toast.makeText(this,"Update download cancelled.",Toast.LENGTH_SHORT).show();
+     }else{
+      new AlertDialog.Builder(this).setTitle("Update verification failed")
+          .setMessage(problem.getMessage()==null?"The downloaded APK was rejected.":problem.getMessage())
+          .setPositiveButton("OK",null).show();
+     }
     }else{
      pendingUpdateUri=result;
      new AlertDialog.Builder(this).setTitle("Update verified")
          .setMessage("The release signature, APK digest, package version and installed signing certificate match. Continue to Android's installer?")
-         .setNegativeButton("Cancel",null)
+         .setNegativeButton("Cancel",(d,w)->pendingUpdateUri=null)
          .setPositiveButton("Continue",(d,w)->prepareUpdateInstall())
          .show();
     }
    });
-  },"syntax-update-download").start();
+  },"syntax-update-download");
+  updateDownloadWorker=worker;
+  worker.start();
  }
  private void prepareUpdateInstall(){
   if(pendingUpdateUri==null)return;
