@@ -46,6 +46,9 @@ jobs:
           set -o pipefail
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
           echo "${ANDROID_HOME}/build-tools/36.0.0" >> "$GITHUB_PATH"
+          test -x "${ANDROID_HOME}/build-tools/36.0.0/aapt"
+          test -x "${ANDROID_HOME}/build-tools/36.0.0/apksigner"
+          test -x "${ANDROID_HOME}/build-tools/36.0.0/zipalign"
 
       - name: Verify Gradle Wrapper JAR checksum
         shell: bash
