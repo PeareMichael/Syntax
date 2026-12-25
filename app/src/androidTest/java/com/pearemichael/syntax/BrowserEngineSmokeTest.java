@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertThrows;
 
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -29,6 +30,13 @@ import org.junit.runner.RunWith;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.io.ByteArrayInputStream;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.MessageDigest;
+import java.security.Signature;
+import java.util.Base64;
+import org.json.JSONObject;
 
 @RunWith(AndroidJUnit4.class)
 public final class BrowserEngineSmokeTest {
@@ -195,6 +203,46 @@ public final class BrowserEngineSmokeTest {
             if (bookmarkId > 0L) store.deleteBookmark(bookmarkId);
             store.close();
         }
+    }
+
+    @Test
+    public void updateManifestRequiresTrustedSignatureAndVerifiesApkDigest() throws Exception {
+        byte[] apkBytes = "SYNTAX test APK payload".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        StringBuilder digest = new StringBuilder();
+        for (byte value : MessageDigest.getInstance("SHA-256").digest(apkBytes)) {
+            digest.append(String.format(java.util.Locale.US, "%02x", value & 0xff));
+        }
+        String apkUrl = "https://github.com/PeareMichael/Syntax/releases/download/v0.2.0/syntax.apk";
+        String payload = BrowserUpdateManifest.canonicalPayload(
+            BrowserUpdateManifest.EXPECTED_PACKAGE, 2L, "0.2.0", apkUrl, digest.toString());
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        KeyPair pair = generator.generateKeyPair();
+        Signature signer = Signature.getInstance("SHA256withRSA");
+        signer.initSign(pair.getPrivate());
+        signer.update(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String signature = Base64.getEncoder().encodeToString(signer.sign());
+
+        JSONObject json = new JSONObject();
+        json.put("packageName", BrowserUpdateManifest.EXPECTED_PACKAGE);
+        json.put("versionCode", 2L);
+        json.put("versionName", "0.2.0");
+        json.put("apkUrl", apkUrl);
+        json.put("sha256", digest.toString());
+        json.put("signature", signature);
+
+        String publicKey = Base64.getEncoder().encodeToString(pair.getPublic().getEncoded());
+        BrowserUpdateManifest manifest = BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey);
+        assertTrue("Newer signed release should be detected", manifest.isNewerThan(1L));
+        assertFalse("Same version should not be offered as an update", manifest.isNewerThan(2L));
+        assertTrue("APK digest should match the signed manifest",
+            manifest.verifyApkDigest(new ByteArrayInputStream(apkBytes)));
+        assertFalse("Changed APK bytes must fail digest verification",
+            manifest.verifyApkDigest(new ByteArrayInputStream("tampered".getBytes(
+                java.nio.charset.StandardCharsets.UTF_8))));
+        assertThrows("An absent publisher key must fail closed",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), ""));
     }
 
     @Test
