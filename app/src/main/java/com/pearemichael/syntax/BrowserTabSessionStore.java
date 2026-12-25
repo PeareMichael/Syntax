@@ -53,7 +53,7 @@ public final class BrowserTabSessionStore {
         return new Session(urls, selected);
     }
 
-    /** Saves up to 20 valid HTTP(S) tab URLs. Returns false if nothing could be saved. */
+    /** Saves up to MAX_TABS valid HTTP(S) tab URLs. Returns false if nothing could be saved. */
     public boolean save(List<String> inputUrls, int selectedIndex) {
         if (inputUrls == null || inputUrls.isEmpty()) return false;
         JSONArray urls = new JSONArray();
