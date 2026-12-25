@@ -44,7 +44,16 @@ public final class BrowserUpdateManifest {
         }
         JSONObject object = new JSONObject(json);
         String packageName = object.getString("packageName");
-        long versionCode = object.getLong("versionCode");
+        String versionCodeText = object.get("versionCode").toString();
+        if (!versionCodeText.matches("[1-9][0-9]{0,18}")) {
+            throw new GeneralSecurityException("Manifest version code must be a positive integer.");
+        }
+        final long versionCode;
+        try {
+            versionCode = Long.parseLong(versionCodeText);
+        } catch (NumberFormatException error) {
+            throw new GeneralSecurityException("Manifest version code is out of range.", error);
+        }
         String versionName = object.getString("versionName");
         String apkUrl = object.getString("apkUrl");
         String sha256 = object.getString("sha256").toLowerCase(Locale.US);
