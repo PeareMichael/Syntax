@@ -18,6 +18,7 @@
 - [x] Sanitised download filenames.
 - [x] User-mediated camera/microphone/location prompts with Android runtime permission checks.
 - [x] Clear browsing data action for WebView cache/form/history state, cookies, WebStorage and SYNTAX history; bookmarks/downloaded files retained.
+- [x] WebView renderer-process termination recovery by replacing the affected tab and reloading its last URL.
 - [x] GitHub latest-release discovery and strict signed-manifest verifier.
 - [x] APK download verification, package/version inspection, installed-certificate comparison and Android installer handoff with user confirmation.
 - [x] Architecture, data-lifecycle and update-manifest documentation updated.
@@ -25,7 +26,7 @@
 ## Tests and evidence
 
 - [x] Instrumentation coverage added for homepage persistence/validation, bookmark CRUD/edit, history, tab-session persistence and download filename sanitisation.
-- [x] Instrumentation test source added for RSA-signed manifest verification and APK digest mismatch rejection.
+- [x] Instrumentation test source added for RSA-signed manifest verification, manifest tampering rejection and APK digest mismatch rejection.
 - [ ] Unit tests executed on current source.
 - [ ] Instrumentation tests executed on API 35.
 - [ ] Browser flows visually and functionally checked on emulator.
@@ -41,7 +42,7 @@ Tests are not marked as passed until a run is authorised and its actual result i
 2. Execute the signed update check/download/digest/package/signing-certificate/Android installer flow on an authorised test device.
 3. Exercise renderer-process recovery and harden lifecycle behaviour with authorised runtime tests.
 4. Per-origin site-permission management and revocation UI; current permission prompts are per request and Android app permissions are managed in system settings.
-5. Accessibility and compact-screen UI review.
+5. Accessibility and compact-screen UI review (toolbar labels and touch targets have received source-level improvements, but no visual review has occurred).
 6. Full Goal 0 acceptance checklist and evidence.
 
 ## Release/update trust blocker
