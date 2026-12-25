@@ -235,3 +235,6 @@ The updater publisher RSA identity is separate from Android APK signing and any 
 - Read-back verified the public-key resource at blob `f0f14eb51781292badda4f83aea99db0e39c5aa9`; local public-key derivation from the new private key matches the pinned value exactly.
 - Android app-signing identity and release configuration were not changed. No APK build, signing, release, or deployment was run.
 - Next: user sets the complete new unencrypted PKCS#8 PEM private key as GitHub Actions secret `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM`; then rerun the guarded publisher preflight. Continue only after the preflight passes.
+
+
+Preflight trigger commit: publisher-key rotation is installed and the owner has confirmed the matching GitHub Actions secret was updated. Run the guarded signing preflight only; no APK build or release.
