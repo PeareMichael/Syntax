@@ -1,6 +1,6 @@
 # SYNTAX — Master Product Roadmap
 
-**Status:** Goal -1 active; product roadmap retained as the authoritative post-consolidation plan  
+**Status:** Goal -1 complete on the isolated consolidation branch; Goal -0.5 is the next required planning phase  
 **Product:** SYNTAX  
 **Primary repository:** https://github.com/PeareMichael/Syntax  
 **Default branch:** `main`  
@@ -12,15 +12,15 @@
 
 ## Highest priority — Goal -1: Full Project Consolidation and Recovery
 
-**Status:** Accepted; active priority. Goal -1 must be completed before Goal 0 becomes the active product implementation priority.
+**Status:** Complete on the isolated consolidation branch. PR #10 remains open/draft and unmerged; no merge to `main` is implied.
 
 Recover and consolidate all existing SYNTAX work—branches, pull requests, commits, application code, tests, workflows, contracts, architecture, documentation, experiments, decisions and useful future assets—into one authoritative, traceable project starting point. This is a consolidation, not a restart. Preserve useful work and provenance first; classify implementation and evidence accurately; reconcile conflicting plans; select the strongest existing implementation; review and optimise it; and remove only confirmed duplication or unnecessary material after dependencies and future value are understood.
 
-The detailed execution sequence, inventory requirements, classification rules, preservation policy, approval boundaries and completion gate are defined in [Goal -1 — Full Project Consolidation and Recovery](GOAL_MINUS_1_PROJECT_CONSOLIDATION.md). That document is the active Goal -1 work order. This Master Product Roadmap remains the single product roadmap; Goal -1 is its prerequisite recovery phase, not a replacement for the product goals below. The current branch/PR inventory, browser source audit, plugin contract audit and [GitHub Actions/APK build evidence](GOAL_MINUS_1_WORKFLOW_HISTORY_AUDIT_2026-12-25.md) are linked from the work order's evidence index.
+The completed execution record, inventory, classification, preservation decisions, approval boundaries and handover are defined in [Goal -1 — Full Project Consolidation and Recovery](GOAL_MINUS_1_PROJECT_CONSOLIDATION.md) and [the final recovery handover](GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md). This Master Product Roadmap remains the single product roadmap; Goal -1 is its prerequisite recovery phase, not a replacement for the product goals below. The current branch/PR inventory, browser source audit, plugin contract audit and [GitHub Actions/APK build evidence](GOAL_MINUS_1_WORKFLOW_HISTORY_AUDIT_2026-12-25.md) are linked from the work order's evidence index.
 
 **Goal -1 safety rule:** no remote branch deletion, PR closure/merge, history rewrite, force-push or irreversible removal without explicit approval. No APK build without exact approval. Preserve useful future plugin, diagnostics, updater, contract, test and architecture work even when it is not needed immediately for Goal 0.
 
-**Next accepted phase after Goal -1 exits:** Goal -0.5 — Two-Device Parallel Development Plan, a planning-only phase already accepted by the user. Goal 0 — SYNTAX Core Foundation becomes the active implementation priority only after Goal -0.5 is complete. The existing product vision and future independent plugin-platform goals remain in scope.
+**Next accepted phase:** Goal -0.5 — Two-Device Parallel Development Plan, a planning-only phase already accepted by the user. Goal 0 — SYNTAX Core Foundation becomes the active implementation priority only after Goal -0.5 is complete. The existing product vision and future independent plugin-platform goals remain in scope.
 
 ---
 
