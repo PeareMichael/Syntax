@@ -168,3 +168,7 @@ Treat plugin source, manifests, archives and outputs as untrusted. Keep capabili
 - A failed integration gate blocks only integration, not unrelated development.
 - No task is marked complete without acceptance evidence.
 - No unapproved APK build, signing, installation, merge, release or deployment occurs.
+
+## 13. Work Menu
+
+The permanently approved nine-button menu is recorded in [`SYNTAX_WORK_MENU.md`](./SYNTAX_WORK_MENU.md). Preserve its exact button order and behaviour unless the user explicitly requests a change.
