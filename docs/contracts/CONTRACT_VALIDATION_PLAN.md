@@ -79,7 +79,7 @@ Each layer must fail closed and produce a bounded, non-sensitive diagnostic code
 
 ## 3. Hostile ZIP corpus design
 
-The case index is contracts/fixtures/package.rejection-cases.json. It currently defines 42 named rejection vectors. The actual binary corpus has not yet been generated.
+The case index is `contracts/fixtures/package.rejection-cases.json`. It defines 42 named rejection vectors. Workflow run `51658834316` generated all 42 binary vectors transiently, generated each twice and hash-compared them. The archives are not committed as a persistent binary corpus. This supersedes the earlier pre-generation status.
 
 For each case:
 1. Start from a minimal deterministic valid ZIP fixture with fixed timestamps, permissions, file order and compression settings.
