@@ -447,7 +447,7 @@ This correction supersedes the earlier source-review statement that no further c
 ### Exact branch and CI read-back
 
 - Active branch: `fix/installer-retained-state-lifecycle`.
-- Read-back branch HEAD at this documentation refresh: `64fbf9595fe5a8c80c9a060daab0de7b03b4b5f9`.
+- Prior verified checkpoint before this refresh: `64fbf9595fe5a8c80c9a060daab0de7b03b4b5f9`; the current documentation refresh is committed at `286800883623c3c59b2359cd58346b6b8a304fa8`.
 - PR #19: open, draft, unmerged; head SHA matches the branch.
 - Latest validation: [run 51860601847](https://github.com/PeareMichael/Syntax/actions/runs/51860601847), completed successfully on exact SHA `08a1cb6c7895fcf8c421a67d30b4ff8cae128acc`.
 - Its only job, `unit-tests`, completed successfully. Read-back job steps and logs confirm:
@@ -501,3 +501,45 @@ The exact Device 2 pin's schema/fixture reference checks passed in [run 51708715
 - The no-emulator unit-test workflow is the only workflow run for this checkpoint.
 - Emulator tests remain skipped. The assistant does not test on the owner's phone; owner-run Galaxy A14 validation remains pending a future APK build explicitly approved by the owner.
 - No APK build/assembly, signing, release, publication, deployment or merge was performed in this checkpoint. PR #19 remains draft and unmerged.
+
+
+## PMS / Device 1 runtime branch recheck — 25 December 2026
+
+A fresh live branch inventory found three separate experimental Device 1 plugin-runtime work branches. These were absent from the earlier narrow host-implementation audit. They are important new source evidence, but none is an accepted/merged production host baseline or an approved Device 2 integration target.
+
+### Experimental runtime/broker branch
+
+- Branch: `work/syntax-android-plugin-runtime`.
+- Exact head: `0704369dd1e85d518f09ed9cbe881abf4316c30c`.
+- CI: [run 51847118771](https://github.com/PeareMichael/Syntax/actions/runs/51847118771) passed JVM unit tests and Android instrumentation-source compilation.
+- Source includes AndroidX JavaScriptSandbox adapter, broker, runtime manager, app-private plugin storage and runtime tests.
+- Its accompanying implementation record says the production package verifier/publisher trust, real manager/UI wiring, CPU deadline/backpressure and device proof remain absent; default admission fails closed. It remains draft contract 0.1.0 / host API 1.0.0, not Device 2's pinned 0.2.0 / API 1.1.0.
+
+### Diagnostics host runtime branch
+
+- Branch: `work/diagnostics-host-runtime-v0.1`.
+- Exact head: `4bd2414f9b4e90d4ccfb4d9887c8e91ce3c19edf`.
+- CI: [run 51846328488](https://github.com/PeareMichael/Syntax/actions/runs/51846328488) passed JVM unit tests and Android instrumentation-source compilation.
+- Source adds a broker/lifecycle composition root, AndroidX runtime adapter, host-service interfaces and private storage. The implementation record explicitly says package trust/admission is still absent and the default verifier rejects activation. The composition root is not wired into `MainActivity` or a persistent host service; panel and health implementations are injected interfaces. CPU deadlines, backpressure, process-death recovery and Android runtime proof remain open.
+- The branch is a separate work branch, not an accepted integration into the active browser/installer baseline.
+
+### Runtime-isolation / trust experiment
+
+- Branch: `work/syntax-android-plugin-runtime-isolation-v0.1`.
+- Exact head: `4d5418d3396d4af262e357fc8ae64704ef1399f5`.
+- CI: [run 51850719066](https://github.com/PeareMichael/Syntax/actions/runs/51850719066) failed during JVM test compilation. The compiler reports unresolved `Base64` symbols in `LocalPublisherTrustStore.java:124`; instrumentation-source compilation was skipped.
+- This branch adds standalone ZIP admission, a local publisher-key trust store, durable verified-package provenance and runtime re-admission checks. Its security review still records no concrete archive provider or foreground consent UI, no trust-store owner/provisioning UI, no production wiring of the verified admission path, and no integration with `PluginManagementActivity` / `MainActivity`. The default host composition continues to deny activation.
+- The compile failure is confirmed branch evidence, not a defect in the active browser/installer branch. It is not silently cherry-picked or treated as an accepted fix.
+
+### PMS reconciliation decision
+
+- Live Device 1 repository inventory contains these `work/*runtime*` branches, but no corresponding open runtime integration PR was found. The active browser/installer branch does not contain these runtime files.
+- The runtime/broker experiments therefore update the evidence from “no runtime source exists” to “experimental runtime/broker source exists on separate work branches; trust, UI/lifecycle integration, accepted contract compatibility and device-backed acceptance remain incomplete.”
+- Device 2's immutable contract pin remains `PeareMichael/Syntax@293baa3555d3292b93427fbc203b01d3415c805f`, contract `0.2.0-draft`, host API `1.1.0`, capability catalogue `1.1.0-draft`, fixture set `0.2.0-draft`, including default-deny `diagnostics.report.present`.
+- The reviewed runtime branches use the older `0.1.0-draft` / API `1.0.0` host contract and do not establish the Device 2 diagnostics extension. No immutable pin, copied schema, capability catalogue or fixture was changed.
+- Device 2's 25 December recheck record was written against a 23-branch inventory and states that no runtime-named branch was present. The current live inventory is larger and includes the branches above; that branch-inventory sentence is now stale. Its core decision remains valid: no concrete accepted host API, trusted test-install route or host-backed lifecycle evidence is available.
+- Keep Device 2 adapter integration BLOCKED. Next valid dependency is a reviewed Device 1 integration branch/PR that wires package admission/trust, explicit consent, host manager/lifecycle and the selected contract pin, followed by executable host-backed tests and supported-device proof. Do not bind Device 2 to the experimental `send/subscribe` proposal or infer production readiness from source compilation.
+
+### Active baseline remains unchanged
+
+No experimental runtime code was copied into `fix/installer-retained-state-lifecycle`. The browser and Installer & Updates layouts remain unchanged. This reconciliation is evidence/documentation only; it does not approve a new runtime dependency, signing/trust operation, APK build, package installation, release, merge or deployment.
