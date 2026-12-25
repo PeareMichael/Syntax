@@ -95,15 +95,15 @@ public final class LocalPluginPermissionStoreTest {
 
     @Test public void rejectsUnsupportedFieldsAndNonIntegerTimestamps() throws Exception {
         File file = new File(directory, "syntax_plugin_permissions.json");
-        String valid = "{\\"pluginId\\":\\"example.reader\\","
-            + "\\"capability\\":\\"tabs.read\\",\\"granted\\":true,\\"decidedAt\\":1";
+        String valid = "{\"pluginId\":\"example.reader\","
+            + "\"capability\":\"tabs.read\",\"granted\":true,\"decidedAt\":1";
         String[] invalidEntries = {
-            valid + ",\\"unexpected\\":\\"value\\"}",
-            valid.replace("\\"decidedAt\\":1", "\\"decidedAt\\":\\"1\\"}") ,
-            valid.replace("\\"decidedAt\\":1", "\\"decidedAt\\":1.5}"),
-            valid.replace("\\"decidedAt\\":1", "\\"decidedAt\\":0}"),
-            valid.replace("\\"decidedAt\\":1", "\\"decidedAt\\":-1}"),
-            valid.replace("\\"decidedAt\\":1", "\\"decidedAt\\":9223372036854775808}")
+            valid + ",\"unexpected\":\"value\"}",
+            valid.replace("\"decidedAt\":1", "\"decidedAt\":\"1\"}"),
+            valid.replace("\"decidedAt\":1", "\"decidedAt\":1.5}"),
+            valid.replace("\"decidedAt\":1", "\"decidedAt\":0}"),
+            valid.replace("\"decidedAt\":1", "\"decidedAt\":-1}"),
+            valid.replace("\"decidedAt\":1", "\"decidedAt\":9223372036854775808}")
         };
         for (String entry : invalidEntries) {
             Files.write(file.toPath(), ("[" + entry + "]").getBytes(StandardCharsets.UTF_8));
