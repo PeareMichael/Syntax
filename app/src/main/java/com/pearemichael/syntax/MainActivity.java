@@ -51,7 +51,6 @@ public final class MainActivity extends Activity {
  private Thread updateDownloadWorker;
  private long pendingUpdateVersionCode;
  private String pendingUpdateVersionName;
- private long pendingUpdateGeneration;
  private android.webkit.ValueCallback<Uri[]> pendingFileChooserCallback;
  private WebView pendingFileChooserWebView;
  private static final int REQUEST_FILE_CHOOSER=7104;
@@ -1024,7 +1023,6 @@ public final class MainActivity extends Activity {
       .putLong("handoff_time",System.currentTimeMillis()).putLong("handoff_generation",generation)
       .remove("verified_update_uri").remove("verified_update_version_code")
       .remove("verified_update_version_name").remove("verified_update_created_at").apply();
-  pendingUpdateGeneration=generation;
   try{
    startActivityForResult(installer,REQUEST_UPDATE_INSTALLER);
    pendingUpdateUri=null;pendingUpdateVersionCode=0L;pendingUpdateVersionName=null;
