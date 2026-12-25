@@ -471,7 +471,7 @@ public final class BrowserEngineSmokeTest {
 
                     java.lang.reflect.Method cancel =
                         MainActivity.class.getDeclaredMethod(
-                            "cancelPendingSitePermissionsFor", WebView.class);
+                            "cancelPendingLocationPromptFor", WebView.class);
                     cancel.setAccessible(true);
                     cancel.invoke(launched, otherTab);
 
