@@ -52,17 +52,18 @@ public final class BrowserEngineSmokeTest {
             context.startActivity(intent);
             activity = monitor.waitForActivityWithTimeout(15000);
             assertNotNull("SYNTAX MainActivity should launch on the API 35 emulator", activity);
+            final Activity launchedActivity = activity;
             AtomicReference<WebView> webViewReference = new AtomicReference<>();
             AtomicReference<Throwable> uiFailure = new AtomicReference<>();
             instrumentation.runOnMainSync(() -> {
                 try {
                     if (Build.VERSION.SDK_INT >= 35) {
-                        ViewGroup content = activity.findViewById(android.R.id.content);
+                        ViewGroup content = launchedActivity.findViewById(android.R.id.content);
                         View root = content == null ? null : content.getChildAt(0);
                         assertNotNull("Browser root must be present", root);
                         android.view.WindowInsets insets = root.getRootWindowInsets();
                         assertNotNull("Root window insets must be dispatched", insets);
-                        float density = activity.getResources().getDisplayMetrics().density;
+                        float density = launchedActivity.getResources().getDisplayMetrics().density;
                         int baseTop = Math.round(8 * density);
                         int baseBottom = Math.round(4 * density);
                         assertTrue("Content must be padded below the status bar",
@@ -70,7 +71,7 @@ public final class BrowserEngineSmokeTest {
                         assertTrue("Content must be padded above the navigation bar",
                             root.getPaddingBottom() >= baseBottom + insets.getSystemWindowInsetBottom());
                     }
-                    WebView webView = activity.findViewById(R.id.browser_view);
+                    WebView webView = launchedActivity.findViewById(R.id.browser_view);
                     assertNotNull("Browser WebView must be present", webView);
                     WebSettings settings = webView.getSettings();
                     assertTrue("JavaScript is enabled for normal websites", settings.getJavaScriptEnabled());
