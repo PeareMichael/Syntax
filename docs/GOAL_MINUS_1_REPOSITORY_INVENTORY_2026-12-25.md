@@ -398,3 +398,14 @@ The [Goal -1 file-by-file disposition matrix](GOAL_MINUS_1_FILE_DISPOSITION_MATR
 Current exact branch head at this snapshot: `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`. PR #10 remains open/draft, 90 changed files and 136 commits. Latest exact-head JVM run [51701715881](https://github.com/PeareMichael/Syntax/actions/runs/51701715881) passed 34/34 tests; latest exact-head contract run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893) passed 82 checks and the 44-case ZIP reference suite.
 
 The remaining Goal -1 audit item is unique commit provenance for each material contribution, followed by final consistency/read-back and handover.
+
+
+## 23. Final branch-family provenance and preservation status — 25 December 2026
+
+A fresh live inventory confirms 22 branches and 10 PRs. All 10 PRs remain open, draft and unmerged. No original branch or PR was deleted, closed, merged, retargeted, force-updated or rewritten.
+
+All identified branch-family unique commit sets have now been individually patch-inspected. The 98-commit contract branch delta, 93-commit browser/recovery delta, 49-commit operating-contract delta, 15-commit early validation delta and all smaller architecture, signing, readiness, safety, identity and implementation deltas are accounted for. The 93-path PR file matrix and current file/blob SHA evidence are recorded in the disposition matrix and branch reconciliation documents.
+
+The signed development release workflow and temporary-key working-release workflow remain preserved only on the original recovery branch; they were intentionally not copied into the active Goal -1 branch. The current branch retains the manually approval-gated debug/API 35 workflow and JVM-only tests. No APK build or signing operation was started during this continuation.
+
+This supersedes the older §22 statement that unique commit provenance remained the outstanding audit item. Remaining work is final record consistency/read-back and owner acceptance.

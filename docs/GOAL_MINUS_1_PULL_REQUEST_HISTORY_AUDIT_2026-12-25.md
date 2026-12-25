@@ -77,3 +77,13 @@ A fresh read of PR #10 at head `542ca15c40cde1d85e84ba5d616200a7a4049ea4` report
 The contract-family commit pagination, exact branch-exclusive SHAs, individual commit patches and 33-path comparison are now recorded in `GOAL_MINUS_1_CONTRACT_BRANCH_PROVENANCE_2026-12-25.md`. This advances that family beyond the high-level snapshot described earlier in this document.
 
 **Important:** this remains a PR-level audit, not proof that every unique commit patch across all remaining branch families has been reviewed. Full patch-level contribution mapping and final owner acceptance remain open Goal -1 work. Keep all original refs and PRs preserved. No merge, close, retarget, deletion, force-push, history rewrite, APK build, signing or release is authorised.
+
+## 7. Final branch/PR preservation and provenance status — 25 December 2026
+
+A fresh all-state GitHub inventory confirms exactly 22 branches and 10 pull requests. All 10 PRs (#1–#10) remain open, draft and unmerged. No branch was deleted, force-updated or rewritten. The previously recorded read-only review/comment snapshot remains: zero submitted reviews, zero inline review comments, zero GraphQL review threads and zero top-level conversation comments across the 10 PRs; PR #6 retains its two owner-generated issue events.
+
+All identified branch-family unique commit sets have now been individually patch-inspected. This includes the 98-commit contract/diagnostics-report-v1 delta, the 93-commit browser/recovery delta (40 overlapping commits reviewed in the operating-contract audit plus 53 additional commits), the 49-commit operating-contract delta, 15 early validation commits, architecture/readiness/signing/Goal 0 commits and the smaller safety, identity and branch-specific deltas. The corresponding file/path disposition and exclusions are recorded in the branch reconciliation, contract provenance and file disposition documents.
+
+The two release-oriented workflows remain preserved on the original recovery branch only, as documented. Goal -1's active branch retains the manually approval-gated debug/API 35 workflow and JVM-only tests. No APK build, signing, release, publication, deployment, merge, PR closure or branch deletion was performed during this continuation.
+
+**Remaining:** final consistency reconciliation of dated historical records, exact read-back of authoritative records, and owner acceptance. This addendum supersedes §3's earlier statement that unique-contribution review was still open.
