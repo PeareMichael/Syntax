@@ -355,6 +355,48 @@ public final class MainActivity extends Activity {
        android.Manifest.permission.ACCESS_COARSE_LOCATION},REQUEST_SITE_LOCATION);
   }
  }
+ private void showSitePermissions(){
+  SitePermissionStore store=new SitePermissionStore(this);
+  java.util.List<SitePermissionStore.Decision> decisions=store.getAll();
+  if(decisions.isEmpty()){
+   new AlertDialog.Builder(this).setTitle("Site permissions")
+       .setMessage("No remembered site permission decisions.")
+       .setPositiveButton("OK",null).show();
+   return;
+  }
+  CharSequence[] labels=new CharSequence[decisions.size()];
+  for(int i=0;i<decisions.size();i++){
+   SitePermissionStore.Decision item=decisions.get(i);
+   labels[i]=item.origin+"\\n"+item.permission+" — "+(item.allowed?"Allowed":"Blocked");
+  }
+  new AlertDialog.Builder(this).setTitle("Remembered site permissions")
+      .setItems(labels,(dialog,which)->manageSitePermission(decisions.get(which)))
+      .setNeutralButton("Clear all",(dialog,which)->confirmClearSitePermissions())
+      .setNegativeButton("Close",null).show();
+ }
+ private void manageSitePermission(SitePermissionStore.Decision decision){
+  new AlertDialog.Builder(this).setTitle(decision.origin)
+      .setMessage(decision.permission+": "+(decision.allowed?"Allowed":"Blocked")
+          +" (remembered decision)")
+      .setPositiveButton("Forget decision",(dialog,which)->{
+       SitePermissionStore store=new SitePermissionStore(this);
+       boolean cleared=store.clearDecision(decision.origin,decision.permission);
+       Toast.makeText(this,cleared?"Site decision forgotten.":"Could not update site decision.",
+           Toast.LENGTH_SHORT).show();
+       showSitePermissions();
+      })
+      .setNegativeButton("Close",null).show();
+ }
+ private void confirmClearSitePermissions(){
+  new AlertDialog.Builder(this).setTitle("Clear remembered site permissions?")
+      .setMessage("This forgets SYNTAX's per-site allow and block choices. Android app-level permissions remain unchanged.")
+      .setNegativeButton("Cancel",null)
+      .setPositiveButton("Clear",(dialog,which)->{
+       boolean cleared=new SitePermissionStore(this).clearAll();
+       Toast.makeText(this,cleared?"Remembered site decisions cleared.":"Could not clear site decisions.",
+           Toast.LENGTH_SHORT).show();
+      }).show();
+ }
  private void openSitePermissionSettings(){
   Intent intent=new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
       Uri.parse("package:"+getPackageName()));
@@ -569,6 +611,10 @@ public final class MainActivity extends Activity {
   permissions.setTextSize(13);
   permissions.setOnClickListener(v->openSitePermissionSettings());
   container.addView(permissions,new LinearLayout.LayoutParams(-1,dp(42)));
+  Button sitePermissions=button("Manage site permissions",false);
+  sitePermissions.setTextSize(13);
+  sitePermissions.setOnClickListener(v->showSitePermissions());
+  container.addView(sitePermissions,new LinearLayout.LayoutParams(-1,dp(42)));
   Button updates=button("Check for updates",false);
   updates.setTextSize(13);
   updates.setOnClickListener(v->checkForUpdates());
@@ -691,7 +737,7 @@ public final class MainActivity extends Activity {
  }
  private void confirmClearBrowsingData(){
   new AlertDialog.Builder(this).setTitle("Clear browsing data?")
-      .setMessage("This clears browser history, cached files, cookies and website storage across SYNTAX tabs. Bookmarks and downloaded files are kept.")
+      .setMessage("This clears browser history, cached files, cookies, website storage and remembered per-site permission decisions. Bookmarks and downloaded files are kept; Android app-level permissions are unchanged.")
       .setNegativeButton("Cancel",null)
       .setPositiveButton("Clear",(dialog,which)->{
        for(WebView tab:tabs){
@@ -702,6 +748,7 @@ public final class MainActivity extends Activity {
        HistoryStore history=new HistoryStore(this);
        int removed;
        try{removed=history.clearHistory();}finally{history.close();}
+       new SitePermissionStore(this).clearAll();
        android.webkit.WebStorage.getInstance().deleteAllData();
        CookieManager cookies=CookieManager.getInstance();
        cookies.removeAllCookies(value->{
