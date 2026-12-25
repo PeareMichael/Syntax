@@ -1,0 +1,161 @@
+# SYNTAX Goal -1 — Android Browser Source Audit (Initial)
+
+**Snapshot date:** 2026-12-25  
+**Source branch reviewed:** `recovery/browser-p1-test-and-build-gates`  
+**Exact branch head:** `84f4c7a4648696d03ff0ffdfdb138120ec57df48`  
+**Classification:** Implemented browser prototype; incomplete Goal 0 product; not yet canonical integration baseline.
+
+## 1. Exact tree inventory
+
+GitHub returned a complete, non-truncated recursive tree of **94 entries** for the recovery branch. It includes:
+- Android Gradle project and wrapper.
+- One Android manifest.
+- One native browser Activity.
+- Address resolver and navigation policy.
+- One unit test class for each policy class.
+- One Android instrumentation test class.
+- Browser resources and theme.
+- Three overlapping Android build/release workflows.
+- Product/implementation/readiness documentation.
+- Contract schemas, descriptors and fixtures inherited from the project baseline.
+
+This branch tree does **not** contain a dedicated settings/preferences implementation, update-discovery/download/verification/installer module, plugin host/runtime, plugin installer, or diagnostics plugin implementation.
+
+The contract/validation branch `fix/zip-probe-maven-invocation` has a separate complete, non-truncated 71-entry tree with architecture docs, validation tools and package probes, but no Android app source tree. The engine evaluation branch has a separate 48-entry tree. The eventual consolidated baseline must combine compatible contributions from these families rather than treating any one branch as the entire project.
+
+## 2. Android project configuration
+
+| Item | Observed value |
+|---|---|
+| Application ID | `com.pearemichael.syntax` |
+| Namespace | `com.pearemichael.syntax` |
+| minSdk | 26 |
+| targetSdk | 35 |
+| compileSdk | 36 |
+| Java source/target | 17 |
+| Android Gradle Plugin | 9.5.0 |
+| Gradle wrapper distribution | 9.6.0 |
+| versionCode | 1 |
+| versionName | `0.1.0-foundation` |
+| Unit test framework | JUnit 4.13.2 |
+| Instrumentation | AndroidX runner 1.6.2; AndroidX JUnit 1.2.1 |
+
+Exact reviewed blobs:
+- `app/build.gradle`: `4eda067c8ed5239167a791139db4232515fe89ba`.
+- root `build.gradle`: `1364976e2397ab487edd7a7bd3a537fc25073270`.
+- `settings.gradle`: `9e10878c65d865c101cebb5f92b1680c9f326028`.
+- `AndroidManifest.xml`: `0dc03d5602aee3317f0bd56798ab429741f8c771`.
+
+Manifest observations: INTERNET permission only; application label/theme; `allowBackup=false`; cleartext traffic disabled; launcher Activity exported. No storage or broad package-install permission is requested in this foundation.
+
+## 3. Browser implementation
+
+### MainActivity
+File: `app/src/main/java/com/pearemichael/syntax/MainActivity.java`  
+Blob: `62fc4d237e0db35d7791fd8f60e19320ddae3651`  
+242 lines.
+
+Implemented in the inspected source:
+- Native Android Activity with address input, Go action, back, forward, reload and home controls.
+- Android System WebView as rendering engine.
+- Loading progress indicator and address display updates.
+- WebView session save/restore through `onSaveInstanceState` and `restoreBrowserState`.
+- UI-thread browser operations and browser chrome sync.
+- HTTPS-only navigation through `BrowserNavigationPolicy`.
+- SSL errors are cancelled, not bypassed.
+- File/content access disabled; mixed content blocked; Safe Browsing enabled; automatic JS popups and multiple windows disabled; third-party cookies disabled.
+- Renderer-exit handling destroys the failed WebView and recreates the Activity.
+- Modern system-bar/cutout insets handling and 48dp navigation touch targets.
+
+Important boundaries/gaps observed directly in this file:
+- There is **no settings screen or persisted settings store**. The source has no `SharedPreferences`, `getPreferences` or `getSharedPreferences` use.
+- The WebView session is saved to Activity instance state; this is not equivalent to durable user settings or guaranteed session persistence across force-stop/restart.
+- There is no browser update discovery, release/manifest client, download verification, APK identity check, or Android package-installer handoff.
+- No download listener or download-management surface is present.
+- No tabs, bookmarks, history UI, downloads UI, or private-session controls are implemented in this prototype.
+- No plugin host/runtime or plugin management implementation is present.
+- JavaScript is enabled for ordinary sites; this is a deliberate functional choice in the prototype and must remain part of the documented WebView threat/compatibility model.
+
+### Address resolver
+File: `BrowserAddressResolver.java`  
+Blob: `5e8837ef5948648aa46abd0697ccef2fa724aab3`.
+
+Observed behaviour:
+- Blank input opens DuckDuckGo home.
+- Plain words/whitespace become DuckDuckGo search queries.
+- Domain input defaults to HTTPS.
+- HTTP is upgraded to HTTPS.
+- Non-web schemes become search queries.
+- International DNS names are converted to IDN ASCII while preserving raw path/query/fragment.
+- Credentials, malformed authorities, invalid ports and explicit empty ports do not pass through as a navigable URL.
+
+### Navigation policy
+File: `BrowserNavigationPolicy.java`  
+Blob: `13a2ceade72daf391088f8684882f0dcbcc05f07`.
+
+Observed behaviour: permits valid HTTPS URLs with a host and valid/no port; rejects HTTP, file, content, JavaScript, intent, mailto, credentials, malformed/relative URLs and invalid ports. The policy is wired into the production WebViewClient in the reviewed Activity.
+
+## 4. Tests and coverage
+
+### Unit tests
+- `BrowserAddressResolverTest.java`, blob `5f0d8ef9c0d935bd0e3c1923559a8a841e5bddeb`: 21 focused JUnit test methods covering home/search, HTTPS defaults/upgrades, IDN, raw URL components, ports, IPv6, unsupported schemes, credentials, whitespace and malformed input.
+- `BrowserNavigationPolicyTest.java`, blob `8ac22295e2c37497a3cc161331ec4109850f56c1`: 7 focused JUnit test methods covering valid HTTPS and rejected schemes/credentials/malformed ports/relative input.
+
+### Instrumentation
+- `BrowserEngineSmokeTest.java`, blob `8f1b3c2efafaaf611ccde059524bdc529f7bcf94`: one instrumentation test method with multiple assertions. It checks WebView settings, HTTPS policy, 48dp touch targets, API 35 system-bar insets, local HTML rendering, cleartext-link blocking, browser session restore and address/back-button synchronization, plus device/WebView probe logging.
+- The recovery-branch test uses `Instrumentation.runOnMainSync` for WebView and view operations.
+- A separate later API 35 fix branch contains additional main-thread handling and insets assertions. It is not included in the recovery head and must be reconciled.
+
+## 5. Build and workflow assessment
+
+The recovery branch contains three overlapping workflows:
+1. `.github/workflows/android-browser-build.yml` — debug build and API 35 emulator test. The inspected recovery-head version still has a `push` trigger on `implementation/android-browser-foundation` and an unguarded build job. This is not acceptable for the final project operating rule requiring explicit approval before any APK build.
+2. `.github/workflows/android-release-only.yml` — manual workflow dispatch with a required explicit approval choice, release unit tests, release APK assembly, real development-key signing, verification and artifact upload.
+3. `.github/workflows/android-working-release.yml` — manual workflow dispatch with an explicit approval choice, JVM tests, release assembly, ephemeral test-key signing, API 35 emulator instrumentation, install/launch and artifact upload.
+
+Exact workflow blobs:
+- Android debug: `05ca6ca9a7f22e5e8912d2e57492cea30a7b838f`.
+- Signed development release: `4b4f848fc8cc943e96fc10ec6dec9f65fbc59b5f`.
+- Working release: `cad529b2e505fd7d343b4105fbe6784dc8011bdf`.
+
+**Disposition:** preserve the release workflows and their approval design for review, but do not retain multiple redundant workflows or any automatic APK build trigger in the final consolidated setup. Select one clear, explicitly gated build/test path after reviewing all branches. No workflow was dispatched during this audit.
+
+## 6. Evidence classification
+
+- Android project/source presence: **verified** by exact branch tree and read-back of source blobs.
+- Browser UI and WebView implementation: **implemented, not yet accepted as integrated baseline**.
+- Address resolver/navigation policy: **implemented**; 24 focused local JVM assertions were previously recorded, but this is not Gradle/JUnit or Android runtime evidence.
+- JUnit tests: **present**; the latest observed CI run reports unit tests and debug APK assembly succeeded on commit `2c7229ac8b6d1802db7e06fb096e19924181385d`.
+- API 35 emulator instrumentation: **not passing on the latest observed run**; step 10 failed in run `51682603387`. The failure root cause has not yet been established from logs.
+- APK assembly: **passed on the exact commit in run `51682603387`**, but the overall workflow failed at emulator instrumentation. This historical build does not authorize a new build.
+- Settings persistence: **not implemented in inspected source**.
+- GitHub browser update path: **design/documentation exists elsewhere; no implementation found in the inspected Android app tree**.
+- Plugin platform and Universal Diagnostics: **draft contracts/specifications and validation tools exist; production host/plugin implementation absent from the inspected app tree**.
+
+## 7. Goal 0 gap list derived from source inspection
+
+1. Add a minimal settings surface and durable settings persistence.
+2. Implement GitHub update discovery from the approved release/manifest source.
+3. Implement compatible release selection and metadata parsing.
+4. Implement download lifecycle, temporary-file handling and integrity verification.
+5. Implement package/application identity and signing-certificate continuity checks.
+6. Implement the Android installer handoff with explicit user confirmation and post-install verification.
+7. Add tests for update metadata, integrity failures, identity mismatch, interrupted downloads, installer handoff state and recovery.
+8. Reconcile API 35 instrumentation fix and recover the latest failed run's cause.
+9. Consolidate the build workflows behind exact explicit approval; no push/PR-triggered APK build.
+10. Select and integrate the strongest browser code with the plugin/architecture/contract work without losing provenance.
+
+These are identified gaps, not a new scope expansion. They are part of the already accepted Goal 0 acceptance target and the broader Goal -1 consolidation.
+
+## 8. Next actions
+
+- Review full `MainActivity` lifecycle and renderer recovery, including whether `recreate()` safely handles renderer loss.
+- Inspect all resource/theme values and accessibility behaviour.
+- Compare the address resolver follow-up branch and API 35 instrumentation branch line-by-line.
+- Recover the exact failure reason from run `51682603387` logs if available; otherwise retain the unknown classification.
+- Inspect the entire update-system and browser-product-defaults documentation against Goal 0 and the actual missing implementation.
+- Produce requirement-to-source-to-test traceability before selecting a canonical integration branch.
+
+## 9. Safety
+
+This source audit was read-only. No source code, workflow, branch or PR was changed by the audit. No APK was built, no signing operation was performed, no secrets were read, and no branch or PR was merged or deleted.
