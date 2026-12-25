@@ -40,12 +40,12 @@ WebView's own cookies, cache and web storage remain provider-managed; browser re
 - Initial implementation may keep one tab until the multi-tab UI and lifecycle are designed.
 
 ### Bookmarks
-- `bookmark_id` (UUID, primary key)
+- `bookmark_id` (SQLite integer primary key)
 - `title` (bounded display text)
 - `url` (normalized HTTP(S) URL)
 - `folder_id` (nullable future grouping reference)
 - `created_at`, `updated_at` (UTC epoch milliseconds)
-- Duplicate policy: allow explicit duplicates initially or enforce normalized URL uniqueness consistently; choose before implementation.
+- Duplicate policy: normalized URL is unique; a duplicate insert is rejected without replacing the existing title.
 
 ### History
 - `history_id` (UUID, primary key)
@@ -98,9 +98,9 @@ WebView's own cookies, cache and web storage remain provider-managed; browser re
 
 ## 6. Implementation order
 
-1. Keep homepage in SharedPreferences; add tests for default, valid save, invalid input and persistence across Activity recreation.
-2. Select and document the structured-store implementation only when the first multi-record feature is ready.
-3. Add bookmark schema/repository and tests; then host UI.
+1. Keep homepage in SharedPreferences; regression coverage now checks default value, valid HTTP save, rejected schemes preserving the previous value, and visibility through a second application context. Instrumentation execution remains pending because CI run #44 was cancelled during emulator startup.
+2. The first multi-record feature selected SQLiteOpenHelper, avoiding a new external dependency. `BookmarkStore` currently creates a version-1 app-private bookmarks table with a unique normalized URL, timestamp, list and delete operations. Its upgrade path deliberately fails rather than destructively resetting data until explicit migrations are added.
+3. Complete bookmark UI and lifecycle tests before marking bookmarks feature-complete.
 4. Add history schema with clear-history and privacy behaviour before recording visits.
 5. Add tab/session model and restoration limits; then multi-tab UI.
 6. Add download metadata and DownloadManager/content-URI integration with progress, cancellation and failure tests.
