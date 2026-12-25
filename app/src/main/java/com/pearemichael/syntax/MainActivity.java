@@ -879,9 +879,9 @@ public final class MainActivity extends Activity {
   sitePermissions.setTextSize(13);
   sitePermissions.setOnClickListener(v->showSitePermissions());
   container.addView(sitePermissions,new LinearLayout.LayoutParams(-1,dp(42)));
-  Button updates=button("Check for updates",false);
+  Button updates=button("Installer & Updates",false);
   updates.setTextSize(13);
-  updates.setOnClickListener(v->checkForUpdates());
+  updates.setOnClickListener(v->startActivity(new Intent(this,InstallerActivity.class)));
   container.addView(updates,new LinearLayout.LayoutParams(-1,dp(42)));
   new AlertDialog.Builder(this)
    .setTitle("Browser settings")
