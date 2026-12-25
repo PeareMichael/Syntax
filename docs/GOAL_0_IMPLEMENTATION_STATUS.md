@@ -353,3 +353,12 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Hardened the WebChromeClient permission-prompt gate to parse the original origin with `java.net.URI`, require HTTPS and a real host/authority, reject credentials and empty explicit ports, and enforce the valid port range.
 - Malformed origins are denied before any website prompt or Android runtime permission request is shown.
 - Read-back verified `MainActivity.java` blob `4d0623b7422e768a12ae42f5cc0020bfdafba600`. Runtime permission-flow tests remain pending.
+
+## Final source checkpoint for this continuation — 25 December 2026
+
+- File chooser callback ownership is now tied to the originating WebView and is cancelled on tab close, renderer replacement, replacement chooser, picker failure, picker result or Activity destruction.
+- Combined file-picker and update-installer permission return handling into exactly one `onActivityResult` override; read-back confirms the single override handles both request codes.
+- Qualified the nested `WebChromeClient.FileChooserParams` type explicitly.
+- Latest source read-back verified: `MainActivity.java` blob `c297e5a35d6dbc6c29db75d1e42a86fbde73ca73`.
+- Branch head at this checkpoint: `1c26d31ea2bcde6f89648d8e343a94efca5693cc`. PR #1 remains open, draft and unmerged.
+- No exact-head workflow run was initiated. No build, unit test, emulator, physical-device or visual/accessibility validation has been performed for the latest changes. Goal 0 remains incomplete and Device 2 remains paused.
