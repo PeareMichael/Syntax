@@ -78,3 +78,17 @@ Verification state:
 
 
 Additional installer interface behaviour: a Cancel download control is shown only during a download. Cancellation is observed by the engine's polling/copy loops and removes the active DownloadManager request and partial verified-cache file. This is source-level implementation only until compiled and exercised on a device.
+
+
+## Device 2 coordination checkpoint — 25 December 2026
+
+Device 2 has completed its assigned PMS 0.1–0.6 implementation and stopped for owner review on independent branch `work/plugin-management-device-2`, head `2c4652cd094d20b27883c9dc9d94df4a2ef6148b`.
+
+Verified evidence:
+- PMS closeout: `docs/PLUGIN_MANAGEMENT_CLOSEOUT_2026-12-25.md`.
+- Final JVM and instrumentation-source compile workflow: [run 51839744414](https://github.com/PeareMichael/Syntax/actions/runs/51839744414), completed successfully on tested code head `938c9790f37a93bfac7e9ffae0c79749e4a49cb5`.
+- 85 JVM tests passed; 0 failures, 0 errors, 0 skipped. Android instrumentation test sources compiled.
+- Instrumented PMS UI test and physical-phone validation remain outstanding.
+- PMS 0.5 is a fake/test adapter contract only; it is not a production plugin package installer. Plugin execution/runtime and marketplace are out of scope.
+
+Integration sequencing: keep Device 2 independent while Device 1 completes this installer/full-app-theme milestone. After Device 1 milestone acceptance, bring the Device 2 PMS changes into a controlled integration review, inspect compatibility and conflicts, run combined regression checks, and conduct the planned owner review. No merge or cross-branch integration is authorised by this checkpoint.
