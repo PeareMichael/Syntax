@@ -1,5 +1,6 @@
 package com.pearemichael.syntax;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import org.junit.Test;
 public class BrowserAddressResolverTest {
  @Test public void blankInputOpensHomePage(){assertEquals(BrowserAddressResolver.HOME_URL,BrowserAddressResolver.resolve("  "));}
@@ -17,4 +18,10 @@ public class BrowserAddressResolverTest {
  @Test public void portAboveMaximumBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A65536",BrowserAddressResolver.resolve("https://example.com:65536"));}
  @Test public void portZeroBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A0",BrowserAddressResolver.resolve("https://example.com:0"));}
  @Test public void maximumPortIsAccepted(){assertEquals("https://example.com:65535",BrowserAddressResolver.resolve("https://example.com:65535"));}
+ @Test public void homepageDefaultsToHttps(){assertEquals("https://example.com",BrowserAddressResolver.resolveWebAddress("example.com"));}
+ @Test public void homepagePreservesHttpScheme(){assertEquals("http://example.com/",BrowserAddressResolver.resolveWebAddress("http://example.com/"));}
+ @Test public void homepageRejectsBlankInput(){assertNull(BrowserAddressResolver.resolveWebAddress(" "));}
+ @Test public void homepageRejectsNonWebSchemes(){assertNull(BrowserAddressResolver.resolveWebAddress("javascript:alert(1)"));}
+ @Test public void homepageRejectsCredentials(){assertNull(BrowserAddressResolver.resolveWebAddress("https://user:pass@example.com"));}
+ @Test public void homepageRejectsOutOfRangePort(){assertNull(BrowserAddressResolver.resolveWebAddress("https://example.com:65536"));}
 }
