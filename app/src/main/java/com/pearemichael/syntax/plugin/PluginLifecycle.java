@@ -5,10 +5,14 @@ import java.io.IOException;
 /** Enforces PMS metadata lifecycle transitions without executing plugin code. */
 public final class PluginLifecycle {
     private final PluginRepository repository;
+    private final PluginPermissionStore permissions;
 
-    public PluginLifecycle(PluginRepository repository) {
-        if (repository == null) throw new IllegalArgumentException("repository is required");
+    public PluginLifecycle(PluginRepository repository, PluginPermissionStore permissions) {
+        if (repository == null || permissions == null) {
+            throw new IllegalArgumentException("repository and permission store are required");
+        }
         this.repository = repository;
+        this.permissions = permissions;
     }
 
     public boolean enable(String id) throws IOException {
@@ -29,6 +33,7 @@ public final class PluginLifecycle {
     public boolean removeRecord(String id) throws IOException {
         PluginRecord current = repository.get(id);
         if (current == null || current.state == PluginRecord.State.INSTALL_PENDING) return false;
+        permissions.removeAll(id);
         return repository.remove(id);
     }
 }
