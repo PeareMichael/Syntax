@@ -473,27 +473,27 @@ The plan is deliberately limited to:
 The detailed plan supersedes no existing security or approval boundary. In particular, no signing-key creation/change or signing operation is authorised by planning; each still requires explicit approval. Browser installation must use Android's supported installer flow, and the plan does not promise silent self-installation.
 
 
-## 11. Immediate next actions
+## Historical immediate next actions — initial planning snapshot (superseded)
 
 1. Verify and record repository access, branch and Actions configuration.
 2. Establish the project development/prevention standard in GitHub.
 3. Create the browser architecture and versioned plugin-contract specifications in SYNTAX.
 4. Keep EXTENZA as a lessons-learned reference only; do not make a separate diagnostics repository a prerequisite.
 5. Keep the SYNTAX host contract and independent plugin packages versioned in the SYNTAX monorepo.
-6. After Goal -1 exits, implement and verify Goal 0 before resuming the full plugin host/runtime work.
+6. After Goal -1 exits, complete Goal -0.5 two-device planning; then implement and verify Goal 0 before resuming the full plugin host/runtime work.
 7. Implement Universal Diagnostics only after the host/runtime foundation is ready; then prove the reusable template with the second independent plugin.
 
 ## 12. Development rulebook and AUTO SUGGEST
 
 The governing working standard is [`docs/DEVELOPMENT_RULES.md`](DEVELOPMENT_RULES.md). It defines checkpoint recovery, autonomous execution, foundation and anti-rework controls, evidence-based testing, repository integrity, approval boundaries and the user-facing **AUTO SUGGEST** button. AUTO SUGGEST analyses the latest verified SYNTAX state and recommends the single best exact next message for the user to send; it does not start work or run in the background. The detailed execution sequence and acceptance criteria remain in [`docs/FIRST_TWO_GOALS_ACTION_PLAN.md`](FIRST_TWO_GOALS_ACTION_PLAN.md).
 
-## 11. Immediate next actions
+## Historical immediate next actions — architecture-readiness snapshot (superseded)
 
 1. Use the Phase A and architecture-readiness addendum in `FIRST_TWO_GOALS_ACTION_PLAN.md` as the current checkpoint.
 2. Complete the target Android/device policy, browser-engine proof and plugin-runtime proof before accepting the architecture.
 3. Specify the browser-owned versioned plugin API, manifest/package format, threat model, data/migration contract and test fixtures.
 4. Keep the SYNTAX contract version and compatibility range in the same monorepo; preserve independent plugin package/version/release boundaries.
-5. Complete Goal -1 consolidation before resuming Goal 0 implementation.
+5. Complete Goal -1 consolidation, then Goal -0.5 two-device planning, before resuming Goal 0 implementation.
 6. Do not implement a full plugin runtime before Goal 0 is complete and its dependencies are ready.
 
 The existing EXTENZA branch divergence and release provenance discrepancy are recorded in the companion plugin compatibility plan. Do not merge the divergent branches as a shortcut.
@@ -645,7 +645,7 @@ Verified, redacted diagnostic:
 
 **Historical next action at that time (superseded):** replace only SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 in GitHub Actions with the complete Base64-encoded PKCS12 keystore bytes, then manually rerun Verify development signing secrets. Do not share secret values in chat. The original Android keystore value is not recoverable through the GitHub connector; if the complete original encoded value is no longer available, stop and arrange an approved development-keystore replacement rather than inventing or guessing a value.
 
-At that time the development-key priority remained open. This status was superseded by successful read-only verification run 51682328730; the current priority is Goal -1, followed by Goal 0. Existing build and each actual signing-operation approval gates remain unchanged.
+At that time the development-key priority remained open. This status was superseded by successful read-only verification run 51682328730; the current priority is Goal -1, followed by the accepted Goal -0.5 planning phase, then Goal 0. Existing build and each actual signing-operation approval gates remain unchanged.
 
 
 ## Recovered original Android keystore provisioning value — 24 December 2026

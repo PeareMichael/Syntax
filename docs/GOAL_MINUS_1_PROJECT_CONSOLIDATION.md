@@ -128,7 +128,7 @@ Deliver:
 5. One requirements-to-implementation-to-test evidence map.
 6. A clean, reviewed, optimised source tree with useful future assets retained.
 7. Reproducible test instructions and exact evidence from the consolidated commit.
-8. A list of remaining gaps, known limitations and the next Goal 0 tasks in priority order.
+8. A list of remaining gaps, known limitations and the next Goal -0.5 planning tasks and Goal 0 prerequisites in priority order.
 9. A recovery note sufficient for a future chat/session to resume without repeating the audit.
 10. A hand-off into Goal -0.5 with the verified repository baseline, unresolved interface decisions and explicit boundary that the separate plugin repository remains untouched until Goal -1 is accepted.
 
@@ -179,7 +179,7 @@ When the plugin host exists, evolve Universal Diagnostics into the independent p
 
 ## 6. Governance and safety boundaries
 
-- One priority at a time: Goal -1 first; Goal 0 follows its verified exit.
+- One priority at a time: Goal -1 first; accepted Goal -0.5 planning follows its verified exit; Goal 0 follows Goal -0.5.
 - Preserve working code and provenance. Make small controlled changes and test exact commits.
 - Maintain one authoritative roadmap and traceable project records.
 - No unverified claims of code completion, tests, builds, device support or saved changes.
@@ -203,7 +203,7 @@ Goal -1 is complete only when:
 - Code, tests, docs and workflows have been reviewed and safely improved where justified.
 - Confirmed duplicates/unnecessary material have been handled without unapproved destructive changes.
 - Relevant regression checks pass on the exact consolidation commit, with all gaps and unrun checks disclosed.
-- The new starting point is read-back verified and the next Goal 0 work order is explicit.
+- The new starting point is read-back verified and the next Goal -0.5 planning handover is explicit.
 
 **Goal -1 exit does not require an APK build, signing, merge, public release or deployment.** Those remain separately gated.
 
@@ -254,13 +254,13 @@ The following records are the current working evidence set. They are initial sna
 - Neither workflow assembled an APK. No APK build, signing, emulator installation, release, merge or deployment occurred.
 
 ### Still open before Goal -1 can close
-- Finish full PR/commit/file-by-file disposition, including PR comments/reviews and historical branches not yet individually reconciled.
-- Resolve or explicitly defer the remaining draft plugin package-profile conflicts (resource ceilings; directory entries/data descriptors) with clear acceptance blockers.
-- Reconcile all Android workflow variants and preserve only a minimal, safe workflow set.
-- Run the API 35 instrumentation test on the exact Goal -1 integration head only after an approved build/test plan; do not start an APK build without exact approval.
+- Finish unique commit provenance and contribution-by-contribution file disposition across the historical branch families; branch/PR/workflow inventories and principal pairwise comparisons are already recorded.
+- The draft resource ceilings and directory/data-descriptor conflicts are resolved and passed the 44-case reference suite; production parser/extraction and publisher trust remain future plugin-platform work, not Goal -1 deliverables.
+- The active Android debug workflow is explicitly gated; the original unguarded and release-oriented variants remain preserved as reference-only source branches.
+- Run the API 35 instrumentation test on the exact consolidated head only after a separate exact APK build/test plan is approved; no APK build was started from Goal -1.
 - Complete final README/roadmap cross-link checks and a full read-back audit of every changed file.
 
-Goal -1 remains **in progress**. Goal 0 implementation work must not start until the consolidation exit criteria above are satisfied. This checkpoint does not authorize a build or merge.
+Goal -1 remains **in progress**. After its exit criteria are satisfied, Goal -0.5 planning is next; Goal 0 implementation must wait until Goal -0.5 is complete. This checkpoint does not authorize a build or merge.
 
 
 ## 14. Evidence index
@@ -282,8 +282,8 @@ These records are evidence indexes and dated snapshots. The exact GitHub branch 
 ## 15. Latest execution checkpoint — 25 December 2026
 
 **Active branch:** `goal-minus-1/project-consolidation`  
-**Exact verified head:** `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`  
-**Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open/draft, unmerged; 89 changed files, 131 commits.
+**Exact verified head:** `dd96ecb31c21f5d82f27ef62e01879f53fce8334`  
+**Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open/draft, unmerged; 89 changed files, 133 commits.
 
 ### Plan and decisions already completed
 1. Inventory all 22 branch heads and 10 PRs; compare all 21 non-main branches against `main`.
@@ -303,6 +303,6 @@ These records are evidence indexes and dated snapshots. The exact GitHub branch 
 - Complete unique commit provenance and file-by-file contribution disposition across the entire history, identifying duplicates, superseded variants and future-useful assets.
 - Complete final consistency/read-back review of all consolidated documents and source files.
 - Ensure the final README, master roadmap, Goal -1 work order and evidence register all point to the same exact baseline and next action.
-- Produce the final Goal -1 handover and Goal 0 work order.
+- Produce the final Goal -1 handover and Goal -0.5 planning handover.
 
-Goal -1 remains in progress. Goal 0 product implementation does not begin until the Goal -1 exit criteria are satisfied. No APK build, signing, merge, release, publication, deployment, branch deletion or history rewrite was performed during this consolidation.
+Goal -1 remains in progress. Goal -0.5 planning follows Goal -1; Goal 0 product implementation does not begin until both Goal -1 and Goal -0.5 are complete. No APK build, signing, merge, release, publication, deployment, branch deletion or history rewrite was performed during this consolidation.

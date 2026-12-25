@@ -1392,7 +1392,7 @@ No new workflow was dispatched for this documentation update.
 
 ## Latest contract validation — 25 December 2026
 
-Run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), job `159812586015`, tested runner commit `593653e6e6714c5faa0ba2bc5cb2845263004e5d` against pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d` and completed successfully.
+Run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), job `159812586015`, tested runner commit `dd96ecb31c21f5d82f27ef62e01879f53fce8334` against pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d` and completed successfully.
 
 - **82 Python semantic/reference checks passed.**
 - Four Draft 2020-12 schemas passed.
@@ -1420,5 +1420,5 @@ This closes the CI invocation blocker at that historical commit. It does **not**
 ## 37. Latest 44-case and browser JVM evidence — 25 December 2026
 
 - Contract run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704): 82 Python checks; four schemas; 10 positive/3 negative Ajv fixtures; 44 deterministic ZIP vectors; 28 exact-code structural rejections; 16 deferred package-stage rejects.
-- Browser JVM run [51699810746](https://github.com/PeareMichael/Syntax/actions/runs/51699810746): 26 address-resolver and 8 navigation-policy tests passed, 34/34 total; JUnit XML artifact `17815235500` was downloaded and inspected.
+- Browser JVM run [51700261455](https://github.com/PeareMichael/Syntax/actions/runs/51700261455): 26 address-resolver and 8 navigation-policy tests passed, 34/34 total; JUnit XML artifact `17814347360` was downloaded and inspected.
 - Neither workflow assembled an APK or ran Android instrumentation. The historical APK build and API 35 instrumentation failure are recorded separately in the Goal -1 workflow-history audit.

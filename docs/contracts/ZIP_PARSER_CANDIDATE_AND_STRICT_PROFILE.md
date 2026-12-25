@@ -156,7 +156,7 @@ All 42 cases therefore reached their expected rejection phase across the two ref
 
 ## 10. Reconciled 44-case validation — 25 December 2026
 
-Run [51699810652](https://github.com/PeareMichael/Syntax/actions/runs/51699810652), job `159818239062`, tested runner commit `593653e6e6714c5faa0ba2bc5cb2845263004e5d` against pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
+Run [51700261477](https://github.com/PeareMichael/Syntax/actions/runs/51700261477), job `159819696859`, tested runner commit `dd96ecb31c21f5d82f27ef62e01879f53fce8334` against pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
 
 - 44 deterministic hostile ZIP vectors generated twice with matching hashes.
 - 28 structural rejections with exact expected diagnostic codes; 16 deferred to later package stages.

@@ -115,7 +115,7 @@ A further contract-validation run [51696193081](https://github.com/PeareMichael/
 
 ## 11. Reconciled 44-case strict-profile validation — 25 December 2026
 
-GitHub Actions run [51699810652](https://github.com/PeareMichael/Syntax/actions/runs/51699810652), job `159818239062`, completed successfully on runner commit `593653e6e6714c5faa0ba2bc5cb2845263004e5d` against immutable contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
+GitHub Actions run [51700261477](https://github.com/PeareMichael/Syntax/actions/runs/51700261477), job `159819696859`, completed successfully on runner commit `dd96ecb31c21f5d82f27ef62e01879f53fce8334` against immutable contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
 
 - Python semantic/reference validator: **82 checks passed**.
 - Four Draft 2020-12 schemas passed.

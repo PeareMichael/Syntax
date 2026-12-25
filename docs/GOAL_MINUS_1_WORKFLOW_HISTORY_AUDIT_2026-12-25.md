@@ -77,9 +77,9 @@ The earlier working-release run [51673373449](https://github.com/PeareMichael/Sy
 
 ### Android JVM tests — no APK assembly
 
-Run [51699810746](https://github.com/PeareMichael/Syntax/actions/runs/51699810746), job `159818240172`, succeeded on exact head `593653e6e6714c5faa0ba2bc5cb2845263004e5d`.
+Run [51700261455](https://github.com/PeareMichael/Syntax/actions/runs/51700261455), job `159819697165`, succeeded on exact head `dd96ecb31c21f5d82f27ef62e01879f53fce8334`.
 
-JUnit artifact `17815235500` was downloaded and inspected:
+JUnit artifact `17814347360` was downloaded and inspected:
 - `BrowserAddressResolverTest`: 26 tests, 0 failures/errors/skips.
 - `BrowserNavigationPolicyTest`: 8 tests, 0 failures/errors/skips.
 - **34/34 passed**.
@@ -88,7 +88,7 @@ The workflow runs `testDebugUnitTest` only. It does not assemble an APK, sign, i
 
 ### Contract/reference validation
 
-Run [51699810652](https://github.com/PeareMichael/Syntax/actions/runs/51699810652), job `159818239062`, succeeded on runner commit `593653e6e6714c5faa0ba2bc5cb2845263004e5d` against pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
+Run [51700261477](https://github.com/PeareMichael/Syntax/actions/runs/51700261477), job `159819696859`, succeeded on runner commit `dd96ecb31c21f5d82f27ef62e01879f53fce8334` against pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
 
 - 82 Python semantic/reference checks.
 - Four Draft 2020-12 schemas.
