@@ -21,7 +21,7 @@ The Goal -1 consolidation branch retains the selected schemas, fixtures, Python/
 
 Current Goal -1 workflow blob: `7936a78ef3d908919bde00c4f6ca1ddf426d0a26`.
 
-The exact tested runner head `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f` completed all contract-validation workflow steps successfully in run [51699377255](https://github.com/PeareMichael/Syntax/actions/runs/51699377255), against pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`. That run checked the pinned snapshot, not a claim that every later draft document or runtime behaviour is production-accepted.
+The exact tested runner head `593653e6e6714c5faa0ba2bc5cb2845263004e5d` completed all contract-validation workflow steps successfully in run [51699810652](https://github.com/PeareMichael/Syntax/actions/runs/51699810652), against pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`. That run checked the pinned snapshot, not a claim that every later draft document or runtime behaviour is production-accepted.
 
 The later Goal -1 docs-only commits update evidence indexes and audit records; they do not alter the tested application or contract-validation implementation. The exact successful runner commit remains explicitly identified in the verification checkpoint.
 
@@ -46,7 +46,7 @@ The later Goal -1 docs-only commits update evidence indexes and audit records; t
 
 ## 5. Latest strict-profile verification — 25 December 2026
 
-Run [51699377255](https://github.com/PeareMichael/Syntax/actions/runs/51699377255), job `159816818389`, succeeded on runner commit `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f` against pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
+Run [51699810652](https://github.com/PeareMichael/Syntax/actions/runs/51699810652), job `159818239062`, succeeded on runner commit `593653e6e6714c5faa0ba2bc5cb2845263004e5d` against pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
 
 - 82 Python semantic/reference checks.
 - Four Draft 2020-12 schemas.

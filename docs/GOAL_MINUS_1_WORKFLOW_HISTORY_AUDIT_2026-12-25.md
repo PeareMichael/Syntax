@@ -77,9 +77,9 @@ The earlier working-release run [51673373449](https://github.com/PeareMichael/Sy
 
 ### Android JVM tests — no APK assembly
 
-Run [51699377158](https://github.com/PeareMichael/Syntax/actions/runs/51699377158), job `159816910916`, succeeded on exact commit `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`.
+Run [51699810746](https://github.com/PeareMichael/Syntax/actions/runs/51699810746), job `159818240172`, succeeded on exact head `593653e6e6714c5faa0ba2bc5cb2845263004e5d`.
 
-JUnit artifact `17814750535` was downloaded and inspected:
+JUnit artifact `17815235500` was downloaded and inspected:
 - `BrowserAddressResolverTest`: 26 tests, 0 failures/errors/skips.
 - `BrowserNavigationPolicyTest`: 8 tests, 0 failures/errors/skips.
 - **34/34 passed**.
@@ -88,7 +88,7 @@ The workflow runs `testDebugUnitTest` only. It does not assemble an APK, sign, i
 
 ### Contract/reference validation
 
-Run [51699377255](https://github.com/PeareMichael/Syntax/actions/runs/51699377255), job `159816818389`, succeeded on runner commit `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f` against pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
+Run [51699810652](https://github.com/PeareMichael/Syntax/actions/runs/51699810652), job `159818239062`, succeeded on runner commit `593653e6e6714c5faa0ba2bc5cb2845263004e5d` against pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
 
 - 82 Python semantic/reference checks.
 - Four Draft 2020-12 schemas.
@@ -111,4 +111,4 @@ For the PROGRESS control, use the latest relevant APK build workflow and report:
 - passed, failed, running and pending steps separately;
 - the full workflow conclusion separately from the APK build-stage conclusion.
 
-At this snapshot, the latest APK build stage is **100% complete**, while the latest APK build workflow failed its API 35 emulator smoke test. No new APK build has been initiated during Goal -1 consolidation. The 34/34 JVM run and contract-validation run are test-only and must never be mistaken for APK builds.
+At this snapshot, the latest APK build stage is **100% complete**, while the latest APK build workflow failed its API 35 emulator smoke test. No new APK build has been initiated during Goal -1 consolidation. The 34/34 JVM run and contract-validation run on exact head `593653e6e6714c5faa0ba2bc5cb2845263004e5d` are test-only and must never be mistaken for APK builds.

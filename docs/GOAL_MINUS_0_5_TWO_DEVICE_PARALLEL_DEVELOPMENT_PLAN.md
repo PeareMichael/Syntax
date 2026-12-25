@@ -88,3 +88,14 @@ Parallel work is allowed only where the published contract is stable enough. Wor
 ## 8. Explicit exclusions
 
 Goal -0.5 does not authorise starting either implementation, creating or modifying the separate plugin repository, building APKs, signing, publishing, deploying, merging, deleting branches or changing repository history. Those actions remain governed by the existing project approval rules and later goals.
+
+
+## 9. User-approved device-role orientation and repository selection boundary
+
+The user accepted Goal -0.5 as the phase after Goal -1. The intended parallel orientation is:
+- **This device:** develop the diagnostics foundation/template plugin in the separate plugin repository.
+- **Other device:** continue SYNTAX browser/application core work in `PeareMichael/Syntax`.
+
+The Device A/Device B labels above describe functional workstreams, not yet the physical device models. Record the actual device models, Android versions, storage and development tooling during the Goal -0.5 capability inventory.
+
+`PeareMichael/-Adim-diagnostics-plugin` remains an assistant-identified candidate only. The user has not selected or approved it as the plugin repository. Audit its contents and suitability during Goal -0.5, then select the repository based on evidence. Do not modify it during Goal -1 or assume it is the chosen repository.

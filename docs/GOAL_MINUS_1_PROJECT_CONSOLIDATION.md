@@ -273,6 +273,7 @@ Goal -1 remains **in progress**. Goal 0 implementation work must not start until
 - [Android implementation checkpoint](ANDROID_IMPLEMENTATION_CHECKPOINT.md)
 - [First two goals action plan and Maven ZIP-probe provenance](FIRST_TWO_GOALS_ACTION_PLAN.md)
 - [Browser engine and Android support evaluation](architecture/BROWSER_ENGINE_AND_ANDROID_SUPPORT_EVALUATION.md)
+- [Accepted Goal -0.5 two-device parallel development plan](GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md)
 - [Decision and documentation reconciliation](GOAL_MINUS_1_DECISION_RECONCILIATION_2026-12-25.md)
 
 These records are evidence indexes and dated snapshots. The exact GitHub branch head, workflow run and commit are authoritative for any individual verification claim.

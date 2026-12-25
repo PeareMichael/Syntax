@@ -110,12 +110,12 @@ All original branches and PRs remain preserved. This addendum does not authorize
 ## 8. Latest Goal -1 exact-head reconciliation — 25 December 2026
 
 **Branch:** `goal-minus-1/project-consolidation`  
-**Exact head:** `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`  
+**Exact head:** `593653e6e6714c5faa0ba2bc5cb2845263004e5d`  
 **PR:** #10, open/draft, unmerged.
 
 Latest verification on this head:
 - JVM-only run [51699377158](https://github.com/PeareMichael/Syntax/actions/runs/51699377158), job `159816910916`: 26 resolver + 8 navigation tests = **34/34**, JUnit artifact `17814750535` downloaded and inspected, zero failures/errors/skips. No APK assembly.
-- Contract run [51699377255](https://github.com/PeareMichael/Syntax/actions/runs/51699377255), job `159816818389`: 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic ZIP vectors, 28 exact-code structural rejections and 16 package-stage rejects (two streaming).
+- Contract run [51699810652](https://github.com/PeareMichael/Syntax/actions/runs/51699810652), job `159818239062`: 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic ZIP vectors, 28 exact-code structural rejections and 16 package-stage rejects (two streaming).
 
 The branch now retains the reviewed browser source, bare host:port fix, explicit manual APK-build gate, JVM-only test workflow, reconciled draft plugin contract and ZIP reference harness, read-only engine metadata probe, complete branch/PR/workflow audit records and consolidated operating/roadmap documents.
 

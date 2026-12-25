@@ -79,18 +79,18 @@ The subsequent changes to audit documents and README are documentation-only. The
 
 ## 6. Latest Goal -1 exact-head verification — 25 December 2026
 
-**Latest integrated branch head:** `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`  
+**Latest integrated branch head:** `593653e6e6714c5faa0ba2bc5cb2845263004e5d`  
 **Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open/draft, not merged.
 
 ### Browser JVM tests
-Run [51699377158](https://github.com/PeareMichael/Syntax/actions/runs/51699377158), job `159816910916`, succeeded on exact head `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`. JUnit artifact `17814750535` was downloaded and inspected:
+Run [51699810746](https://github.com/PeareMichael/Syntax/actions/runs/51699810746), job `159818240172`, succeeded on exact head `593653e6e6714c5faa0ba2bc5cb2845263004e5d`. JUnit artifact `17815235500` was downloaded and inspected:
 - Resolver: 26 tests, zero failures/errors/skips.
 - Navigation policy: 8 tests, zero failures/errors/skips.
 - **34/34 passed.**
 - Workflow task was `testDebugUnitTest` only; no APK assembly, signing, installation or emulator run.
 
 ### Contract/reference validation
-Run [51699377255](https://github.com/PeareMichael/Syntax/actions/runs/51699377255), job `159816818389`, succeeded on the same runner head with pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d):
+Run [51699810652](https://github.com/PeareMichael/Syntax/actions/runs/51699810652), job `159818239062`, succeeded on the same runner head `593653e6e6714c5faa0ba2bc5cb2845263004e5d` with pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d):
 - 82 Python semantic/reference checks.
 - Four Draft 2020-12 schemas.
 - 10 positive and 3 negative Ajv fixtures.

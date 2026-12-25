@@ -20,7 +20,7 @@ The detailed execution sequence, inventory requirements, classification rules, p
 
 **Goal -1 safety rule:** no remote branch deletion, PR closure/merge, history rewrite, force-push or irreversible removal without explicit approval. No APK build without exact approval. Preserve useful future plugin, diagnostics, updater, contract, test and architecture work even when it is not needed immediately for Goal 0.
 
-**Next product priority after Goal -1 exits:** Goal 0 — SYNTAX Core Foundation, as accepted by the user. The existing product vision and future independent plugin-platform goals remain in scope, subject to the consolidated roadmap and explicit user decisions.
+**Next accepted phase after Goal -1 exits:** Goal -0.5 — Two-Device Parallel Development Plan, a planning-only phase already accepted by the user. Goal 0 — SYNTAX Core Foundation becomes the active implementation priority only after Goal -0.5 is complete. The existing product vision and future independent plugin-platform goals remain in scope.
 
 ---
 

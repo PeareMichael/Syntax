@@ -524,7 +524,7 @@ Run [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/5168260338
 The main-thread correction is present in PR #5 / the API 35 fix branch and in the later cumulative recovery source. The recovery head itself has not yet been run through the corrected emulator test. The earlier successful run `51665026405` did not run emulator instrumentation.
 
 ### Additional browser branch finding
-The separate `fix/address-bar-host-port` branch contained a narrow bare-host-with-port correction (for example `example.com:8080`, `localhost:3000`, and `127.0.0.1:8080`). This helper and four focused tests have now been selectively transplanted into the Goal -1 resolver. The hardened recovery resolver remains the base; the older resolver was not substituted. Exact JVM run 51699377158 on code/test checkpoint `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f` passed 26 resolver tests.
+The separate `fix/address-bar-host-port` branch contained a narrow bare-host-with-port correction (for example `example.com:8080`, `localhost:3000`, and `127.0.0.1:8080`). This helper and four focused tests have now been selectively transplanted into the Goal -1 resolver. The hardened recovery resolver remains the base; the older resolver was not substituted. Exact JVM run 51699810746 on code/test checkpoint `593653e6e6714c5faa0ba2bc5cb2845263004e5d` passed 26 resolver tests.
 
 ### Build workflow approval
 The original recovery branch's `.github/workflows/android-browser-build.yml` has a push trigger and an unguarded APK build job; it is not the selected active workflow. The Goal -1 branch instead contains the exact manual-approval workflow from `validation/api35-fix-manual-build-gate`: push/PR events do not execute the build job, and the job requires `workflow_dispatch` plus the exact approval input. The two release-oriented workflows on the recovery branch remain reference-only and were not copied into the Goal -1 branch. The gated workflow is still on a draft branch, not `main`; no dispatch occurred.
@@ -547,7 +547,7 @@ Additional reviewed changes:
 - `.github/workflows/android-browser-build.yml` uses the explicit approval gate from `validation/api35-fix-manual-build-gate`; push events skip the build job.
 - `.github/workflows/android-unit-tests.yml` runs only `testDebugUnitTest`, without APK assembly or signing.
 
-The exact latest JVM-only run is [51699377158](https://github.com/PeareMichael/Syntax/actions/runs/51699377158), job `159816910916`, on code/test checkpoint `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`. Its JUnit XML artifact `17814750535` was downloaded and inspected: 26 resolver tests plus 8 navigation-policy tests = 34/34, zero failures/errors/skips. It ran `testDebugUnitTest` only and did not assemble an APK. The contract-validation workflow also runs on pushes to the Goal -1 branch.
+The exact latest JVM-only run is [51699810746](https://github.com/PeareMichael/Syntax/actions/runs/51699810746), job `159818240172`, on code/test checkpoint `593653e6e6714c5faa0ba2bc5cb2845263004e5d`. Its JUnit XML artifact `17815235500` was downloaded and inspected: 26 resolver tests plus 8 navigation-policy tests = 34/34, zero failures/errors/skips. It ran `testDebugUnitTest` only and did not assemble an APK. The contract-validation workflow also runs on pushes to the Goal -1 branch.
 
 No APK build, signing, emulator install, release, publication or deployment was performed.
 
@@ -568,9 +568,9 @@ The workflow ran only `testDebugUnitTest` and uploaded JUnit XML. It did not run
 
 ## Latest exact browser and contract evidence — 25 December 2026
 
-Run [51699377158](https://github.com/PeareMichael/Syntax/actions/runs/51699377158), job `159816910916`, tested code/test checkpoint `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`. JUnit artifact `17814750535` was downloaded and read: 26 resolver tests and 8 navigation-policy tests, **34/34 passed**, zero failures/errors/skips.
+Run [51699810746](https://github.com/PeareMichael/Syntax/actions/runs/51699810746), job `159818240172`, tested code/test checkpoint `593653e6e6714c5faa0ba2bc5cb2845263004e5d`. JUnit artifact `17815235500` was downloaded and read: 26 resolver tests and 8 navigation-policy tests, **34/34 passed**, zero failures/errors/skips.
 
-Run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), job `159812586015`, runner commit `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`, pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`: 82 Python checks; four schemas; 10 positive/3 negative Ajv fixtures; 44 deterministic ZIP vectors; 28 exact-code structural rejections; 16 package-stage rejects including two streaming cases.
+Run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), job `159812586015`, runner commit `593653e6e6714c5faa0ba2bc5cb2845263004e5d`, pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`: 82 Python checks; four schemas; 10 positive/3 negative Ajv fixtures; 44 deterministic ZIP vectors; 28 exact-code structural rejections; 16 package-stage rejects including two streaming cases.
 
 The latest historical APK workflow [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387), on earlier implementation commit `2c7229ac8b6d1802db7e06fb096e19924181385d`, passed APK assembly and metadata/debug-signature verification (2/2 = 100% APK build stage) but failed later at the API 35 WebView instrumentation test. The artifact contains the debug APK. The corrected instrumentation source is present in Goal -1 but has not run on an emulator/device at the integrated head.
 

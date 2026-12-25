@@ -24,11 +24,12 @@ SYNTAX is a native Android browser foundation designed to grow into a browser wi
 ## Product sequence
 
 1. **Goal -1 — Full Project Consolidation and Recovery.**
-2. **Goal 0 — SYNTAX Core Foundation:** smallest usable installable Android app with a WebView-backed browser engine behind a replaceable boundary, basic browser UI, address/search and navigation, persistent basic settings, and GitHub update discovery/download/verification/Android installer handoff with user confirmation.
-3. **Goal 1 — Complete Android browser.**
-4. **Goal 2 — Independent plugin host/platform.**
-5. **Goal 3 — Universal Diagnostics and Sandbox Self-Test from a reusable template.**
-6. **Goal 4 — Full CI, installation, update and physical-device acceptance.**
+2. **Goal -0.5 — Two-Device Parallel Development Plan:** complete device/repository boundaries, contract versioning, independent work packages and integration gates before implementation.
+3. **Goal 0 — SYNTAX Core Foundation:** smallest usable installable Android app with a WebView-backed browser engine behind a replaceable boundary, basic browser UI, address/search and navigation, persistent basic settings, and GitHub update discovery/download/verification/Android installer handoff with user confirmation.
+4. **Goal 1 — Complete Android browser.**
+5. **Goal 2 — Independent plugin host/platform.**
+6. **Goal 3 — Universal Diagnostics and Sandbox Self-Test from a reusable template.**
+7. **Goal 4 — Full CI, installation, update and physical-device acceptance.**
 
 Goal 0 is not the complete everyday browser and does not require a production plugin runtime. Tabs, bookmarks, history, downloads management, private browsing and the full plugin platform remain later work.
 
@@ -75,6 +76,6 @@ The plugin contract remains **draft**. Schema and fixture validation does not pr
 
 ## Build and test status
 
-The latest code/test checkpoint `62a8b04ed98370def8bc1479dca49b3830846c86` passed 34/34 JVM unit tests (run [51698859913](https://github.com/PeareMichael/Syntax/actions/runs/51698859913); JUnit artifact [17812859766](https://github.com/PeareMichael/Syntax/actions/runs/51698859913/artifacts/17812859766)) and the full draft contract/reference validation workflow (run [51698859886](https://github.com/PeareMichael/Syntax/actions/runs/51698859886)). The tests include a regression for rejecting explicit port zero. The JVM workflow ran only `testDebugUnitTest`; the contract workflow passed schema, fixture, 44-case ZIP structural/deferred package checks. Neither workflow assembled an APK, signed, installed or ran an emulator. API 35 instrumentation and physical-device acceptance remain unverified. See the [Goal -1 verification checkpoint](docs/GOAL_MINUS_1_VERIFICATION_CHECKPOINT_2026-12-25.md) and [integrated browser source audit](docs/GOAL_MINUS_1_ANDROID_BROWSER_SOURCE_AUDIT_2026-12-25.md) for exact evidence and limitations.
+The latest integrated head `593653e6e6714c5faa0ba2bc5cb2845263004e5d` passed 34/34 JVM unit tests in run [51699810746](https://github.com/PeareMichael/Syntax/actions/runs/51699810746); JUnit artifact `17815235500` was downloaded and inspected (26 resolver + 8 navigation tests, zero failures/errors/skips). Contract/reference validation also passed on that exact head in run [51699810652](https://github.com/PeareMichael/Syntax/actions/runs/51699810652): 82 Python checks, four schemas, 10 positive/3 negative fixtures, 44 ZIP vectors, 28 exact-code structural rejections and 16 package-stage checks. Both workflows are test-only and did not assemble an APK, sign, install or run an emulator. API 35 instrumentation and physical-device acceptance remain unverified. See the [Goal -1 verification checkpoint](docs/GOAL_MINUS_1_VERIFICATION_CHECKPOINT_2026-12-25.md) and [integrated browser source audit](docs/GOAL_MINUS_1_ANDROID_BROWSER_SOURCE_AUDIT_2026-12-25.md) for exact evidence and limitations.
 
 No APK build is authorized by this README. Use the Goal -1 work order and current approval rules before any build or signing action.

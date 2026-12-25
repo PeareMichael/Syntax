@@ -235,3 +235,10 @@ The following direct comparisons were performed between the remaining architectu
 ### Remaining limitations
 
 These comparisons establish branch-level divergence and changed-path sets, not a complete per-commit patch review or decision chronology. Review the exact changed document versions, identify which explicit user decisions supersede earlier proposals, and map each accepted decision to the consolidated record before Goal -1 closure.
+
+
+### R-20 — Latest exact-head verification and Goal -0.5 sequencing
+
+The latest exact integrated Goal -1 head at this snapshot is `593653e6e6714c5faa0ba2bc5cb2845263004e5d`. JVM-only run [51699810746](https://github.com/PeareMichael/Syntax/actions/runs/51699810746), job `159818240172`, passed 34/34 tests (26 resolver, 8 navigation); artifact `17815235500` was read back. Contract/reference run [51699810652](https://github.com/PeareMichael/Syntax/actions/runs/51699810652), job `159818239062`, passed 82 Python checks, four schemas, 10 positive/3 negative fixtures, 44 ZIP vectors, 28 exact-code structural rejections and 16 package-stage rejects.
+
+Goal -0.5 remains the accepted planning phase after Goal -1 and before Goal 0. The separate plugin repository `PeareMichael/-Adim-diagnostics-plugin` remains an unselected candidate pending audit; no changes to it are authorised during Goal -1.
