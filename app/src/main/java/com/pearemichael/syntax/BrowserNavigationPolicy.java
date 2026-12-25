@@ -19,7 +19,7 @@ public final class BrowserNavigationPolicy {
                     && uri.getHost() != null
                     && uri.getUserInfo() == null
                     && !hasExplicitEmptyPort(uri)
-                    && (port == -1 || (port >= 0 && port <= 65535));
+                    && (port == -1 || (port >= 1 && port <= 65535));
         } catch (Exception ignored) {
             return false;
         }
