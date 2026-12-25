@@ -212,7 +212,9 @@ public final class PluginManagementActivity extends Activity {
     private void removeRecord(PluginRecord record) {
         try {
             boolean removed = new com.pearemichael.syntax.plugin.PluginLifecycle(
-                new LocalPluginRepository(this)).removeRecord(record.id);
+                new LocalPluginRepository(this),
+                new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()))
+                .removeRecord(record.id);
             status.setText(removed ? "Plugin record removed" : "Plugin record was not removed");
             refresh();
         } catch (IOException error) {
