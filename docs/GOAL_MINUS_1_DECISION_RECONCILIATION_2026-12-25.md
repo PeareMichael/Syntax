@@ -176,3 +176,30 @@ The successful contract workflow job log for run `51658834316`, job `15968277945
 **Resolved count:** 80 checks is the result for the tested run/commit `d2542e10716155457e422857b5708d22e3871903`. The 48-check count in the earlier action-plan checkpoint and validation-report opening summary is an earlier/stale count. Update the validation report summary to 80 while preserving the historical 48-check checkpoint as superseded. This remains reference validation only; the log explicitly says signature verification is stubbed and no production ZIP parser, production trust, broker or Android runtime is proven.
 
 **Resolved corpus wording:** the 42-case binary corpus is generated transiently during CI, twice with matching hashes; it is not a committed persistent binary corpus. The old sentence "actual binary corpus has not yet been generated" is stale and must be replaced with this accurate status.
+
+
+### R-15 — Goal 0 core foundation versus older complete-browser scope
+**Conflicting sources:**
+- The owner-approved Goal 0 section in the master roadmap and first-two-goals action plan defines a deliberately small first installable app: working browser engine, basic UI, address/search and navigation, persistent basic settings, GitHub update discovery/delivery, and extensible architecture.
+- Older engine and development-rule documents describe a complete everyday browser with tabs, bookmarks, history, downloads, private sessions, advanced permissions and a full plugin platform as the first implementation target.
+- `BROWSER_PRODUCT_DEFAULTS.md` is explicitly labelled assistant-selected routine defaults for the larger first-two-goals product, not an owner-approved Goal 0 acceptance list.
+
+**Working resolution:** Goal 0 is the minimum usable core foundation, not the complete everyday browser. Keep advanced tabs/bookmarks/history/download manager/private browsing/site-permission UI and full plugin platform outside Goal 0 unless they are essential to the core browser/update acceptance or the user changes scope. Preserve those designs as later product goals. Do not expand Goal 0 to match older broad-browser documents.
+
+### R-16 — Canonical Work Menu and development operating rules
+**Conflicting sources:**
+- `SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md` defines the exact nine-control menu and button behaviours.
+- `DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md` is intentionally only an index.
+- Older development-rule documents repeat some button behaviour and mention an outdated separate plugin repository.
+
+**Working resolution:** The Work Menu and Operating Contract is the single source for ChatGPT-facing controls and behaviour. Preserve exactly nine controls and their order; AUTO SUGGEST is a recommendation-only helper, not a tenth permanent menu button. Keep the index as an index; do not duplicate button definitions. Update development rules to point to the monorepo and current Goal -1/Goal 0 sequence.
+
+### R-17 — Readiness gates versus Goal 0
+**Conflicting sources:**
+- The 24 December implementation-readiness gate places full browser-engine comparison and plugin runtime/trust/package gates before substantial implementation.
+- The 25 December owner-approved Goal 0 deliberately permits the minimum browser core and update foundation before the complete plugin platform.
+
+**Working resolution:** Proceed with Goal 0 browser-core implementation after Goal -1 consolidation without implementing a plugin runtime or accepting draft plugin contracts. Retain R2/R3/R4 plugin runtime, publisher trust and production package admission gates before any third-party plugin execution. The browser-only Goal 0 path must not claim that those plugin gates are closed.
+
+### R-18 — Historical development-key recovery instructions
+The roadmap contains earlier recovery notes that requested replacing a malformed secret and re-running verification. These notes describe the state before successful run `51682328730`. They are historical only and superseded by the verified development-identity status correction. Never repeat the old secret-replacement instruction or ask for values already verified.
