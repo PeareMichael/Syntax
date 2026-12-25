@@ -479,10 +479,14 @@ public final class MainActivity extends Activity {
   browser=tabs.get(index);
   if(!tabLoaded.get(index)){
    tabLoaded.set(index,true);
+   address.setText(tabUrls.get(index));
    browser.loadUrl(tabUrls.get(index));
-  }else if(browser.getUrl()!=null){
-   address.setText(browser.getUrl());
+  }else{
+   address.setText(browser.getUrl()==null?tabUrls.get(index):browser.getUrl());
   }
+  int currentProgress=browser.getProgress();
+  progress.setProgress(currentProgress);
+  progress.setVisibility(currentProgress>=100?View.GONE:View.VISIBLE);
   updateNavigation();
   updateTabCount();
   saveTabSession();
