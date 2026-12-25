@@ -867,6 +867,11 @@ public final class MainActivity extends Activity {
       .show();
  }
  private void downloadAndVerifyUpdate(BrowserUpdateManifest update){
+  android.content.SharedPreferences updateState=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
+  if(updateState.getLong("expected_version_code",-1L)>0L){
+   Toast.makeText(this,"An update installation is already pending.",Toast.LENGTH_SHORT).show();
+   return;
+  }
   if(updateDownloadWorker!=null&&updateDownloadWorker.isAlive())return;
   ProgressBar downloadProgress=new ProgressBar(this,null,
       android.R.attr.progressBarStyleHorizontal);
@@ -1232,8 +1237,16 @@ public final class MainActivity extends Activity {
  @Override protected void onResume(){
   super.onResume();
   android.content.SharedPreferences updateState=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
+  resumePendingPermissionFlow(updateState);
   verifyPendingUpdateResult(updateState.getLong("handoff_generation",0L));
   for(WebView view:tabs)view.onResume();
+ }
+ private void resumePendingPermissionFlow(android.content.SharedPreferences state){
+  if(!state.getBoolean("waiting_install_permission",false)||pendingUpdateUri==null)return;
+  if(Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls()){
+   state.edit().remove("waiting_install_permission").apply();
+   prepareUpdateInstall();
+  }
  }
  private void verifyPendingUpdateResult(long generation){
   android.content.SharedPreferences state=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
@@ -1283,7 +1296,8 @@ public final class MainActivity extends Activity {
  private void clearVerifiedUpdateState(){
   getSharedPreferences("syntax_update_state",MODE_PRIVATE).edit()
       .remove("verified_update_uri").remove("verified_update_version_code")
-      .remove("verified_update_version_name").remove("verified_update_created_at").apply();
+      .remove("verified_update_version_name").remove("verified_update_created_at")
+      .remove("waiting_install_permission").apply();
  }
  @Override protected void onSaveInstanceState(Bundle out){
   saveTabSession();
