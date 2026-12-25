@@ -1,0 +1,96 @@
+name: SYNTAX updater publisher signing preflight
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - syntax/goal0-tab-address-updater-prep
+
+permissions:
+  contents: read
+
+concurrency:
+  group: syntax-updater-signing-preflight-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-publisher-key:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[SYNTAX_UPDATER_SIGNING_PREFLIGHT]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM: ${{ secrets.SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM }}
+    steps:
+      - name: Checkout exact selected commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Verify private key matches pinned app public key and signs canonical manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          test -n "$SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM"
+          umask 077
+          PRIVATE_KEY="$RUNNER_TEMP/syntax-update-publisher-private.pem"
+          PUBLIC_DER="$RUNNER_TEMP/syntax-update-publisher-public.der"
+          PUBLIC_PEM="$RUNNER_TEMP/syntax-update-publisher-public.pem"
+          PAYLOAD="$RUNNER_TEMP/syntax-update-canonical-payload.txt"
+          SIGNATURE="$RUNNER_TEMP/syntax-update-signature.bin"
+          printf '%s' "$SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM" > "$PRIVATE_KEY"
+          chmod 600 "$PRIVATE_KEY"
+          openssl pkey -in "$PRIVATE_KEY" -check -noout
+          openssl pkey -in "$PRIVATE_KEY" -pubout -outform DER -out "$RUNNER_TEMP/private-derived-public.der"
+          python3 - <<'PY'
+          import base64, pathlib, re
+          xml = pathlib.Path("app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+          match = re.search(r'<string name="browser_update_public_key">([^<]+)</string>', xml)
+          if not match:
+              raise SystemExit("Pinned browser_update_public_key resource is missing or empty.")
+          encoded = match.group(1).strip()
+          if not encoded:
+              raise SystemExit("Pinned browser_update_public_key resource is empty.")
+          pathlib.Path("$RUNNER_TEMP/pinned-public.der").write_bytes(base64.b64decode(encoded, validate=True))
+          PY
+          # Compare the public key derived from the private secret with the exact app-pinned DER key.
+          cmp "$RUNNER_TEMP/private-derived-public.der" "$RUNNER_TEMP/pinned-public.der"
+          cp "$RUNNER_TEMP/pinned-public.der" "$PUBLIC_DER"
+          openssl pkey -pubin -inform DER -in "$PUBLIC_DER" -out "$PUBLIC_PEM"
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          package = "com.pearemichael.syntax"
+          version_code = 2
+          version_name = "0.2.0-signing-preflight"
+          apk_url = "https://github.com/PeareMichael/Syntax/releases/download/v0.2.0-signing-preflight/syntax-release.apk"
+          digest = hashlib.sha256(b"SYNTAX updater signing preflight fixture").hexdigest()
+          canonical = "\\n".join((package, str(version_code), version_name, apk_url, digest))
+          pathlib.Path("$RUNNER_TEMP/syntax-update-canonical-payload.txt").write_text(canonical, encoding="utf-8")
+          manifest = {
+              "packageName": package,
+              "versionCode": version_code,
+              "versionName": version_name,
+              "apkUrl": apk_url,
+              "sha256": digest
+          }
+          pathlib.Path("$RUNNER_TEMP/syntax-update-unsigned-manifest.json").write_text(
+              json.dumps(manifest, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+          PY
+          openssl dgst -sha256 -sign "$PRIVATE_KEY" -out "$SIGNATURE" "$PAYLOAD"
+          openssl dgst -sha256 -verify "$PUBLIC_PEM" -signature "$SIGNATURE" "$PAYLOAD"
+          echo "Publisher private key matches the app-pinned public key."
+          echo "RSA/SHA-256 signature verifies for the exact BrowserUpdateManifest canonical payload."
+          echo "No private key or signed test artifact is uploaded."
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+
+      - name: Remove temporary publisher key material
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP/syntax-update-publisher-private.pem" \
+            "$RUNNER_TEMP/syntax-update-publisher-public.der" \
+            "$RUNNER_TEMP/syntax-update-publisher-public.pem" \
+            "$RUNNER_TEMP/private-derived-public.der" \
+            "$RUNNER_TEMP/pinned-public.der" \
+            "$RUNNER_TEMP/syntax-update-canonical-payload.txt" \
+            "$RUNNER_TEMP/syntax-update-signature.bin" \
+            "$RUNNER_TEMP/syntax-update-unsigned-manifest.json"
