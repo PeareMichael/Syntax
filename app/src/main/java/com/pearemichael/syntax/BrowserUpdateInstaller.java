@@ -154,10 +154,13 @@ public final class BrowserUpdateInstaller {
                 || !(context.getPackageName() + ".updates").equals(uri.getAuthority())) {
             throw new GeneralSecurityException("Retained update URI is not trusted.");
         }
+        java.util.List<String> uriSegments = uri.getPathSegments();
         String fileName = uri.getLastPathSegment();
-        if (fileName == null || !fileName.matches(
-                "syntax-update-" + expectedVersionCode + "-[0-9]+\\.apk")) {
-            throw new GeneralSecurityException("Retained update file name is invalid.");
+        if (uriSegments == null || uriSegments.size() != 2
+                || !"verified-updates".equals(uriSegments.get(0))
+                || fileName == null || !fileName.equals(uriSegments.get(1))
+                || !fileName.matches("syntax-update-" + expectedVersionCode + "-[0-9]+\\.apk")) {
+            throw new GeneralSecurityException("Retained update path is invalid.");
         }
         File directory = new File(context.getCacheDir(), "verified-updates");
         File archive = new File(directory, fileName);
