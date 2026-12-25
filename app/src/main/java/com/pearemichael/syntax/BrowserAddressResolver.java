@@ -18,8 +18,10 @@ public final class BrowserAddressResolver {
   try {
    URI uri=new URI(candidate);
    String scheme=uri.getScheme();
+   int port=uri.getPort();
+   boolean validPort=port==-1||(port>=1&&port<=65535);
    boolean web="http".equalsIgnoreCase(scheme)||"https".equalsIgnoreCase(scheme);
-   if(web&&uri.getHost()!=null&&uri.getUserInfo()==null) return uri.toASCIIString();
+   if(web&&validPort&&uri.getHost()!=null&&uri.getUserInfo()==null) return uri.toASCIIString();
   } catch(Exception ignored) { /* Invalid input becomes a search query. */ }
   return search(value);
  }
