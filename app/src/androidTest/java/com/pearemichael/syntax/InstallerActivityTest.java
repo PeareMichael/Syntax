@@ -400,6 +400,48 @@ public final class InstallerActivityTest {
         }
     }
 
+    @Test
+    public void expiredCacheCleanupPreservesCurrentPendingPackage() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SharedPreferences preferences = context.getSharedPreferences(
+            "syntax.installer.panel", Context.MODE_PRIVATE);
+        Map<String, ?> originalPreferences = snapshotPreferences(preferences);
+        java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
+        assertTrue("Private verified-update cache should exist", directory.isDirectory() || directory.mkdirs());
+        java.io.File pending = new java.io.File(directory, "syntax-update-987656-pending.apk");
+        java.io.File expired = new java.io.File(directory, "syntax-update-987657-expired.apk");
+        java.io.File unrelated = new java.io.File(directory, "unrelated-cache-note.txt");
+        long expiredAt = System.currentTimeMillis() - 8L * 24L * 60L * 60L * 1000L;
+        writeTestArchive(pending, new byte[] { 1, 2, 3, 4 });
+        writeTestArchive(expired, new byte[] { 5, 6, 7, 8 });
+        writeTestArchive(unrelated, new byte[] { 9, 10 });
+        pending.setLastModified(expiredAt);
+        expired.setLastModified(expiredAt);
+        unrelated.setLastModified(expiredAt);
+        try {
+            android.net.Uri pendingUri = androidx.core.content.FileProvider.getUriForFile(
+                context, context.getPackageName() + ".updates", pending);
+            assertTrue("Pending package metadata should be saved",
+                preferences.edit().putString("pending.uri", pendingUri.toString()).commit());
+
+            BrowserUpdateInstaller.removeExpiredVerifiedUpdates(context, directory);
+
+            assertTrue("Age cleanup must preserve the package referenced by pending metadata",
+                pending.isFile());
+            assertFalse("Age cleanup should remove unrelated expired update archives",
+                expired.exists());
+            assertTrue("Cleanup must leave unrelated cache files untouched", unrelated.isFile());
+        } finally {
+            restorePreferences(preferences, originalPreferences);
+            //noinspection ResultOfMethodCallIgnored
+            pending.delete();
+            //noinspection ResultOfMethodCallIgnored
+            expired.delete();
+            //noinspection ResultOfMethodCallIgnored
+            unrelated.delete();
+        }
+    }
+
     private static TextView findText(View view, String expected) {
         if (view == null) return null;
         if (view instanceof TextView && expected.contentEquals(((TextView) view).getText())) {

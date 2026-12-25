@@ -22,6 +22,8 @@ import java.util.Arrays;
 /** Downloads, hashes and inspects a signed update before Android's user-confirmed installer handoff. */
 public final class BrowserUpdateInstaller {
     private static final long TIMEOUT_MS = 15L * 60L * 1000L;
+    static final String PENDING_PREFERENCES = "syntax.installer.panel";
+    static final String PENDING_URI_KEY = "pending.uri";
 
     private BrowserUpdateInstaller() { }
 
@@ -119,7 +121,7 @@ public final class BrowserUpdateInstaller {
         try {
             File directory = new File(context.getCacheDir(), "verified-updates");
             if (!directory.exists() && !directory.mkdirs()) throw new IOException("Private update cache could not be created.");
-            removeExpiredVerifiedUpdates(directory);
+            removeExpiredVerifiedUpdates(context, directory);
             archive = File.createTempFile("syntax-update-" + manifest.versionCode + "-", ".apk", directory);
             if (listener != null && listener.isCancelled()) throw new InterruptedException("Update verification cancelled.");
             copyToFile(context, downloadedUri, archive, listener);
@@ -223,13 +225,53 @@ public final class BrowserUpdateInstaller {
         }
     }
 
-    private static void removeExpiredVerifiedUpdates(File directory) {
+    static void removeExpiredVerifiedUpdates(Context context, File directory) {
+        if (context == null || directory == null) return;
         File[] files = directory.listFiles();
         if (files == null) return;
         long expiry = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L;
-        for (File file : files) if (file.isFile() && file.lastModified() < expiry) {
-            //noinspection ResultOfMethodCallIgnored
-            file.delete();
+        File retainedArchive = findPendingArchive(context, directory);
+        for (File file : files) {
+            if (!file.isFile() || !isSafeRetainedFilename(file.getName())
+                    || file.lastModified() >= expiry) continue;
+            try {
+                if (retainedArchive != null && retainedArchive.equals(file.getCanonicalFile())) {
+                    continue;
+                }
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            } catch (IOException ignored) {
+                // Fail closed: do not delete a path that could not be canonicalized.
+            }
+        }
+    }
+
+    private static File findPendingArchive(Context context, File directory) {
+        try {
+            Context app = context.getApplicationContext();
+            if (app == null) app = context;
+            String uriText = app.getSharedPreferences(
+                    PENDING_PREFERENCES, Context.MODE_PRIVATE)
+                    .getString(PENDING_URI_KEY, null);
+            if (uriText == null) return null;
+
+            Uri uri = Uri.parse(uriText);
+            String authority = app.getPackageName() + ".updates";
+            if (!"content".equals(uri.getScheme()) || !authority.equals(uri.getAuthority())
+                    || !isSafeRetainedFilename(uri.getLastPathSegment())) {
+                return null;
+            }
+
+            File canonicalDirectory = directory.getCanonicalFile();
+            File archive = new File(canonicalDirectory, uri.getLastPathSegment()).getCanonicalFile();
+            if (!canonicalDirectory.equals(archive.getParentFile()) || !archive.isFile()) {
+                return null;
+            }
+            Uri expected = FileProvider.getUriForFile(app, authority, archive);
+            return expected.equals(uri) ? archive : null;
+        } catch (IOException | RuntimeException ignored) {
+            // Invalid or inaccessible metadata must never broaden the cleanup path.
+            return null;
         }
     }
 

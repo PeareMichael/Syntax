@@ -36,8 +36,8 @@ public final class InstallerActivity extends Activity {
     private static final int MUTED = Color.rgb(139, 177, 132);
     private static final int REQUEST_INSTALL_PERMISSION = 8101;
     private static final int REQUEST_INSTALL_RESULT = 8102;
-    private static final String PREFS = "syntax.installer.panel";
-    private static final String KEY_URI = "pending.uri";
+    private static final String PREFS = BrowserUpdateInstaller.PENDING_PREFERENCES;
+    private static final String KEY_URI = BrowserUpdateInstaller.PENDING_URI_KEY;
     private static final String KEY_VERSION_CODE = "pending.versionCode";
     private static final String KEY_VERSION_NAME = "pending.versionName";
     private static final String KEY_DIGEST = "pending.sha256";
