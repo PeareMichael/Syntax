@@ -92,3 +92,12 @@ The latest audited Goal -1 branch head is 774971e005e7ce7b8c8d6efb9800a5658ebbfa
 The latest successful JVM and contract/reference evidence is on code/test head ecaf9076ce32778605bd9424424ca2007a47142a: run 51704286763 and JUnit artifact 17815289095 confirm 34/34 JVM tests passed; run 51704286805 confirms contract/reference checks passed. The later current head contains only docs and .gitattributes changes; no workflow run is attached to that exact head. See the Goal -1 work order and verification checkpoint for the full scope and evidence.
 
 Goal -1 remains active until the remaining historical patch-level contribution review, status reconciliation and owner acceptance are complete. Goal -0.5 is accepted but not started. No APK build, signing, install, emulator/device run, merge, release, publication, deployment, branch deletion or history rewrite was performed.
+
+
+## 10. Latest Goal -1 pointer and open patch review — 25 December 2026
+
+Current Goal -1 branch head: 6bb733e5e3aad5f228d8e1b1500fa037427c6b13. PR #10 remains open/draft/unmerged with 162 commits and 93 changed paths; all 22 branches and 10 PRs remain preserved.
+
+Latest successful code/test evidence is on ecaf9076ce32778605bd9424424ca2007a47142a: 34/34 JVM tests passed (run 51704286763, JUnit artifact 17815289095) and the contract/reference run 51704286805 succeeded. The later current head contains documentation and .gitattributes changes only; no exact-head run is claimed.
+
+Goal -1 remains active. The contract sibling-branch and early validation history are partially reconciled, but 98 contract-branch commits, the 49-commit/28-path operating-contract delta and remaining browser/recovery historical patch sets still require individual disposition. Final owner acceptance remains open. Goal -0.5 is accepted but not active. No APK build, signing, install, emulator/device run, merge, release, deployment, branch deletion or history rewrite was performed.

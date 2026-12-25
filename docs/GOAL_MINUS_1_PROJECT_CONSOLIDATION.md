@@ -382,3 +382,28 @@ The earlier JVM run 51703882028 initially hit Maven Central HTTP 429 before test
 **Goal -1 remains active.** Remaining work is exhaustive commit-by-commit unique-contribution review across all remaining branch families, reconciliation of historical status records and final owner acceptance. Goal -0.5 is accepted but not active.
 
 No APK build, signing operation, install, emulator/device run, merge, release, publication, deployment, branch deletion, PR closure or history rewrite was performed.
+
+
+## 13. Latest audit status and exact repository pointer — 25 December 2026
+
+**Current branch head:** 6bb733e5e3aad5f228d8e1b1500fa037427c6b13.  
+**PR #10:** open, draft, unmerged; 162 commits and 93 changed paths.  
+**Preserved inventory:** 22 branches and 10 pull requests.
+
+### Newly completed audit work
+- Browser branch-family comparisons, selected address/port, KVM, API 35 and manual-build-gate patch reviews, and current consolidated source read-back are recorded.
+- Architecture, readiness, signing, Goal 0 and development-identity branch-specific commits were fetched and patch-inspected; current records preserve the accepted WebView-first Goal 0 boundary, keep later full-browser engine choice open and preserve development/production signing separation.
+- The operating-contract branch's 28 changed paths were compared with Goal -1. Eight Work Menu-specific commits were inspected; the integrated nine-control canonical contract and its 25 December priority overlay are identified. The source branch's .gitattributes was adopted; the file inventory now totals 93 paths.
+- All 15 unique commits on validation/draft-2020-12 were inspected and classified as historical 0.1.0 validation work. The current 0.2.0 candidate and its later validators remain separate and unaccepted.
+- Contract sibling branches were fully paginated (177 commits each, 175 shared and two exclusive commits each); all four sibling-exclusive patches were inspected. Requirements/schema/fixture/validator/evidence traceability is recorded.
+
+### Still open — do not declare Goal -1 complete
+1. Individually inspect and classify the 98 commits ahead on contract/diagnostics-report-v1 relative to Goal -1. The 33-path compare is not a substitute for patch review.
+2. Complete the 49-commit/28-path patch-level history review for docs/consolidated-syntax-operating-contract beyond the eight Work Menu-specific commits already inspected.
+3. Complete full historical patch-level contribution review for the remaining browser/recovery branch graph and any other source-family deltas not yet individually reviewed.
+4. Reconcile remaining historical status statements, read back authoritative records and obtain final owner acceptance.
+
+### Current verification boundary
+Latest successful code/test checkpoint: ecaf9076ce32778605bd9424424ca2007a47142a. JVM run [51704286763](https://github.com/PeareMichael/Syntax/actions/runs/51704286763) and JUnit artifact [17815289095](https://github.com/PeareMichael/Syntax/actions/runs/51704286763/artifacts/17815289095) confirm 34/34 passed; contract/reference run [51704286805](https://github.com/PeareMichael/Syntax/actions/runs/51704286805) succeeded. Current head 6bb733e5e3aad5f228d8e1b1500fa037427c6b13 contains only documentation changes after the tested code head; no exact-head run is claimed.
+
+No APK build, signing, installation, emulator/device run, merge, release, publication, deployment, branch deletion, PR closure or history rewrite was performed. Goal -0.5 remains accepted but not active.

@@ -137,3 +137,16 @@ PR #10 remains open/draft and unmerged. No later goal is marked started by this 
 **Current Goal -1 branch head:** 774971e005e7ce7b8c8d6efb9800a5658ebbfa6c. The commits after ecaf9076 are documentation and .gitattributes-only; application source, test source, Gradle build files, workflow definitions, contract schemas and validators are unchanged. A live workflow-run lookup returned no run associated with the current head, so do not relabel the ecaf9076 evidence as an exact-head run on 774971.
 
 No APK was assembled, signed, installed or published by either of the two latest successful workflows. The separate APK-producing workflow remains manually approval-gated.
+
+
+## Current repository head and remaining audit boundary — 25 December 2026
+
+Current Goal -1 branch head: 6bb733e5e3aad5f228d8e1b1500fa037427c6b13. PR #10 is open/draft/unmerged with 162 commits and 93 changed paths.
+
+The latest successful code/test evidence remains on code/test head ecaf9076ce32778605bd9424424ca2007a47142a:
+- JVM run 51704286763 and artifact 17815289095: 34/34 passed (26 resolver, 8 navigation policy; zero failures/errors/skips).
+- Contract/reference run 51704286805: all validation steps succeeded.
+
+The commits after ecaf9076 are documentation and .gitattributes-only. No application source, test source, Gradle build file, workflow definition, contract schema or validator changed. No workflow run is claimed for the exact current head.
+
+Goal -1 is still active. The contract sibling history and early validation history have been partially audited, but 98 commits on contract/diagnostics-report-v1, the 49-commit/28-path operating-contract delta and remaining browser/recovery historical patches still need individual disposition. Final owner acceptance is also open. No APK build or signing operation is authorised.

@@ -149,3 +149,10 @@ The current 0.2.0 evidence is 82 Python reference checks, four Draft 2020-12 sch
 ### Acceptance boundary
 
 The 0.2.0 candidate remains unaccepted; main's baseline remains 0.1.0-draft. Successful schema/reference tests do not establish production extraction, cryptographic publisher trust, broker/runtime isolation, device acceptance or owner acceptance. Preserve both historical branches and all source evidence. No production plugin implementation, APK build, signing, release or deployment is implied.
+
+
+## 8. Explicit remaining patch-level limitation — 25 December 2026
+
+The 98 commits reported ahead by the compare from Goal -1 to contract/diagnostics-report-v1 have **not** all been individually fetched and patch-inspected. The 33-path compare, sibling branch pagination and four sibling-exclusive patch reviews provide branch-set and file-level provenance, but do not substitute for reviewing those 98 commit diffs. The 15 unique commits on validation/draft-2020-12 were individually inspected and are historical 0.1.0 validation work; they do not close the 98-commit 0.2.0 branch delta.
+
+Accordingly, the contract-family audit is **partially complete**: sibling branch-set comparison, four exclusive patches, 15 early validation patches, current file-level mapping and requirements/schema/validator/evidence traceability are recorded; the 98 commit patch-level review remains open Goal -1 work. Do not describe the whole contract branch family as fully patch-audited.
