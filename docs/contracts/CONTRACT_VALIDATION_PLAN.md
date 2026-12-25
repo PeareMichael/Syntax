@@ -154,4 +154,4 @@ The capability catalogue contains `diagnostics.report.present` v1. The protocol 
 
 The schema and two positive event fixtures now cover these lifecycle forms. The Python semantic validator also compares both lifecycle ID allowlists exactly with the catalogue capability IDs, in addition to checking the method allowlist. The v1 health summary is status-only; it does not expose numeric plugin storage quota or storage values.
 
-This is a draft-contract correction. It must pass the next exact validation run before being treated as verified.
+This draft-contract correction passed exact validation in run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/51695506772), job `159804077345`, on runner commit `2761df407b6421a30122c534b452e9158e804b03` and pinned snapshot `e92f3f44001f524fb1ce3f40ef75e1f4d90d0784`. The run reported 82 Python checks and 10 positive/3 negative Ajv fixtures.
