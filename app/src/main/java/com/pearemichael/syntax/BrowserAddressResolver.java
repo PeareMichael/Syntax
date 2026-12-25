@@ -28,7 +28,8 @@ public final class BrowserAddressResolver {
   } else {
    // A single DNS label is treated as a common .com hostname; phrases remain searches.
    if(candidate.matches("(?i)^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
-       &&candidate.matches("(?i).*[a-z].*")) candidate=candidate+".com";
+       &&candidate.matches("(?i).*[a-z].*"))
+    candidate=candidate.toLowerCase(java.util.Locale.ROOT)+".com";
    candidate="https://"+candidate;
   }
   try {
