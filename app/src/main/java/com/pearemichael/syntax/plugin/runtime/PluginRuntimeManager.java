@@ -31,7 +31,7 @@ public final class PluginRuntimeManager {
         if(active!=null)throw new IllegalStateException("Only one plugin runtime may be active");
         PluginRecord record=plugins.get(id);
         if(record==null||record.state!=PluginRecord.State.ENABLED)throw new SecurityException("Plugin must be enabled");
-        if(!record.version.matches("(0|[1-9][0-9]*)\\\\.(0|[1-9][0-9]*)\\\\.(0|[1-9][0-9]*)"))
+        if(!record.version.matches("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)"))
             throw new SecurityException("Plugin version is not valid semantic version");
         File root=packageRoot.getCanonicalFile();
         File candidateDirectory=new File(root,id).getAbsoluteFile();
