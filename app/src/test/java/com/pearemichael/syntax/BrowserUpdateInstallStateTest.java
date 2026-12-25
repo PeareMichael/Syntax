@@ -16,9 +16,13 @@ public class BrowserUpdateInstallStateTest {
             BrowserUpdateInstallState.evaluate(2, 2, true, 0, HANDOFF, HANDOFF + 1000));
     }
 
-    @Test public void explicitInstallerCancellationIsReported() {
+    @Test public void installerCancellationWaitsForPackageReplacementToSettle() {
+        assertEquals(BrowserUpdateInstallState.Outcome.WAITING,
+            BrowserUpdateInstallState.evaluate(2, 1, true, 0, HANDOFF,
+                HANDOFF + BrowserUpdateInstallState.CANCEL_SETTLE_MS - 1));
         assertEquals(BrowserUpdateInstallState.Outcome.CANCELLED,
-            BrowserUpdateInstallState.evaluate(2, 1, true, 0, HANDOFF, HANDOFF + 1000));
+            BrowserUpdateInstallState.evaluate(2, 1, true, 0, HANDOFF,
+                HANDOFF + BrowserUpdateInstallState.CANCEL_SETTLE_MS));
     }
 
     @Test public void successfulActivityReturnDoesNotPretendInstallCompleted() {
