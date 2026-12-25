@@ -309,3 +309,11 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Expanded the file chooser launch failure handling to include invalid picker arguments, ensuring the pending WebView callback is completed with cancellation rather than left waiting.
 - Read-back verified latest `MainActivity.java` blob `fb0ba81a28519b04704934c85da035edb8ac2b63`.
 - No Android runtime or instrumentation test has yet exercised the file picker.
+
+## Empty explicit port rejection — 25 December 2026
+
+- A Java URI parser probe exposed a subtle edge case: authorities ending in a colon (for example `https://example.com:`) can report a valid host and port `-1`, indistinguishable from an omitted port unless the raw authority is inspected.
+- Added explicit rejection of empty ports to site-permission origin parsing, signed APK URL validation, manifest asset URL validation and final redirect URL validation.
+- Added regression coverage for empty ports in site permission origins, APK asset URLs and update redirect URLs.
+- Source/test read-back verification is recorded by exact blobs: `SitePermissionStore.java` `b33c6d7a4e244897b0a0edfa8527c0541f30cf8c`; `BrowserUpdateManifest.java` `0ed45ac5b08c678cca0982174e8e3829150726ab`; `BrowserUpdateChecker.java` `2897534e6f633000c6bd71a30f26951acef23ee1`; `BrowserEngineSmokeTest.java` `fc596772df38186bb1da69260ee61cc769b2cd29`; `BrowserUpdateCheckerTest.java` `762a81640c74f337e7b5ccec7079c05adf58a75f`.
+- Runtime tests remain unexecuted.
