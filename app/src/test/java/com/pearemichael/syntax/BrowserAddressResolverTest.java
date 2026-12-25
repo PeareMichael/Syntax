@@ -117,6 +117,13 @@ public class BrowserAddressResolverTest {
     }
 
     @Test
+    public void zeroPortBecomesSearch() {
+        assertEquals(
+                "https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A0%2F",
+                BrowserAddressResolver.resolve("https://example.com:0/"));
+    }
+
+    @Test
     public void emptyPortBecomesSearch() {
         assertEquals(
                 "https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A%2F",
