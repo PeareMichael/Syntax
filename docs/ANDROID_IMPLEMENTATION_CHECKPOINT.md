@@ -148,3 +148,15 @@ The artifact's JUnit XML and APK were inspected. The APK SHA-256 is `43aefc172fd
 **Next safe gate:** arrange a runner with working KVM acceleration (or a suitable explicitly provisioned emulator runner), then run the existing instrumentation suite on the exact implementation head. Do not weaken or skip the WebView smoke test merely to turn CI green. Do not merge the draft PR until its required gates and owner approval are satisfied.
 
 **Separate branch failure — do not conflate:** release-validation run [51673731852](https://github.com/PeareMichael/Syntax/actions/runs/51673731852) was on `improvements/browser-p1-hardening`, not this PR head. Its instrumentation compilation failed because `BrowserEngineSmokeTest` called private `MainActivity.restoreBrowserState(Bundle)`. That source snapshot is separate; no change is inferred or applied to the current implementation branch from that failure.
+
+## Address resolver port-boundary hardening — 25 December 2026
+
+The address resolver now rejects explicitly supplied ports outside the valid TCP/UDP port range 1–65535, instead of passing them through as browser URLs. This prevents malformed destinations such as port 0 or 65536 from being treated as valid navigation input; invalid entries are converted to search queries.
+
+- Production change: commit `5261a98b5e636e8366a945fa3853c48dd048cb84`; source blob `379ba32f2aa7733b1618ba380dc51170264393fa`.
+- Regression coverage: commit `e5deca2de6e65574d3363909dd7879ea5072e3f0`; test blob `e6a60f825fa1946f262839e205681e93e7d23907`.
+- The resolver suite now contains 15 tests, including port 0 rejection, port 65536 rejection and acceptance of port 65535.
+- Both changed source files were fetched back from `implementation/android-browser-foundation` and their blob SHAs matched the write results.
+- CI execution for the exact test commit is pending; no test-pass or build-pass claim is made for these changes.
+
+No APK build, signing, installation, release, merge or publication was performed.
