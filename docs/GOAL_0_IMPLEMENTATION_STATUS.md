@@ -198,3 +198,13 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - The PR description still records a separate explicit approval gate for each APK build/signing operation. The user's instruction to continue autonomously does not override the existing restrictions on production signing, publication, physical-device installation or merging to `main`. No APK build or signing operation was initiated in this session.
 - No GitHub Actions run was started and no Actions minutes were consumed. Device 2 remains fully paused.
 - Goal 0 remains incomplete. Outstanding acceptance evidence includes current-head JVM tests, debug APK build and metadata/signature checks, API 35 instrumentation (including permission cancellation and cross-tab isolation), browser runtime/lifecycle checks, compact-screen visual/accessibility review, and resolution of the empty pinned updater publisher-key resource before a real signed update can be offered.
+
+## Update-manifest version parsing hardening — 25 December 2026
+
+- Static review found that Android's JSON `getLong("versionCode")` conversion could accept a fractional JSON number by truncating it to a long. That made the parsed version differ from the literal manifest value, even though signature verification canonicalised the truncated value.
+- Changed the parser to require a positive base-10 integer representation and parse it with `Long.parseLong`; fractional, exponent-form, zero/negative, malformed and out-of-range version codes now fail closed before signature verification.
+- Added an API 35 instrumentation assertion that a fractional `versionCode` is rejected rather than truncated.
+- Read-back verified:
+  - `BrowserUpdateManifest.java` blob `115154c4cf6ae03f1f0bba43d9d3b771165ac700`.
+  - `BrowserEngineSmokeTest.java` blob `3519f2cbd12cd1c5af6f543570f076cd5319f259`.
+- This is a source and test change only. No Gradle/JUnit, APK build or API 35 emulator run was performed; the new assertion remains unexecuted.
