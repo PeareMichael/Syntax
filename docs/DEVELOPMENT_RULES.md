@@ -1,14 +1,15 @@
 # SYNTAX — Development Rulebook
 
-**Status:** Owner-requested working standard, recorded 2026-12-24  
+**Status:** Owner-requested working standard; reconciled for Goal -1 and Goal 0 on 2026-12-25  
 **Applies to:** SYNTAX browser and its coordinated plugin-platform work  
 **Authority:** This rulebook governs how work is carried out. The Master Roadmap and FIRST_TWO_GOALS_ACTION_PLAN remain the authoritative product scope, execution sequence and acceptance criteria. This rulebook does not create new product goals or override explicit approvals.
 
 ## 1. Mission and scope
 
-Deliver the first two approved SYNTAX goals:
-1. A reliable native Android browser with GitHub-based update discovery, download, verification and Android installer handoff.
-2. An independently installable plugin platform, proven by Universal Diagnostics and a second independent plugin generated from a reusable master template.
+Deliver the approved SYNTAX roadmap in order:
+1. **Goal -1 — Full Project Consolidation and Recovery:** preserve, audit, reconcile and consolidate all existing project work before selecting an implementation baseline.
+2. **Goal 0 — SYNTAX Core Foundation:** smallest usable installable Android app with a working WebView-backed browser engine, basic browser UI, address/search and navigation, persistent basic settings, and GitHub update discovery/download/verification/Android installer handoff with user confirmation.
+3. **Later goals:** complete Android browser; independent plugin host/platform; Universal Diagnostics and Sandbox Self-Test from a reusable template; full CI/device/install/update acceptance.
 
 Keep SYNTAX independent from EXTENZA, MYAI, Factory OS and Forge OS. EXTENZA is a source of lessons, not an implementation to copy blindly. Preserve the dark interface with restrained purple accents. Do not expand scope before the first two goals pass their acceptance gates.
 
@@ -47,13 +48,14 @@ Prefer complete, independently verifiable stages over excessive micro-stages. Me
 
 ## 5. Foundation decisions and prevention of rework
 
-- Complete the essential architecture and compatibility review as one coherent foundation gate before substantial implementation.
+- Complete the essential architecture and compatibility review as one coherent foundation gate before substantial full-browser/plugin implementation. Goal 0 may proceed with the accepted minimum WebView-backed browser foundation and updater path; it must not wait for a production plugin runtime.
 - Evaluate consequential choices with evidence, trade-offs, Android compatibility, security implications, integration impact and a clear recommendation.
-- Review the browser engine, module boundaries, storage/migration, updater, signing continuity design, plugin threat model, runtime/isolation limits, permission broker, versioned host API, package format, lifecycle, UI integration and test strategy as one connected system.
+- For Goal 0, use Android System WebView behind a replaceable internal engine boundary. For the later complete browser, retain evidence-led engine reconsideration.
+- Review the broader module boundaries, storage/migration, updater, signing continuity design, plugin threat model, runtime/isolation limits, permission broker, versioned host API, package format, lifecycle, UI integration and test strategy as one connected system before third-party plugin execution.
 - Resolve critical interface and dependency questions before dependent implementation begins.
 - Once a decision is accepted, treat it as stable. Reopen it only when new evidence, a demonstrated defect, a material platform change or a genuine security/compatibility issue justifies reconsideration.
 - Do not prematurely freeze details that need prototype evidence. Version contracts deliberately and define compatibility and migration rules so they can evolve safely.
-- The browser repository owns the authoritative SYNTAX host contract. The separate plugin repository must be reviewed against it; EXTENZA-specific IDs, APIs, permissions, publisher identity, runtime assumptions and keys must not be copied blindly.
+- The SYNTAX monorepo owns the authoritative host contract, plugin sources, templates, schemas and validation tools. Plugins remain independently packaged, versioned, installed, updated and removed. EXTENZA-specific IDs, APIs, permissions, publisher identity, runtime assumptions and keys must not be copied blindly.
 
 ## 6. Testing and evidence
 
@@ -76,20 +78,6 @@ Always distinguish planned, implemented, built, tested, installed, device-verifi
 - Diagnose failures from reproducible evidence and logs. Fix the root cause where possible.
 - Use bounded retries for transient failures; change strategy when an attempt fails. Preserve the last known-good commit and useful failure evidence.
 - If blocked, state the exact blocker, what was verified, what was attempted and the smallest action needed to unblock. Do not repeatedly ask the user for routine decisions.
-
-
-### 7.1 APK build and GitHub Actions usage policy — owner-approved
-
-The user's priority is a proper, installable SYNTAX release APK. GitHub Actions minutes and limited build opportunities must not be wasted on unnecessary debug builds or repeated trial runs.
-
-- **Release-first:** Prioritise preparing and delivering a properly built, signed, verified, installable release APK. Do not substitute repeated debug APK builds for release readiness.
-- **Debug-build restriction:** Do not start a debug APK build unless the user specifically requests that debug build. Debug builds are not the default validation path and must not be used as speculative trial runs.
-- **Pre-CI readiness:** Before consuming a GitHub Actions run, complete the source fixes and all practical local/static checks, inspect the workflow and its triggers, confirm the intended branch and exact commit, and check that the run is ready to provide meaningful evidence. Do not dispatch a build merely to discover avoidable source or workflow errors.
-- **Consolidated execution:** Where practical, prepare one deliberate CI run that performs the required release assembly, the explicitly approved signing operation, APK integrity/metadata/signature verification, and relevant automated tests. Avoid splitting these into avoidable trial builds or duplicate workflows.
-- **Failure recovery:** Preserve logs, artifacts and exact commit/run evidence from every failed attempt. Diagnose the root cause and make the necessary source or workflow correction before considering another run. Never repeat an unchanged failed build. A rerun is a new build action and requires the applicable explicit approval.
-- **Approval is specific:** Before any APK build, obtain explicit approval for the exact build being started. A prior approval for a debug validation run does not authorise a release build, another debug build, a rerun, production signing, publication, installation or deployment. Before signing, obtain explicit approval for the exact signing operation, in accordance with Section 8. A request to prepare for a release is not itself approval to build or sign it.
-- **No hidden release actions:** This policy does not authorise creating/changing signing keys, changing key custody, publishing or deploying an APK, or installing it on a device. Those remain separate approval gates.
-- **Truthful status:** Report actual workflow run, commit, individual step states, artifact and verification evidence. Never describe a planned or prepared build as running, completed, signed, installable or delivered until the corresponding evidence has been checked.
 
 ## 8. Autonomy and interruption policy
 
@@ -119,41 +107,22 @@ A plan, command, button or autonomous-work request does not override these bound
 ## 10. Efficient work sequence
 
 Follow the detailed action plan rather than inventing a competing roadmap. In broad terms:
-1. Complete repository baseline and requirements reconciliation.
-2. Finish and review the coherent browser/plugin architecture and compatibility contracts.
-3. Establish the smallest reliable native browser and build/test foundation.
-4. Implement the minimum secure plugin host and prove a minimal plugin lifecycle.
-5. Build and verify Universal Diagnostics against the real SYNTAX host.
+1. Complete Goal -1 repository inventory, preservation, reconciliation and consolidation.
+2. Implement and verify Goal 0's minimum installable browser, persistent settings and GitHub update/installer path.
+3. Complete the broader browser feature set and its compatibility/update acceptance.
+4. Implement the plugin host/runtime only after its contract, trust, package admission and runtime gates are evidenced.
+5. Build and verify Universal Diagnostics as the first independent plugin.
 6. Extract the reusable template only after Diagnostics proves the contract.
-7. Generate and verify a second independent plugin from that template.
-8. Complete browser and plugin update, migration, rollback and recovery flows.
-9. Complete exact-commit regression, security and physical-device acceptance for both goals.
+7. Generate and verify Sandbox Self-Test as the second independent plugin.
+8. Complete plugin update, migration, rollback and recovery flows.
+9. Complete exact-commit regression, security and physical-device acceptance for each goal.
 10. Deliver only verified personal-use artifacts and evidence.
 
 Do not skip dependencies or mark a gate complete because documentation exists.
 
-## 11. AUTO SUGGEST button — user-facing command helper
+## 11. Button and AUTO SUGGEST authority
 
-**Purpose:** AUTO SUGGEST helps the user choose the best next message to send. It is a recommendation button, not an execution or background-work button.
-
-When activated, it must:
-1. Recover the latest available SYNTAX context from the current conversation and authoritative GitHub records.
-2. Inspect the current verified repository state, action plan, roadmap, rulebook, progress, decisions, blockers and approval boundaries. Do not rely on stale conversation summaries when live verification is available.
-3. Identify the single highest-value next action that advances the two approved goals efficiently and safely.
-4. Account for dependencies, existing work, known failures, test evidence, architecture decisions and the user's autonomy preferences.
-5. Avoid duplicate work, unnecessary restarts, speculative changes and reopening settled decisions without new evidence.
-6. Produce one concise recommendation and the exact ready-to-send message the user should write next. The message must be specific enough to trigger the intended work without requiring the user to rewrite it.
-7. Explain briefly why this is the best next step and identify any approval boundary it would encounter.
-8. Re-evaluate from the latest state each time; never keep suggesting a stale instruction after project progress changes.
-
-**Interaction contract:**
-- Button label: **AUTO SUGGEST**.
-- Its output is the recommended next user message, not a command that silently starts work.
-- The user chooses whether to send/use the suggested message.
-- The suggested message must preserve all SYNTAX rules and approval boundaries.
-- If there is a genuine blocker or approval needed, recommend the smallest unblock/approval message rather than pretending normal work can proceed.
-- If both goals are complete, recommend a verification/closeout message or state that no further implementation instruction is needed.
-- The button operates in the active ChatGPT conversation only. It does not run in the background, guarantee persistent UI availability, or create a real shell command.
+All current button and AUTO SUGGEST behaviours are defined only in [SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md](SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md). This canonical contract supersedes older helper instructions; do not maintain duplicate definitions here.
 
 ## 12. Continuity and completion
 
@@ -167,3 +136,12 @@ At meaningful checkpoints, preserve a concise record of:
 - The single best next action.
 
 When work pauses, provide a clear resume instruction/button where supported. Continue from the verified checkpoint rather than restarting. Provide a final evidence-based report when the requested goal is complete or a genuine blocker/approval boundary requires stopping.
+
+
+## 13. User-facing controls and operating contract
+
+The canonical and current ChatGPT-facing Work Menu, AUTO SUGGEST behaviour, autonomy model, reporting rules, progress calculation and approval boundaries are maintained in [SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md](SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md).
+
+That document supersedes all earlier button descriptions and duplicate button rules. Do not use the legacy four-button/AUTO SUGGEST layout or the former button behaviours. The first two product goals, technical scope and acceptance criteria remain governed by the Master Roadmap and FIRST_TWO_GOALS_ACTION_PLAN.
+
+This rulebook continues to govern general engineering quality, testing, repository integrity and continuity in sections 1–10. If a working-behaviour detail is duplicated here or conflicts with the canonical operating contract, use the canonical contract and reconcile the documentation rather than maintaining parallel versions.
