@@ -120,6 +120,30 @@ public final class BrowserEngineSmokeTest {
             assertTrue("WebView should finish rendering a local page", loaded.await(20, TimeUnit.SECONDS));
             assertEquals("SYNTAX engine smoke", title.get());
 
+            CountDownLatch resumedPageLoaded = new CountDownLatch(1);
+            AtomicReference<String> resumedTitle = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                instrumentation.callActivityOnPause(launchedActivity);
+                instrumentation.callActivityOnResume(launchedActivity);
+                webView.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public void onPageFinished(WebView view, String url) {
+                        resumedTitle.set(view.getTitle());
+                        resumedPageLoaded.countDown();
+                    }
+                });
+                webView.loadDataWithBaseURL(
+                    "https://syntax.invalid/lifecycle/",
+                    "<!doctype html><html><head><title>SYNTAX lifecycle resume</title></head><body><h1>Resumed</h1></body></html>",
+                    "text/html",
+                    "UTF-8",
+                    null
+                );
+            });
+            assertTrue("WebView should render again after Activity pause/resume",
+                resumedPageLoaded.await(20, TimeUnit.SECONDS));
+            assertEquals("SYNTAX lifecycle resume", resumedTitle.get());
+
             ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
             ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
             manager.getMemoryInfo(memory);
