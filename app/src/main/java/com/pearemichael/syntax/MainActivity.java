@@ -48,6 +48,8 @@ public final class MainActivity extends Activity {
  private static final int REQUEST_INSTALL_PERMISSION=7103;
  private Uri pendingUpdateUri;
  private Thread updateDownloadWorker;
+ private long pendingUpdateVersionCode;
+ private String pendingUpdateVersionName;
  private android.webkit.ValueCallback<Uri[]> pendingFileChooserCallback;
  private WebView pendingFileChooserWebView;
  private static final int REQUEST_FILE_CHOOSER=7104;
@@ -928,9 +930,11 @@ public final class MainActivity extends Activity {
      }
     }else{
      pendingUpdateUri=result;
+     pendingUpdateVersionCode=update.versionCode;
+     pendingUpdateVersionName=update.versionName;
      new AlertDialog.Builder(this).setTitle("Update verified")
          .setMessage("The release signature, APK digest, package version and installed signing certificate match. Continue to Android's installer?")
-         .setNegativeButton("Cancel",(d,w)->pendingUpdateUri=null)
+         .setNegativeButton("Cancel",(d,w)->clearPendingUpdate())
          .setPositiveButton("Continue",(d,w)->prepareUpdateInstall())
          .show();
     }
@@ -959,8 +963,12 @@ public final class MainActivity extends Activity {
   Intent installer=new Intent(Intent.ACTION_VIEW);
   installer.setDataAndType(pendingUpdateUri,"application/vnd.android.package-archive");
   installer.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+  android.content.SharedPreferences state=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
+  state.edit().putLong("expected_version_code",pendingUpdateVersionCode)
+      .putString("expected_version_name",pendingUpdateVersionName).apply();
   try{startActivity(installer);pendingUpdateUri=null;}
   catch(android.content.ActivityNotFoundException error){
+   state.edit().remove("expected_version_code").remove("expected_version_name").apply();
    Toast.makeText(this,"Android package installer is unavailable.",Toast.LENGTH_LONG).show();
   }
  }
@@ -1148,7 +1156,33 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onResume(){
   super.onResume();
+  verifyPendingUpdateResult();
   for(WebView view:tabs)view.onResume();
+ }
+ private void verifyPendingUpdateResult(){
+  android.content.SharedPreferences state=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
+  long expected=state.getLong("expected_version_code",-1L);
+  if(expected<=0L)return;
+  String expectedName=state.getString("expected_version_name","");
+  long installed;
+  try{
+   android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);
+   installed=Build.VERSION.SDK_INT>=28?info.getLongVersionCode():info.versionCode;
+  }catch(android.content.pm.PackageManager.NameNotFoundException error){
+   return;
+  }
+  state.edit().remove("expected_version_code").remove("expected_version_name").apply();
+  if(installed>=expected){
+   Toast.makeText(this,"SYNTAX updated successfully to "+expectedName+".",Toast.LENGTH_LONG).show();
+  }else{
+   Toast.makeText(this,"The update was not installed. Your existing SYNTAX version and data remain in place.",
+       Toast.LENGTH_LONG).show();
+  }
+ }
+ private void clearPendingUpdate(){
+  pendingUpdateUri=null;
+  pendingUpdateVersionCode=0L;
+  pendingUpdateVersionName=null;
  }
  @Override protected void onSaveInstanceState(Bundle out){
   saveTabSession();
