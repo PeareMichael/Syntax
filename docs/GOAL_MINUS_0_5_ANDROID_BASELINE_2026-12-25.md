@@ -4,6 +4,7 @@
 **Phase:** Goal -0.5 — Active  
 **Repository:** `PeareMichael/Syntax`  
 **Working branch:** `goal-minus-0.5/engineering-readiness`  
+**Current documentation/verification head:** `71caae13de4489ffb0166f04e6b484b15c88cf0c`  
 **Accepted source baseline:** `goal-minus-1/project-consolidation` at `bb657c1219cb5320c99e0e2fd8f8c3d1303d7971`
 
 ## 1. Baseline provenance
@@ -61,7 +62,7 @@ The source is a browser scaffold, not a completed Goal 0 browser.
 
 ## 4. Test and workflow evidence
 
-Latest successful exact-code checkpoint recorded in the Goal -1 handover:
+Historical exact-code checkpoint recorded in the Goal -1 handover (superseded for current branch verification):
 - JVM-only workflow run [51706742823](https://github.com/PeareMichael/Syntax/actions/runs/51706742823), tested code head `2b87e442e0f4a703aa93f18da578b1f0e402d39f`.
 - JUnit artifact [17816803539](https://github.com/PeareMichael/Syntax/actions/runs/51706742823/artifacts/17816803539) confirms 34/34 passed: 26 address-resolver tests and 8 navigation-policy tests; zero failures, errors or skips.
 - Contract/reference validation run [51706742758](https://github.com/PeareMichael/Syntax/actions/runs/51706742758) succeeded across its defined validation stages.
@@ -72,7 +73,13 @@ Latest successful exact-code checkpoint recorded in the Goal -1 handover:
 
 The APK-free JVM unit-test workflow and pinned contract-validation workflow have been updated to trigger on pushes to `goal-minus-0.5/engineering-readiness`. Their permissions remain read-only. The JVM workflow runs only `testDebugUnitTest` and uploads JUnit XML; it does not assemble an APK, sign, install or run an emulator. The contract workflow validates its immutable pinned contract snapshot and does not build an APK.
 
-A push-triggered run is expected from these workflow updates; its result must be read back and recorded before claiming current-branch verification.
+### Exact current Goal -0.5 branch verification
+
+Both APK-free workflows were read back on the exact current branch head `71caae13de4489ffb0166f04e6b484b15c88cf0c`:
+- JVM-only run [51707922937](https://github.com/PeareMichael/Syntax/actions/runs/51707922937): successful. The job checked out the exact commit, set up JDK 17/Gradle/Android compile SDK, verified the Gradle Wrapper JAR, ran `testDebugUnitTest`, and uploaded JUnit XML only. The log reports `BUILD SUCCESSFUL`; the exact test case count was not extracted from the XML artifact and is therefore not restated here.
+- Contract validation run [51707922833](https://github.com/PeareMichael/Syntax/actions/runs/51707922833): successful. Draft 2020-12 schema/semantic fixtures, independent Ajv validation, deterministic hostile ZIP corpus, Commons Compress structural probe and deferred package/streaming checks all passed.
+
+These runs do not assemble an APK, sign, install or run an emulator. Current CI verification is exact-head verified; physical-device and emulator behaviour remain unverified.
 
 ## 5. Historical APK/emulator evidence — separate
 
@@ -106,15 +113,15 @@ The first command bootstraps/verifies the pinned Gradle distribution. The second
 
 - Android source presence: verified by exact GitHub tree and file read-back.
 - JVM test suite: present; latest recorded exact-code CI evidence is 34/34 on `2b87e442`.
-- Current Goal -0.5 exact-head tests: pending read-back of new push-triggered workflows.
+- Current Goal -0.5 exact-head APK-free CI: both workflows passed on `71caae13`; JVM suite completed successfully, exact test count not separately extracted.
 - Gradle Wrapper: pinned distribution and CI JAR checksum check are documented; independent local execution is not claimed.
 - Emulator/physical device: not verified at the accepted consolidated head.
 - APK build: not authorised by Goal -0.5.
 
 ## 9. Next actions
 
-1. Read back the new Goal -0.5 workflow runs and exact commit/job/step outcomes.
-2. Complete the Android source/lifecycle review and populate the code-cleanup register without feature expansion.
-3. Review architecture and dependency decisions against the exact accepted baseline.
-4. Continue Device 2's read-only candidate audit; do not alter its repository before the audit/selection gate.
-5. Build the dependency-aware Goal 0+ roadmap and integration/compatibility matrix.
+1. Complete the deeper Android source/dependency/workflow inventory and close or explicitly defer every cleanup-register item.
+2. Complete the method-level interface inventory and architecture decision records.
+3. Freeze a versioned, immutable host contract/SDK proposal with compatibility fixtures; keep owner acceptance explicit.
+4. Prepare the Device 2 repository's independent baseline and CI plan, but do not add implementation until the host contract/SDK hand-off gate is met.
+5. Verify the forward roadmap, integration matrix and Goal 0 readiness gate against all workstream evidence.
