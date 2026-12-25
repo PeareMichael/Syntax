@@ -118,8 +118,7 @@ public final class InstallerActivity extends Activity {
         java.io.File retained = new java.io.File(getCacheDir(), "verified-updates");
         // A persisted content URI is useful only while its private cached package still exists.
         String fileName = pendingUri.getLastPathSegment();
-        boolean safeFileName = fileName != null
-            && fileName.matches("syntax-update-[0-9]+-[A-Za-z0-9_-]+\\.apk");
+        boolean safeFileName = BrowserUpdateInstaller.isSafeRetainedFilename(fileName);
         java.io.File packageFile = safeFileName ? new java.io.File(retained, fileName) : null;
         if (packageFile == null || !packageFile.isFile() || !packageFile.canRead()) {
             clearPending();
