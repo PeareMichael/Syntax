@@ -76,6 +76,20 @@ The plugin package adapter remains fake/test-only. The package descriptor valida
 
 These remaining items require an Android runtime and, for the final device check, the owner's physical phone. They cannot be truthfully marked complete from GitHub source/CI alone.
 
+
+## Cross-workstream dependency watch — 25 December 2026
+
+The integrated baseline remains intentionally separate from the active installer-lifecycle hardening work in draft PR [#19](https://github.com/PeareMichael/Syntax/pull/19), branch `fix/installer-retained-state-lifecycle`. Do not treat that branch as integrated or accepted, and do not merge it as part of this checkpoint.
+
+- Integration branch documentation head before this checkpoint: `9e56b12f3c24a93952e7e5ce0f0df14e132a7647`; latest tested integration source remains `d07326f3c1dd474e8043588da2539347b59f7fe8` (workflow [51850242345](https://github.com/PeareMichael/Syntax/actions/runs/51850242345)).
+- PR #19 currently contains retained verified-update persistence, authority-constrained cache cleanup, and Activity configuration-change continuity for an in-flight download.
+- PR #19's latest recorded validation candidate is workflow [51856955608](https://github.com/PeareMichael/Syntax/actions/runs/51856955608): the `android-debug` job completed successfully, including its build, metadata/signature checks and artifact upload; the `android-instrumentation` job is still in progress. No instrumentation pass is claimed.
+- The PR body identifies a remaining cancellation-versus-persistence race: cancellation and the verified-package persistence/finished transition are not yet serialized on one shared lock. The next code task is to make that transition atomic with respect to cancellation and add a focused instrumentation regression test proving that a cancellation winning before commit removes only the newly retained file and preserves prior pending metadata.
+- Do not edit the PR branch while its emulator workflow is running; first let the current run finish, inspect its exact result, then resume the race fix on that isolated branch. Any later integration remains subject to the existing review/approval and merge boundaries.
+- Physical Samsung Galaxy A14 / Android 15 validation remains outstanding. No physical-device result is inferred from emulator or source evidence.
+
+This is a dependency/status note only. It does not change product scope, approved layouts, acceptance criteria or approval boundaries, and it does not claim PR #19 is part of the integrated baseline.
+
 ## Approval boundaries
 
 No APK assembly/build, signing, release, publication, deployment, signing-key change, physical installation or merge was performed. Those actions remain subject to explicit owner approval. The integration branch remains unmerged.
