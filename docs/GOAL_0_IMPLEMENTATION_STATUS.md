@@ -82,3 +82,13 @@ A production update verifier fails closed until the official publisher public ke
 ## Completion rule
 
 Goal 0 is complete only when the source features, tests, signed update path, browser lifecycle, and acceptance evidence are all verified. Source presence and documentation alone are insufficient.
+
+## CI dependency-throttling investigation — 25 December 2026
+
+- GitHub Actions run #60, attempt 2 (run ID `51716242401`, job ID `159897951833`) was re-inspected from its job logs. It checked out commit `afb61d05705dce22b9c99e5fd3767ae7c08b1ca0`, not the then-current PR head `00ed3f15cbc5927c537a408cd19736568a882625`, and its event was `push`, not the specifically approved manual dispatch.
+- The failure is confirmed as Maven Central HTTP 429 while Gradle requested `org.bouncycastle:bc-jdk18on-bom:1.80.2`. APK assembly, package/signature verification and API 35 emulator tests were skipped. The uploaded artifact contains only a small diagnostic log, not an APK.
+- The Gradle setup action reported **“Gradle User Home cache not found”** and was configured **read-only**, so this attempt could neither reuse nor save a Gradle dependency cache. This is a CI cache configuration issue in addition to upstream Maven Central throttling.
+- Workflow mitigation committed as `15a197ba527af21d02b9e68b9b01b43f18c781e9`: explicitly enable branch-scoped Gradle cache writes, retain partially populated dependency cache after failed attempts, and retry only transient repository/network failures (HTTP 429/5xx and connection timeouts/resets) up to three times with bounded 20s/40s backoff. Non-transient build/test failures still fail immediately.
+- Workflow file read-back verified; current workflow blob is `29386be4089b8e1b9bbf5e4ce48ba633c1675d58`.
+- This workflow-only change has not yet been executed. It does not prove a build, APK, unit-test or emulator pass. No new Actions run was triggered by the commit.
+- The previously granted one-run approval was scoped to commit `00ed3f15cbc5927c537a408cd19736568a882625`; run #60 did not exercise that approval. The updated workflow is on a newer branch head and needs its own validation approval before execution under the repository's per-build gate.
