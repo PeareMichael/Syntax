@@ -863,7 +863,7 @@ public final class MainActivity extends Activity {
   new AlertDialog.Builder(this).setTitle("SYNTAX update available")
       .setMessage("Version "+update.versionName+" is available. The APK will be downloaded, checked against its signed SHA-256 digest and signing certificate, then handed to Android for your confirmation.")
       .setNegativeButton("Later",null)
-      .setPositiveButton("Download and verify",(dialog,which)->downloadAndVerifyUpdate(update))
+      .setPositiveButton("UPDATE SYNTAX",(dialog,which)->downloadAndVerifyUpdate(update))
       .show();
  }
  private void downloadAndVerifyUpdate(BrowserUpdateManifest update){
