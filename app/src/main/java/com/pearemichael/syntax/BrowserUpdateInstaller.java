@@ -20,7 +20,6 @@ import java.util.Arrays;
 /** Downloads, hashes and inspects a signed update before Android's user-confirmed installer handoff. */
 public final class BrowserUpdateInstaller {
     private static final long TIMEOUT_MS = 15L * 60L * 1000L;
-    private static final long MAX_APK_BYTES = 250L * 1024L * 1024L;
 
     private BrowserUpdateInstaller() { }
 
@@ -53,7 +52,8 @@ public final class BrowserUpdateInstaller {
                     cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
                 long total = cursor.getLong(
                     cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
-                if (received > MAX_APK_BYTES || total > MAX_APK_BYTES) {
+                if (!BrowserUpdateManifest.isWithinApkSizeLimit(received)
+                    || !BrowserUpdateManifest.isWithinApkSizeLimit(total)) {
                     manager.remove(id);
                     throw new IOException("Update APK exceeds the permitted download size.");
                 }
@@ -116,7 +116,14 @@ public final class BrowserUpdateInstaller {
             if (input == null) throw new IOException("Cannot read downloaded update.");
             byte[] buffer = new byte[32768];
             int count;
-            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            long total = 0L;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (!BrowserUpdateManifest.isWithinApkSizeLimit(total)) {
+                    throw new IOException("Update APK exceeds the permitted download size.");
+                }
+                output.write(buffer, 0, count);
+            }
         }
     }
 
