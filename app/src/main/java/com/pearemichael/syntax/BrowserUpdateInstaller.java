@@ -138,6 +138,51 @@ public final class BrowserUpdateInstaller {
         }
     }
 
+    /**
+     * Revalidates a cached update immediately before Android receives it. The persisted URI,
+     * digest and version are treated as untrusted state across process restarts.
+     */
+    public static void verifyRetainedPackage(Context context, Uri uri, String expectedDigest,
+                                             long expectedVersionCode, String expectedVersionName)
+            throws IOException, GeneralSecurityException {
+        if (context == null || uri == null || expectedVersionCode <= 0L
+                || expectedVersionName == null
+                || !expectedVersionName.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")) {
+            throw new GeneralSecurityException("Retained update metadata is invalid.");
+        }
+        if (!"content".equals(uri.getScheme())
+                || !(context.getPackageName() + ".updates").equals(uri.getAuthority())) {
+            throw new GeneralSecurityException("Retained update URI is not trusted.");
+        }
+        String fileName = uri.getLastPathSegment();
+        if (fileName == null || !fileName.matches(
+                "syntax-update-[0-9]+-[0-9]+\\.apk")) {
+            throw new GeneralSecurityException("Retained update file name is invalid.");
+        }
+        File directory = new File(context.getCacheDir(), "verified-updates");
+        File archive = new File(directory, fileName);
+        if (!directory.isDirectory()
+                || !archive.getCanonicalFile().getParentFile().equals(directory.getCanonicalFile())) {
+            throw new GeneralSecurityException("Retained update is outside the private cache.");
+        }
+        verifyRetainedFileDigest(archive, expectedDigest);
+        verifyPackageAndSigner(context, archive, expectedVersionCode, expectedVersionName);
+    }
+
+    static void verifyRetainedFileDigest(File archive, String expectedDigest)
+            throws IOException, GeneralSecurityException {
+        if (archive == null || !archive.isFile() || !archive.canRead()
+                || !BrowserUpdateManifest.isWithinApkSizeLimit(archive.length())
+                || archive.length() == 0L) {
+            throw new IOException("Retained update package is unavailable or outside the size limit.");
+        }
+        try (InputStream input = new FileInputStream(archive)) {
+            if (!BrowserUpdateManifest.verifyApkDigest(input, expectedDigest)) {
+                throw new GeneralSecurityException("Retained update SHA-256 no longer matches the verified manifest.");
+            }
+        }
+    }
+
     private static void removeExpiredVerifiedUpdates(File directory) {
         File[] files = directory.listFiles();
         if (files == null) return;
@@ -173,6 +218,12 @@ public final class BrowserUpdateInstaller {
     private static void verifyPackageAndSigner(Context context, File archive,
                                                BrowserUpdateManifest manifest)
             throws GeneralSecurityException, IOException {
+        verifyPackageAndSigner(context, archive, manifest.versionCode, manifest.versionName);
+    }
+
+    private static void verifyPackageAndSigner(Context context, File archive,
+                                               long expectedVersionCode, String expectedVersionName)
+            throws GeneralSecurityException, IOException {
         PackageManager manager = context.getPackageManager();
         int flags = Build.VERSION.SDK_INT >= 28
             ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
@@ -188,8 +239,8 @@ public final class BrowserUpdateInstaller {
         }
         long updateVersion = Build.VERSION.SDK_INT >= 28
             ? update.getLongVersionCode() : update.versionCode;
-        if (updateVersion != manifest.versionCode
-            || !manifest.versionName.equals(update.versionName)) {
+        if (updateVersion != expectedVersionCode
+            || !expectedVersionName.equals(update.versionName)) {
             throw new GeneralSecurityException("Downloaded APK version does not match its manifest.");
         }
         if (!sameSigners(signerDigests(update), signerDigests(installed))) {
