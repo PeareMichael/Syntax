@@ -92,8 +92,9 @@ public final class MainActivity extends Activity {
   Button settings=button("⚙",false); settings.setContentDescription("Settings");
   Button addBookmark=button("☆",false); addBookmark.setContentDescription("Add bookmark");
   Button openBookmarks=button("★",false); openBookmarks.setContentDescription("Open bookmarks");
+  Button openHistory=button("◷",false); openHistory.setContentDescription("Open history");
   addNav(nav,back); addNav(nav,forward); addNav(nav,reload); addNav(nav,home);
-  addNav(nav,addBookmark); addNav(nav,openBookmarks); addNav(nav,settings);
+  addNav(nav,addBookmark); addNav(nav,openBookmarks); addNav(nav,openHistory); addNav(nav,settings);
   root.addView(nav);
 
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
@@ -124,6 +125,7 @@ public final class MainActivity extends Activity {
   settings.setOnClickListener(v->showSettings());
   addBookmark.setOnClickListener(v->addCurrentBookmark());
   openBookmarks.setOnClickListener(v->showBookmarks());
+  openHistory.setOnClickListener(v->showHistory());
   updateNavigation();
   Bundle saved=state==null?null:state.getBundle("syntax.web_state");
   if(saved==null||browser.restoreState(saved)==null) browser.loadUrl(BrowserPreferences.getHomePage(this));
@@ -155,6 +157,8 @@ public final class MainActivity extends Activity {
    }
    @Override public void onPageFinished(WebView view,String url){
     address.setText(url);progress.setProgress(100);progress.setVisibility(View.GONE);updateNavigation();
+   HistoryStore history=new HistoryStore(MainActivity.this);
+   try{history.recordVisit(view.getTitle(),url);}finally{history.close();}
    }
    @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
     if(request.isForMainFrame())Toast.makeText(MainActivity.this,"Page could not be loaded.",Toast.LENGTH_SHORT).show();
@@ -232,6 +236,39 @@ public final class MainActivity extends Activity {
        showBookmarks();
       })
       .setNegativeButton("Cancel",null).show();
+ }
+ private void showHistory(){
+  HistoryStore store=new HistoryStore(this);
+  java.util.List<HistoryStore.Visit> visits;
+  try{visits=store.getRecentVisits(100);}finally{store.close();}
+  if(visits.isEmpty()){
+   new AlertDialog.Builder(this).setTitle("History")
+      .setMessage("No browsing history.")
+      .setPositiveButton("OK",null).show();
+   return;
+  }
+  CharSequence[] labels=new CharSequence[visits.size()];
+  for(int i=0;i<visits.size();i++){
+   HistoryStore.Visit visit=visits.get(i);
+   labels[i]=visit.title+"\\n"+visit.url;
+  }
+  new AlertDialog.Builder(this).setTitle("History")
+      .setItems(labels,(dialog,which)->{
+       if(browser!=null)browser.loadUrl(visits.get(which).url);
+      })
+      .setNeutralButton("Clear history",(dialog,which)->confirmClearHistory())
+      .setNegativeButton("Close",null).show();
+ }
+ private void confirmClearHistory(){
+  new AlertDialog.Builder(this).setTitle("Clear browsing history?")
+      .setMessage("This removes saved visit records. It does not delete bookmarks or downloaded files.")
+      .setNegativeButton("Cancel",null)
+      .setPositiveButton("Clear",(dialog,which)->{
+       HistoryStore store=new HistoryStore(this);
+       int removed;
+       try{removed=store.clearHistory();}finally{store.close();}
+       Toast.makeText(this,"History cleared ("+removed+").",Toast.LENGTH_SHORT).show();
+      }).show();
  }
  private void loadAddress(){
   String url=BrowserAddressResolver.resolve(address.getText().toString());
