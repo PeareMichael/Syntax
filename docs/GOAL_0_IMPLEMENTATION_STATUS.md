@@ -317,3 +317,20 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Added regression coverage for empty ports in site permission origins, APK asset URLs and update redirect URLs.
 - Source/test read-back verification is recorded by exact blobs: `SitePermissionStore.java` `b33c6d7a4e244897b0a0edfa8527c0541f30cf8c`; `BrowserUpdateManifest.java` `0ed45ac5b08c678cca0982174e8e3829150726ab`; `BrowserUpdateChecker.java` `2897534e6f633000c6bd71a30f26951acef23ee1`; `BrowserEngineSmokeTest.java` `fc596772df38186bb1da69260ee61cc769b2cd29`; `BrowserUpdateCheckerTest.java` `762a81640c74f337e7b5ccec7079c05adf58a75f`.
 - Runtime tests remain unexecuted.
+
+## Autonomous Goal 0 checkpoint — 25 December 2026
+
+- Added a native Android file picker for web file-upload controls. It uses the system document picker, respects MIME filters and multiple-selection mode, and completes pending callbacks on replacement, picker failure or Activity destruction.
+- Removed automatic WebView Cookie-header forwarding from DownloadManager requests to avoid exposing session credentials across redirects. Browser-session-authenticated downloads remain a known limitation until a redirect-aware downloader is implemented.
+- Hardened permission-origin and update-asset URL parsing against invalid origin fallback and empty explicit ports.
+- Read-back verified the latest relevant source and test blobs:
+  - `MainActivity.java`: `fb0ba81a28519b04704934c85da035edb8ac2b63`
+  - `SitePermissionStore.java`: `b33c6d7a4e244897b0a0edfa8527c0541f30cf8c`
+  - `BrowserUpdateManifest.java`: `0ed45ac5b08c678cca0982174e8e3829150726ab`
+  - `BrowserUpdateChecker.java`: `2897534e6f633000c6bd71a30f26951acef23ee1`
+  - `BrowserDownloadStore.java`: `14f3cc7b48b41b59e1410b4ce3c63a02e6fb555e`
+  - `BrowserUpdateCheckerTest.java`: `762a81640c74f337e7b5ccec7079c05adf58a75f`
+  - `BrowserEngineSmokeTest.java`: `fc596772df38186bb1da69260ee61cc769b2cd29`
+- No current-head validation run has been triggered. The exact-head build/test/emulator workflow still cannot be dispatched through the available connected GitHub tools; it remains absent from the default branch, and this runtime still lacks Gradle and the Android SDK/ADB.
+- No changes to `main`, no merge, and no GitHub Actions minutes consumed. PR #1 remains draft/open/unmerged.
+- Goal 0 is not complete. Current-head JVM tests, APK assembly and signature checks, API 35 emulator instrumentation, live browser behavior, file chooser behavior, and compact-screen visual/accessibility checks still require execution evidence. Device 2 remains paused.
