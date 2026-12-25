@@ -43,6 +43,7 @@ public final class MainActivity extends Activity {
  private Button tabsButton,downloadsButton;
  private static final int REQUEST_SITE_MEDIA=7101, REQUEST_SITE_LOCATION=7102;
  private android.webkit.PermissionRequest pendingMediaRequest;
+ private boolean pendingMediaNeedsAudio,pendingMediaNeedsVideo;
  private android.webkit.GeolocationPermissions.Callback pendingLocationCallback;
  private String pendingLocationOrigin;
 
@@ -241,23 +242,27 @@ public final class MainActivity extends Activity {
    else{request.deny();return;}
   }
   if(!audio&&!video){request.deny();return;}
+  final boolean wantsAudio=audio,wantsVideo=video;
   String origin=request.getOrigin()==null?"This site":request.getOrigin().toString();
-  String requested=(audio&&video)?"camera and microphone":(audio?"microphone":"camera");
+  String requested=(wantsAudio&&wantsVideo)?"camera and microphone":(wantsAudio?"microphone":"camera");
   new AlertDialog.Builder(this).setTitle("Site permission")
       .setMessage(origin+" wants to use your "+requested+". Allow this request?")
       .setNegativeButton("Deny",(dialog,which)->request.deny())
       .setPositiveButton("Allow",(dialog,which)->{
-       if(pendingMediaRequest!=null)pendingMediaRequest.deny();
+           if(pendingMediaRequest!=null)pendingMediaRequest.deny();
        pendingMediaRequest=request;
        java.util.ArrayList<String> required=new java.util.ArrayList<>();
-       if(audio&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+       pendingMediaNeedsAudio=wantsAudio;
+       pendingMediaNeedsVideo=wantsVideo;
+       if(wantsAudio&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
            !=android.content.pm.PackageManager.PERMISSION_GRANTED)
         required.add(android.Manifest.permission.RECORD_AUDIO);
-       if(video&&checkSelfPermission(android.Manifest.permission.CAMERA)
+       if(wantsVideo&&checkSelfPermission(android.Manifest.permission.CAMERA)
            !=android.content.pm.PackageManager.PERMISSION_GRANTED)
         required.add(android.Manifest.permission.CAMERA);
        if(required.isEmpty()){
         request.grant(request.getResources());pendingMediaRequest=null;
+        pendingMediaNeedsAudio=false;pendingMediaNeedsVideo=false;
        }else{
         requestPermissions(required.toArray(new String[0]),REQUEST_SITE_MEDIA);
        }
@@ -294,11 +299,15 @@ public final class MainActivity extends Activity {
  @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
   super.onRequestPermissionsResult(requestCode,permissions,grantResults);
   if(requestCode==REQUEST_SITE_MEDIA&&pendingMediaRequest!=null){
-   boolean granted=true;
-   for(int result:grantResults)if(result!=android.content.pm.PackageManager.PERMISSION_GRANTED)granted=false;
+   boolean granted=(!pendingMediaNeedsAudio
+       ||checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+           ==android.content.pm.PackageManager.PERMISSION_GRANTED)
+       &&(!pendingMediaNeedsVideo
+       ||checkSelfPermission(android.Manifest.permission.CAMERA)
+           ==android.content.pm.PackageManager.PERMISSION_GRANTED);
    if(granted)pendingMediaRequest.grant(pendingMediaRequest.getResources());
    else pendingMediaRequest.deny();
-   pendingMediaRequest=null;
+   pendingMediaRequest=null;pendingMediaNeedsAudio=false;pendingMediaNeedsVideo=false;
   }else if(requestCode==REQUEST_SITE_LOCATION&&pendingLocationCallback!=null){
    boolean granted=checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
        ==android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -461,7 +470,7 @@ public final class MainActivity extends Activity {
   LinearLayout container=new LinearLayout(this);
   container.setPadding(inset,dp(4),inset,0);
   container.addView(homePage,new LinearLayout.LayoutParams(-1,dp(52)));
-  Button permissions=button("Manage site permissions",false);
+  Button permissions=button("Manage app permissions",false);
   permissions.setTextSize(13);
   permissions.setOnClickListener(v->openSitePermissionSettings());
   container.addView(permissions,new LinearLayout.LayoutParams(-1,dp(42)));
@@ -646,6 +655,7 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onDestroy(){
   if(pendingMediaRequest!=null){pendingMediaRequest.deny();pendingMediaRequest=null;}
+  pendingMediaNeedsAudio=false;pendingMediaNeedsVideo=false;
   if(pendingLocationCallback!=null){
    pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
    pendingLocationCallback=null;pendingLocationOrigin=null;
