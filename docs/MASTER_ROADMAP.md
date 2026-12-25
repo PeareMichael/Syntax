@@ -1,6 +1,6 @@
 # SYNTAX — Master Product Roadmap
 
-**Status:** Goal -1 accepted by owner on 25 December 2026; Goal -0.5 Engineering Readiness & Development Roadmap is ACTIVE on `goal-minus-0.5/engineering-readiness`  
+**Status:** Goal -1 accepted; Goal -0.5 Engineering Readiness & Development Roadmap completed on 25 December 2026. Paused before Goal 0 pending a separate owner instruction.  
 **Product:** SYNTAX  
 **Primary repository:** https://github.com/PeareMichael/Syntax  
 **Default branch:** `main`  
@@ -20,13 +20,13 @@ The working execution record, inventory, classification, preservation decisions,
 
 **Goal -1 safety rule:** no remote branch deletion, PR closure/merge, history rewrite, force-push or irreversible removal without explicit approval. No APK build without exact approval. Preserve useful future plugin, diagnostics, updater, contract, test and architecture work even when it is not needed immediately for Goal 0.
 
-**Active phase:** Goal -0.5 — Engineering Readiness & Development Roadmap. It stabilises the selected codebase, establishes a reproducible baseline, assesses architecture, produces the complete dependency-aware roadmap and prepares two coordinated device/repository workstreams. Goal 0 — SYNTAX Core Foundation becomes the active implementation priority only after Goal -0.5 is complete and accepted. The existing product vision and future independent plugin-platform goals remain in scope.
+**Phase boundary:** Goal -0.5 — Engineering Readiness & Development Roadmap is complete. Its engineering baseline, roadmap, contract handoff and independent Device 2 conformance evidence are recorded. Work is paused here. Goal 0 — SYNTAX Core Foundation is the next planned phase, but is NOT active and must not begin until the owner separately instructs continuation. The existing product vision and future independent plugin-platform goals remain in scope.
 
 ---
 
 ## Goal -0.5 — Engineering Readiness & Development Roadmap
 
-**Status:** ACTIVE — owner authorised commencement on 25 December 2026. Planning, audit, stabilisation and APK-free verification only.
+**Status:** COMPLETE — closed on 25 December 2026 after owner acceptance of the canonical Device 2 contract handoff and paired repository verification. Goal 0 remains paused and unauthorised.
 
 Turn the consolidated Goal -1 repository into a reliable engineering starting point and prepare the complete forward development programme. This phase includes:
 
@@ -34,12 +34,12 @@ Turn the consolidated Goal -1 repository into a reliable engineering starting po
 2. **Reliable technical baseline:** establish a reproducible branch/commit, documented toolchain and dependencies, APK-free test evidence, known limitations and exact reproduction instructions.
 3. **Architecture assessment:** document application layers, browser engine boundary, host/plugin interfaces, ownership, unresolved decisions and rationale.
 4. **Complete development roadmap:** sequence goals and work packages with dependencies, owners, outputs, tests, measurable acceptance criteria, risks and approval gates.
-5. **Two-device parallel development:** Device 1 owns the SYNTAX Android application and canonical host contract in `PeareMichael/Syntax`; Device 2 uses the selected dedicated repository `PeareMichael/Syntax-plugin-foundation` against an immutable, versioned contract/SDK. The Device 2 repository is empty and remains gated on the accepted contract/SDK hand-off. `PeareMichael/-Adim-diagnostics-plugin` is EXTENZA-only reference material, not a SYNTAX candidate.
+5. **Two-device parallel development:** Device 1 owns the SYNTAX Android application and canonical host contract in `PeareMichael/Syntax`; Device 2 uses the dedicated repository `PeareMichael/Syntax-plugin-foundation` against the owner-accepted immutable development contract snapshot. Device 2 has been bootstrapped with 45 byte-identical contract/schema/fixture/validation files and independent passing conformance CI. `PeareMichael/-Adim-diagnostics-plugin` remains EXTENZA-only reference material, not a SYNTAX candidate.
 6. **Goal 0 readiness assessment:** verify the baseline, architecture, roadmap and integration arrangements are ready before implementation starts.
 
 The two workstreams must have independent working copies, CI/test evidence and artifact identity, with controlled contract versioning and combined compatibility acceptance. Actual device capabilities must be inventoried before device-specific setup is prescribed.
 
-The detailed work order and acceptance checklist are in [Goal -0.5 — Engineering Readiness & Development Roadmap](GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md). The complete dependency-sequenced forward programme is in [the Goal -0.5 Forward Development Roadmap](GOAL_MINUS_0_5_FORWARD_DEVELOPMENT_ROADMAP.md). The method-level interface inventory is in [the Goal -0.5 Interface Inventory](GOAL_MINUS_0_5_INTERFACE_INVENTORY_2026-12-25.md), and current closure evidence and outstanding gates are recorded in [the Goal -0.5 Final Readiness and Handoff](GOAL_MINUS_0_5_FINAL_READINESS_AND_HANDOFF_2026-12-25.md).
+The detailed work order is in [Goal -0.5 — Engineering Readiness & Development Roadmap](GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md). The complete dependency-sequenced forward programme is in [the Goal -0.5 Forward Development Roadmap](GOAL_MINUS_0_5_FORWARD_DEVELOPMENT_ROADMAP.md). The method-level interface inventory is in [the Goal -0.5 Interface Inventory](GOAL_MINUS_0_5_INTERFACE_INVENTORY_2026-12-25.md). Final evidence is in [the Goal -0.5 Final Readiness and Handoff](GOAL_MINUS_0_5_FINAL_READINESS_AND_HANDOFF_2026-12-25.md), and owner approval is recorded in [the Contract Owner Acceptance](GOAL_MINUS_0_5_CONTRACT_OWNER_ACCEPTANCE_2026-12-25.md). The independent Device 2 pin and CI evidence are in [the Device 2 Contract Handoff](https://github.com/PeareMichael/Syntax-plugin-foundation/blob/contract/0.2.0-draft-snapshot/docs/CONTRACT_HANDOFF.md).
 
 **No feature implementation, APK build, signing, installation, merge, release, publication, deployment or destructive repository operation is authorised by Goal -0.5 itself.** Existing explicit approval boundaries remain in force.
 
