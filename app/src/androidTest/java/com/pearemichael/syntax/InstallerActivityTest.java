@@ -71,6 +71,44 @@ public final class InstallerActivityTest {
         }
     }
 
+    @Test
+    public void verifiedUpdateMetadataIsPersistedBeforeActivityCallback() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
+        assertTrue("Private verified-update cache should exist", directory.isDirectory() || directory.mkdirs());
+        java.io.File archive = new java.io.File(directory, "syntax-update-987654-activitytest.apk");
+        try (java.io.FileOutputStream output = new java.io.FileOutputStream(archive)) {
+            output.write(new byte[] { 1, 2, 3, 4 });
+            output.getFD().sync();
+        }
+        android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+            context, context.getPackageName() + ".updates", archive);
+        android.content.SharedPreferences prefs =
+            context.getSharedPreferences("syntax.installer.panel", Context.MODE_PRIVATE);
+        assertTrue("Test preferences should reset", prefs.edit().clear().commit());
+        String digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        try {
+            assertTrue("Verified package metadata should persist synchronously",
+                InstallerActivity.persistPendingUpdate(context, uri, 987654L, "0.2.3", digest));
+            assertEquals("URI should be immediately recoverable", uri.toString(),
+                prefs.getString("pending.uri", null));
+            assertEquals("Version code should be immediately recoverable", 987654L,
+                prefs.getLong("pending.versionCode", 0L));
+            assertEquals("Version name should be immediately recoverable", "0.2.3",
+                prefs.getString("pending.versionName", null));
+            assertEquals("Digest should be immediately recoverable", digest,
+                prefs.getString("pending.sha256", null));
+            assertFalse("Invalid metadata must not overwrite recoverable state",
+                InstallerActivity.persistPendingUpdate(context, uri, 0L, "0.2.3", digest));
+            assertEquals("Valid saved URI must survive rejected metadata", uri.toString(),
+                prefs.getString("pending.uri", null));
+        } finally {
+            prefs.edit().clear().commit();
+            //noinspection ResultOfMethodCallIgnored
+            archive.delete();
+        }
+    }
+
     private static TextView findText(View view, String expected) {
         if (view == null) return null;
         if (view instanceof TextView && expected.contentEquals(((TextView) view).getText())) {
