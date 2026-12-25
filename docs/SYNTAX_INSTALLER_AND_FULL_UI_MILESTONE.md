@@ -24,7 +24,7 @@ The existing browser layout, navigation, tabs, working browser functions, Androi
 - [x] Add a dedicated Installer & Updates entry point in the SYNTAX menu and Settings.
 - [x] Add the initial themed installer dashboard with current version, update status, check, download/verification, Android hand-off, outcome and retry controls. Further lifecycle and UI review remains outstanding.
 - [x] Add Overview, Package and Security subpanels, including retained package metadata and digest. Expand/validate their interactions during the remaining UI review.
-- [ ] Complete lifecycle/accessibility review and test every control, including activity recreation, pending package recovery and Android installer cancellation/retry.
+- [x] Add safe cancellation during DownloadManager transfer and private-cache copy, removing the in-flight download/temp file when cancellation is observed.\n- [ ] Complete lifecycle/accessibility review and test every control, including activity recreation, pending package recovery and Android installer cancellation/retry.
 - [x] Extend the app-wide theme to shared dialog surfaces and establish matching installer cards, controls and progress/status styling.\n- [ ] Complete visual polish and consistency review for Settings, Downloads, Bookmarks, History, Privacy and every remaining subpanel.
 - [ ] Preserve the approved browser baseline and verify browser regression tests.
 - [ ] Run CI/unit tests and source/security review. A dashboard launch instrumentation test has been authored but not run. Record CI separately from physical-phone acceptance.
@@ -59,12 +59,12 @@ The milestone is complete only when all three Device 1 deliverables are implemen
 
 ## Implementation checkpoint — 25 December 2026
 
-Device 1 implementation branch created from the approved browser baseline. Latest observed branch head: `685f115c5d74ec6d8dc089f7d2e63b211a034447`.
+Device 1 implementation branch created from the approved browser baseline. Latest observed branch head: `4793b2cccaca152d98948d3eec5811e333ede272`.
 
 Committed implementation:
 - `app/src/main/java/com/pearemichael/syntax/InstallerActivity.java`: dedicated native dashboard with Overview, Package and Security panels; update check; download/verification; retained package details; Android install permission/confirmation hand-off; outcome verification and retry.
 - `app/src/main/java/com/pearemichael/syntax/MainActivity.java`: Installer & Updates entry added to the overflow menu and Settings.
-- `app/src/main/java/com/pearemichael/syntax/BrowserUpdateInstaller.java`: optional progress listener for DownloadManager percentage and digest/package/signer verification stages. Existing no-listener API remains available.
+- `app/src/main/java/com/pearemichael/syntax/BrowserUpdateInstaller.java`: optional progress listener for DownloadManager percentage and digest/package/signer verification stages, plus cancellation checks during download and private-cache copy. Existing no-listener API remains available.
 - `app/src/main/res/values/styles.xml`: app-wide dark surfaces, readable light text, green accent and shared dark alert-dialog theme.
 - `app/src/androidTest/java/com/pearemichael/syntax/InstallerActivityTest.java`: instrumentation smoke test authored for dashboard launch and subpanel presence; not executed.
 - `app/src/main/AndroidManifest.xml`: non-exported installer activity registered.
@@ -75,3 +75,6 @@ Verification state:
 - No physical-device installer or full-theme validation has been performed.
 - The existing official-release updater discovery remains blocked until the matching signed APK and manifest are published with explicit owner approval.
 - This checkpoint does not mark the milestone complete. Remaining work includes source/build validation, installer lifecycle/security review, progress/cancellation polish, all-screen theme refinement, physical Galaxy A14 validation and the later Device 2 integration/review.
+
+
+Additional installer interface behaviour: a Cancel download control is shown only during a download. Cancellation is observed by the engine's polling/copy loops and removes the active DownloadManager request and partial verified-cache file. This is source-level implementation only until compiled and exercised on a device.
