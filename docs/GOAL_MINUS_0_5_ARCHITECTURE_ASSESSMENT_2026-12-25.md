@@ -3,7 +3,7 @@
 **Assessment date:** 25 December 2026  
 **Working branch:** `goal-minus-0.5/engineering-readiness`  
 **Assessed source baseline:** Goal -1 accepted source at `bb657c1219cb5320c99e0e2fd8f8c3d1303d7971`  
-**Current Goal -0.5 verification commit:** `23bece3df901d104498acfb1c4dbc2d6a970d094`
+**Current Goal -0.5 exact-head verification commit:** `71caae13de4489ffb0166f04e6b484b15c88cf0c`
 
 ## 1. Executive assessment
 
