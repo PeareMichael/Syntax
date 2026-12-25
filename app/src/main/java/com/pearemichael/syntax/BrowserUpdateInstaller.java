@@ -41,6 +41,10 @@ public final class BrowserUpdateInstaller {
     public static Uri downloadAndVerify(Context context, BrowserUpdateManifest manifest,
                                         ProgressListener listener)
             throws IOException, GeneralSecurityException, InterruptedException {
+        if (context == null || manifest == null) {
+            throw new IllegalArgumentException("Application context and verified update manifest are required.");
+        }
+        validateDownloadManifest(manifest);
         DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
         if (manager == null) throw new IOException("Android DownloadManager is unavailable.");
 
@@ -177,6 +181,20 @@ public final class BrowserUpdateInstaller {
             }
         }
         verifyPackageAndSigner(context, archive, retained);
+    }
+
+    static void validateDownloadManifest(BrowserUpdateManifest manifest)
+            throws GeneralSecurityException {
+        if (manifest == null
+                || !BrowserUpdateManifest.EXPECTED_PACKAGE.equals(manifest.packageName)
+                || manifest.versionCode <= 0L
+                || manifest.versionName == null
+                || !manifest.versionName.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")
+                || manifest.sha256 == null
+                || !manifest.sha256.matches("(?i)[0-9a-f]{64}")) {
+            throw new GeneralSecurityException("Update manifest metadata is invalid.");
+        }
+        BrowserUpdateManifest.validateReleaseUrl(manifest.apkUrl);
     }
 
     static boolean isSafeRetainedFilename(String fileName) {
