@@ -119,4 +119,14 @@ public final class PluginHostRuntimeTest {
         public void terminate(){terminated=true;}
         public boolean isTerminated(){return terminated;}
     }
+
+    @Test public void strictJsonParserRejectsDuplicateDecodedKeysAndDeepInput()throws Exception{
+        assertThrows(org.json.JSONException.class,()->StrictJsonParser.parseObject("{\"id\":1,\"id\":2}",1024));
+        assertThrows(org.json.JSONException.class,()->StrictJsonParser.parseObject("{\"id\":1,\"\\\\u0069d\":2}",1024));
+        String deep="{}";for(int i=0;i<18;i++)deep="{\"x\":"+deep+"}";
+        final String tooDeep=deep;
+        assertThrows(org.json.JSONException.class,()->StrictJsonParser.parseObject(tooDeep,4096));
+        assertThrows(org.json.JSONException.class,()->StrictJsonParser.parseObject("{\"ok\":true} trailing",1024));
+        assertTrue(StrictJsonParser.parseObject("{\"ok\":true}",1024).getBoolean("ok"));
+    }
 }
