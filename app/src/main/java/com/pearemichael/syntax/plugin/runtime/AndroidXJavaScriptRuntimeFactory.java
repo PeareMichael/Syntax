@@ -68,7 +68,7 @@ public final class AndroidXJavaScriptRuntimeFactory implements PluginRuntimeMana
                     String raw=message.getString();
                     if(raw.getBytes(StandardCharsets.UTF_8).length>32*1024){terminate();return;}
                     try{
-                        JSONObject response=host.request(new JSONObject(raw));
+                        JSONObject response=host.request(StrictJsonParser.parseObject(raw,32*1024));
                         if(response==null)throw new IllegalStateException("Broker returned no response");
                         current.postMessage(Message.createStringMessage(response.toString()));
                     }catch(Exception failure){terminate();}
