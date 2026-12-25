@@ -58,7 +58,7 @@ jobs:
               echo "::error::Gradle dependency resolution still failed after three attempts."
               exit "$gradle_status"
             fi
-            delay=$((20 * (2 ** (attempt - 1)))
+            delay=$((20 * (2 ** (attempt - 1))))
             echo "::warning::Transient repository/network failure; retrying in ${delay}s."
             sleep "$delay"
           done
