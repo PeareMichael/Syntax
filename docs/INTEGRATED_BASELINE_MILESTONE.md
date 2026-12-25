@@ -2,8 +2,8 @@
 
 **Priority:** Highest active SYNTAX milestone  
 **Branch:** `integration/syntax-unified-baseline`  
-**Current branch HEAD:** `ecb6159b5490804703d067e303eefc69dddbee0a` (CI evidence documentation only)  
-**Latest code commit covered by CI:** `88f1d900ed095dcc205dc383c1538ba628a7fe17`  
+**Current integration HEAD:** `f748f4bb80b845a607ca2cfbf57782dd64f432a9`  
+**Latest code and workflow commit covered by CI:** `f748f4bb80b845a607ca2cfbf57782dd64f432a9`  
 **Baseline:** Device 1 `feature/installer-full-ui-milestone`  
 **PMS source:** Device 2 `work/plugin-management-device-2`
 
@@ -30,13 +30,17 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 
 ## Latest CI evidence
 
-- **Latest integration workflow:** [run 51844860448](https://github.com/PeareMichael/Syntax/actions/runs/51844860448) — completed successfully for code commit `88f1d900ed095dcc205dc383c1538ba628a7fe17`; the current branch HEAD `ecb6159b5490804703d067e303eefc69dddbee0a` adds only this CI evidence correction.
-- **Job:** `unit-tests` — all steps completed successfully, including Android SDK setup, official Gradle Wrapper JAR checksum verification, JVM unit tests, Android instrumentation test-source compilation and test-report upload.
-- **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully on the current integration commit.
-- Test report artifact: `syntax-browser-unit-test-reports`, artifact ID `17871721561`; downloaded and inspected successfully.
-- The earlier edge-to-edge-only run [51844830815](https://github.com/PeareMichael/Syntax/actions/runs/51844830815) was cancelled when the documentation commit triggered the newer run; successful run `51844860448` verifies the code commit listed above.
+- **Latest integration workflow:** [run 51845344320](https://github.com/PeareMichael/Syntax/actions/runs/51845344320) — completed successfully for current integration HEAD `f748f4bb80b845a607ca2cfbf57782dd64f432a9`.
+- **Job:** `unit-tests` — all steps completed successfully, including Android SDK setup, official Gradle Wrapper JAR checksum verification, updater release-version consistency check, JVM unit tests, Android instrumentation test-source compilation and test-report upload.
+- **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully on the current integration HEAD.
+- Test report artifact: `syntax-browser-unit-test-reports`, artifact ID `17870699008`; downloaded and inspected successfully.
 - The downloaded JUnit XML artifact was inspected: **85 JVM tests passed, 0 failures, 0 errors and 0 skipped**. Suite breakdown: BrowserAddressResolverTest 47; BrowserTabSelectionTest 6; BrowserUpdateCheckerTest 8; BrowserUpdateInstallResultTest 5; BrowserUpdateManifestTest 9; PluginRepositoryTest 10.
+- A confirmed version mismatch in the manual signed-release workflow was corrected: its package/version assertions and generated APK/manifest naming now match `app/build.gradle` (`versionCode 4`, `versionName 0.2.2`). A safe CI check now prevents this configuration from silently drifting again.
 - This workflow does not assemble an APK, launch an emulator, or execute instrumentation tests.
+
+## Updater release readiness
+
+The signed updater workflow is version-aligned with the app and its consistency check passes in CI. The release workflow itself has not been run. The repository currently has no published GitHub Releases, so the in-app updater cannot discover a live release until the matching signed APK and signed `syntax-update.json` manifest are published together. Creating that release, running the signing workflow, or distributing an APK remains subject to explicit owner approval.
 
 ## Explicit PMS limitations
 
