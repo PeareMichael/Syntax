@@ -160,7 +160,7 @@ public final class MainActivity extends Activity {
   s.setJavaScriptCanOpenWindowsAutomatically(false);
   s.setSupportMultipleWindows(false);
   s.setSupportZoom(true);
-  CookieManager.getInstance().setAcceptThirdPartyCookies(browser,false);
+  CookieManager.getInstance().setAcceptThirdPartyCookies(target,false);
   target.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
     String scheme=request.getUrl().getScheme();
@@ -187,12 +187,14 @@ public final class MainActivity extends Activity {
     saveTabSession();
    }
    @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
-    if(request.isForMainFrame())Toast.makeText(MainActivity.this,"Page could not be loaded.",Toast.LENGTH_SHORT).show();
+    if(view==browser&&request.isForMainFrame())Toast.makeText(MainActivity.this,"Page could not be loaded.",Toast.LENGTH_SHORT).show();
    }
   });
   target.setWebChromeClient(new WebChromeClient(){
    @Override public void onProgressChanged(WebView view,int value){
-    progress.setProgress(value);progress.setVisibility(value>=100?View.GONE:View.VISIBLE);
+    if(view==browser){
+     progress.setProgress(value);progress.setVisibility(value>=100?View.GONE:View.VISIBLE);
+    }
    }
   });
  }
@@ -212,7 +214,7 @@ public final class MainActivity extends Activity {
   tabUrls.add(safeUrl);
   tabLoaded.add(false);
   browserContainer.addView(view,new LinearLayout.LayoutParams(-1,-1));
-  if(activate||browser==null)switchTab(tabs.size()-1);
+  if(activate)switchTab(tabs.size()-1);
   else view.setVisibility(View.GONE);
   updateTabCount();
  }
