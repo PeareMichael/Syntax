@@ -39,6 +39,11 @@ public class BrowserAddressResolverTest {
  @Test public void downloadUrlRejectsZeroPort(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("https://example.com:0/file.zip"));}
  @Test public void downloadUrlRejectsOutOfRangePort(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("https://example.com:65536/file.zip"));}
  @Test public void downloadUrlRejectsNullInput(){assertNull(BrowserDownloadStore.normalizeDownloadUrl(null));}
+ @Test public void downloadFileNameRemovesPathTraversal(){assertEquals("__secret.txt",BrowserDownloadStore.sanitizeFileName("../secret.txt"));}
+ @Test public void downloadFileNameReplacesUnsafeCharacters(){assertEquals("report__final_.pdf",BrowserDownloadStore.sanitizeFileName("report:/final?.pdf"));}
+ @Test public void uniqueDownloadFileNameAddsTokenBeforeExtension(){assertEquals("report-abc123.pdf",BrowserDownloadStore.uniqueFileName("report.pdf","abc123"));}
+ @Test public void uniqueDownloadFileNameStaysWithinLengthLimit(){assertEquals(120,BrowserDownloadStore.uniqueFileName(repeat("a",150)+".zip","123456789012").length());}
+ private static String repeat(String value,int count){StringBuilder result=new StringBuilder();for(int i=0;i<count;i++)result.append(value);return result.toString();}
 
  @Test public void homepageDefaultsToHttps(){assertEquals("https://example.com",BrowserAddressResolver.resolveWebAddress("example.com"));}
  @Test public void homepagePreservesHttpScheme(){assertEquals("http://example.com/",BrowserAddressResolver.resolveWebAddress("http://example.com/"));}
