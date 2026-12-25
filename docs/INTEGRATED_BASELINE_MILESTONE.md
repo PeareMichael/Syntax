@@ -2,7 +2,7 @@
 
 **Priority:** Highest active SYNTAX milestone  
 **Branch:** `integration/syntax-unified-baseline`  
-**Verified commit:** `e9bf32a9731e2c63fa914239c585e47f1302a15f`  
+**Latest implementation commit:** `fd60679f42b5a48d82bf943ef1dd5edf7ed10063`  
 **Baseline:** Device 1 `feature/installer-full-ui-milestone`  
 **PMS source:** Device 2 `work/plugin-management-device-2`
 
@@ -20,6 +20,7 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 - [x] Integration branch added to the safe JVM/instrumentation-source-compile workflow.
 - [x] Test-only package-flow simulation is explicitly labelled and disclosed; instrumentation smoke-test source asserts that the control is present.
 - [x] Source-level theme review completed for browser, installer and PMS: black backgrounds, green/green-muted text and controls, dark-green separators/surfaces; app theme supplies matching accent, status/navigation bar and alert-dialog colours. Approved browser layout remains intact.
+- [x] PMS activity updated for Android 11+ edge-to-edge system-bar and display-cutout insets; Android 15+ status/navigation bars are transparent over the black app background, with contrast scrims disabled to match the browser and installer handling.
 - [x] Manifest/resource processing and production Java compilation succeeded in CI.
 - [x] Integrated JVM unit-test task succeeded in CI.
 - [x] Android instrumentation test source compilation succeeded in CI.
@@ -28,9 +29,8 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 
 ## Latest CI evidence
 
-- **Workflow:** [SYNTAX Android browser unit tests](https://github.com/PeareMichael/Syntax/actions/runs/51844360579)
-- **Run:** `51844360579` — completed successfully.
-- **Commit tested:** `e9bf32a9731e2c63fa914239c585e47f1302a15f`.
+- **Previous integrated baseline workflow:** [run 51844360579](https://github.com/PeareMichael/Syntax/actions/runs/51844360579) — completed successfully for commit `e9bf32a9731e2c63fa914239c585e47f1302a15f`.
+- **Latest edge-to-edge change workflow:** [run 51844830815](https://github.com/PeareMichael/Syntax/actions/runs/51844830815) — triggered for commit `fd60679f42b5a48d82bf943ef1dd5edf7ed10063`; final result must be checked before treating this change as CI-verified.
 - **Job:** `unit-tests` — successful.
 - **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully.
 - **Artifact:** `syntax-browser-unit-test-reports`, artifact ID `17870673028`.
