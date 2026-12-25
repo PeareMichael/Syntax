@@ -37,7 +37,7 @@ WebView's own cookies, cache and web storage remain provider-managed; browser re
 - `is_active` (at most one active tab)
 - `last_active_at` (UTC epoch milliseconds)
 - Session snapshots are best-effort metadata, not a promise that WebView can restore every page/process state.
-- Current session store retains up to 20 validated URLs and the selected index; individual tab navigation stacks are not restored.
+- Current session store retains up to 8 validated URLs and the selected index; individual tab navigation stacks are not restored.
 
 ### Bookmarks
 - `bookmark_id` (SQLite integer primary key)
@@ -101,7 +101,7 @@ WebView's own cookies, cache and web storage remain provider-managed; browser re
 - Homepage preferences remain in SharedPreferences with regression coverage for defaults, valid HTTP saves and rejected schemes. Execution is pending an approved Android instrumentation run.
 - Bookmarks use `BookmarkStore` in `syntax_browser_data.db` (schema version 1), with normalized unique URLs, save/list/open/edit/delete controls. Duplicate URL edits are rejected.
 - History uses `HistoryStore` in a separate `syntax_browser_history.db` (schema version 1), records successful top-level HTTP(S) page finishes, suppresses duplicate callbacks within three seconds, lists the latest 100 visits and provides a confirmed clear-all action.
-- `BrowserTabSessionStore` persists up to 20 validated HTTP(S) tab URLs and the selected index in SharedPreferences. The native UI supports create/switch/close; inactive tabs load lazily. It does not restore each tab's complete WebView back/forward stack.
+- `BrowserTabSessionStore` persists up to 8 validated HTTP(S) tab URLs and the selected index in SharedPreferences. The native UI supports create/switch/close; inactive tabs load lazily. It does not restore each tab's complete WebView back/forward stack.
 - `BrowserDownloadStore` uses Android DownloadManager, tracks SYNTAX-owned download IDs, sanitizes filenames, shows status/progress, supports cancellation and opens completed files. Files are placed in the app-specific external Downloads directory.
 - `SitePermissionStore` stores optional remembered allow/block decisions for camera, microphone and location per normalized origin. Browser prompts require consent; Android runtime permissions are separately required. Settings lists and revokes remembered decisions and links to Android app-permission settings.
 - Clear browsing data removes WebView cache/form/history state, cookies, WebStorage, SYNTAX history and remembered site decisions. Bookmarks and downloaded files remain; Android app-level permissions are unchanged.
