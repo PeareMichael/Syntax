@@ -4,7 +4,7 @@
 **Repository:** `PeareMichael/Syntax`
 **Default branch preserved:** `main` at baseline `56492efe1e150f915cd202d71f76d6836ec3c99b`
 **Consolidation branch:** `goal-minus-1/project-consolidation`
-**Exact reviewed branch head:** `96caadf6a1f1dccd239851e23a89865b757dbb98`
+**Latest exact-head verification checkpoint at handover update:** `ff6ac9d4ad342d0770ff3d2b45dce8c0a5638fda` (later documentation-only roadmap alignment commits may advance the branch head).
 **PR:** [#10 — Establish Goal -1 project consolidation and recovery](https://github.com/PeareMichael/Syntax/pull/10), open, draft, base `main`.
 **Snapshot:** 25 December 2026 UTC.
 
@@ -18,7 +18,7 @@ The selected branch is not the default branch and is not a release baseline. PR 
 
 - All 22 repository branches were enumerated (21 working branches plus `main`).
 - All 10 pull requests were enumerated; all remain open/draft and none is merged.
-- PR #10 currently records 139 commits and 91 changed paths (+9,162/-171 in the latest PR snapshot).
+- At the `ff6ac9d4ad342d0770ff3d2b45dce8c0a5638fda` checkpoint, PR #10 records 145 commits and 92 changed paths (+9,257/-171). These are live PR snapshot counts, not unique contribution counts.
 - The latest compare of `main...goal-minus-1/project-consolidation` reports 139 commits ahead, zero behind and 91 changed paths.
 - The dated repository inventory records the 22 branch names and their exact heads at its inventory snapshot. The browser, contract, architecture, governance and recovery branch families have direct comparisons and disposition notes. The file-disposition matrix records the retained paths and their source branch families; the pull-request history audit records all 10 PRs, their branch/base relationships, commit counts, changed-file counts and review/comment checks.
 - All 10 PRs were checked for submitted reviews, inline review comments, review threads and issue comments; the recorded snapshot returned zero in each category.
@@ -29,12 +29,12 @@ Commit counts across branches and PRs overlap and must not be summed as unique c
 
 ## 3. Current exact-head verification
 
-The latest branch head is `96caadf6a1f1dccd239851e23a89865b757dbb98` (documentation-only commit preserving the historical 43-check validation report).
+The latest verified CI checkpoint at the time of this handover update is `ff6ac9d4ad342d0770ff3d2b45dce8c0a5638fda` (documentation-only roadmap update).
 
 GitHub Actions push runs on that exact head:
 
-- [Contract validation run 51702265659](https://github.com/PeareMichael/Syntax/actions/runs/51702265659), job `159826254886`: success. All validator, corpus-generation, Commons Compress structural-probe and deferred package/streaming steps completed successfully. This validates the pinned draft/reference snapshot, not a production plugin host.
-- [Android JVM unit-test run 51702265743](https://github.com/PeareMichael/Syntax/actions/runs/51702265743), job `159826280209`: success. The exact-head workflow ran `testDebugUnitTest` only and uploaded JUnit XML artifact `17815727371`. The immediately preceding code checkpoint `97cb3b4c86028097bead6dfc16b08e2dff4d7f81` had 34/34 tests inspected and passed (26 resolver + 8 navigation tests); the latest commit changes documentation only.
+- [Contract validation run 51703280849](https://github.com/PeareMichael/Syntax/actions/runs/51703280849), job `159829573280`: success on the exact checkpoint. All 17 reported job steps completed successfully, including Python checks, Ajv validation, hostile ZIP corpus generation, Commons Compress structural probe and deferred package/streaming validation. The earlier exact-head run [51702265659](https://github.com/PeareMichael/Syntax/actions/runs/51702265659) also succeeded. All validator, corpus-generation, Commons Compress structural-probe and deferred package/streaming steps completed successfully. This validates the pinned draft/reference snapshot, not a production plugin host.
+- [Android JVM unit-test run 51703280777](https://github.com/PeareMichael/Syntax/actions/runs/51703280777), job `159829698104`: success on the exact checkpoint. All 12 reported job steps completed successfully; the test task was `testDebugUnitTest` only and JUnit XML was uploaded. The earlier exact-head run [51702265743](https://github.com/PeareMichael/Syntax/actions/runs/51702265743) also succeeded. The exact-head workflow ran `testDebugUnitTest` only and uploaded JUnit XML artifact `17815727371`. The immediately preceding code checkpoint `97cb3b4c86028097bead6dfc16b08e2dff4d7f81` had 34/34 tests inspected and passed (26 resolver + 8 navigation tests); the latest commit changes documentation only.
 - Contract validation at the preceding code checkpoint passed 82 Python checks, four Draft 2020-12 schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic hostile ZIP vectors, 28 exact-code structural rejections and 16 deferred package-stage checks.
 
 The exact-head jobs did not assemble an APK, sign, install, run an emulator or deploy anything.
