@@ -296,3 +296,18 @@ The approved browser and Installer & Updates layouts remain locked. No merge, pr
 - APK build/assembly, signing, release, publication, deployment and merge remain approval-gated. Build and signed-release workflows remain manual-dispatch-only.
 - The older unintended run [51858397154](https://github.com/PeareMichael/Syntax/actions/runs/51858397154) was still reported in progress at the latest check; its debug artifact is not an approved deliverable. Do not claim its emulator job was cancelled.
 - Installer runtime lifecycle acceptance, full visual/theme acceptance, browser regression acceptance and final PMS integration/contract reconciliation remain outstanding. Source presence and compile-only checks do not close those items.
+
+
+## PMS contract and integration reconciliation — 25 December 2026
+
+Read-only comparison of the current installer branch and the independent Device 2 branch:
+
+- Installer branch head at review: `57aba0bfe9a2cd40f480284b3f2e38849f3f131d`.
+- Device 2 branch head at review: `2c4652cd094d20b27883c9dc9d94df4a2ef6148b`.
+- Device 2 closeout states PMS 0.1–0.6 source work is present on its branch, but its adapter remains fake/test-only: it does not download, hash, extract or install package bytes; enable/disable is metadata state; permission decisions are consent records, not OS-enforced sandbox grants; no plugin code/runtime is executed.
+- The installer branch contains the draft contract descriptor `contracts/host-contract.json` at `0.1.0-draft`, host API `1.0.0`, capability catalogue `1.0.0-draft`, fixture set `0.1.0-draft`, and runtime `syntax-js-sandbox` marked `proposed-unverified`. Its application source tree does not contain Device 2's `PluginManagementActivity` or `plugin/` implementation.
+- Device 2's status/handoff records also describe a separate immutable host-contract pin at `0.2.0-draft` / host API `1.1.0` with an additive default-deny diagnostics capability. This does not match the current installer branch's 0.1.0/1.0.0 descriptor. Version strings and protocol major alone do not establish compatibility.
+- Required next step is a controlled, read-only field-by-field reconciliation of the exact immutable Device 2 pin, host descriptor, catalogue, schemas, fixtures and protocol semantics against the current host branch. Preserve Device 2's pin and baseline; do not silently copy or rewrite it. No cross-branch integration or merge is accepted by this note.
+- Independent schema/fixture validation, hostile ZIP binary corpus generation, real package admission, publisher trust, isolated runtime, host broker enforcement and host-backed Device 2 installation tests remain unimplemented or unverified. No production PMS claim is made.
+
+This is a source/documentation comparison only. No Device 2 files or branch were modified.
