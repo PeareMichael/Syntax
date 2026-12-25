@@ -48,7 +48,7 @@ WebView's own cookies, cache and web storage remain provider-managed; browser re
 - Duplicate policy: normalized URL is unique; a duplicate insert is rejected without replacing the existing title.
 
 ### History
-- `history_id` (UUID, primary key)
+- `history_id` (SQLite integer primary key)
 - `url` (HTTP(S), sensitive)
 - `title` (bounded display text)
 - `visited_at` (UTC epoch milliseconds)
@@ -96,7 +96,14 @@ WebView's own cookies, cache and web storage remain provider-managed; browser re
 - Keep a backup only where the Android storage/backup policy and user expectations explicitly permit it; current manifest disables app backup, so do not assume backup exists.
 - Do not introduce destructive database reset as a migration fallback.
 
-## 6. Implementation order
+## 6. Implementation status
+
+- Homepage preferences remain in SharedPreferences with expanded regression coverage; execution is pending an approved Android instrumentation run.
+- Bookmarks use `BookmarkStore` in `syntax_browser_data.db` (schema version 1), with normalized unique URLs, insert/list/delete operations and native open/delete controls.
+- History uses `HistoryStore` in a separate `syntax_browser_history.db` (schema version 1), records successful top-level HTTP(S) page finishes, suppresses duplicate callbacks within three seconds, lists the latest 100 visits and provides a clear-all action. The separate database avoids conflicting first-creation callbacks between independent SQLiteOpenHelper classes.
+- Bookmark and history instrumentation tests have been added but have not been executed. No APK build or emulator test was started during this continuation.
+
+## 7. Implementation order
 
 1. Keep homepage in SharedPreferences; regression coverage now checks default value, valid HTTP save, rejected schemes preserving the previous value, and visibility through a second application context. Instrumentation execution remains pending because CI run #44 was cancelled during emulator startup.
 2. The first multi-record feature selected SQLiteOpenHelper, avoiding a new external dependency. `BookmarkStore` currently creates a version-1 app-private bookmarks table with a unique normalized URL, timestamp, list and delete operations. Its upgrade path deliberately fails rather than destructively resetting data until explicit migrations are added.
@@ -109,7 +116,7 @@ WebView's own cookies, cache and web storage remain provider-managed; browser re
 
 Do not implement all schemas in one speculative migration.
 
-## 7. Acceptance gates
+## 8. Acceptance gates
 
 - [ ] Data categories, ownership and retention rules are documented.
 - [ ] Homepage persistence and validation tests pass.
