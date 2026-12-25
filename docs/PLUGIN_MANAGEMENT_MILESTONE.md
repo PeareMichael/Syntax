@@ -66,7 +66,7 @@ After recording the closeout, Device 2 stops and waits for owner review. The nex
 
 ## Implementation evidence and final stop point
 
-The implementation and known limitations are recorded in [PMS closeout](./PLUGIN_MANAGEMENT_CLOSEOUT_2026-12-25.md). Final JVM verification passed **85 tests** (10 PMS, 75 existing), 0 failures/errors/skips, on tested code head `4f4786326ecce80ac1c97ae3670d8f35bb3f2fc7` in [workflow run 51839559607](https://github.com/PeareMichael/Syntax/actions/runs/51839559607). The uploaded test report was read back. The instrumented UI test and physical-phone validation remain unrun. The instrumented UI test and physical-phone validation have not been run.
+The implementation and known limitations are recorded in [PMS closeout](./PLUGIN_MANAGEMENT_CLOSEOUT_2026-12-25.md). Final JVM verification passed **85 tests** (10 PMS, 75 existing), 0 failures/errors/skips, and the Android instrumentation test source compiled successfully on head `938c9790f37a93bfac7e9ffae0c79749e4a49cb5` in [workflow run 51839744414](https://github.com/PeareMichael/Syntax/actions/runs/51839744414). The uploaded test report was read back. The instrumented UI test itself and physical-phone validation remain unrun. The instrumented UI test and physical-phone validation have not been run.
 
 PMS 0.5 is a fake-adapter contract/test path only. It is not a production plugin installer. No code execution runtime, package-byte signature verification, marketplace or individual plugin is included. The PMS metadata Enable/Disable flag does not execute code.
 
