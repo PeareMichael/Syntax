@@ -754,19 +754,13 @@ public final class MainActivity extends Activity {
    labels[i]=(i==selectedTab?"● ":"")+((title==null||title.trim().isEmpty())?"New tab":title)
        +"\n"+tabUrls.get(i);
   }
+  // Selecting a row switches immediately; it must never create another tab.
   new AlertDialog.Builder(this).setTitle("Open tabs")
-      .setItems(labels,(dialog,which)->manageTab(which))
+      .setItems(labels,(dialog,which)->switchTab(which))
       .setPositiveButton("New tab",(dialog,which)->createTab(
           BrowserPreferences.getHomePage(this),true))
-      .setNegativeButton("Close",null).show();
- }
- private void manageTab(int index){
-  if(index<0||index>=tabs.size())return;
-  new AlertDialog.Builder(this).setTitle("Tab "+(index+1))
-      .setMessage(tabUrls.get(index))
-      .setPositiveButton("Switch",(dialog,which)->switchTab(index))
-      .setNeutralButton("Close tab",(dialog,which)->closeTab(index))
-      .setNegativeButton("Cancel",null).show();
+      .setNeutralButton("Close current tab",(dialog,which)->closeTab(selectedTab))
+      .setNegativeButton("Done",null).show();
  }
  private void closeTab(int index){
   if(index<0||index>=tabs.size())return;
