@@ -45,6 +45,7 @@ public final class BrowserNavigationPolicyTest {
 
     @Test
     public void rejectsOutOfRangeAndMalformedPorts() {
+        assertFalse(BrowserNavigationPolicy.isAllowed("https://example.com:0/"));
         assertFalse(BrowserNavigationPolicy.isAllowed("https://example.com:65536/"));
         assertFalse(BrowserNavigationPolicy.isAllowed("https://example.com:-1/"));
         assertFalse(BrowserNavigationPolicy.isAllowed("https://example.com:bad/"));
