@@ -1,0 +1,121 @@
+package com.pearemichael.syntax;
+
+import android.net.Uri;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.security.GeneralSecurityException;
+import java.security.KeyFactory;
+import java.security.MessageDigest;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Base64;
+import java.util.Locale;
+
+/** Strict, fail-closed parser and verifier for the signed SYNTAX release manifest. */
+public final class BrowserUpdateManifest {
+    public static final String EXPECTED_PACKAGE = "com.pearemichael.syntax";
+    private static final String RELEASE_PATH = "/PeareMichael/Syntax/releases/download/";
+
+    public final String packageName;
+    public final long versionCode;
+    public final String versionName;
+    public final String apkUrl;
+    public final String sha256;
+
+    private BrowserUpdateManifest(String packageName, long versionCode, String versionName,
+                                  String apkUrl, String sha256) {
+        this.packageName = packageName;
+        this.versionCode = versionCode;
+        this.versionName = versionName;
+        this.apkUrl = apkUrl;
+        this.sha256 = sha256;
+    }
+
+    public static BrowserUpdateManifest parseAndVerify(String json, String pinnedPublicKeyBase64)
+            throws JSONException, GeneralSecurityException {
+        if (pinnedPublicKeyBase64 == null || pinnedPublicKeyBase64.trim().isEmpty()) {
+            throw new GeneralSecurityException("Publisher public key is not configured.");
+        }
+        JSONObject object = new JSONObject(json);
+        String packageName = object.getString("packageName");
+        long versionCode = object.getLong("versionCode");
+        String versionName = object.getString("versionName");
+        String apkUrl = object.getString("apkUrl");
+        String sha256 = object.getString("sha256").toLowerCase(Locale.US);
+        String signatureText = object.getString("signature");
+
+        if (!EXPECTED_PACKAGE.equals(packageName)) {
+            throw new GeneralSecurityException("Manifest package does not match SYNTAX.");
+        }
+        if (versionCode <= 0L || versionName.trim().isEmpty() || versionName.length() > 64) {
+            throw new GeneralSecurityException("Manifest version is invalid.");
+        }
+        if (!sha256.matches("[0-9a-f]{64}")) {
+            throw new GeneralSecurityException("Manifest SHA-256 digest is invalid.");
+        }
+        validateReleaseUrl(apkUrl);
+
+        byte[] encodedKey;
+        byte[] signatureBytes;
+        try {
+            encodedKey = Base64.getDecoder().decode(pinnedPublicKeyBase64.trim());
+            signatureBytes = Base64.getDecoder().decode(signatureText);
+        } catch (IllegalArgumentException error) {
+            throw new GeneralSecurityException("Manifest key or signature encoding is invalid.", error);
+        }
+        PublicKey publicKey = KeyFactory.getInstance("RSA")
+            .generatePublic(new X509EncodedKeySpec(encodedKey));
+        Signature verifier = Signature.getInstance("SHA256withRSA");
+        verifier.initVerify(publicKey);
+        verifier.update(canonicalPayload(packageName, versionCode, versionName, apkUrl, sha256)
+            .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        if (!verifier.verify(signatureBytes)) {
+            throw new GeneralSecurityException("Release manifest signature is invalid.");
+        }
+        return new BrowserUpdateManifest(packageName, versionCode, versionName, apkUrl, sha256);
+    }
+
+    public boolean isNewerThan(long installedVersionCode) {
+        return versionCode > installedVersionCode;
+    }
+
+    public boolean verifyApkDigest(InputStream input) throws GeneralSecurityException, IOException {
+        if (input == null) return false;
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        byte[] buffer = new byte[32768];
+        int count;
+        while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count);
+        StringBuilder actual = new StringBuilder(64);
+        for (byte value : digest.digest()) actual.append(String.format(Locale.US, "%02x", value & 0xff));
+        return MessageDigest.isEqual(
+            sha256.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+            actual.toString().getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+    }
+
+    public static String canonicalPayload(String packageName, long versionCode, String versionName,
+                                          String apkUrl, String sha256) {
+        return packageName + "\n" + versionCode + "\n" + versionName + "\n"
+            + apkUrl + "\n" + sha256.toLowerCase(Locale.US);
+    }
+
+    private static void validateReleaseUrl(String input) throws GeneralSecurityException {
+        Uri uri = Uri.parse(input);
+        String path = uri.getPath();
+        if (!"https".equalsIgnoreCase(uri.getScheme())
+            || !"github.com".equalsIgnoreCase(uri.getHost())
+            || (uri.getPort() != -1 && uri.getPort() != 443)
+            || uri.getUserInfo() != null
+            || uri.getQuery() != null
+            || uri.getFragment() != null
+            || path == null
+            || !path.startsWith(RELEASE_PATH)
+            || !path.toLowerCase(Locale.US).endsWith(".apk")) {
+            throw new GeneralSecurityException("APK URL must be an official HTTPS SYNTAX release asset.");
+        }
+    }
+}
