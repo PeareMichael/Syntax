@@ -506,3 +506,41 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - The inspected paths consistently reject non-HTTP(S) destinations for navigation/persistence, reject malformed authorities/credentials for sensitive origins and downloads, bound tab/download names, and use parameterized database operations.
 - No additional confirmed defect was identified from this source review. No production source change or test execution was performed.
 - Follow-up test coverage remains required on the exact current source commit; source inspection is not a substitute for running Gradle/JUnit or Android instrumentation.
+
+
+## Follow-on Goal 0 audit and acceptance mapping — 2026-12-25
+
+**Audit baseline:** requested checkpoint `e9aea92f549ae8037656ea97f8b124f88348e380`. The checkpoint commit was fetched directly and its diff confirms it only extended this status document. The branch's inspected source files were read through the repository contents API; the corresponding file/blob identifiers are retained in the audit evidence below. No source defect was confirmed in this pass, so no speculative production-code change was made.
+
+### Source audit coverage and findings
+
+- Address resolution: reviewed `BrowserAddressResolver.java` and its 47-case JVM test source. HTTP(S)-only output, credential rejection, IDN ASCII normalization, host/port parsing, malformed port rejection, and search fallback are represented in source/tests. Latest test execution remains unverified.
+- Persistence: reviewed `SitePermissionStore.java`, `BrowserTabSessionStore.java`, `BrowserDownloadStore.java`, `BookmarkStore.java` and `HistoryStore.java`. URL validation is applied at persistence boundaries; tab count and download names are bounded; permission decisions are restricted to HTTPS origins; database operations use parameterized selection arguments. No confirmed defect identified.
+- WebView and lifecycle: reviewed browser configuration, navigation callbacks, main-frame history recording, renderer-process recovery, tab restoration and Activity pause/resume handling in `MainActivity.java`. Source implementation is present; runtime lifecycle and renderer-recovery acceptance are not yet evidenced.
+- Permission handling: reviewed WebChromeClient media/location request routing, HTTPS-origin gating, remembered allow/deny decisions, Android runtime permission requests and cancellation/revocation paths. Source implementation is present; API 35 permission-flow execution remains pending.
+- Browser updater: reviewed `BrowserUpdateManifest.java`, `BrowserUpdateChecker.java` and `BrowserUpdateInstaller.java`. The parser validates the package/version/digest/release-asset URL, uses RSA/SHA-256 manifest verification, and the installer checks APK digest, package/version and installed signer before the Android installer handoff. The configured publisher public key is still empty and verification correctly fails closed. This is an unresolved release-update acceptance blocker, not a defect to bypass.
+- Signing governance: `docs/keys/SYNTAX_DEV_ANDROID_CERTIFICATE.md` records the temporary development certificate fingerprint. The actual keystore fingerprint has not yet been compared with that record. No signing operation is authorised by the general Goal 0 continuation instruction.
+
+### Goal 0 acceptance mapping
+
+| Acceptance area | Source / evidence state | Remaining acceptance evidence |
+|---|---|---|
+| Native Android browser shell and core navigation | Implemented in source; not yet accepted at runtime | Current-source compile/test evidence and emulator/physical-device browsing checks |
+| Address/search, HTTP(S), IDN and host:port handling | Implemented; focused JVM test source present | Execute the current JVM suite on the exact source commit |
+| Tabs and session restoration | Implemented; persistence source and instrumentation coverage present | API 35 instrumentation plus close/reopen and tab lifecycle checks |
+| Bookmarks and history | Implemented; storage source and instrumentation coverage present | Current API 35 CRUD/history execution and functional UI checks |
+| Downloads | Implemented; URL validation, filename bounds and collision suffixes present | Current API 35 execution, successful download/open/cancel checks |
+| Site permissions and browsing-data clearing | Implemented in source with HTTPS-only sensitive grants | API 35 allow/deny/remember/revoke and clear-data verification |
+| WebView security, lifecycle and renderer recovery | Security settings and recovery code present | Runtime tests on API 35; minimum API compatibility and accessibility review |
+| GitHub update discovery and signed manifest | Implemented in source; fails closed with empty pinned key | Approve/provision a dedicated updater trust anchor and signed manifest process; execute end-to-end verification |
+| APK digest, package/version/signer validation and installer handoff | Implemented in source | Verify actual signing certificate continuity; exact approved build/signing and user-mediated installer test |
+| Release-ready personal-use APK and physical-device operation | Not evidenced | Explicit build approval, explicit signing approval, artifact inspection, install approval and device acceptance |
+
+### Approval and execution controls retained
+
+- No Gradle build, APK assembly, APK signing, workflow dispatch/re-run, artifact creation/upload, physical-device installation, release/publication, deployment or PR merge was performed in this audit.
+- No approval is inferred for any particular APK build or signing operation. The existing temporary PKCS12 identity remains distinct from the updater RSA trust anchor and plugin publisher identity.
+- No new GitHub Actions run was started. Current-source JVM/API 35 results remain unverified; historical workflow results are not promoted to this source snapshot.
+- Device 2 plugin-host integration remains gated; this Goal 0 pass does not begin Goal 1 or merge PR #1.
+
+**Next action:** continue the remaining source/acceptance review and consolidate a single exact-commit validation plan. Before any APK build or signing step, stop for the specific approvals required by `docs/DEVELOPMENT_RULES.md`; the updater public-key decision must be resolved separately before signed update acceptance can pass.
