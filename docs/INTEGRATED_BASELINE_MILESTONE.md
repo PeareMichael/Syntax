@@ -2,7 +2,7 @@
 
 **Priority:** Highest active SYNTAX milestone  
 **Branch:** `integration/syntax-unified-baseline`  
-**Latest tested integration commit:** `8d4ab1e2c3c5e7c0789f162b602e3e034b3b2152`  
+**Latest tested integration commit:** `94f1e7177eb5b2901d7a9f4f7b7c4b7e7f8fda2f`  
 **Baseline:** Device 1 `feature/installer-full-ui-milestone`  
 **PMS source:** Device 2 `work/plugin-management-device-2`
 
@@ -22,7 +22,7 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 - [x] Source-level theme review completed for browser, installer and PMS: black backgrounds, green/green-muted text and controls, dark-green separators/surfaces; app theme supplies matching accent, status/navigation bar and alert-dialog colours. Approved browser layout remains intact.
 - [x] PMS activity updated for Android 11+ edge-to-edge system-bar and display-cutout insets; Android 15+ status/navigation bars are transparent over the black app background, with contrast scrims disabled to match the browser and installer handling.
 - [x] Manifest/resource processing and production Java compilation succeeded in CI.
-- [x] Integrated JVM unit-test task succeeded in CI; the latest inspected report contains 116 tests with no failures, errors or skips.
+- [x] Integrated JVM unit-test task succeeded in CI; the latest inspected report contains 120 tests with no failures, errors or skips.
 - [x] Android instrumentation test source compilation succeeded in CI, including the browser launch/address-bar/tab-controls smoke test, Installer dashboard test and PMS management screen test.
 - [x] Official Gradle Wrapper JAR checksum verification succeeded in CI.
 - [x] Workflow test-report artifact uploaded and available for inspection.
@@ -47,6 +47,10 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 - **Latest integration workflow:** [run 51849599910](https://github.com/PeareMichael/Syntax/actions/runs/51849599910) — completed successfully for exact branch HEAD `8d4ab1e2c3c5e7c0789f162b602e3e034b3b2152`.
 - **Latest job:** `unit-tests` — all steps completed successfully, including JVM unit tests, Android instrumentation test-source compilation and test-report upload.
 - Latest test-report artifact: `syntax-browser-unit-test-reports`, artifact ID `17872493700`; uploaded successfully. The two additional updater manifest rejection tests (`rejectsStringEncodedVersionCode` and `rejectsVersionCodeOutsideSignedLongRange`) are included in this successful run.
+- **Current integration workflow:** [run 51849824334](https://github.com/PeareMichael/Syntax/actions/runs/51849824334) — completed successfully for exact branch HEAD `94f1e7177eb5b2901d7a9f4f7b7c4b7e7f8fda2f`. Its first attempt was blocked during instrumentation-source dependency resolution by Maven Central HTTP 429; the failed job was retried without source changes and the retry passed.
+- **Current job:** `unit-tests` — every step passed, including Gradle Wrapper checksum, updater version consistency, JVM unit tests, Android instrumentation test-source compilation and report upload.
+- Current test-report artifact: `syntax-browser-unit-test-reports`, artifact ID `17873906248`; downloaded and inspected. **120 JVM tests passed, 0 failures, 0 errors and 0 skipped.** Suite breakdown: BrowserAddressResolverTest 47; BrowserUpdateCheckerTest 8; BrowserTabSelectionTest 6; BrowserUpdateInstallResultTest 5; BrowserUpdateInstallerTest 4; BrowserUpdateManifestTest 16; LocalPluginPermissionStoreTest 6; PluginInstallCoordinatorTest 6; PluginLifecycleTest 6; PluginPackageValidatorTest 6; PluginRepositoryTest 10.
+- The two APK size-boundary tests (`acceptsApkSizeLimitBoundary` and `rejectsNegativeAndOversizedApkLengths`) are included in the successful current run. Instrumentation test sources compile, but the tests are not executed on a device/emulator.
 - This workflow does not assemble an APK, launch an emulator, or execute instrumentation tests.
 
 ## Updater release readiness
