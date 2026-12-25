@@ -6,7 +6,7 @@
 
 ## 1. Delivery structure
 
-Keep the browser host and plugin sources in the same GitHub repository initially, but keep every plugin as an independent package boundary:
+Keep the SYNTAX browser host, host contract, schemas, SDK/interface definitions and shared validation tools in the SYNTAX repository. Keep each plugin implementation in its own independently maintained repository selected through Goal -0.5, while preserving the independent package boundary:
 
 ```text
 plugins/
@@ -31,9 +31,9 @@ tools/
     ...
 ```
 
-The repository is a source monorepo only. Each plugin has its own immutable plugin ID, version, manifest, payload inventory, test suite, package ZIP and release tag. One plugin's source or version must not be bundled into another plugin package. The host discovers releases by plugin ID and its configured release channel/tag convention; it must never assume a repository-wide latest release is the latest version of every plugin.
+The SYNTAX repository owns the host and versioned contract. Each plugin implementation may live in a separate repository and has its own immutable plugin ID, version, manifest, payload inventory, test suite, package ZIP and release tag. One plugin's source or version must not be bundled into another plugin package. The host discovers releases by plugin ID and its configured release channel/tag convention; it must never assume a repository-wide latest release is the latest version of every plugin.
 
-This avoids creating another repository or changing repository visibility before it is necessary. A later split into dedicated public/private repositories is not required to prove independent package installation and updates.
+Goal -0.5 is the accepted planning phase for selecting and preparing the separate plugin repository and coordinating the two-device workstreams. Do not assume a candidate repository is selected before its source audit and compatibility review.
 
 ## 2. Universal Diagnostics plugin
 
@@ -110,7 +110,7 @@ The reusable template includes:
 - All capabilities remain default-deny and revocable.
 - Universal Diagnostics receives no report data; host owns report generation and Copy/Export actions.
 - Self-Test receives only its own private storage and coarse health summary.
-- No publisher keys, signing, release publication, deployment, paid infrastructure, external repository creation or destructive action is part of this design.
+- No publisher keys, signing, release publication, deployment, paid infrastructure, external repository creation or destructive action is part of this design. Goal -0.5 must explicitly approve any repository creation or migration before it occurs.
 - The exact draft contract must be accepted and the runtime/device gates passed before source implementation is treated as production work.
 
 ## 7. Completion evidence

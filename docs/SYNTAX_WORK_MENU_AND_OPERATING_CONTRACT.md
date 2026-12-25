@@ -204,6 +204,8 @@ For meaningful work:
 
 Autonomy covers routine technical, architectural, sequencing, implementation, refactoring, documentation and safe repository decisions inside the approved goals. It is not blanket authority.
 
+Build selection is **release-first**. When the user explicitly requests an APK build, default to a release build unless they specifically request a debug build. Do not start a debug APK build unless the user specifically asks for one. Every individual APK build and rerun requires its own exact build plan and explicit approval; signing is a separate operation requiring separate explicit approval. Push/PR validation must never trigger an APK build.
+
 Obtain explicit approval before:
 - **Every APK build**, including debug APK builds and reruns.
 - Every individual APK signing operation.

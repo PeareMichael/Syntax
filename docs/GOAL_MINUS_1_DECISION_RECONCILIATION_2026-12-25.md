@@ -53,9 +53,9 @@ Treat `com.pearemichael.syntax.universaldiagnostics` as an earlier provisional p
 - The master roadmap says the complete reference plugin/template is developed in a separate plugin repository.
 - The product defaults and reference-plugin architecture use the existing SYNTAX monorepo, with independent plugin package boundaries and release tags.
 
-**Working resolution:** Keep browser host, plugin sources, templates, contracts and validation tools in the SYNTAX monorepo for the initial product. Each plugin remains independently packaged, versioned, tested, installed, updated and removable. A separate repository split is a future option, not a prerequisite.
+**Updated working resolution:** Keep the browser host, authoritative host contract, schemas, fixtures, SDK/interface definitions and shared validation tools in the SYNTAX repository. The user subsequently accepted Goal -0.5, which requires a separate repository for the parallel reference-plugin implementation workstream. The specific repository remains unselected until the Goal -0.5 source audit and compatibility review. Each plugin remains independently packaged, versioned, tested, installed, updated and removable.
 
-**Required doc action:** Correct the master roadmap's "separate plugin repository" wording; retain independent package/release semantics.
+**Required doc action:** Reconcile older monorepo-only architecture wording with the accepted Goal -0.5 two-repository plan. Keep host contract and shared SDK/validation authoritative in SYNTAX; select the separate plugin source repository only after audit.
 
 ### R-05 — Home page versus search provider
 **Conflicting sources:**
@@ -190,16 +190,16 @@ The successful contract workflow job log for run `51658834316`, job `15968277945
 **Conflicting sources:**
 - `SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md` defines the exact nine-control menu and button behaviours.
 - `DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md` is intentionally only an index.
-- Older development-rule documents repeat some button behaviour and mention an outdated separate plugin repository.
+- Older development-rule and reference-plugin documents repeat legacy button behaviour and the earlier monorepo-only plugin-source assumption.
 
-**Working resolution:** The Work Menu and Operating Contract is the single source for ChatGPT-facing controls and behaviour. Preserve exactly nine controls and their order; AUTO SUGGEST is a recommendation-only helper, not a tenth permanent menu button. Keep the index as an index; do not duplicate button definitions. Update development rules to point to the monorepo and current Goal -1/Goal 0 sequence.
+**Working resolution:** The Work Menu and Operating Contract is the single source for ChatGPT-facing controls and behaviour. Preserve exactly nine controls and their order; AUTO SUGGEST is a recommendation-only helper, not a tenth permanent menu button. Keep the index as an index; do not duplicate button definitions. Update development rules to reflect Goal -1 → accepted Goal -0.5 → Goal 0 and the approved repository boundary: SYNTAX owns the host contract/SDK; the reference plugin source lives in a separate repository selected after the Goal -0.5 audit.
 
 ### R-17 — Readiness gates versus Goal 0
 **Conflicting sources:**
 - The 24 December implementation-readiness gate places full browser-engine comparison and plugin runtime/trust/package gates before substantial implementation.
 - The 25 December owner-approved Goal 0 deliberately permits the minimum browser core and update foundation before the complete plugin platform.
 
-**Working resolution:** Proceed with Goal 0 browser-core implementation after Goal -1 consolidation without implementing a plugin runtime or accepting draft plugin contracts. Retain R2/R3/R4 plugin runtime, publisher trust and production package admission gates before any third-party plugin execution. The browser-only Goal 0 path must not claim that those plugin gates are closed.
+**Working resolution:** After Goal -1 consolidation, complete the accepted Goal -0.5 two-device/repository plan. Then proceed with Goal 0 browser-core implementation without implementing a plugin runtime or accepting draft plugin contracts. Retain plugin runtime, publisher trust and production package-admission gates before third-party plugin execution. The browser-only Goal 0 path must not claim those plugin gates are closed.
 
 ### R-18 — Historical development-key recovery instructions
 The roadmap contains earlier recovery notes that requested replacing a malformed secret and re-running verification. These notes describe the state before successful run `51682328730`. They are historical only and superseded by the verified development-identity status correction. Never repeat the old secret-replacement instruction or ask for values already verified.

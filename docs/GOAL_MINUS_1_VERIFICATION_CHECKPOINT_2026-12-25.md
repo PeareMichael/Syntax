@@ -79,7 +79,7 @@ The subsequent changes to audit documents and README are documentation-only. The
 
 ## 6. Latest Goal -1 exact-head verification — 25 December 2026
 
-**Latest integrated branch head:** `dd96ecb31c21f5d82f27ef62e01879f53fce8334`  
+**Latest exact tested code/documentation checkpoint:** `dd96ecb31c21f5d82f27ef62e01879f53fce8334`  
 **Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open/draft, not merged.
 
 ### Browser JVM tests

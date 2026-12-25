@@ -282,8 +282,8 @@ These records are evidence indexes and dated snapshots. The exact GitHub branch 
 ## 15. Latest execution checkpoint — 25 December 2026
 
 **Active branch:** `goal-minus-1/project-consolidation`  
-**Exact verified head:** `dd96ecb31c21f5d82f27ef62e01879f53fce8334`  
-**Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open/draft, unmerged; 89 changed files, 133 commits.
+**Latest exact tested checkpoint:** `dd96ecb31c21f5d82f27ef62e01879f53fce8334`  
+**Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open/draft, unmerged; 89 changed files, 134 commits.
 
 ### Plan and decisions already completed
 1. Inventory all 22 branch heads and 10 PRs; compare all 21 non-main branches against `main`.
@@ -295,8 +295,8 @@ These records are evidence indexes and dated snapshots. The exact GitHub branch 
 7. Consolidate the canonical README, roadmap, Work Menu/operating contract, evidence indexes and branch-family disposition.
 
 ### Latest exact verification
-- JVM-only run [51699377158](https://github.com/PeareMichael/Syntax/actions/runs/51699377158), job `159816910916`, exact head `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`: **34/34 tests passed** (26 resolver, 8 navigation). JUnit artifact `17814750535` was downloaded and inspected. No APK assembly.
-- Contract run [51699377255](https://github.com/PeareMichael/Syntax/actions/runs/51699377255), job `159816818389`, same runner head, pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`: 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic ZIP vectors, 28 exact-code structural rejections, 16 package-stage rejects including two streaming cases.
+- JVM-only run [51700261455](https://github.com/PeareMichael/Syntax/actions/runs/51700261455), job `159819697165`, exact head `dd96ecb31c21f5d82f27ef62e01879f53fce8334`: **34/34 tests passed** (26 resolver, 8 navigation). JUnit artifact `17814347360` was downloaded and inspected. No APK assembly.
+- Contract run [51700261477](https://github.com/PeareMichael/Syntax/actions/runs/51700261477), job `159819696859`, same runner head, pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`: 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic ZIP vectors, 28 exact-code structural rejections, 16 package-stage rejects including two streaming cases.
 - Latest historical APK build [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387): APK assembly and debug metadata/signature verification passed (100% APK build stage); API 35 emulator smoke test failed. No APK was built from the Goal -1 branch.
 
 ### Remaining Goal -1 work

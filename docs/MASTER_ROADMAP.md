@@ -51,7 +51,7 @@ SYNTAX is an Android browser and reusable plugin platform. It will provide a rel
 The project has two primary product goals:
 
 1. **SYNTAX Browser:** a native Android application with a secure GitHub-based browser update flow and GitHub-based plugin discovery, download, installation, update and removal. Goal 0 uses Android System WebView behind a replaceable internal engine boundary; later full-browser engine reconsideration remains evidence-led. The browser application itself is not a website wrapped in an APK.
-2. **Universal Diagnostics Plugin and Master Template:** a complete reference plugin and cloneable foundation for future plugins, maintained in the SYNTAX monorepo as independently packaged, versioned and installable plugins against the browser's versioned host contract. The browser and plugin are co-designed and tested together.
+2. **Universal Diagnostics Plugin and Master Template:** a complete reference plugin and cloneable foundation for future plugins, developed in the separate plugin repository selected during Goal -0.5, against the authoritative versioned host contract and SDK maintained in SYNTAX. The browser and plugin are co-designed and tested together.
 
 The browser and plugin foundation must be designed and tested together. The first complete plugin will be a diagnostics/admin plugin based on the universal template. It will serve as the end-to-end proof that the browser, plugin host, permissions, lifecycle, UI and package/update mechanisms work together.
 
@@ -468,7 +468,7 @@ The plan is deliberately limited to:
 1. A reliable native Android browser with GitHub-based browser updates.
 2. An independently installable plugin platform, proven by Universal Diagnostics and a second plugin generated from the master template.
 
-**Historical note (24 December 2026):** an earlier planning track considered a separate diagnostics repository and reviewed EXTENZA material for reusable concepts. That track is not the current SYNTAX delivery layout. The accepted initial layout is the SYNTAX monorepo with independent plugin package boundaries; EXTENZA remains a lessons-learned reference and is not copied blindly.
+**Historical note (24 December 2026):** an earlier working resolution preferred keeping plugin source in the SYNTAX monorepo. This was superseded by the user's later acceptance of Goal -0.5 and the two-device parallel plan. The current direction is a SYNTAX-owned host contract/SDK plus a separately maintained plugin implementation repository selected after audit. EXTENZA remains a lessons-learned reference and is not copied blindly.
 
 The detailed plan supersedes no existing security or approval boundary. In particular, no signing-key creation/change or signing operation is authorised by planning; each still requires explicit approval. Browser installation must use Android's supported installer flow, and the plan does not promise silent self-installation.
 
@@ -478,8 +478,8 @@ The detailed plan supersedes no existing security or approval boundary. In parti
 1. Verify and record repository access, branch and Actions configuration.
 2. Establish the project development/prevention standard in GitHub.
 3. Create the browser architecture and versioned plugin-contract specifications in SYNTAX.
-4. Keep EXTENZA as a lessons-learned reference only; do not make a separate diagnostics repository a prerequisite.
-5. Keep the SYNTAX host contract and independent plugin packages versioned in the SYNTAX monorepo.
+4. Keep EXTENZA as a lessons-learned reference only; audit any candidate diagnostics repository before selection.
+5. Keep the SYNTAX host contract, schemas, fixtures and SDK versioned in the SYNTAX repository; develop the independent reference plugin in the separate repository selected during Goal -0.5.
 6. After Goal -1 exits, complete Goal -0.5 two-device planning; then implement and verify Goal 0 before resuming the full plugin host/runtime work.
 7. Implement Universal Diagnostics only after the host/runtime foundation is ready; then prove the reusable template with the second independent plugin.
 
@@ -492,7 +492,7 @@ The governing working standard is [`docs/DEVELOPMENT_RULES.md`](DEVELOPMENT_RULE
 1. Use the Phase A and architecture-readiness addendum in `FIRST_TWO_GOALS_ACTION_PLAN.md` as the current checkpoint.
 2. Complete the target Android/device policy, browser-engine proof and plugin-runtime proof before accepting the architecture.
 3. Specify the browser-owned versioned plugin API, manifest/package format, threat model, data/migration contract and test fixtures.
-4. Keep the SYNTAX contract version and compatibility range in the same monorepo; preserve independent plugin package/version/release boundaries.
+4. Keep the SYNTAX contract version and compatibility range in the SYNTAX repository; pin that version in the separate plugin repository and preserve independent package/version/release boundaries.
 5. Complete Goal -1 consolidation, then Goal -0.5 two-device planning, before resuming Goal 0 implementation.
 6. Do not implement a full plugin runtime before Goal 0 is complete and its dependencies are ready.
 
@@ -645,7 +645,7 @@ Verified, redacted diagnostic:
 
 **Historical next action at that time (superseded):** replace only SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 in GitHub Actions with the complete Base64-encoded PKCS12 keystore bytes, then manually rerun Verify development signing secrets. Do not share secret values in chat. The original Android keystore value is not recoverable through the GitHub connector; if the complete original encoded value is no longer available, stop and arrange an approved development-keystore replacement rather than inventing or guessing a value.
 
-At that time the development-key priority remained open. This status was superseded by successful read-only verification run 51682328730; the current priority is Goal -1, followed by the accepted Goal -0.5 planning phase, then Goal 0. Existing build and each actual signing-operation approval gates remain unchanged.
+At that time the development-key priority remained open. This status was superseded by successful read-only verification run 51682328730; the current priority is Goal -1, followed by the accepted Goal -0.5 two-repository planning phase, then Goal 0. Existing build and each actual signing-operation approval gates remain unchanged.
 
 
 ## Recovered original Android keystore provisioning value — 24 December 2026
@@ -692,7 +692,7 @@ The development Android PKCS12 identity and development Ed25519 identity were va
 
 - Goal 0 uses Android System WebView as its initial browser engine behind a replaceable internal boundary. The broader full-browser engine evaluation remains available if later requirements or device evidence justify reconsideration.
 - API 26 is the current prototype's configured minimum only; it is not a final compatibility guarantee.
-- Keep browser host, plugins, template, contracts and tools in the SYNTAX monorepo initially. Plugins remain independently packaged and versioned.
+- Keep the browser host, authoritative contracts, schemas, fixtures and SDK in the SYNTAX repository. Develop the reference plugin and template in the separate repository selected during Goal -0.5, with independent packages and release history.
 - Canonical planned plugin IDs are `com.pearemichael.syntax.plugins.universal-diagnostics` and `com.pearemichael.syntax.plugins.sandbox-self-test`.
 - The intended home/new-tab surface is local SYNTAX UI; DuckDuckGo is the default search provider, not the final homepage.
 

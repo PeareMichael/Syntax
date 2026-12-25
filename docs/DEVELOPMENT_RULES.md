@@ -1,6 +1,6 @@
 # SYNTAX — Development Rulebook
 
-**Status:** Owner-requested working standard; reconciled for Goal -1 and Goal 0 on 2026-12-25  
+**Status:** Owner-requested working standard; reconciled for Goal -1, Goal -0.5 and Goal 0 on 2026-12-25  
 **Applies to:** SYNTAX browser and its coordinated plugin-platform work  
 **Authority:** This rulebook governs how work is carried out. The Master Roadmap and FIRST_TWO_GOALS_ACTION_PLAN remain the authoritative product scope, execution sequence and acceptance criteria. This rulebook does not create new product goals or override explicit approvals.
 
@@ -8,7 +8,8 @@
 
 Deliver the approved SYNTAX roadmap in order:
 1. **Goal -1 — Full Project Consolidation and Recovery:** preserve, audit, reconcile and consolidate all existing project work before selecting an implementation baseline.
-2. **Goal 0 — SYNTAX Core Foundation:** smallest usable installable Android app with a working WebView-backed browser engine, basic browser UI, address/search and navigation, persistent basic settings, and GitHub update discovery/download/verification/Android installer handoff with user confirmation.
+2. **Goal -0.5 — Two-Device Parallel Development Plan:** complete device/repository boundaries, contract versioning, independent work packages and integration gates before implementation.
+3. **Goal 0 — SYNTAX Core Foundation:** smallest usable installable Android app with a working WebView-backed browser engine, basic browser UI, address/search and navigation, persistent basic settings, and GitHub update discovery/download/verification/Android installer handoff with user confirmation.
 3. **Later goals:** complete Android browser; independent plugin host/platform; Universal Diagnostics and Sandbox Self-Test from a reusable template; full CI/device/install/update acceptance.
 
 Keep SYNTAX independent from EXTENZA, MYAI, Factory OS and Forge OS. EXTENZA is a source of lessons, not an implementation to copy blindly. Preserve the dark interface with restrained purple accents. Do not expand scope before the first two goals pass their acceptance gates.
@@ -55,7 +56,7 @@ Prefer complete, independently verifiable stages over excessive micro-stages. Me
 - Resolve critical interface and dependency questions before dependent implementation begins.
 - Once a decision is accepted, treat it as stable. Reopen it only when new evidence, a demonstrated defect, a material platform change or a genuine security/compatibility issue justifies reconsideration.
 - Do not prematurely freeze details that need prototype evidence. Version contracts deliberately and define compatibility and migration rules so they can evolve safely.
-- The SYNTAX monorepo owns the authoritative host contract, plugin sources, templates, schemas and validation tools. Plugins remain independently packaged, versioned, installed, updated and removed. EXTENZA-specific IDs, APIs, permissions, publisher identity, runtime assumptions and keys must not be copied blindly.
+- The SYNTAX repository owns the authoritative browser host, host contract, schemas, fixtures, SDK/interface definitions and shared validation tools. Plugin implementation source and its independent package/release pipeline will live in a separate repository selected during Goal -0.5. The repository candidate `PeareMichael/-Adim-diagnostics-plugin` is not selected until audited. Plugins remain independently packaged, versioned, installed, updated and removed. EXTENZA-specific IDs, APIs, permissions, publisher identity, runtime assumptions and keys must not be copied blindly.
 
 ## 6. Testing and evidence
 
@@ -74,6 +75,7 @@ Always distinguish planned, implemented, built, tested, installed, device-verifi
 
 - Establish the minimum useful Android project/build pipeline and safe CI early enough to expose integration problems, without over-engineering CI before it provides value.
 - Keep CI least-privilege. Do not allow ordinary validation workflows to sign or publish releases.
+- Build selection is release-first: when an APK build is explicitly requested, use a release build by default. Do not start a debug APK build unless the user specifically requests a debug build. Every APK build still requires its own exact build plan and explicit approval; signing requires separate explicit approval. Push/PR validation must never trigger an APK build.
 - Test components together as soon as their interfaces exist.
 - Diagnose failures from reproducible evidence and logs. Fix the root cause where possible.
 - Use bounded retries for transient failures; change strategy when an attempt fails. Preserve the last known-good commit and useful failure evidence.
@@ -108,15 +110,16 @@ A plan, command, button or autonomous-work request does not override these bound
 
 Follow the detailed action plan rather than inventing a competing roadmap. In broad terms:
 1. Complete Goal -1 repository inventory, preservation, reconciliation and consolidation.
-2. Implement and verify Goal 0's minimum installable browser, persistent settings and GitHub update/installer path.
-3. Complete the broader browser feature set and its compatibility/update acceptance.
-4. Implement the plugin host/runtime only after its contract, trust, package admission and runtime gates are evidenced.
-5. Build and verify Universal Diagnostics as the first independent plugin.
-6. Extract the reusable template only after Diagnostics proves the contract.
-7. Generate and verify Sandbox Self-Test as the second independent plugin.
-8. Complete plugin update, migration, rollback and recovery flows.
-9. Complete exact-commit regression, security and physical-device acceptance for each goal.
-10. Deliver only verified personal-use artifacts and evidence.
+2. Complete the accepted Goal -0.5 two-device plan, including selecting/auditing the separate plugin repository and defining the versioned host-contract boundary.
+3. Implement and verify Goal 0's minimum installable browser, persistent settings and GitHub update/installer path.
+4. Complete the broader browser feature set and its compatibility/update acceptance.
+5. Implement the plugin host/runtime in SYNTAX only after its contract, trust, package admission and runtime gates are evidenced; develop the reference plugin in the selected separate repository.
+6. Build and verify Universal Diagnostics as the first independent plugin.
+7. Extract the reusable template only after Diagnostics proves the contract.
+8. Generate and verify Sandbox Self-Test as the second independent plugin.
+9. Complete plugin update, migration, rollback and recovery flows.
+10. Complete exact-commit regression, security and physical-device acceptance for each goal.
+11. Deliver only verified personal-use artifacts and evidence.
 
 Do not skip dependencies or mark a gate complete because documentation exists.
 
