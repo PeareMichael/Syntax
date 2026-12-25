@@ -587,3 +587,29 @@ This is a cache lifecycle safety correction only. Both approved layouts and the 
 - Both owner-approved layouts remain unchanged. Rendered visual/accessibility acceptance remains open because no emulator or device test was performed.
 - PMS / Device 2 integration remains blocked: no accepted Device 1 host integration resolving trust/admission, consent, manager/lifecycle wiring and the immutable contract mismatch was found. Experimental runtime branches remain separate evidence, not an accepted host baseline.
 - No APK build/assembly, signing, release, publication, deployment, merge or device test was performed.
+
+## Fast Execution source-acceptance continuation — 25 December 2026
+
+### Live GitHub recovery
+
+- Repository: `PeareMichael/Syntax`.
+- Active PR branch: `fix/installer-retained-state-lifecycle`.
+- Live PR #19 head at review start: `ac0a26e989e16f918f76b9eedb14a1fb5d0bd96e`; PR remains open, draft and unmerged.
+- The supplied prior checkpoint `8855657dfffd9c68e212ecc5ce2f9e59fccd3498` is an ancestor of the live head. GitHub comparison reports exactly two commits ahead and zero behind; the intervening changes are documentation-only.
+- The latest PR changed-file inventory remains six paths: the two workflow definitions, installer source and instrumentation test files, and this milestone document. No browser layout or installer layout resource is part of the PR diff.
+
+### Source acceptance review
+
+- Re-read the current-branch versions of `InstallerActivity.java`, `BrowserUpdateInstaller.java`, `BrowserUpdateChecker.java`, `BrowserUpdateManifest.java` and `InstallerActivityTest.java`.
+- Reviewed DownloadManager completion/failure/timeout/cancellation, downloaded-file size limits, private-cache copying, digest and APK identity/signer verification, retained FileProvider URI checks, synchronous pending metadata persistence and rollback, Activity configuration retention, cancellation/persistence locking, cleanup fail-closed behaviour and focused regression coverage.
+- Rechecked the existing test coverage for retained-state recovery, cancellation before and after persistence, trusted/untrusted URI deletion, invalid pending metadata and preservation of the current pending archive.
+- No additional reproducible source defect was established in this pass. No speculative production change or new dependency was introduced.
+
+### Current acceptance boundaries
+
+- The last recorded successful no-emulator validation remains [run 51861903386](https://github.com/PeareMichael/Syntax/actions/runs/51861903386), on exact source/documentation checkpoint `8855657dfffd9c68e212ecc5ce2f9e59fccd3498`. Later commits up to the live PR head at review start change documentation only; they do not change the validated source or instrumentation test files.
+- JVM unit tests and Android instrumentation Java source compilation are the recorded tasks. Instrumentation tests are not executed.
+- Both approved layouts remain unchanged. Visual rendering/accessibility acceptance remains pending owner-run validation.
+- PMS Device 2 integration remains blocked until an accepted host integration resolves publisher trust/admission, explicit consent, host manager/lifecycle wiring and the immutable contract mismatch. Experimental runtime branches do not satisfy this gate.
+- Emulator tests remain skipped. The owner will personally test a future APK after explicitly approving its build.
+- Build and signed-release workflows remain manual-dispatch-only. No APK build/assembly, signing, release, publication, deployment, emulator/phone test or merge was performed.
