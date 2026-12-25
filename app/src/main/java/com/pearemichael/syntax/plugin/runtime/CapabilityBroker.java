@@ -113,6 +113,7 @@ public final class CapabilityBroker {
         try {
             request = new JSONObject(rawRequest);
             requestId = request.optString("id", "invalid");
+            requireOnly(request, "protocol", "type", "id", "method", "params");
             if (!PROTOCOL.equals(request.optString("protocol"))
                     || !"request".equals(request.optString("type"))
                     || !ID.matcher(requestId).matches()) {
@@ -188,8 +189,12 @@ public final class CapabilityBroker {
                 default:
                     return error(requestId, "UNKNOWN_METHOD", "Method is not supported");
             }
-            return new JSONObject().put("protocol", PROTOCOL).put("type", "response")
+            String response = new JSONObject().put("protocol", PROTOCOL).put("type", "response")
                 .put("id", requestId).put("ok", true).put("result", result).toString();
+            if (response.getBytes(StandardCharsets.UTF_8).length > MAX_MESSAGE_BYTES) {
+                return error(requestId, "RESOURCE_LIMIT", "Response exceeds size limit");
+            }
+            return response;
         } catch (JSONException | IllegalArgumentException exception) {
             return error(requestId, "INVALID_PARAMS", "Request parameters are invalid");
         } catch (Exception exception) {
