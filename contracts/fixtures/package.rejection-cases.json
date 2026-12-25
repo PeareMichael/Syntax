@@ -1,5 +1,5 @@
 {
-  "fixtureSet": "syntax.plugin-contract/0.1.0-draft",
+  "fixtureSet": "syntax.plugin-contract/0.2.0-draft",
   "cases": [
     {
       "id": "absolute-path",
@@ -38,7 +38,7 @@
     },
     {
       "id": "unicode-normalization-collision",
-      "mutation": "Two paths collide after Unicode NFC normalization",
+      "mutation": "Two canonically equivalent non-ASCII paths are rejected by the v1 ASCII-only rule before NFC collision processing",
       "expected": "reject_before_extraction"
     },
     {
@@ -103,12 +103,12 @@
     },
     {
       "id": "untrusted-publisher",
-      "mutation": "Signature valid but publisher key is not trusted",
+      "mutation": "Test verifier stub treats the placeholder signature as valid; publisher trust state is unknown",
       "expected": "reject_before_activation"
     },
     {
       "id": "revoked-key",
-      "mutation": "Publisher key is revoked",
+      "mutation": "Test verifier stub treats the placeholder signature as valid; publisher trust state is revoked",
       "expected": "reject_before_activation"
     },
     {
