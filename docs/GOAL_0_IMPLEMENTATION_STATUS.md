@@ -499,3 +499,10 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - No build, signing, workflow dispatch, APK artifact creation, installation, release, or merge was performed.
 - Current-source JVM/API 35 execution, visual review, physical-device acceptance and the complete signed update path remain unverified. Existing prior workflow evidence is not promoted to current-head evidence.
 - **Next action:** continue focused review of the remaining browser storage/resolver/test contracts, then consolidate source-only fixes and prepare one evidence-driven validation attempt subject to the exact build/signing approvals in this rulebook.
+
+### Follow-on storage and address-resolution review
+
+- Reviewed `BrowserAddressResolver`, `SitePermissionStore`, `BrowserTabSessionStore`, `BrowserDownloadStore`, `BookmarkStore`, `HistoryStore` and the resolver/download regression test source at the branch head after the audit checkpoint.
+- The inspected paths consistently reject non-HTTP(S) destinations for navigation/persistence, reject malformed authorities/credentials for sensitive origins and downloads, bound tab/download names, and use parameterized database operations.
+- No additional confirmed defect was identified from this source review. No production source change or test execution was performed.
+- Follow-up test coverage remains required on the exact current source commit; source inspection is not a substitute for running Gradle/JUnit or Android instrumentation.
