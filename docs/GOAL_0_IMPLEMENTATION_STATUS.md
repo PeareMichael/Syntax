@@ -280,3 +280,11 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Read-back verification for all source and test changes is recorded in the sections above. These tests have not been executed.
 - Current validation constraints remain unchanged: no local Gradle/Android SDK/ADB runner, no connected workflow-dispatch action, and the Android build workflow is not on the default branch. No Actions run was started and no default-branch change was made.
 - PR #1 remains draft/open/unmerged. Goal 0 remains incomplete pending current-head JVM tests, APK assembly/signature verification, API 35 emulator tests, real browser runtime checks and visual/accessibility validation. Device 2 remains paused.
+
+## Site-permission search-fallback isolation — 25 December 2026
+
+- Follow-up review found an important flaw in the prior hardening: `BrowserAddressResolver` intentionally converts malformed address-bar input into a search URL. Reusing it inside the permission store could therefore map invalid permission-origin text to the search provider's HTTPS origin.
+- Corrected `SitePermissionStore.normalizeOrigin` to parse the original supplied value directly with strict `java.net.URI`; it now requires a syntactically valid HTTPS URI, a real host and authority, no credentials, and a valid explicit port. It no longer invokes the address-bar resolver.
+- Added regression assertions proving malformed origin text is rejected and cannot be stored as a DuckDuckGo permission.
+- Read-back verified: `SitePermissionStore.java` blob `2d1039a6c2772f4cff26f3b5237b39a73236ff52`; `BrowserEngineSmokeTest.java` blob `ea9d297812dd9d7890e3152caefeb2561aa2dc45`.
+- Runtime tests have not been executed. This change is source- and test-readback verified only.
