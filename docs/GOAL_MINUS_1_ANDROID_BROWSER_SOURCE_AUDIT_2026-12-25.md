@@ -159,3 +159,18 @@ These are identified gaps, not a new scope expansion. They are part of the alrea
 ## 9. Safety
 
 This source audit was read-only. No source code, workflow, branch or PR was changed by the audit. No APK was built, no signing operation was performed, no secrets were read, and no branch or PR was merged or deleted.
+
+
+## 10. Evidence correction after artifact inspection
+
+The failure previously noted for run `51682603387` is now diagnosed. It occurred on the older implementation-branch commit `2c7229ac8b6d1802db7e06fb096e19924181385d`, not on the later recovery branch head reviewed for this source audit.
+
+The uploaded artifact (ID `17808665757`) contains:
+- Unit report: 12 resolver tests, 0 failures on the older branch commit.
+- API 35 instrumentation report: 1 test, 1 failure.
+- Exact cause: `WebView.getSettings()` was called on the instrumentation runner thread rather than the main/UI thread (test source line 58).
+- Empty engine probe logcat.
+
+The main-thread correction is present in the later API 35 fix/PR #5 and in the reviewed cumulative recovery-branch test source. The corrected recovery-branch head has **not** yet been validated by a new CI run. The 21 resolver tests and 7 navigation-policy tests visible in the recovery source are test source counts, not test execution results for that branch head.
+
+Run `51665026405` is an earlier successful unit-test/debug-assembly run and did not execute Android emulator instrumentation. The exact current browser acceptance status is therefore: resolver/policy code and expanded tests exist; older API 35 instrumentation failure is explained and source-corrected later; exact recovery-head instrumentation remains unverified.
