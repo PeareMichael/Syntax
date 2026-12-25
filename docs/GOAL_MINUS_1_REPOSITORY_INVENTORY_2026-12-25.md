@@ -36,7 +36,7 @@ The following 22 branch names and head SHAs were returned by the paginated branc
 | `fix/api35-webview-main-thread-smoke-test` | `342cd0b9426db5aa6a12b743464faa83d44d3f18` |
 | `fix/browser-session-restore-test-access` | `2cbfc3ba09857f58af2b67d9dd0bc7d6e1dd2131` |
 | `fix/zip-probe-maven-invocation` | `876ddd560b8ce5bd9b0139c8e763a3b8047b7c68` |
-| `goal-minus-1/project-consolidation` | `1cac5b4293c4fa66f3126ed4bb863402551449c8` |
+| `goal-minus-1/project-consolidation` | `3787f1e049dfaec5719cebadebdd4e512a189296` |
 | `goals/syntax-core-foundation` | `4ee5092fcdba15dd8531c1d48ca6a8779df42212` |
 | `implementation/android-browser-foundation` | `2c7229ac8b6d1802db7e06fb096e19924181385d` |
 | `improvements/browser-p1-hardening` | `8f21c7880a71f562fa1d958250fa5be692f01441` |
@@ -268,7 +268,7 @@ This supersedes run 51658834316 as the latest contract-validation evidence. It r
 
 ## 15. Current Goal -1 integration checkpoint — 25 December 2026
 
-The Goal -1 branch contains the selective integration candidate combining the Android browser foundation, contract/reference-validation work, decision records and project governance. Current verified branch head: `1cac5b4293c4fa66f3126ed4bb863402551449c8`. PR #10 remains open/draft against `main`; GitHub reports 79 changed files, 92 commits, +7,588/-133 lines. It has not been merged.
+The Goal -1 branch contains the selective integration candidate combining the Android browser foundation, contract/reference-validation work, decision records and project governance. Latest branch head: `3787f1e049dfaec5719cebadebdd4e512a189296`. The latest source/test checkpoint is its code-identical ancestor `1cac5b4293c4fa66f3126ed4bb863402551449c8`; the later commits only refresh this inventory. PR #10 remains open/draft against `main`; GitHub reports 79 changed files, 94 commits, +7,655/-133 lines. It has not been merged.
 
 Exact verification at that head:
 - Android JVM unit-test run [51696772098](https://github.com/PeareMichael/Syntax/actions/runs/51696772098), job `159808298866`: success. Downloaded JUnit XML artifact `17812249891` was inspected. Resolver: 25 tests, 0 failures, 0 errors, 0 skipped. Navigation policy: 8 tests, 0 failures, 0 errors, 0 skipped. Total **33/33**.
@@ -296,7 +296,7 @@ GitHub returned **22 branches** (including `main`) and **10 pull requests**. All
 | `fix/api35-webview-main-thread-smoke-test` | 44 | 14 | 28 |
 | `fix/browser-session-restore-test-access` | 74 | 14 | 31 |
 | `fix/zip-probe-maven-invocation` | 98 | 18 | 33 |
-| `goal-minus-1/project-consolidation` | 92 | 0 | 79 |
+| `goal-minus-1/project-consolidation` | 94 | 0 | 79 |
 | `goals/syntax-core-foundation` | 2 | 0 | 2 |
 | `implementation/android-browser-foundation` | 41 | 14 | 28 |
 | `improvements/browser-p1-hardening` | 70 | 14 | 31 |
@@ -343,3 +343,15 @@ The inventory now covers all 22 branch heads and all 10 PRs, with base/head refe
 - Java ZIP probe review for broad exception handling, unused pinned path, root-size/gap checks and precise rejection-code assertions.
 
 No branch, PR, commit, source file, workflow, history or artifact was deleted or discarded by this inventory. PR #10 remains draft until the outstanding audit, reconciliation, preservation and verification items are complete.
+
+
+## 17. Pull-request discussion and review audit — 25 December 2026
+
+All ten PRs were checked through their review, inline review-comment and issue-comment endpoints (first page, 100 items per endpoint). Results:
+- PR #1–#10: **0 submitted reviews** each.
+- PR #1–#10: **0 inline review comments** each.
+- PR #1–#10: **0 issue/PR conversation comments** each.
+
+There are therefore no existing review threads or comment decisions to reconcile in the inspected PR endpoints. This does not imply that commit history, workflow logs, branch protection or external discussions are empty; those remain separate audit sources.
+
+At this update, the exact Goal -1 branch head is `3787f1e049dfaec5719cebadebdd4e512a189296`; the latest source/test checkpoint `1cac5b4293c4fa66f3126ed4bb863402551449c8` remains its ancestor. PR #10 is open/draft, 79 changed files, 94 commits, +7,655/-133 lines. No merge or destructive action occurred.
