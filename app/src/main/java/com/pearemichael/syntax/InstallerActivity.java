@@ -438,6 +438,36 @@ public final class InstallerActivity extends Activity {
 
     private void prepareInstall() {
         if (pendingUri == null || busy) return;
+        Uri retainedUri = pendingUri;
+        String retainedDigest = pendingDigest;
+        long retainedVersionCode = pendingVersionCode;
+        String retainedVersionName = pendingVersionName;
+        setBusy(true, "Rechecking the retained update package before Android installation…");
+        new Thread(() -> {
+            Exception failure = null;
+            try {
+                BrowserUpdateInstaller.verifyRetainedPackage(getApplicationContext(), retainedUri,
+                    retainedDigest, retainedVersionCode, retainedVersionName);
+            } catch (Exception error) {
+                failure = error;
+            }
+            Exception problem = failure;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                setBusy(false, null);
+                if (problem != null) {
+                    lastStatus = "Retained update re-verification failed: " + safeMessage(problem)
+                        + ". Android was not given the package.";
+                    render();
+                    return;
+                }
+                continueInstallAfterVerification();
+            });
+        }, "syntax-installer-reverify").start();
+    }
+
+    private void continueInstallAfterVerification() {
+        if (pendingUri == null) return;
         if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
             new AlertDialog.Builder(this)
                 .setTitle("Allow update installation")
@@ -473,7 +503,7 @@ public final class InstallerActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQUEST_INSTALL_PERMISSION) {
             if (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) {
-                launchInstaller();
+                prepareInstall();
             } else {
                 lastStatus = "Installation permission was not enabled. The verified package remains available.";
                 render();
