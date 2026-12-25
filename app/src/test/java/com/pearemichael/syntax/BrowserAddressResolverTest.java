@@ -24,6 +24,18 @@ public class BrowserAddressResolverTest {
  @Test public void portAboveMaximumBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A65536",BrowserAddressResolver.resolve("https://example.com:65536"));}
  @Test public void portZeroBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A0",BrowserAddressResolver.resolve("https://example.com:0"));}
  @Test public void maximumPortIsAccepted(){assertEquals("https://example.com:65535",BrowserAddressResolver.resolve("https://example.com:65535"));}
+ @Test public void downloadUrlPreservesValidHttpAddress(){assertEquals("http://example.com/file.zip?token=abc",BrowserDownloadStore.normalizeDownloadUrl("http://example.com/file.zip?token=abc"));}
+ @Test public void downloadUrlPreservesValidHttpsAddress(){assertEquals("https://example.com/file.zip",BrowserDownloadStore.normalizeDownloadUrl("https://example.com/file.zip"));}
+ @Test public void downloadUrlRejectsSearchText(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("download this file"));}
+ @Test public void downloadUrlRejectsMalformedAddress(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("https://"));}
+ @Test public void downloadUrlRejectsUnsupportedScheme(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("javascript:alert(1)"));}
+ @Test public void downloadUrlRejectsCredentials(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("https://user:pass@example.com/file.zip"));}
+ @Test public void downloadUrlRejectsMalformedPort(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("https://example.com:bad/file.zip"));}
+ @Test public void downloadUrlRejectsEmptyPort(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("https://example.com:/file.zip"));}
+ @Test public void downloadUrlRejectsZeroPort(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("https://example.com:0/file.zip"));}
+ @Test public void downloadUrlRejectsOutOfRangePort(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("https://example.com:65536/file.zip"));}
+ @Test public void downloadUrlRejectsNullInput(){assertNull(BrowserDownloadStore.normalizeDownloadUrl(null));}
+
  @Test public void homepageDefaultsToHttps(){assertEquals("https://example.com",BrowserAddressResolver.resolveWebAddress("example.com"));}
  @Test public void homepagePreservesHttpScheme(){assertEquals("http://example.com/",BrowserAddressResolver.resolveWebAddress("http://example.com/"));}
  @Test public void homepageRejectsBlankInput(){assertNull(BrowserAddressResolver.resolveWebAddress(" "));}
