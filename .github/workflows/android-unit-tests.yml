@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - goal-minus-1/project-consolidation
+      - goal-minus-0.5/engineering-readiness
   workflow_dispatch:
 
 permissions:
