@@ -117,6 +117,8 @@ public final class PluginZipAdmissionVerifier {
         boolean committed = false;
         try {
             extractAndVerify(archive, staging, expected, record, archiveDigest);
+            if (!constantTimeEquals(sha256(archive), archiveDigest))
+                throw new SecurityException("Archive changed during admission");
             if (destination.exists()) throw new SecurityException("Package destination appeared during admission");
             Files.move(staging.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE);
             committed = true;
