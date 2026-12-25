@@ -3,7 +3,7 @@
 **Goal:** Native Android browser core  
 **Repository:** `PeareMichael/Syntax`  
 **Working branch:** `implementation/android-browser-foundation`  
-**Latest verified browser source commits:** `e84700d09dad6d6dbfec1781a74300b9bf381efd` (IDN normalization), `390ddd843519339c3283f0131505e9df08391cc3` (resolver tests), `404411b51e167887ac6d21d941c473b6b4039b41` (WebView lifecycle), `46fcd4a222abd7660ae095301366a923f63fac5a` (lifecycle instrumentation), `c828dffc9ad6277d867fc8e9d14016bfa6e72b31` (HTTP browsing policy), and `7a3dc07a45477dbf09edfe92c3d8e0d5fac4db33` (HTTP policy instrumentation assertion), `3f2eeafe130b79d078c02be15899a49108ba0cd0` (host-and-port address parsing), `7f316cfb29a1ee6144e31595915b8a55006c1855` (host-and-port regression tests), and `19019ce99428beea35f0477ab50249f3e03d9f58` (collision-safe download names) and `eec9ff197596feb198550870a463497f8f47547a` (download-name instrumentation tests)  
+**Latest verified browser source commits:** `e84700d09dad6d6dbfec1781a74300b9bf381efd` (IDN normalization), `390ddd843519339c3283f0131505e9df08391cc3` (resolver tests), `404411b51e167887ac6d21d941c473b6b4039b41` (WebView lifecycle), `46fcd4a222abd7660ae095301366a923f63fac5a` (lifecycle instrumentation), `c828dffc9ad6277d867fc8e9d14016bfa6e72b31` (HTTP browsing policy), and `7a3dc07a45477dbf09edfe92c3d8e0d5fac4db33` (HTTP policy instrumentation assertion), `3f2eeafe130b79d078c02be15899a49108ba0cd0` (host-and-port address parsing), `7f316cfb29a1ee6144e31595915b8a55006c1855` (host-and-port regression tests), `19019ce99428beea35f0477ab50249f3e03d9f58` (collision-safe download names), `eec9ff197596feb198550870a463497f8f47547a` (download-name instrumentation tests), and `da02976cd776a592a74f75119841ba76c7485203` / `559b41941ec69b19557c0bdb501d6d691211fe62` (latest approved governance/signing records)  
 **Latest coordination record:** `14f5cba344b514df368c6687e6a5fdea72b879c5` (Device 2 V0.7 host handoff response; documentation only)  
 **Status:** Active implementation; not accepted as complete.
 
@@ -28,6 +28,7 @@
 - [x] WebViews receive `onPause()`/`onResume()` alongside the Activity lifecycle so background tabs also suspend and resume their WebView work. Source saved and read-back verified in commit `404411b51e167887ac6d21d941c473b6b4039b41`; runtime lifecycle verification remains pending.
 - [x] GitHub latest-release discovery and strict signed-manifest verifier.
 - [x] APK download verification, package/version inspection, installed-certificate comparison and Android installer handoff with user confirmation.
+- [x] Development signing secret provisioning verified separately on `main`: GitHub Actions run #3 / ID `51682328730`, job `159760552258`, completed successfully. Its redacted log confirms all five development secrets are present, the Android PKCS12 keystore opens with the configured alias/password and contains a private-key entry, and the Ed25519 PKCS#8 key matches its recorded public key. The workflow explicitly performed no APK build, signing, artifact upload or release. Development certificate metadata is recorded in `docs/keys/SYNTAX_DEV_ANDROID_CERTIFICATE.md` (copied to this branch in commit `291ff4403e20960bfbc2c323af8bdfe53aed72b5`). This is not a production release key or the browser update-manifest trust anchor.
 - [x] Architecture, data-lifecycle and update-manifest documentation updated.
 
 ## Tests and evidence
@@ -54,11 +55,11 @@
 - [ ] Activity recreation, multi-tab lifecycle, WebView pause/resume and renderer-crash recovery verified at runtime (implementations are present in source).
 - [ ] Accessibility and minimum-supported-API review completed.
 
-Tests are not marked as passed until their actual result is inspected. The user has authorised autonomous source changes, compilation checks, APK builds, unit tests and emulator tests for Goal 0; do not ask for separate approval for each run. Physical-device installation, production signing/publishing, merging to `main`, spending money and irreversible external actions still require explicit approval.
+Tests are not marked as passed until their actual result is inspected. Source-code changes and routine static review may continue autonomously. The current authoritative `docs/DEVELOPMENT_RULES.md` requires explicit approval for each APK build (including a debug build) and each signing operation; a general instruction to finish Goal 0 does not itself approve a particular build or signing action. Do not start a debug APK build unless the user specifically requests that exact build. Physical-device installation, production signing/publishing, merging to `main`, spending money and irreversible external actions still require explicit approval.
 
 ## Remaining implementation
 
-1. Configure and pin the official publisher public key, then publish a signed manifest and matching APK release asset.
+1. Configure the separate RSA publisher public key for the browser update manifest, then publish a signed manifest and matching APK release asset after the required signing/build approvals. The verified development Android keystore is for development APK identity; the separate Ed25519 development key is for plugin publisher tests. Neither is the RSA update-manifest public key currently expected by `BrowserUpdateManifest`.
 2. Execute the signed update check/download/digest/package/signing-certificate/Android installer flow on an authorised test device.
 3. Exercise renderer-process recovery and harden lifecycle behaviour with authorised runtime tests.
 4. Exercise remembered per-origin site permission decisions, revocation and Android app-permission handoff.
@@ -75,7 +76,7 @@ A production update verifier fails closed until the official publisher public ke
 - The Android browser workflow remains manual-dispatch only; pushes must not automatically trigger APK builds or emulator tests.
 - The JVM unit-test workflow is also manual-dispatch only to conserve Actions minutes; its latest recorded runs #11 and #12 passed. Do not trigger duplicate runs for documentation-only changes.
 - Minimise GitHub Actions consumption: perform inexpensive/local checks first, batch related changes, inspect existing runs before dispatching, and use one targeted workflow run only when it provides meaningful new evidence. Avoid rerunning successful jobs or repeating equivalent runs. Prefer local execution where available; do not assume Actions minutes are unlimited or free.
-- The latest implementation commits were checked for push-triggered workflow runs; none were returned. Both workflows remain manual-dispatch only. The current execution environment has Java 21 but no Gradle executable or Android SDK/ADB, so Gradle and emulator checks cannot be run locally here.
+- The latest implementation commits were checked for push-triggered workflow runs; none were returned. Both browser workflows remain manual-dispatch only. The current execution environment has Java 21 but no Gradle executable or Android SDK/ADB, so Gradle and emulator checks cannot be run locally here. The available GitHub connector has no workflow-dispatch action.
 - Source changes are read back from GitHub after writes. Read-back proves repository persistence, not compilation or runtime correctness.
 
 ## Completion rule
