@@ -4,6 +4,7 @@ import android.app.DownloadManager;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import androidx.core.content.FileProvider;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -11,6 +12,7 @@ import android.os.SystemClock;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
@@ -89,24 +91,35 @@ public final class BrowserUpdateInstaller {
 
         File archive = null;
         try {
-            archive = File.createTempFile("syntax-update-check-", ".apk", context.getCacheDir());
-            try (InputStream input = context.getContentResolver().openInputStream(downloadedUri)) {
-                if (!manifest.verifyApkDigest(input)) {
-                    throw new GeneralSecurityException("Downloaded APK SHA-256 does not match the signed manifest.");
-                }
-            }
+            File directory = new File(context.getCacheDir(), "verified-updates");
+            if (!directory.exists() && !directory.mkdirs()) throw new IOException("Private update cache could not be created.");
+            removeExpiredVerifiedUpdates(directory);
+            archive = File.createTempFile("syntax-update-" + manifest.versionCode + "-", ".apk", directory);
             copyToFile(context, downloadedUri, archive);
+            try (InputStream input = new FileInputStream(archive)) {
+                if (!manifest.verifyApkDigest(input)) throw new GeneralSecurityException("Downloaded APK SHA-256 does not match the signed manifest.");
+            }
             verifyPackageAndSigner(context, archive, manifest);
-            return downloadedUri;
-        } catch (IOException | GeneralSecurityException error) {
+            Uri verifiedUri = FileProvider.getUriForFile(context, context.getPackageName() + ".updates", archive);
             manager.remove(id);
-            throw error;
-        } finally {
-            // Android's installer receives the DownloadManager content URI, not this inspection copy.
+            return verifiedUri;
+        } catch (IOException | GeneralSecurityException | RuntimeException error) {
+            manager.remove(id);
             if (archive != null) {
                 //noinspection ResultOfMethodCallIgnored
                 archive.delete();
             }
+            throw error;
+        }
+    }
+
+    private static void removeExpiredVerifiedUpdates(File directory) {
+        File[] files = directory.listFiles();
+        if (files == null) return;
+        long expiry = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L;
+        for (File file : files) if (file.isFile() && file.lastModified() < expiry) {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
         }
     }
 
@@ -124,6 +137,7 @@ public final class BrowserUpdateInstaller {
                 }
                 output.write(buffer, 0, count);
             }
+            output.getFD().sync();
         }
     }
 
