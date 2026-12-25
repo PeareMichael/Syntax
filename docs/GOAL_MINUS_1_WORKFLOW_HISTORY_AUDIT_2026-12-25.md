@@ -139,3 +139,27 @@ The contract/reference run [51706496219](https://github.com/PeareMichael/Syntax/
 Current branch head db60a0178b263d73c2d8d21d79cf46a0b0ff99cb is a documentation-only successor to fa29. No app source, test source, Gradle build input, workflow definition, contract schema or validator changed after fa29. No exact-head run is claimed for db60.
 
 The latest actual APK build-stage result remains the earlier historical run 51682603387: APK assembly and verification reached 100%, but the API 35 emulator smoke test failed. No APK build, signing operation or install was started during this Goal -1 continuation. The latest JVM and contract workflows are test/reference-only and do not assemble APKs.
+
+
+## 8. Current APK build progress and latest exact-head tests — 25 December 2026
+
+### Actual APK build progress
+
+Latest actual APK-producing workflow: [run 51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387), run #36, workflow 467310242, branch implementation/android-browser-foundation, exact commit 2c7229ac8b6d1802db7e06fb096e19924181385d. Overall workflow conclusion: **failure**.
+
+The APK build-stage denominator is the two workflow steps that actually assemble and verify the APK:
+1. “Run unit tests and assemble debug APK through the verified Wrapper” — success.
+2. “Verify APK package metadata and debug signature” — success.
+
+Therefore the actual APK build stage is **2/2 = 100% complete**. This is not a roadmap estimate. The separate API 35 emulator browser-engine smoke-test step failed; log capture and artifact upload succeeded. The overall workflow remains failed because of that instrumentation failure. Keep the build-stage percentage and workflow conclusion separate.
+
+No newer APK-producing run was found in the workflow history. No APK build was initiated during the Goal -1 continuation. The current active APK workflow requires manual dispatch and the exact approval input; it was not dispatched.
+
+### Latest exact Goal -1 verification
+
+Current exact branch head: 2b87e442e0f4a703aa93f18da578b1f0e402d39f.
+
+- JVM-only run [51706742823](https://github.com/PeareMichael/Syntax/actions/runs/51706742823) succeeded. JUnit artifact [17816803539](https://github.com/PeareMichael/Syntax/actions/runs/51706742823/artifacts/17816803539) was downloaded and inspected: BrowserAddressResolverTest 26/26 and BrowserNavigationPolicyTest 8/8; **34/34 passed**, zero failures/errors/skips.
+- Contract/reference run [51706742758](https://github.com/PeareMichael/Syntax/actions/runs/51706742758) succeeded. Python semantic checks, Ajv validation, deterministic hostile ZIP corpus, Commons Compress structural probe and package/streaming reference checks all passed.
+
+Both latest workflows ran on the exact current head and did not assemble, sign or install an APK. No emulator/device run was started by these latest test workflows.

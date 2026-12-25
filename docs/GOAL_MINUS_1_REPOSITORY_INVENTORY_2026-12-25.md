@@ -420,3 +420,14 @@ All identified branch-family unique commit sets have been patch-inspected and di
 Latest successful exact-head test evidence is fa29e82af3e649d1563316bda065df7fdf9f4f0d: JVM run 51706496222, artifact 17815944618, 34/34 passed; contract/reference run 51706496219 succeeded. Current db60 is documentation-only after fa29. No APK build or signing operation was started during this continuation.
 
 Goal -1 is at final dated-record consistency, authoritative read-back and owner-acceptance stage. Goal -0.5 is accepted but not active.
+
+
+## 25. Exact current verification and actual APK build-stage progress — 25 December 2026
+
+Current Goal -1 head: 2b87e442e0f4a703aa93f18da578b1f0e402d39f. PR #10 remains open/draft/unmerged (169 commits, 93 changed paths). All 22 branches and 10 PRs remain preserved.
+
+Latest exact-head JVM run 51706742823 passed 34/34; JUnit artifact 17816803539 inspected. Contract/reference run 51706742758 succeeded.
+
+Latest actual APK build run 51682603387 reached 100% of its defined APK build stage: assembly and package/signature verification both passed (2/2). API 35 emulator smoke testing failed, so the overall workflow failed. No APK build was initiated during this Goal -1 continuation. This exact build-stage calculation is the required PROGRESS reporting basis; do not substitute roadmap milestone estimates.
+
+All identified branch-family unique commit sets are patch-inspected. Goal -1 is ready for owner acceptance, not complete until accepted.

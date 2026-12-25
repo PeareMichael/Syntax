@@ -98,3 +98,12 @@ All identified branch-family unique commit sets have now been individually patch
 The latest successful JVM-only run is 51706496222 (34/34, JUnit artifact 17815944618) and the latest contract/reference run is 51706496219, both on exact head fa29e82af3e649d1563316bda065df7fdf9f4f0d. The current db60 head contains documentation-only changes after fa29; no exact-head workflow run is claimed.
 
 Remaining Goal -1 work is final dated-record consistency/read-back and explicit owner acceptance. No merge, closure, retargeting, deletion, force-push, history rewrite, APK build, signing, release or deployment occurred.
+
+
+## 9. Exact current-head test and APK workflow status — 25 December 2026
+
+Current PR #10 head: 2b87e442e0f4a703aa93f18da578b1f0e402d39f; 169 commits, 93 changed files. PR remains open/draft/unmerged. All 22 branches and 10 PRs remain preserved.
+
+Latest exact-head JVM run [51706742823](https://github.com/PeareMichael/Syntax/actions/runs/51706742823) passed 34/34 (artifact 17816803539 inspected); contract/reference run [51706742758](https://github.com/PeareMichael/Syntax/actions/runs/51706742758) succeeded.
+
+The latest actual APK build workflow remains run [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387), branch implementation/android-browser-foundation, commit 2c7229ac8b6d1802db7e06fb096e19924181385d. Its two APK build-stage steps both passed (2/2 = 100%); its separate API 35 emulator smoke test failed, so the overall workflow failed. No APK build was initiated during the current Goal -1 continuation. No merge, release, signing or deployment occurred.

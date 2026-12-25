@@ -144,3 +144,14 @@ Current Goal -1 branch head: db60a0178b263d73c2d8d21d79cf46a0b0ff99cb. PR #10 re
 All identified branch-family unique commit sets have been patch-inspected and dispositioned. The latest successful verification is on fa29e82af3e649d1563316bda065df7fdf9f4f0d: 34/34 JVM tests passed (run 51706496222, artifact 17815944618) and contract/reference run 51706496219 succeeded. Current db60 is documentation-only after fa29.
 
 **Goal -1 is ready for owner acceptance, not yet complete.** The next gate is the owner's final review and explicit acceptance of the consolidated baseline. Do not start Goal -0.5 until that acceptance is given. No APK build, signing, installation, emulator/device run, merge, release, deployment, branch deletion or history rewrite was performed during this continuation.
+
+
+## 16. Exact current-head test evidence and APK progress — 25 December 2026
+
+Current Goal -1 head: 2b87e442e0f4a703aa93f18da578b1f0e402d39f. PR #10 remains open/draft/unmerged with 169 commits and 93 changed paths.
+
+JVM-only run 51706742823 succeeded on this exact head; JUnit artifact 17816803539 confirms 34/34 tests passed. Contract/reference run 51706742758 also succeeded on this exact head.
+
+Latest actual APK build run 51682603387 (branch implementation/android-browser-foundation, commit 2c7229ac8b6d1802db7e06fb096e19924181385d) completed both APK build-stage steps: assembly and package/signature verification, **2/2 = 100%**. The separate API 35 emulator smoke test failed, so the workflow overall failed. No newer APK-producing run exists in the checked workflow history; no APK build was initiated during this Goal -1 continuation.
+
+All identified branch-family unique commit sets have been patch-inspected. Goal -1 is ready for explicit owner acceptance, not yet complete. Goal -0.5 remains inactive until accepted.

@@ -476,3 +476,20 @@ Current head db60 is a documentation-only successor to fa29. No app source, test
 **Goal -1 is ready for final owner acceptance, but is not complete until accepted.** The only remaining gate is final user review/acceptance of the consolidated baseline and records. Goal -0.5 — Engineering Readiness & Development Roadmap is accepted as the next phase but must not start until Goal -1 is explicitly accepted.
 
 No APK build, signing, installation, emulator/device run, merge, release, publication, deployment, branch deletion, PR closure or history rewrite was performed during this continuation.
+
+
+## 20. Exact current-head verification and actual APK progress — 25 December 2026
+
+**Current branch head:** 2b87e442e0f4a703aa93f18da578b1f0e402d39f.  
+**PR #10:** open, draft, unmerged; 169 commits and 93 changed paths.  
+**Inventory:** 22 branches and 10 PRs; all original refs preserved.
+
+Latest exact-head verification:
+- JVM-only run 51706742823 succeeded; JUnit artifact 17816803539 was downloaded and inspected: 26 resolver tests + 8 navigation-policy tests = **34/34 passed**, zero failures/errors/skips.
+- Contract/reference run 51706742758 succeeded across all validation stages.
+
+Actual APK build progress (not roadmap progress): latest APK-producing run 51682603387, branch implementation/android-browser-foundation, commit 2c7229ac8b6d1802db7e06fb096e19924181385d. The two APK build-stage steps (assemble debug APK; verify package metadata/signature) both passed: **2/2 = 100% APK build stage complete**. The separate API 35 emulator smoke-test step failed, so the overall workflow conclusion is failure. No newer APK-producing run was found, and no APK build was initiated during this Goal -1 continuation.
+
+All identified branch-family unique commit sets have been individually patch-inspected and dispositioned. Goal -1 is ready for final owner acceptance, not complete until accepted. Goal -0.5 is accepted but must remain inactive until explicit Goal -1 acceptance.
+
+No APK build, signing, installation, emulator/device run, merge, release, publication, deployment, branch deletion, PR closure or history rewrite was performed during this continuation.
