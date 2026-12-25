@@ -264,3 +264,11 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Added API 35 instrumentation assertions for default-port equivalence, malformed ports, port zero and rejection of a malformed stored decision.
 - Read-back verified: `SitePermissionStore.java` blob `8be336478a75230846749f975403d39a9070604d`; `BrowserEngineSmokeTest.java` blob `77fe749c4355c5ffaf1de6f2012035f787c7a558`.
 - No runtime test or APK build was executed; these assertions remain unrun.
+
+## Update asset URL port validation — 25 December 2026
+
+- Static review found both signed APK URL and release-manifest URL validation used Android `Uri.getPort()`, which can fail to distinguish an absent port from malformed explicit port text.
+- Replaced these checks with strict `java.net.URI` parsing. Malformed authorities and ports now fail closed; only HTTPS GitHub release URLs on the default port are accepted.
+- Added API 35 instrumentation assertions for malformed and non-default APK asset ports.
+- Read-back verified: `BrowserUpdateManifest.java` blob `b4bdbbbba53314a3042d1af9f02e24b7973400ec`; `BrowserUpdateChecker.java` blob `b97d31a22ac081105ae0e3fbc7dcb9bd556d9090`; `BrowserEngineSmokeTest.java` blob `29bdf8aa4b435871951b9d61cfe054c1e85d7c75`.
+- No runtime test was executed; the new instrumentation assertions remain unrun.
