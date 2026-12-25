@@ -430,4 +430,80 @@ public final class BrowserEngineSmokeTest {
             store.close();
         }
     }
+
+    @Test
+    public void sitePermissionCancellationIsScopedToOwningTab() throws Exception {
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        android.app.Instrumentation.ActivityMonitor monitor =
+            instrumentation.addMonitor(MainActivity.class.getName(), null, false);
+        MainActivity activity = null;
+        AtomicReference<Throwable> uiFailure = new AtomicReference<>();
+        try {
+            context.startActivity(new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            activity = (MainActivity) monitor.waitForActivityWithTimeout(15000);
+            assertNotNull("Browser activity should launch", activity);
+            final MainActivity launched = activity;
+            instrumentation.runOnMainSync(() -> {
+                WebView otherTab = null;
+                try {
+                    WebView owner = launched.findViewById(R.id.browser_view);
+                    assertNotNull("Initial browser tab should exist", owner);
+                    otherTab = new WebView(launched);
+                    java.util.concurrent.atomic.AtomicBoolean callbackAllowed =
+                        new java.util.concurrent.atomic.AtomicBoolean(true);
+                    android.webkit.GeolocationPermissions.Callback callback =
+                        (origin, allow, retain) -> callbackAllowed.set(allow);
+
+                    java.lang.reflect.Field callbackField =
+                        MainActivity.class.getDeclaredField("pendingLocationCallback");
+                    java.lang.reflect.Field originField =
+                        MainActivity.class.getDeclaredField("pendingLocationOrigin");
+                    java.lang.reflect.Field ownerField =
+                        MainActivity.class.getDeclaredField("pendingLocationWebView");
+                    callbackField.setAccessible(true);
+                    originField.setAccessible(true);
+                    ownerField.setAccessible(true);
+                    callbackField.set(launched, callback);
+                    originField.set(launched, "https://permission-owner.example");
+                    ownerField.set(launched, owner);
+
+                    java.lang.reflect.Method cancel =
+                        MainActivity.class.getDeclaredMethod(
+                            "cancelPendingSitePermissionsFor", WebView.class);
+                    cancel.setAccessible(true);
+                    cancel.invoke(launched, otherTab);
+
+                    assertTrue("A different tab must not cancel this tab's geolocation callback",
+                        callbackField.get(launched) == callback);
+                    assertTrue("A different tab must not resolve the callback",
+                        callbackAllowed.get());
+
+                    cancel.invoke(launched, owner);
+                    assertFalse("Closing the owning tab must deny the pending callback",
+                        callbackAllowed.get());
+                    assertEquals("Cancelled callback must be cleared", null,
+                        callbackField.get(launched));
+                    assertEquals("Cancelled origin must be cleared", null,
+                        originField.get(launched));
+                    assertEquals("Cancelled tab owner must be cleared", null,
+                        ownerField.get(launched));
+                } catch (Throwable failure) {
+                    uiFailure.set(failure);
+                } finally {
+                    if (otherTab != null) otherTab.destroy();
+                }
+            });
+            if (uiFailure.get() != null) {
+                throw new AssertionError("Site permission ownership check failed", uiFailure.get());
+            }
+        } finally {
+            if (activity != null) {
+                MainActivity toFinish = activity;
+                instrumentation.runOnMainSync(toFinish::finish);
+            }
+            instrumentation.removeMonitor(monitor);
+        }
+    }
 }
