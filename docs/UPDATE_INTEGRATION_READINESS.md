@@ -101,3 +101,57 @@ The updater publisher RSA identity is separate from Android APK signing and any 
 - Added .github/workflows/android-signing-preflight.yml. It checks that the four existing Android signing secrets are present, decodes the existing PKCS12 keystore into a runner-temporary file with restrictive permissions, verifies a private-key entry and the previously recorded certificate fingerprint, then deletes the temporary keystore. It does not assemble, sign, upload or publish an APK and does not create or change any key.
 - The preflight is guarded by a dedicated [SYNTAX_SIGNING_PREFLIGHT] push-message token (or manual dispatch). Ordinary pushes skip it. This checkpoint is being used to verify that the existing signer secrets are still available to the current branch before any release build is considered.
 - Latest fully successful current-source JVM test run remains 51818141147 on b2db86b07285504e335b9130753780fd097abe99: 81/81 tests passed, zero failures/errors/skips. Subsequent commits changed release workflow checks and documentation only; run 131 on the newest preflight-workflow commit is still queued at the time of this note.
+
+# Next milestone: Signed SYNTAX APK with secure in-app updates
+
+**Owner-approved goal (25 December 2026):** deliver a working, personal-use, signed Android APK that can check for future SYNTAX updates from inside the app and hand verified updates to Android for installation. The user should not have to repeatedly find and manually download APK files. Android's normal installation confirmation remains required; silent installation or bypassing Android security is explicitly out of scope.
+
+## Work plan and gates
+
+1. **Lock the current baseline**
+   - Reconfirm the exact branch/commit and review the browser, tab/address, updater, manifest and install-handoff source.
+   - Run the current-commit JVM regression suite; record the actual JUnit counts and failures from its artifact.
+   - Resolve any release-blocking source or test defects before packaging.
+   - Keep physical-phone validation as the acceptance route; do not use Termux or emulator testing as a substitute.
+
+2. **Complete the updater trust foundation**
+   - Review manifest schema, canonical signed payload, package/version checks, HTTPS source policy, APK SHA-256 verification, signer-certificate continuity, downgrade/replay rejection, cancellation and interrupted-download cleanup.
+   - Add focused tests for valid signatures, tampered fields/signatures, wrong package, invalid versions, malformed hashes/URLs, downgrade, checksum mismatch and cancellation.
+   - The updater currently fails closed because browser_update_public_key is empty.
+   - **Approval gate:** ask the owner before generating or configuring the separate updater publisher key. Protect the private key outside the public repository and CI logs; commit only the public verification key. Never reuse or alter the Android APK signing keystore for this purpose.
+
+3. **Prove the release pipeline without exposing secrets**
+   - Keep the existing Android signing identity; its current-branch preflight has passed and confirmed the recorded certificate fingerprint.
+   - Keep the personal-release workflow manual/explicitly guarded. Before a real build, review workflow permissions, secret handling, dependency/action pins, artifact visibility and cleanup.
+   - Because this repository is public, treat workflow artifacts as accessible to repository readers; never upload the keystore, passwords, private updater key or other signing material.
+   - Do not run the release build until source review, tests and the updater trust-anchor approval/configuration are complete.
+
+4. **Build and verify one personal-use release**
+   - Run tests and assembleRelease using the existing authorised Android signing identity.
+   - Verify application ID, version code/name, APK alignment, apksigner signature and exact expected certificate fingerprint.
+   - Calculate and record the APK SHA-256 and source commit.
+   - Deliver the signed APK as a private/personal-use handoff where feasible; do not create a public GitHub Release or publish the APK without separate approval.
+
+5. **Install and validate on the physical phone**
+   - Install the signed release on the user's Android phone and confirm launch, browser navigation, tab selection and core controls.
+   - Verify update check, manifest signature validation, download integrity and Android's confirmation/install handoff using a later test version signed with the same Android app-signing identity.
+   - Confirm app data/settings survive an update and that failed, cancelled, invalid or interrupted updates leave the installed app usable.
+   - Capture diagnostic evidence; do not mark device acceptance complete until results are actually collected and checked.
+
+6. **Close the milestone**
+   - Record source commit, workflow run, test counts, signer fingerprint, APK SHA-256, installed version, device diagnostics and any remaining limitations.
+   - Confirm the in-app update path can discover subsequent compatible releases, so routine future updates do not require manual APK hunting/downloading.
+
+## Acceptance checklist
+
+- [ ] Current-commit regression tests pass and are recorded.
+- [ ] Updater trust anchor approved, configured and reviewed.
+- [ ] Signed-manifest and APK integrity/security tests pass.
+- [ ] Existing Android signing identity is preserved and verified.
+- [ ] Personal-use release APK is assembled, signed and independently verified.
+- [ ] APK is delivered to the owner.
+- [ ] Physical-phone installation and browser smoke checks pass.
+- [ ] In-app discovery, verified download and Android-confirmed update installation pass.
+- [ ] Diagnostics and final evidence are saved to this record.
+
+**Current status:** milestone approved as the next SYNTAX milestone. Existing Android signer preflight has passed. The latest explicitly counted JVM run is 81/81 on commit b2db86b07285504e335b9130753780fd097abe99; newer source commits need their own completed run and count. The updater publisher public key remains empty, the current-branch signed APK has not been built, and physical-phone validation is outstanding.
