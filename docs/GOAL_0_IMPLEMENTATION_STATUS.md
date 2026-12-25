@@ -378,3 +378,15 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Added JVM regression tests for search fallback and homepage-address rejection.
 - Read-back verified `BrowserAddressResolver.java` blob `893f4cda09894728dca6d095dc889de2d001778a` and `BrowserAddressResolverTest.java` blob `a4981de097e70816ea2b46077424865385aaafeb`.
 - No Gradle/JUnit run has executed for this change.
+
+## Additional security and integration hardening — 25 December 2026
+
+- File chooser launch failures now complete the WebView callback and return `true` to indicate the chooser request was handled, avoiding an unhandled callback path.
+- Tightened signed APK and update-manifest asset URL validation to require a literal two-segment GitHub release path (tag plus filename), ASCII-safe path segments, and a literal raw path. Encoded slashes, extra path segments and dot-segment traversal forms are rejected.
+- Added JVM regression tests for valid official release asset URLs, extra path segments, encoded slashes and dot-segment traversal.
+- Exact read-back blobs:
+  - `MainActivity.java`: `8e64aa1a061b0493645848ff38d93ba503c992cc`
+  - `BrowserUpdateManifest.java`: `01e057ef69863a4e6ab49caf7c720e780c482cf8`
+  - `BrowserUpdateChecker.java`: `6b5a8c857b19afcd9d72669745742a73d4435c40`
+  - `BrowserUpdateCheckerTest.java`: `90ef677aa6fad4c6ae04edb380f74f9141483bc3`
+- The tests have been added but not executed. No compile, APK build or emulator test has run for these changes.
