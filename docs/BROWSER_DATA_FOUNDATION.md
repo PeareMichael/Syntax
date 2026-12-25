@@ -37,7 +37,7 @@ WebView's own cookies, cache and web storage remain provider-managed; browser re
 - `is_active` (at most one active tab)
 - `last_active_at` (UTC epoch milliseconds)
 - Session snapshots are best-effort metadata, not a promise that WebView can restore every page/process state.
-- Initial implementation may keep one tab until the multi-tab UI and lifecycle are designed.
+- Current session store retains up to 20 validated URLs and the selected index; individual tab navigation stacks are not restored.
 
 ### Bookmarks
 - `bookmark_id` (SQLite integer primary key)
@@ -68,12 +68,12 @@ WebView's own cookies, cache and web storage remain provider-managed; browser re
 - `created_at`, `updated_at`
 - Store only metadata needed for display/recovery; never store file contents in the database.
 
-### Site permissions (future)
+### Site permissions
 - `origin` (normalized scheme/host/port)
 - `permission_type`
 - `decision` (granted/denied)
 - `updated_at`
-- No permission is granted by default. Persist only decisions the user explicitly makes. Revocation must be possible from browser settings.
+- No permission is granted by default. Persist only decisions the user explicitly chooses to remember. Revocation is available in SYNTAX settings; Android app-level grants remain controlled by Android settings.
 
 ## 4. Retention and deletion
 
@@ -98,23 +98,28 @@ WebView's own cookies, cache and web storage remain provider-managed; browser re
 
 ## 6. Implementation status
 
-- Homepage preferences remain in SharedPreferences with expanded regression coverage; execution is pending an approved Android instrumentation run.
-- Bookmarks use `BookmarkStore` in `syntax_browser_data.db` (schema version 1), with normalized unique URLs, insert/list/delete operations and native open/delete controls.
-- History uses `HistoryStore` in a separate `syntax_browser_history.db` (schema version 1), records successful top-level HTTP(S) page finishes, suppresses duplicate callbacks within three seconds, lists the latest 100 visits and provides a clear-all action. The separate database avoids conflicting first-creation callbacks between independent SQLiteOpenHelper classes.
-- Bookmark, history, tab-session and download filename instrumentation tests have been added but have not been executed. DownloadManager, site-permission prompts and clear-data flows have not been runtime verified. No APK build or emulator test was intentionally started during this continuation.
+- Homepage preferences remain in SharedPreferences with regression coverage for defaults, valid HTTP saves and rejected schemes. Execution is pending an approved Android instrumentation run.
+- Bookmarks use `BookmarkStore` in `syntax_browser_data.db` (schema version 1), with normalized unique URLs, save/list/open/edit/delete controls. Duplicate URL edits are rejected.
+- History uses `HistoryStore` in a separate `syntax_browser_history.db` (schema version 1), records successful top-level HTTP(S) page finishes, suppresses duplicate callbacks within three seconds, lists the latest 100 visits and provides a confirmed clear-all action.
+- `BrowserTabSessionStore` persists up to 20 validated HTTP(S) tab URLs and the selected index in SharedPreferences. The native UI supports create/switch/close; inactive tabs load lazily. It does not restore each tab's complete WebView back/forward stack.
+- `BrowserDownloadStore` uses Android DownloadManager, tracks SYNTAX-owned download IDs, sanitizes filenames, shows status/progress, supports cancellation and opens completed files. Files are placed in the app-specific external Downloads directory.
+- `SitePermissionStore` stores optional remembered allow/block decisions for camera, microphone and location per normalized origin. Browser prompts require consent; Android runtime permissions are separately required. Settings lists and revokes remembered decisions and links to Android app-permission settings.
+- Clear browsing data removes WebView cache/form/history state, cookies, WebStorage, SYNTAX history and remembered site decisions. Bookmarks and downloaded files remain; Android app-level permissions are unchanged.
+- GitHub latest-release discovery, RSA-signed manifest verification, bounded APK download, SHA-256 digest verification, package/version inspection, installed signing-certificate comparison and Android installer handoff are implemented. The pinned publisher key is empty, so the verifier fails closed until configured.
+- WebView renderer termination now replaces the affected tab and reloads its last URL.
+- Instrumentation tests cover homepage preferences, bookmark CRUD/edit/duplicate handling, history, tab-session persistence, download filename sanitization, remembered site permissions, signed manifest validation/tamper rejection and APK digest mismatch. They have not been executed.
+- All new source and documentation writes are read back from GitHub. Read-back does not establish compilation or runtime correctness.
 
 ## 7. Implementation order
 
-1. Keep homepage in SharedPreferences; regression coverage now checks default value, valid HTTP save, rejected schemes preserving the previous value, and visibility through a second application context. Instrumentation execution remains pending because CI run #44 was cancelled during emulator startup.
-2. The first multi-record feature selected SQLiteOpenHelper, avoiding a new external dependency. `BookmarkStore` currently creates a version-1 app-private bookmarks table with a unique normalized URL, timestamp, list and delete operations. Its upgrade path deliberately fails rather than destructively resetting data until explicit migrations are added.
-3. Basic native controls now allow saving the current page and opening the saved-bookmark list. User-facing delete/edit controls, lifecycle tests, and instrumentation execution remain outstanding before marking bookmarks feature-complete.
-4. Add history schema with clear-history and privacy behaviour before recording visits.
-5. Add tab/session model and restoration limits; then multi-tab UI.
-6. Add download metadata and DownloadManager/content-URI integration with progress, cancellation and failure tests.
-7. Add site-permission records only with the host-owned permission UX.
-8. Add clear-data controls covering each category independently.
+1. Source implementation for browser shell, bookmarks/history, tabs/session, downloads, site permission controls, data clearing, renderer recovery and update handoff is present.
+2. Configure the official publisher public key and publish a signed `syntax-update.json` manifest plus matching APK release asset. Keep the private key outside source control.
+3. Execute unit and instrumentation tests on the current branch after explicit approval for the build/emulator work.
+4. Inspect UI, navigation, tabs, downloads, permission prompts, clear-data behaviour, renderer recovery and update installation on an authorised test device.
+5. Complete accessibility, minimum-supported-API and physical-device acceptance.
+6. Close Goal 0 only after every acceptance gate has evidence.
 
-Do not implement all schemas in one speculative migration.
+No APK build, emulator test, physical installation, signing operation, release, merge or deployment is implied by source implementation or this document.
 
 ## 8. Acceptance gates
 
