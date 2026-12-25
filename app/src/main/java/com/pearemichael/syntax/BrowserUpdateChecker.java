@@ -94,7 +94,7 @@ public final class BrowserUpdateChecker {
                 || uri.getQuery() != null
                 || uri.getFragment() != null
                 || path == null
-                || !path.matches("/PeareMichael/Syntax/releases/download/[^/]+/[^/]+(?i:\\.json)")) {
+                || !path.matches("/PeareMichael/Syntax/releases/download/[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*(?i:\\.json)")) {
                 throw new GeneralSecurityException(
                     "Update manifest is not an official SYNTAX release asset.");
             }
