@@ -10,6 +10,20 @@
 
 ---
 
+## Highest priority — Goal -1: Full Project Consolidation and Recovery
+
+**Status:** Accepted; active priority. Goal -1 must be completed before Goal 0 becomes the active product implementation priority.
+
+Recover and consolidate all existing SYNTAX work—branches, pull requests, commits, application code, tests, workflows, contracts, architecture, documentation, experiments, decisions and useful future assets—into one authoritative, traceable project starting point. This is a consolidation, not a restart. Preserve useful work and provenance first; classify implementation and evidence accurately; reconcile conflicting plans; select the strongest existing implementation; review and optimise it; and remove only confirmed duplication or unnecessary material after dependencies and future value are understood.
+
+The detailed execution sequence, inventory requirements, classification rules, preservation policy, approval boundaries and completion gate are defined in [Goal -1 — Full Project Consolidation and Recovery](GOAL_MINUS_1_PROJECT_CONSOLIDATION.md). That document is the active Goal -1 work order. This Master Product Roadmap remains the single product roadmap; Goal -1 is its prerequisite recovery phase, not a replacement for the product goals below.
+
+**Goal -1 safety rule:** no remote branch deletion, PR closure/merge, history rewrite, force-push or irreversible removal without explicit approval. No APK build without exact approval. Preserve useful future plugin, diagnostics, updater, contract, test and architecture work even when it is not needed immediately for Goal 0.
+
+**Next product priority after Goal -1 exits:** Goal 0 — SYNTAX Core Foundation, as accepted by the user. The existing product vision and future independent plugin-platform goals remain in scope, subject to the consolidated roadmap and explicit user decisions.
+
+---
+
 ## 1. Product vision
 
 SYNTAX is an Android browser and reusable plugin platform. It will provide a reliable browser that can receive updates through GitHub and host independently developed plugins. A reusable Universal Diagnostics Plugin Template will establish the shared architecture and compatibility contract for future specialist plugins.
