@@ -567,7 +567,7 @@ This is a cache lifecycle safety correction only. Both approved layouts and the 
 
 ### Live branch and PR recovery
 
-- Active branch read-back: `fix/installer-retained-state-lifecycle`, HEAD `8855657dfffd9c68e212ecc5ce2f9e59fccd3498`.
+- Source-review checkpoint: `fix/installer-retained-state-lifecycle` at `8855657dfffd9c68e212ecc5ce2f9e59fccd3498`. The acceptance record was committed as `a11a2e517105b6fc297e1af8dcab9bec49efab43` and read-back verified at blob `2e0ace6fc947c59b2f59fed62537affe05ec8b72`.
 - PR #19 remains open, draft and unmerged; its head SHA matches the active branch.
 - PR changed-file inventory remains limited to the two workflow files, installer source/test files and this milestone document. No layout XML or browser UI layout file is changed by this PR.
 
