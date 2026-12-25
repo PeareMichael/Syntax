@@ -362,3 +362,11 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Latest source read-back verified: `MainActivity.java` blob `c297e5a35d6dbc6c29db75d1e42a86fbde73ca73`.
 - Branch head at this checkpoint: `1c26d31ea2bcde6f89648d8e343a94efca5693cc`. PR #1 remains open, draft and unmerged.
 - No exact-head workflow run was initiated. No build, unit test, emulator, physical-device or visual/accessibility validation has been performed for the latest changes. Goal 0 remains incomplete and Device 2 remains paused.
+
+## Strict download URL validation — 25 December 2026
+
+- Static review found download enqueue reused the address-bar resolver. Invalid download URLs could therefore be transformed into a DuckDuckGo search URL instead of being rejected.
+- Added a dedicated strict HTTP(S) URL parser for download requests. It requires a valid URI, host and authority, rejects credentials, empty/malformed/out-of-range ports and unsupported schemes, and preserves valid query strings.
+- Added JVM regression cases for valid HTTP/HTTPS, search text, malformed URL, unsupported scheme, credentials, malformed/empty/zero/out-of-range ports and null input.
+- Read-back verified `BrowserDownloadStore.java` blob `7f851bac232c28e2734472285518d5ae15a25572` and `BrowserAddressResolverTest.java` blob `d02332d27ce5de1791f85f279bf4f0a80b866c7b`.
+- JVM tests have not yet been run.
