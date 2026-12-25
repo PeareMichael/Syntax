@@ -106,3 +106,8 @@ The corrected Goal -1 contract snapshot was validated again by GitHub Actions ru
 - Python package-stage reference checks passed, including the two streaming-stage cases.
 
 This run verifies the diagnostics lifecycle capability ID parity correction. It still does not prove production ZIP parsing/extraction, real signature verification, production publisher trust, broker/runtime isolation, plugin execution or Android device acceptance.
+
+
+### Re-run after browser source integration — 25 December 2026
+
+A further contract-validation run [51696193081](https://github.com/PeareMichael/Syntax/actions/runs/51696193081) succeeded on the Goal -1 integration branch. It retained the same validated contract snapshot and results: 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 42 deterministic ZIP vectors, 26 structural rejections and 16 package-stage checks. This confirms the browser source integration did not disturb the contract-validation suite.
