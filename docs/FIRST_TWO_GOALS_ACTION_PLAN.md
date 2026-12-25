@@ -1363,3 +1363,17 @@ This favors WebView on package footprint, but the final engine is not chosen unt
 The assistant-selected routine defaults are recorded in `docs/architecture/BROWSER_PRODUCT_DEFAULTS.md` on `contract/diagnostics-report-v1`: local new-tab page, DuckDuckGo default search, local-only/no telemetry, ephemeral private sessions, per-origin permissions, safe downloads, stable-only user-initiated updates, and the existing SYNTAX monorepo for independently packaged plugins.
 
 The two plugin IDs are `com.pearemichael.syntax.plugins.universal-diagnostics` and `com.pearemichael.syntax.plugins.sandbox-self-test`. Real publisher identity/key custody remains unselected and approval-gated.
+
+
+---
+
+## Priority Goal 0 — SYNTAX Core Foundation (owner-approved 25 December 2026)
+
+This is the immediate delivery target and supersedes the previous assumption that the first milestone must be the complete browser/plugin platform. Build the smallest genuinely usable, installable Android SYNTAX app first:
+
+- Working browser engine, basic interface, address/search bar and navigation controls.
+- Basic settings persisted across restart.
+- GitHub update discovery and delivery path: official release or controlled manifest, compatible APK selection, download, integrity and package/signing identity verification, then Android installer handoff with user confirmation.
+- Keep architecture extensible for the full browser and independently installable plugin platform.
+
+After Goal 0, resume the larger goals in this order: complete Android browser; independent plugin host/platform; Universal Diagnostics plus a second independent plugin from the reusable template; full CI/device/install/update acceptance. Goal 0 is not completion of those later goals. This priority change does not waive build, signing, merge, release or installation approval gates.
