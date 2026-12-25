@@ -25,8 +25,20 @@ public final class BrowserUpdateInstaller {
 
     private BrowserUpdateInstaller() { }
 
+    /** Receives coarse download and verification progress on the worker thread. */
+    public interface ProgressListener {
+        void onProgress(String stage, int percent, long completedBytes, long totalBytes);
+    }
+
     /** Blocking operation; callers must run this away from the UI thread. */
     public static Uri downloadAndVerify(Context context, BrowserUpdateManifest manifest)
+            throws IOException, GeneralSecurityException, InterruptedException {
+        return downloadAndVerify(context, manifest, null);
+    }
+
+    /** Blocking operation with optional progress callbacks; callers must use a worker thread. */
+    public static Uri downloadAndVerify(Context context, BrowserUpdateManifest manifest,
+                                        ProgressListener listener)
             throws IOException, GeneralSecurityException, InterruptedException {
         DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
         if (manager == null) throw new IOException("Android DownloadManager is unavailable.");
@@ -60,6 +72,10 @@ public final class BrowserUpdateInstaller {
                     throw new IOException("Update APK exceeds the permitted download size.");
                 }
                 int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                if (listener != null) {
+                    int percent = total > 0L ? (int) Math.min(100L, (received * 100L) / total) : -1;
+                    listener.onProgress("Downloading update", percent, received, total);
+                }
                 if (status == DownloadManager.STATUS_SUCCESSFUL) {
                     complete = true;
                     break;
@@ -89,6 +105,7 @@ public final class BrowserUpdateInstaller {
             throw new IOException("Downloaded update file is unavailable.");
         }
 
+        if (listener != null) listener.onProgress("Verifying APK digest", -1, 0L, 0L);
         File archive = null;
         try {
             File directory = new File(context.getCacheDir(), "verified-updates");
@@ -99,7 +116,9 @@ public final class BrowserUpdateInstaller {
             try (InputStream input = new FileInputStream(archive)) {
                 if (!manifest.verifyApkDigest(input)) throw new GeneralSecurityException("Downloaded APK SHA-256 does not match the signed manifest.");
             }
+            if (listener != null) listener.onProgress("Checking package and signing certificate", -1, 0L, 0L);
             verifyPackageAndSigner(context, archive, manifest);
+            if (listener != null) listener.onProgress("Update verified", 100, 1L, 1L);
             Uri verifiedUri = FileProvider.getUriForFile(context, context.getPackageName() + ".updates", archive);
             manager.remove(id);
             return verifiedUri;
