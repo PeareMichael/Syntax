@@ -261,53 +261,99 @@ public final class MainActivity extends Activity {
   }
   if(!audio&&!video){request.deny();return;}
   final boolean wantsAudio=audio,wantsVideo=video;
-  String origin=request.getOrigin()==null?"This site":request.getOrigin().toString();
+  String origin=request.getOrigin()==null?"":request.getOrigin().toString();
+  SitePermissionStore decisions=new SitePermissionStore(this);
+  Boolean audioDecision=wantsAudio?decisions.getDecision(origin,SitePermissionStore.MICROPHONE):Boolean.TRUE;
+  Boolean videoDecision=wantsVideo?decisions.getDecision(origin,SitePermissionStore.CAMERA):Boolean.TRUE;
+  if(Boolean.FALSE.equals(audioDecision)||Boolean.FALSE.equals(videoDecision)){
+   request.deny();return;
+  }
+  boolean needsPrompt=(wantsAudio&&audioDecision==null)||(wantsVideo&&videoDecision==null);
+  if(!needsPrompt){
+   requestMediaRuntimePermission(request,wantsAudio,wantsVideo);
+   return;
+  }
+  String displayOrigin=origin.isEmpty()?"This site":origin;
   String requested=(wantsAudio&&wantsVideo)?"camera and microphone":(wantsAudio?"microphone":"camera");
+  android.widget.CheckBox remember=new android.widget.CheckBox(this);
+  remember.setText("Remember this decision for this site");
   new AlertDialog.Builder(this).setTitle("Site permission")
-      .setMessage(origin+" wants to use your "+requested+". Allow this request?")
-      .setNegativeButton("Deny",(dialog,which)->request.deny())
-      .setPositiveButton("Allow",(dialog,which)->{
-           if(pendingMediaRequest!=null)pendingMediaRequest.deny();
-       pendingMediaRequest=request;
-       java.util.ArrayList<String> required=new java.util.ArrayList<>();
-       pendingMediaNeedsAudio=wantsAudio;
-       pendingMediaNeedsVideo=wantsVideo;
-       if(wantsAudio&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
-           !=android.content.pm.PackageManager.PERMISSION_GRANTED)
-        required.add(android.Manifest.permission.RECORD_AUDIO);
-       if(wantsVideo&&checkSelfPermission(android.Manifest.permission.CAMERA)
-           !=android.content.pm.PackageManager.PERMISSION_GRANTED)
-        required.add(android.Manifest.permission.CAMERA);
-       if(required.isEmpty()){
-        request.grant(request.getResources());pendingMediaRequest=null;
-        pendingMediaNeedsAudio=false;pendingMediaNeedsVideo=false;
-       }else{
-        requestPermissions(required.toArray(new String[0]),REQUEST_SITE_MEDIA);
+      .setMessage(displayOrigin+" wants to use your "+requested+". Allow this request?")
+      .setView(remember)
+      .setNegativeButton("Deny",(dialog,which)->{
+       if(remember.isChecked()){
+        if(wantsAudio)decisions.setDecision(origin,SitePermissionStore.MICROPHONE,false);
+        if(wantsVideo)decisions.setDecision(origin,SitePermissionStore.CAMERA,false);
        }
+       request.deny();
+      })
+      .setPositiveButton("Allow",(dialog,which)->{
+       if(remember.isChecked()){
+        if(wantsAudio)decisions.setDecision(origin,SitePermissionStore.MICROPHONE,true);
+        if(wantsVideo)decisions.setDecision(origin,SitePermissionStore.CAMERA,true);
+       }
+       requestMediaRuntimePermission(request,wantsAudio,wantsVideo);
       }).show();
+ }
+ private void requestMediaRuntimePermission(android.webkit.PermissionRequest request,
+     boolean wantsAudio,boolean wantsVideo){
+  if(pendingMediaRequest!=null)pendingMediaRequest.deny();
+  pendingMediaRequest=request;
+  pendingMediaNeedsAudio=wantsAudio;
+  pendingMediaNeedsVideo=wantsVideo;
+  java.util.ArrayList<String> required=new java.util.ArrayList<>();
+  if(wantsAudio&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+      !=android.content.pm.PackageManager.PERMISSION_GRANTED)
+   required.add(android.Manifest.permission.RECORD_AUDIO);
+  if(wantsVideo&&checkSelfPermission(android.Manifest.permission.CAMERA)
+      !=android.content.pm.PackageManager.PERMISSION_GRANTED)
+   required.add(android.Manifest.permission.CAMERA);
+  if(required.isEmpty()){
+   request.grant(request.getResources());pendingMediaRequest=null;
+   pendingMediaNeedsAudio=false;pendingMediaNeedsVideo=false;
+  }else{
+   requestPermissions(required.toArray(new String[0]),REQUEST_SITE_MEDIA);
+  }
  }
  private void promptLocationPermission(String origin,
      android.webkit.GeolocationPermissions.Callback callback){
+  SitePermissionStore decisions=new SitePermissionStore(this);
+  Boolean decision=decisions.getDecision(origin,SitePermissionStore.LOCATION);
+  if(Boolean.FALSE.equals(decision)){callback.invoke(origin,false,false);return;}
+  if(Boolean.TRUE.equals(decision)){
+   requestLocationRuntimePermission(origin,callback);return;
+  }
+  android.widget.CheckBox remember=new android.widget.CheckBox(this);
+  remember.setText("Remember this decision for this site");
   new AlertDialog.Builder(this).setTitle("Location permission")
       .setMessage(origin+" wants to access your device location. Allow this request?")
-      .setNegativeButton("Deny",(dialog,which)->callback.invoke(origin,false,false))
+      .setView(remember)
+      .setNegativeButton("Deny",(dialog,which)->{
+       if(remember.isChecked())decisions.setDecision(origin,SitePermissionStore.LOCATION,false);
+       callback.invoke(origin,false,false);
+      })
       .setPositiveButton("Allow",(dialog,which)->{
-       if(pendingLocationCallback!=null)
-        pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
-       pendingLocationCallback=callback;pendingLocationOrigin=origin;
-       boolean alreadyGranted=checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
-           ==android.content.pm.PackageManager.PERMISSION_GRANTED
-           ||checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
-           ==android.content.pm.PackageManager.PERMISSION_GRANTED;
-       if(alreadyGranted){
-        callback.invoke(origin,true,false);
-        pendingLocationCallback=null;pendingLocationOrigin=null;
-       }else{
-        requestPermissions(new String[]{
-            android.Manifest.permission.ACCESS_FINE_LOCATION,
-            android.Manifest.permission.ACCESS_COARSE_LOCATION},REQUEST_SITE_LOCATION);
-       }
+       if(remember.isChecked())decisions.setDecision(origin,SitePermissionStore.LOCATION,true);
+       requestLocationRuntimePermission(origin,callback);
       }).show();
+ }
+ private void requestLocationRuntimePermission(String origin,
+     android.webkit.GeolocationPermissions.Callback callback){
+  if(pendingLocationCallback!=null)
+   pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
+  pendingLocationCallback=callback;pendingLocationOrigin=origin;
+  boolean alreadyGranted=checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+      ==android.content.pm.PackageManager.PERMISSION_GRANTED
+      ||checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+      ==android.content.pm.PackageManager.PERMISSION_GRANTED;
+  if(alreadyGranted){
+   callback.invoke(origin,true,false);
+   pendingLocationCallback=null;pendingLocationOrigin=null;
+  }else{
+   requestPermissions(new String[]{
+       android.Manifest.permission.ACCESS_FINE_LOCATION,
+       android.Manifest.permission.ACCESS_COARSE_LOCATION},REQUEST_SITE_LOCATION);
+  }
  }
  private void openSitePermissionSettings(){
   Intent intent=new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
