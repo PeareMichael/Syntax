@@ -1,3 +1,5 @@
+> **Archive status:** Superseded planning proposal. The authoritative, reconciled roadmap is [GOAL_MINUS_0_5_FORWARD_DEVELOPMENT_ROADMAP.md](GOAL_MINUS_0_5_FORWARD_DEVELOPMENT_ROADMAP.md). Current phase status and remaining gates are in [GOAL_MINUS_0_5_FINAL_READINESS_AND_HANDOFF_2026-12-25.md](GOAL_MINUS_0_5_FINAL_READINESS_AND_HANDOFF_2026-12-25.md). Retained for provenance; do not use this duplicate as the active plan.
+
 # SYNTAX — Goal -0.5 Forward Development Roadmap
 
 **Status:** Engineering roadmap proposal prepared; not an implementation authorisation.  
