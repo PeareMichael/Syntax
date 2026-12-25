@@ -15,21 +15,19 @@ android {
  }
  signingConfigs {
   release {
-   if (syntaxReleaseKeystorePath != null && !syntaxReleaseKeystorePath.isEmpty()) {
-    storeFile file(syntaxReleaseKeystorePath)
-    storeType 'PKCS12'
-    storePassword System.getenv('SYNTAX_ANDROID_KEYSTORE_PASSWORD')
-    keyAlias System.getenv('SYNTAX_ANDROID_KEY_ALIAS')
-    keyPassword System.getenv('SYNTAX_ANDROID_KEY_PASSWORD')
-   }
+   // Always populate the signing config; without injected secrets the fallback
+   // path deliberately does not exist, so a release build fails closed.
+   storeFile = new File(syntaxReleaseKeystorePath ?: "${buildDir}/missing-release-keystore.p12")
+   storeType = 'PKCS12'
+   storePassword = System.getenv('SYNTAX_ANDROID_KEYSTORE_PASSWORD') ?: ''
+   keyAlias = System.getenv('SYNTAX_ANDROID_KEY_ALIAS') ?: ''
+   keyPassword = System.getenv('SYNTAX_ANDROID_KEY_PASSWORD') ?: ''
   }
  }
  buildTypes {
   release {
    minifyEnabled false
-   if (syntaxReleaseKeystorePath != null && !syntaxReleaseKeystorePath.isEmpty()) {
-    signingConfig signingConfigs.release
-   }
+   signingConfig signingConfigs.release
   }
  }
  compileOptions {
