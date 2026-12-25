@@ -38,6 +38,7 @@ public final class MainActivity extends Activity {
  private final java.util.ArrayList<WebView> tabs=new java.util.ArrayList<>();
  private final java.util.ArrayList<String> tabUrls=new java.util.ArrayList<>();
  private final java.util.ArrayList<Boolean> tabLoaded=new java.util.ArrayList<>();
+ private final java.util.HashSet<WebView> failedMainFrameLoads=new java.util.HashSet<>();
  private int selectedTab=0;
  private LinearLayout browserContainer;
  private Button tabsButton,downloadsButton;
@@ -195,6 +196,7 @@ public final class MainActivity extends Activity {
     return true;
    }
    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){
+    failedMainFrameLoads.remove(view);
     int tabIndex=tabs.indexOf(view);
     if(tabIndex>=0)tabUrls.set(tabIndex,url);
     if(view==browser){
@@ -208,12 +210,18 @@ public final class MainActivity extends Activity {
     if(view==browser){
      address.setText(url);progress.setProgress(100);progress.setVisibility(View.GONE);updateNavigation();
     }
-    HistoryStore history=new HistoryStore(MainActivity.this);
-    try{history.recordVisit(view.getTitle(),url);}finally{history.close();}
+    if(url!=null&&url.equals(view.getUrl())&&!failedMainFrameLoads.contains(view)){
+     HistoryStore history=new HistoryStore(MainActivity.this);
+     try{history.recordVisit(view.getTitle(),url);}finally{history.close();}
+    }
+    failedMainFrameLoads.remove(view);
     saveTabSession();
    }
    @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
-    if(view==browser&&request.isForMainFrame())Toast.makeText(MainActivity.this,"Page could not be loaded.",Toast.LENGTH_SHORT).show();
+    if(request.isForMainFrame()){
+     failedMainFrameLoads.add(view);
+     if(view==browser)Toast.makeText(MainActivity.this,"Page could not be loaded.",Toast.LENGTH_SHORT).show();
+    }
    }
    @Override public boolean onRenderProcessGone(WebView view,
        android.webkit.RenderProcessGoneDetail detail){
