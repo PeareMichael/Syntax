@@ -231,9 +231,17 @@ public final class InstallerActivity extends Activity {
     private void renderPackagePanel() {
         card("PACKAGE ID", BrowserUpdateManifest.EXPECTED_PACKAGE);
         card("INSTALLED VERSION", currentVersion());
-        card("RETAINED UPDATE", pendingUri == null ? "None" : pendingVersionName + " (version code " + pendingVersionCode + ")");
-        card("VERIFIED SHA-256", pendingDigest == null ? "Not available" : pendingDigest);
-        card("PACKAGE LOCATION", pendingUri == null ? "No retained package" : "Private app update provider URI");
+        card("AVAILABLE RELEASE", availableUpdate == null
+            ? "No newer signed release is currently selected."
+            : availableUpdate.versionName + " (version code " + availableUpdate.versionCode + ")");
+        card("RETAINED UPDATE", pendingUri == null
+            ? "None — download and verification must complete before installation."
+            : pendingVersionName + " (version code " + pendingVersionCode + ")");
+        card("VERIFIED SHA-256", pendingDigest == null ? "Not available until a package is verified." : pendingDigest);
+        card("PACKAGE LOCATION", pendingUri == null ? "No retained package" : "Private app update cache via FileProvider");
+        card("DOWNLOAD / VERIFICATION", downloadInProgress ? lastStatus
+            : pendingUri != null ? "Package checks passed. Ready for Android confirmation."
+            : "Waiting for a signed update to be selected.");
         Button install = button("Continue to Android installer", true);
         addAction(install);
         install.setEnabled(pendingUri != null && !busy);
@@ -244,12 +252,22 @@ public final class InstallerActivity extends Activity {
     }
 
     private void renderSecurityPanel() {
-        card("PUBLISHER TRUST", "Signed update manifest verified against the public key pinned in this app.");
-        card("APK INTEGRITY", "SHA-256 digest is checked before the APK is accepted.");
-        card("PACKAGE IDENTITY", "Package name and version are checked against the SYNTAX manifest.");
-        card("SIGNING IDENTITY", "Downloaded APK signer is compared with the installed SYNTAX signing certificate.");
-        card("INSTALL PERMISSION", "Android controls whether this app may request package installation.");
-        card("FINAL INSTALLATION", "Android's system installer presents the required user confirmation. SYNTAX never installs silently.");
+        boolean installPermission = Build.VERSION.SDK_INT < 26
+            || getPackageManager().canRequestPackageInstalls();
+        card("PUBLISHER TRUST", availableUpdate != null
+            ? "VERIFIED — the selected release manifest signature matches the public key pinned in this app."
+            : "NOT YET VERIFIED — check for updates to validate the official release manifest.");
+        card("APK INTEGRITY", pendingUri != null
+            ? "VERIFIED — the retained APK SHA-256 matches the signed manifest."
+            : "PENDING — the APK digest is checked after download, before installation is offered.");
+        card("PACKAGE IDENTITY", "The APK package name and version must match the signed SYNTAX manifest.");
+        card("SIGNING IDENTITY", pendingUri != null
+            ? "VERIFIED — the APK signer matches the currently installed SYNTAX signing certificate."
+            : "PENDING — the downloaded APK signer is compared with the installed app before hand-off.");
+        card("INSTALL PERMISSION", installPermission
+            ? "AVAILABLE — Android allows SYNTAX to request package installation. System confirmation is still required."
+            : "NOT ENABLED — Android must grant this app permission before the system installer can be opened.");
+        card("FINAL INSTALLATION", "ANDROID CONTROLLED — Android's system installer presents the required user confirmation. SYNTAX never installs silently.");
         Button back = button("Back to overview", false);
         addAction(back);
         back.setOnClickListener(v -> { activePanel = "Overview"; render(); });
