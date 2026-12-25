@@ -459,3 +459,17 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Implementation source head before this documentation-only checkpoint commit: `e01de28fd3cac2c0b7109c3367b1f32b9ba05a5d`; PR #1 is open, draft=true, merged=false.
 - Exact-head `workflow_dispatch` runs: none. This runtime has Java 21 but no Gradle executable, Android SDK, ADB or checked-out project. The build workflow is still not present on the default branch, and no safe connected workflow-dispatch action is available.
 - No build, test, emulator or device validation is claimed. Goal 0 remains incomplete; Device 2 remains paused.
+
+
+## Bounded updater APK verification — 25 December 2026
+
+- Static audit found the updater's 250 MiB limit was only checked while polling DownloadManager. A fast transfer could exceed the limit between polls, and the subsequent digest stream had no independent hard bound.
+- Added a shared APK-size policy and an early-stop bound to the SHA-256 verification stream. Oversized content now fails verification as soon as the running byte count crosses 250 MiB.
+- Added a second hard bound to the temporary APK inspection copy, and reused the shared size policy for DownloadManager progress metadata.
+- Added JVM boundary assertions for zero bytes, the exact 250 MiB limit, one byte over the limit and negative values.
+- Read-back verified:
+  - `BrowserUpdateManifest.java`: `5b9167c72edf440900b664aafd327e557237d966`
+  - `BrowserUpdateInstaller.java`: `581f0036aece929da9734f638f929a340b2eb1f5`
+  - `BrowserUpdateCheckerTest.java`: `d8fb02f0bdd35c096f0d1be1bb4ad4ff656332b0`
+- Source writes completed on the implementation branch; current branch head at this checkpoint: `19f2508c0a28edf567831a0c97dac67480d1655d`.
+- No Gradle/JUnit, compile, APK build, API 35 emulator, live updater or visual/accessibility test has been executed. Goal 0 remains incomplete; Device 2 remains paused.
