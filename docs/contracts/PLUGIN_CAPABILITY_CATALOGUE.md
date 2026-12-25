@@ -57,7 +57,7 @@ The first version may expose only coarse host-operational fields when available:
 - plugin runtime availability/status;
 - plugin package manager operational status;
 - last update-check outcome category and timestamp rounded to a coarse interval;
-- storage health category and quota usage for the requesting plugin only.
+- storage health category only. No numeric quota, storage values or other plugin's storage metadata is exposed by the v1 health summary.
 
 No exact visited URL, title, search query, page text, account identity, credential, cookie, private session, raw filesystem path or other plugin's data is allowed. Fields unavailable on a device are omitted, not fabricated.
 
