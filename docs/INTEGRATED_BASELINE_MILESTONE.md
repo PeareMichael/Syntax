@@ -2,7 +2,8 @@
 
 **Priority:** Highest active SYNTAX milestone  
 **Branch:** `integration/syntax-unified-baseline`  
-**Latest integration commit:** `88f1d900ed095dcc205dc383c1538ba628a7fe17`  
+**Current branch HEAD:** `ecb6159b5490804703d067e303eefc69dddbee0a` (CI evidence documentation only)  
+**Latest code commit covered by CI:** `88f1d900ed095dcc205dc383c1538ba628a7fe17`  
 **Baseline:** Device 1 `feature/installer-full-ui-milestone`  
 **PMS source:** Device 2 `work/plugin-management-device-2`
 
@@ -29,7 +30,7 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 
 ## Latest CI evidence
 
-- **Latest integration workflow:** [run 51844860448](https://github.com/PeareMichael/Syntax/actions/runs/51844860448) — completed successfully for the current integration commit `88f1d900ed095dcc205dc383c1538ba628a7fe17`.
+- **Latest integration workflow:** [run 51844860448](https://github.com/PeareMichael/Syntax/actions/runs/51844860448) — completed successfully for code commit `88f1d900ed095dcc205dc383c1538ba628a7fe17`; the current branch HEAD `ecb6159b5490804703d067e303eefc69dddbee0a` adds only this CI evidence correction.
 - **Job:** `unit-tests` — all steps completed successfully, including Android SDK setup, official Gradle Wrapper JAR checksum verification, JVM unit tests, Android instrumentation test-source compilation and test-report upload.
 - **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully on the current integration commit.
 - The earlier edge-to-edge-only run [51844830815](https://github.com/PeareMichael/Syntax/actions/runs/51844830815) was cancelled when the documentation commit triggered the newer run; the newer successful run covers the resulting branch HEAD.
