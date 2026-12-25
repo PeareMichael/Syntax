@@ -142,6 +142,23 @@ public final class BrowserUpdateInstaller {
         }
     }
 
+    /** Removes a completed staged update after the user cancels or installation returns. */
+    public static void discardDownloadedUpdate(Context context, Uri uri) {
+        if (uri == null || !"content".equalsIgnoreCase(uri.getScheme())
+                || !"downloads".equalsIgnoreCase(uri.getAuthority())) return;
+        java.util.List<String> segments = uri.getPathSegments();
+        if (segments.size() != 2 || !"my_downloads".equals(segments.get(0))) return;
+        final long id;
+        try {
+            id = Long.parseLong(segments.get(1));
+        } catch (NumberFormatException ignored) {
+            return;
+        }
+        if (id <= 0L) return;
+        DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
+        if (manager != null) manager.remove(id);
+    }
+
     private static void copyToFile(Context context, Uri source, File destination)
             throws IOException, InterruptedException {
         try (InputStream input = context.getContentResolver().openInputStream(source);
