@@ -10,10 +10,17 @@ public final class BrowserAddressResolver {
  public static String resolve(String input) {
   if(input==null||input.trim().isEmpty()) return HOME_URL;
   String value=input.trim();
-  if(containsWhitespace(value)) return search(value);
+  String address=resolveWebAddress(value);
+  return address==null?search(value):address;
+ }
+ /** Returns a normalized HTTP(S) address, or null when input is not a safe web address. */
+ public static String resolveWebAddress(String input) {
+  if(input==null||input.trim().isEmpty()) return null;
+  String value=input.trim();
+  if(containsWhitespace(value)) return null;
   String candidate=value;
   if(candidate.matches("(?i)^[a-z][a-z0-9+.-]*:.*")) {
-   if(!candidate.matches("(?i)^https?://.*")) return search(value);
+   if(!candidate.matches("(?i)^https?://.*")) return null;
   } else candidate="https://"+candidate;
   try {
    URI uri=new URI(candidate);
@@ -22,8 +29,8 @@ public final class BrowserAddressResolver {
    boolean validPort=port==-1||(port>=1&&port<=65535);
    boolean web="http".equalsIgnoreCase(scheme)||"https".equalsIgnoreCase(scheme);
    if(web&&validPort&&uri.getHost()!=null&&uri.getUserInfo()==null) return uri.toASCIIString();
-  } catch(Exception ignored) { /* Invalid input becomes a search query. */ }
-  return search(value);
+  } catch(Exception ignored) { /* Invalid input is rejected. */ }
+  return null;
  }
  private static boolean containsWhitespace(String value) {
   for(int i=0;i<value.length();i++) if(Character.isWhitespace(value.charAt(i))) return true;
