@@ -158,4 +158,4 @@ jobs:
       - name: Remove temporary signing keystore
         if: always()
         shell: bash
-        run: rm -f "$RUNNER_TEMP/syntax-dev-android.p12"
+        run: rm -f "$RUNNER_TEMP/syntax-dev-android.p12" "$RUNNER_TEMP/syntax-update-private.pem" "$RUNNER_TEMP/syntax-update-public.der" "$RUNNER_TEMP/syntax-update-public.pem" "$RUNNER_TEMP/syntax-update-signature.bin" "$RUNNER_TEMP/syntax-update-payload.txt"
