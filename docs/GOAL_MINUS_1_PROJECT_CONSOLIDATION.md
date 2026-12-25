@@ -414,3 +414,19 @@ No APK build, signing, installation, emulator/device run, merge, release, public
 The 49-commit / 28-path audit of docs/consolidated-syntax-operating-contract is complete. All 49 unique commits were fetched and patch-inspected; all 28 changed paths were compared against Goal -1 and classified. The canonical nine-control Work Menu is preserved, older browser/build code is superseded by the more complete Goal -1 tree, historical CI experiments are retained as evidence, the manual APK approval gate is preserved, and .gitattributes has been adopted.
 
 This removes the operating-contract branch family from the remaining patch-review list. Goal -1 still remains active because the 98 commits ahead on contract/diagnostics-report-v1 have not been individually patch-inspected, the remaining browser/recovery history still needs full patch-level disposition, and final owner acceptance is open.
+
+
+## 15. Latest successful test evidence and operating-contract audit closure — 25 December 2026
+
+**Current Goal -1 branch head:** b734e76e6dd3bc32edd99c64b6ae98ffcce9b2ec.  
+**PR #10:** open, draft, unmerged; 164 commits and 93 changed paths.
+
+The 49-commit / 28-path operating-contract branch audit is now closed: all 49 unique commits were individually fetched and patch-inspected, all 28 changed paths were compared against Goal -1, and dispositions are recorded in the browser/operating-contract reconciliation document. The nine-control Work Menu remains canonical; no menu UI or semantics were changed.
+
+Latest successful test evidence is on head ffeb0bd404974035e09924dca07fdd463d9aceb1:
+- JVM-only run [51705453883](https://github.com/PeareMichael/Syntax/actions/runs/51705453883) succeeded. JUnit artifact [17816851933](https://github.com/PeareMichael/Syntax/actions/runs/51705453883/artifacts/17816851933) was downloaded and inspected: 26 resolver tests plus 8 navigation-policy tests = **34/34 passed**, zero failures/errors/skips.
+- Contract/reference run [51705453912](https://github.com/PeareMichael/Syntax/actions/runs/51705453912) succeeded through Python, Ajv, deterministic ZIP, Commons Compress and package-stage reference checks.
+
+Current head b734e76e6dd3bc32edd99c64b6ae98ffcce9b2ec is later than ffeb but contains documentation-only updates. No app source, test source, Gradle build input, workflow, schema or validator changed after ffeb. No exact-head workflow run is claimed for b734.
+
+Remaining Goal -1 work: individually patch-review the 98 commits ahead on contract/diagnostics-report-v1 relative to Goal -1; finish the remaining historical browser/recovery branch graph; reconcile remaining historical status records; read back the final authoritative state; and obtain owner acceptance. Goal -0.5 is accepted but not active. No APK build, signing, install, emulator/device run, merge, release, deployment, branch deletion or history rewrite occurred.

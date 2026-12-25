@@ -150,3 +150,18 @@ The latest successful code/test evidence remains on code/test head ecaf9076ce327
 The commits after ecaf9076 are documentation and .gitattributes-only. No application source, test source, Gradle build file, workflow definition, contract schema or validator changed. No workflow run is claimed for the exact current head.
 
 Goal -1 is still active. The contract sibling history and early validation history have been partially audited, but 98 commits on contract/diagnostics-report-v1, the 49-commit/28-path operating-contract delta and remaining browser/recovery historical patches still need individual disposition. Final owner acceptance is also open. No APK build or signing operation is authorised.
+
+
+## Latest successful verification — 25 December 2026
+
+Tested code/documentation head: ffeb0bd404974035e09924dca07fdd463d9aceb1.
+
+- JVM-only run [51705453883](https://github.com/PeareMichael/Syntax/actions/runs/51705453883) succeeded. JUnit artifact [17816851933](https://github.com/PeareMichael/Syntax/actions/runs/51705453883/artifacts/17816851933) was downloaded and inspected:
+  - BrowserAddressResolverTest: 26 passed.
+  - BrowserNavigationPolicyTest: 8 passed.
+  - Total: **34 passed, 0 failures, 0 errors, 0 skipped.**
+- Contract/reference run [51705453912](https://github.com/PeareMichael/Syntax/actions/runs/51705453912) succeeded through all Python, Ajv, hostile ZIP structural and package-stage reference steps.
+
+Current branch head b734e76e6dd3bc32edd99c64b6ae98ffcce9b2ec is a documentation-only successor to ffeb. No app source, test source, Gradle build input, workflow, contract schema or validator changed after the tested head. No exact-head workflow run is claimed for b734.
+
+The APK-producing workflow was not dispatched. No APK was assembled, signed, installed or published.
