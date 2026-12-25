@@ -21,8 +21,6 @@ import java.util.Locale;
 /** Strict, fail-closed parser and verifier for the signed SYNTAX release manifest. */
 public final class BrowserUpdateManifest {
     public static final String EXPECTED_PACKAGE = "com.pearemichael.syntax";
-    private static final String RELEASE_PATH = "/PeareMichael/Syntax/releases/download/";
-
     public final String packageName;
     public final long versionCode;
     public final String versionName;
