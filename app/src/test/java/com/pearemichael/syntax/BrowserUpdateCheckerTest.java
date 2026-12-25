@@ -68,6 +68,16 @@ public class BrowserUpdateCheckerTest {
             () -> BrowserUpdateChecker.validateManifestAssetUrl(
                 "https://github.com/PeareMichael/Syntax/releases/download/v1%2Fextra/syntax-update.json"));
         assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateChecker.validateManifestAssetUrl(
+                "https://github.com/PeareMichael/Syntax/releases/download/v1/other.json"));
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateChecker.validateManifestAssetUrl(
+                "https://github.com/PeareMichael/Syntax/releases/download/v1/SYNTAX-UPDATE.JSON"));
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateChecker.validateManifestAssetUrl(
+                "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax-update.json?download=1"));
+
+        assertThrows(java.security.GeneralSecurityException.class,
             () -> BrowserUpdateManifest.validateReleaseUrl(
                 "https://github.com/PeareMichael/Syntax/releases/download/v1/../syntax.apk"));
         assertThrows(java.security.GeneralSecurityException.class,
