@@ -25,10 +25,38 @@ public final class BrowserAddressResolver {
   try {
    URI uri=new URI(candidate);
    String scheme=uri.getScheme();
+   if(!("http".equalsIgnoreCase(scheme)||"https".equalsIgnoreCase(scheme))
+       ||uri.getUserInfo()!=null)return null;
+   if(uri.getHost()==null){
+    String authority=uri.getRawAuthority();
+    if(authority==null||authority.indexOf('@')>=0||authority.startsWith("["))return null;
+    String host=authority,portSuffix="";
+    int colon=authority.lastIndexOf(':');
+    if(colon>=0){
+     if(authority.indexOf(':')!=colon)return null;
+     host=authority.substring(0,colon);
+     String digits=authority.substring(colon+1);
+     if(digits.isEmpty()||!digits.matches("[0-9]+"))return null;
+     int parsedPort=Integer.parseInt(digits);
+     if(parsedPort<1||parsedPort>65535)return null;
+     portSuffix=":"+parsedPort;
+    }
+    String asciiHost=java.net.IDN.toASCII(host,java.net.IDN.USE_STD3_ASCII_RULES);
+    if(asciiHost.isEmpty())return null;
+    int authorityStart=candidate.indexOf("://")+3;
+    int authorityEnd=candidate.length();
+    for(char delimiter:new char[]{'/','?','#'}){
+     int found=candidate.indexOf(delimiter,authorityStart);
+     if(found>=0)authorityEnd=Math.min(authorityEnd,found);
+    }
+    candidate=candidate.substring(0,authorityStart)+asciiHost+portSuffix
+        +candidate.substring(authorityEnd);
+    uri=new URI(candidate);
+   }
    int port=uri.getPort();
    boolean validPort=port==-1||(port>=1&&port<=65535);
-   boolean web="http".equalsIgnoreCase(scheme)||"https".equalsIgnoreCase(scheme);
-   if(web&&validPort&&uri.getHost()!=null&&uri.getUserInfo()==null) return uri.toASCIIString();
+   return validPort&&uri.getHost()!=null&&uri.getUserInfo()==null
+       ?uri.toASCIIString():null;
   } catch(Exception ignored) { /* Invalid input is rejected. */ }
   return null;
  }
