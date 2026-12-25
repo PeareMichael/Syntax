@@ -1,121 +1,132 @@
-# SYNTAX — Device 2 Updated Autonomous Handoff
+# SYNTAX — Device 2 Autonomous Handoff (Independence Revision)
 
 **Workstream:** Built-in SYNTAX Plugin Management System (PMS)  
 **Owner:** Device 2  
 **Working branch:** `work/plugin-management-device-2`  
-**Starting point:** `feature/green-black-brand-refresh` — provisional black-and-green UI implementation. Inspect branch and repository state before editing; do not merge branches.  
 **Milestone record:** [PLUGIN_MANAGEMENT_MILESTONE.md](./PLUGIN_MANAGEMENT_MILESTONE.md)  
-**Previous handoff:** Superseded by this updated handoff.
+**Revision:** Explicit separation from Device 1; Device 2 must be able to complete PMS without Device 1 deliverables.
 
-## 1. Mission — what you are building now
+## 1. Mission and ownership
 
-Build the **Plugin Management System as a permanent, built-in part of the SYNTAX application**.
+Build the **Plugin Management System as a permanent, built-in part of SYNTAX**. It manages separately developed SYNTAX plugins. It is not itself a plugin, marketplace, standalone app or the SYNTAX application updater.
 
-This is management infrastructure. It is **not an individual plugin, sample plugin, plugin marketplace, or standalone application**. It will manage separately developed plugins when those are built in a later phase.
+Ownership is deliberately split:
 
-The system's eventual responsibilities include plugin records, presentation/discovery of available plugin entries, installation state, enable/disable state, permissions, compatibility, and removal.
+- **Device 1:** secure discovery, verification and Android-confirmed installation of updates to the SYNTAX application (the host APK), preserving the existing application signing identity and its security requirements.
+- **Device 2:** plugin-management infrastructure and plugin lifecycle: plugin metadata, local records, management UI, enable/disable state, permissions/trust decisions, plugin package installation boundary, and removal.
+- **No shared ownership:** neither device edits, replaces, blocks, or waits on the other's implementation.
 
-Work autonomously on routine engineering decisions. Keep each delivery small, independently testable, modular and straightforward to integrate. Preserve the existing browser functionality and the approved black background / green writing and controls design. Do not revert to the older purple/grey UI.
+An application-APK updater and a plugin-package manager are different product responsibilities. Do not assume they use the same package format, trust model, signing keys, repository, version scheme, installer, storage, or lifecycle. Do not route plugin installation through the host-app updater merely to create reuse.
 
-Device 1 is independently prioritizing the secure SYNTAX application installer/updater. Device 2 may work in parallel, but must not duplicate or replace that application updater.
+## 2. Independence rule — critical
 
-## 2. Versioned delivery plan — deliver value early
+**Device 2 must complete PMS 0.1–0.6 autonomously. Device 1's progress, availability, response, API, branch, tests, or release schedule is not a dependency or a blocker.**
 
-Implement and report each increment separately. Do not hold all work until the whole milestone is complete.
+- Do not wait for Device 1 to finish its updater or provide an interface.
+- Do not request Device 1 to change code, expose an API, or prioritize PMS.
+- Do not modify Device 1 files, branches, commits, signing configuration, updater keys, or release workflow.
+- Do not import, copy, or depend on Device 1 updater implementation unless a later owner-approved integration decision explicitly requires it.
+- Build and test a self-contained plugin installation adapter/interface owned by PMS. Use a fake/in-memory/local test adapter where a real safe package installer is not yet justified or available.
+- At PMS 0.6, perform a **read-only compatibility comparison** against Device 1's documented/available host-app updater contract. If no reliable contract is available, record that fact and complete the comparison by documenting the boundary and why no dependency is required. This is not a blocker.
+- If a genuine shared component is identified, describe the opportunity and risks; keep the PMS adapter independent and continue. Do not integrate across workstreams without explicit owner approval.
+- Device 1 must be able to continue its updater work without Device 2 changes or coordination.
 
-### PMS 0.1 — Core model and repository foundation
-- Define plugin metadata and stable identifiers.
-- Define lifecycle states and validation rules.
-- Add a small local repository/storage abstraction for management records.
-- Add focused unit tests for valid/invalid records, identifiers and state transitions.
+## 3. Versioned delivery plan
 
-**Acceptance:** Records can be created, validated, listed and retrieved through the management layer. No plugin execution is required.
+Deliver each increment independently, record evidence, and then continue to the next increment without waiting for Device 1.
+
+### PMS 0.1 — Core model and repository
+- Define plugin metadata, stable identifiers, validation and lifecycle states.
+- Add a local repository/storage abstraction for plugin management records.
+- Add focused tests for valid/invalid records, identifiers, persistence and state transitions.
+
+**Acceptance:** management records can be created, validated, listed, retrieved and updated through the PMS layer. No plugin execution required.
 
 ### PMS 0.2 — Built-in management UI
-- Add a management screen/entry point inside SYNTAX.
-- Display plugin entries and their status, with a useful empty state.
-- Provide a detail view for name, version, description, compatibility and permission summary where available.
-- Follow the approved black-and-green design.
+- Add a management entry point and screen inside SYNTAX.
+- Show plugin entries, status, useful empty state and a detail view.
+- Show version, description, compatibility and permission summary when known.
+- Follow the approved black background / green writing and controls design.
 
-**Acceptance:** UI uses real management-layer data; navigation works; existing browser tabs and navigation are unaffected; focused UI tests or reproducible verification evidence are recorded.
+**Acceptance:** UI reads actual PMS data; navigation works; browser tabs and normal browser navigation remain unaffected; record focused UI tests or reproducible evidence.
 
-### PMS 0.3 — Local lifecycle controls
-- Add enable and disable controls.
-- Add safe removal/uninstall management.
-- Enforce valid state transitions and handle missing/invalid records.
-- Clearly distinguish removing a management record from uninstalling a real package if package removal is not yet safely implemented.
+### PMS 0.3 — Lifecycle controls
+- Implement safe enable/disable transitions and state persistence.
+- Implement safe removal of PMS records.
+- Clearly distinguish removing a record from deleting an installed plugin package.
+- Handle invalid, missing and incompatible entries safely.
 
-**Acceptance:** Actions update state predictably and the UI reflects it. No arbitrary plugin code is executed and no silent/destructive package operation is introduced.
+**Acceptance:** lifecycle actions update persistent state and UI predictably; tests cover allowed and rejected transitions. No arbitrary plugin code execution.
 
 ### PMS 0.4 — Permission and trust foundation
-- Define permission declarations and a minimal permission model.
-- Require explicit user consent; default to deny for undeclared or unapproved capabilities.
-- Record permission decisions for audit.
-- Document trust boundaries and limitations.
+- Define plugin-declared capabilities/permissions and validation.
+- Default to deny for undeclared or unapproved capabilities.
+- Require explicit user consent before granting capabilities.
+- Record decisions and make them inspectable/auditable.
+- Document trust boundaries and limitations accurately.
 
-**Acceptance:** Permissions are visible and explicit; tests cover undeclared, denied and granted cases. Do not claim sandboxing or runtime isolation unless implemented and verified.
+**Acceptance:** permission declarations and decisions are visible; tests cover undeclared, denied, granted and revoked cases. Never claim sandboxing/isolation unless actually implemented and verified.
 
-### PMS 0.5 — Controlled installation boundary
-- Define the management-facing installation workflow and status/error model.
-- Keep package acquisition, integrity verification and privileged installation behind a narrow adapter/interface.
-- Use a fake adapter for tests if Device 1's real contract is not yet available.
-- Do not create a second downloader, application updater, signing system or competing package installer.
+### PMS 0.5 — PMS-owned plugin installation boundary
+- Define plugin package metadata, validation results, installation states and actionable errors.
+- Implement a narrow PMS-owned adapter contract for plugin-package acquisition/validation/installation.
+- Keep plugin package handling separate from the Device 1 host-APK updater.
+- Build deterministic fake/local adapters and tests so the complete management workflow can be exercised without Device 1.
+- Implement a real local plugin-package path only if it is safe, supported by the existing app architecture, and does not require privileged bypasses or unapproved security changes.
+- Android/platform confirmation and security controls must never be bypassed.
 
-**Acceptance:** The management layer can request installation through an adapter and represent pending/success/failure. Tests use a fake adapter; real installer integration remains disabled until the interface is agreed with Device 1.
+**Acceptance:** PMS can drive a plugin-install request through its own adapter and represent pending, success, failure and cancellation; validation/error paths are tested. Device 1 is not required. Clearly label any platform-dependent adapter portion that remains a stub; do not describe a stub as a working installer.
 
-### PMS 0.6 — Device 1 integration checkpoint (MANDATORY STOP)
-- Compare the proposed plugin-install adapter and package metadata with Device 1's actual installer/updater contract.
-- Agree the smallest interface possible: responsibilities, trust boundaries, version/integrity fields, status/error handling and compatibility expectations.
-- Identify conflicts and propose options; do not modify Device 1's implementation.
+### PMS 0.6 — Independent architecture and compatibility closeout
+This is a review/report stage, not a dependency gate on Device 1.
 
-**Checkpoint report must include:**
-1. Completed and incomplete features for every PMS increment.
-2. Changed files/modules and relevant commit references.
-3. Exact test commands and actual results, including failures.
-4. What is demonstrably working versus only designed.
-5. Security/permission model and known limitations.
-6. Proposed or confirmed Device 1 integration contract.
-7. Dependencies, incompatibilities and architectural risks.
-8. Recommended next steps.
+- Review the completed PMS architecture and its own plugin adapter contract.
+- Read available Device 1 documentation/contract only to compare responsibilities and identify accidental coupling.
+- Confirm that Device 1 updates the SYNTAX host APK and PMS manages plugin packages.
+- Record whether any shared interface is genuinely necessary. Default outcome: separate adapters and independent lifecycles.
+- If Device 1's actual contract is unavailable, explicitly record “not available for verification”; do not wait, invent details, or mark a comparison as verified.
+- Identify conflicts, trust boundaries, compatibility concerns and optional future integration points.
+- Do not edit Device 1 implementation.
 
-**STOP RULE:** After PMS 0.6, stop. Do not proceed into advanced plugin execution, marketplace functionality, developer tooling, remote repositories, plugin auto-updates or deeper integration until the checkpoint has been reviewed and the interface agreed. If Device 1's real contract is not available, label the adapter provisional, report the blocker and wait.
+**Acceptance:** a complete evidence-based closeout report exists, all PMS increment criteria are accounted for, cross-workstream ownership is clear, and PMS has no runtime/build dependency on Device 1's updater.
 
-## 3. After PMS completion — switch to actual plugin development
+## 4. Completion criteria and stop point
 
-Once PMS 0.1–0.6 meet their acceptance criteria and the PMS 0.6 checkpoint has been reviewed:
+Device 2 may mark the PMS milestone **implemented** when:
+1. PMS 0.1–0.5 acceptance evidence is recorded, including exact changed files and test commands/results.
+2. PMS functionality is distinguished from design-only/stub functionality.
+3. PMS 0.6 closeout is recorded, including the read-only Device 1 comparison or the explicit absence of a verifiable Device 1 contract.
+4. No Device 1 files or updater implementation were changed or made a prerequisite.
+5. Known limitations and any physical-phone validation still outstanding are clearly stated.
 
-- The current PMS assignment is considered complete only after the owner accepts the checkpoint.
-- Device 2's next assignment will switch from management infrastructure to **building actual SYNTAX plugins** that the built-in PMS will manage.
-- Actual plugins are a separate development phase and must not be pulled into the current PMS milestone.
-- Do not start individual plugin implementations early.
-- A separate plugin-development milestone will define the first plugins, their order, capabilities, permission needs, compatibility requirements and acceptance tests.
-- Keep the PMS/plugin boundary clean: plugins are managed by PMS; plugins are not themselves the management system.
+Do not claim physical-phone validation unless actually completed. Do not use Termux as a substitute for physical-phone validation.
 
-## 4. Scope and approval boundaries
+After the closeout report, **stop and wait for owner review**. The next assignment—building actual SYNTAX plugins—is a separate phase and starts only after the owner accepts the PMS milestone. The specific plugin list/order/capabilities/permissions will be defined then. Do not start individual plugins during PMS.
 
-For the current PMS assignment:
-- Do not build individual plugins, a marketplace, public plugin repository, developer SDK or advanced plugin runtime.
-- Do not duplicate or replace Device 1's SYNTAX application installer/updater.
-- Do not invent Device 1 APIs or change Device 1's implementation.
-- Do not weaken Android security, permission prompts, package verification or trust checks.
-- Do not modify signing identities, private keys, credentials or updater secrets.
-- Do not build/sign/release/publish an APK, deploy publicly, merge branches or perform irreversible actions without explicit owner approval.
-- Do not change unrelated browser functionality, architecture or dependencies without demonstrated need; document proposed scope changes for approval.
-- Physical-phone validation is required for end-user behaviour. Do not use Termux testing as a substitute.
+## 5. Scope and approval boundaries
 
-## 5. Autonomous working protocol
+- No individual plugin implementations, marketplace, public plugin repository, developer SDK or advanced plugin runtime in this milestone.
+- No duplicate SYNTAX host-app updater, host-APK downloader, host signing system or competing app-release process.
+- No edits to Device 1 code, branch, keys, credentials, updater configuration or release process.
+- No weakening Android security, package verification, permission prompts or trust checks.
+- No signing identity/private-key/credential changes.
+- No APK build/sign/release, publication, deployment, merge, irreversible action or paid commitment without explicit owner approval.
+- Avoid unrelated browser changes, dependencies and architecture changes. Preserve existing browser behaviour and approved black/green UI.
+- Physical-phone validation is required for end-user behaviour; report it separately from automated tests.
 
-1. Inspect the repository, branch, current implementation and working-tree state before editing. Preserve unrelated work.
-2. Implement only the next PMS increment, with the smallest sensible change set.
-3. Add focused tests alongside each increment and run the relevant available checks.
-4. Record exact files, commands, outcomes and commit SHA in project records.
-5. After each increment, provide a concise report and continue to the next bounded increment unless blocked.
-6. If tests fail, investigate and fix within scope; never report failure as success.
-7. If a browser regression, security issue, Device 1 conflict or scope expansion is encountered, stop the affected work and document it rather than making speculative cross-system changes.
-8. Coordinate with Device 1 asynchronously where possible. The formal comparison and stop point is PMS 0.6.
-9. Keep the milestone tracker current. A planned increment is not complete until its acceptance evidence is recorded.
-10. At PMS 0.6, stop and wait for review; do not self-authorize the next plugin-development phase.
+## 6. Autonomous working protocol
 
-## 6. Definition of success
+1. Inspect the repository, current branch, working tree and existing architecture before editing. Preserve unrelated work.
+2. Work only on `work/plugin-management-device-2`; do not merge branches.
+3. Implement the next PMS increment using the smallest maintainable change set.
+4. Add focused tests and run the available relevant checks after each increment.
+5. Record exact files, commands, actual outcomes, commit SHA and remaining limitations in the milestone record.
+6. Continue to the next increment after reporting; do not wait for Device 1.
+7. Fix in-scope failures. Report failures honestly; never claim unrun tests passed.
+8. If Device 1 appears blocked or unavailable, continue using the independent PMS adapter and record the missing contract only at the compatibility closeout.
+9. If an actual cross-workstream conflict, security issue, required scope expansion or approval-boundary action arises, isolate it and document it. Do not change Device 1 or stop unrelated PMS work.
+10. At PMS 0.6, complete the report, then stop for owner review before the separate plugin-development phase.
 
-Device 2 delivers an independently testable, modular, built-in SYNTAX Plugin Management System in small increments, with a reviewed integration boundary to Device 1's installer/updater. Only after that milestone is accepted does Device 2 switch to developing actual plugins as a separate phase.
+## 7. Definition of success
+
+Device 2 independently delivers a tested, modular, built-in Plugin Management System with its own plugin lifecycle and installation boundary. Device 1 can independently deliver the secure SYNTAX host-app updater. Neither workstream blocks, duplicates, or modifies the other. Any future integration is deliberate, minimal and owner-approved.
