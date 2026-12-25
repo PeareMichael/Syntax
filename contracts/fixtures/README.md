@@ -33,6 +33,8 @@ Fixture changes are contract changes: review compatibility impact, update versio
 Additional protocol and semantic vectors:
 - `protocol.request-storage-put.json` — valid storage write request shape.
 - `protocol.response-health-summary.json` — fixed privacy-filtered health summary response.
+- `protocol.event-lifecycle-start-diagnostics.json` — host lifecycle start carrying the granted diagnostics-report capability.
+- `protocol.event-permission-changed-diagnostics.json` — host grant/revocation event for the diagnostics-report capability.
 - `manifest.invalid-duplicate-capability-id.json` — structurally valid but semantically invalid duplicate capability ID.
 - `manifest.invalid-api-range.json` — structurally valid but semantically invalid reversed API range.
 - `manifest.invalid-entry-not-in-inventory.json` — structurally valid but semantically invalid entry/inventory mismatch.
@@ -64,3 +66,6 @@ RFC 8785 conformance vectors:
 ## Current Goal -1 consolidation note — 25 December 2026
 
 The plugin contract remains `0.2.0-draft` and pending owner acceptance. The contract and validation assets are kept in the SYNTAX monorepo; independently packaged plugins do not require a separate repository. See [Goal -1 plugin contract audit](../GOAL_MINUS_1_PLUGIN_CONTRACT_AUDIT_2026-12-25.md) for identified schema, package-profile and test-harness inconsistencies that must be corrected before contract acceptance.
+
+
+The positive fixture index now includes both diagnostics lifecycle events. The Python validator checks that the capability catalogue IDs match the protocol's lifecycle grant and permission-change allowlists exactly; the Ajv validator independently checks the event fixture schemas.
