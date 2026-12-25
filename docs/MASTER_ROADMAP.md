@@ -39,7 +39,7 @@ Turn the consolidated Goal -1 repository into a reliable engineering starting po
 
 The two workstreams must have independent working copies, CI/test evidence and artifact identity, with controlled contract versioning and combined compatibility acceptance. Actual device capabilities must be inventoried before device-specific setup is prescribed.
 
-The detailed work order and acceptance checklist are in [Goal -0.5 — Engineering Readiness & Development Roadmap](GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md).
+The detailed work order and acceptance checklist are in [Goal -0.5 — Engineering Readiness & Development Roadmap](GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md). The complete dependency-sequenced forward programme is in [the Goal -0.5 Forward Development Roadmap](GOAL_MINUS_0_5_FORWARD_DEVELOPMENT_ROADMAP.md).
 
 **No feature implementation, APK build, signing, installation, merge, release, publication, deployment or destructive repository operation is authorised by Goal -0.5 itself.** Existing explicit approval boundaries remain in force.
 
@@ -423,7 +423,7 @@ Syntax/
 
 The browser repository (`PeareMichael/Syntax`) is the source of truth for the SYNTAX host API, compatibility requirements, permission broker, runtime and browser-owned management surfaces.
 
-The separate existing diagnostics repository is `PeareMichael/-Adim-diagnostics-plugin`. Its current README and shared diagnostics design explicitly target EXTENZA, including EXTENZA-specific runtime calls, capabilities and lifecycle behaviour. It is therefore a reference/source repository only at this checkpoint, not a verified SYNTAX plugin and not yet a SYNTAX master template. Before using it for SYNTAX, inspect its complete source and deliberately separate reusable diagnostics concepts from EXTENZA-specific code. Do not copy EXTENZA host calls, package assumptions, publisher identities, signing keys or permissions into SYNTAX. The repository's role as the SYNTAX plugin/template home must be confirmed by that compatibility review and documented in both repositories.
+The selected Device 2 repository is `PeareMichael/Syntax-plugin-foundation`, a clean dedicated repository that was verified to exist but was empty at the Goal -0.5 audit (no commits, branches, pull requests or Actions runs). It is the intended independent home for the SYNTAX plugin subsystem, subject to the contract/SDK hand-off gate. `PeareMichael/-Adim-diagnostics-plugin` is an EXTENZA-specific reference/source repository only; do not relabel, transplant or assume its implementation is compatible with SYNTAX. Preserve its identity and history.
 
 The two repositories must be co-designed through versioned interface specifications and cross-repository compatibility tests. The browser owns and versions the host contract; the plugin repository declares the exact supported SYNTAX API range and tests against it. Changes to either side that affect the contract must be reviewed against the other side before implementation is considered compatible. Neither repository may depend on the other's private implementation details.
 
@@ -433,7 +433,7 @@ The two repositories must be co-designed through versioned interface specificati
 The browser and plugin are separate deliverables but one coordinated system:
 
 - **Browser repository:** `PeareMichael/Syntax` — owns the native Android browser, host API, plugin manager, permission broker, runtime, package validation requirements and compatibility policy.
-- **Diagnostics/plugin repository:** `PeareMichael/-Adim-diagnostics-plugin` — existing repository currently documented for EXTENZA. Its future SYNTAX role is conditional on a source audit and deliberate migration to the SYNTAX contract. Until then, it is not approved as a SYNTAX installable plugin or template.
+- **Plugin subsystem repository:** `PeareMichael/Syntax-plugin-foundation` — selected clean Device 2 repository. It remains empty until Device 1 freezes and publishes the immutable, versioned host contract/SDK snapshot. `PeareMichael/-Adim-diagnostics-plugin` remains EXTENZA-only reference material.
 
 ### Shared contract process
 
