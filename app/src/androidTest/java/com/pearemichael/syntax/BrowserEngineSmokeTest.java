@@ -342,6 +342,11 @@ public final class BrowserEngineSmokeTest {
         assertThrows("A changed manifest payload must fail signature verification",
             java.security.GeneralSecurityException.class,
             () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
+
+        json.put("versionCode", 2.5d);
+        assertThrows("Fractional version codes must be rejected rather than truncated",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
     }
 
     @Test
