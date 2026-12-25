@@ -224,3 +224,65 @@ Source-backed boundaries:
 - JavaScript and DOM storage are enabled for normal websites; file/content access is disabled, mixed content is blocked, third-party cookies are disabled, Safe Browsing is enabled, and SSL errors are cancelled.
 
 The JVM run proves source-level Android unit tests only. It does not execute WebView on an emulator/device or prove Android instrumentation, installability, APK build, update delivery or plugin capability.
+
+
+## 7. Goal -1 integrated-source review — 2026-12-25 01:07 UTC
+
+This follow-up reads the actual files in `goal-minus-1/project-consolidation`, not only the earlier recovery branch.
+
+### Exact integrated source and build configuration
+
+| File | Blob SHA | Review result |
+|---|---|---|
+| `MainActivity.java` | `62fc4d237e0db35d7791fd8f60e19320ddae3651` | Same source blob as the reviewed recovery implementation |
+| `BrowserAddressResolver.java` before port correction | `9876a39f199d87ffec4078fa098ce8bb424a5959` | Hardened resolver with IDN, raw URL component preservation and bare host:port handling |
+| `BrowserNavigationPolicy.java` | `13a2ceade72daf391088f8684882f0dcbcc05f07` | Central HTTPS-only policy |
+| `AndroidManifest.xml` | `0dc03d5602aee3317f0bd56798ab429741f8c771` | INTERNET only; cleartext disabled; backup disabled; launcher Activity |
+| `app/build.gradle` | `4eda067c8ed5239167a791139db4232515fe89ba` | minSdk 26, targetSdk 35, compileSdk 36, Java 17, JUnit 4.13.2 |
+| Root `build.gradle` | `1364976e2397ab487edd7a7bd3a537fc25073270` | Android Gradle Plugin 9.5.0 |
+| `gradle-wrapper.properties` | `61252ad38073110f0efc7a7a7bf8367f27793429` | Gradle 9.6.0 distribution with pinned SHA-256 |
+
+The application has no additional production library dependency in `app/build.gradle`; the declared dependencies are JUnit and AndroidX instrumentation runner/test support. The source UI is built programmatically in `MainActivity`.
+
+### MainActivity behaviour confirmed by source read
+
+- Address/search field, Go action, back, forward, reload and home controls; page-load progress.
+- WebView state save/restore through Activity instance state. This is not durable preferences or guaranteed process-death session persistence.
+- JavaScript and DOM storage are enabled for ordinary sites.
+- File/content access and file-origin universal access are disabled; mixed content is blocked; Safe Browsing is enabled; automatic JS windows and multiple windows are disabled; third-party cookies are rejected.
+- HTTPS navigation is enforced through `BrowserNavigationPolicy`; SSL errors are cancelled.
+- Main-frame load errors produce a short user-facing error; WebView renderer exit destroys the failed instance and recreates the Activity.
+- Modern system-bar and display-cutout insets are applied.
+
+The earlier product gaps remain: no durable settings/preferences surface, local new-tab/home page, update discovery/download/integrity/package identity/installer handoff, download manager, tabs, bookmarks, history, private browsing, plugin host/runtime or diagnostics plugin. These are recorded as absent rather than silently counted as implemented.
+
+### New correctness finding and correction — port zero
+
+Review found that explicit port `0` passed the resolver's upper-bound-only check and the navigation policy's non-negative port check, even though the bare-host path already required ports 1–65535.
+
+The Goal -1 branch now:
+- Requires an explicit port to be in the inclusive range 1–65535 in `BrowserAddressResolver`.
+- Requires an explicit port to be in the inclusive range 1–65535 in `BrowserNavigationPolicy`.
+- Adds a resolver regression test requiring `https://example.com:0/` to become a search query.
+- Adds a navigation-policy regression assertion rejecting `https://example.com:0/`.
+
+Current corrected source blobs:
+- `BrowserAddressResolver.java`: `74b0fea45c582fc20ddde0b6df764278c6fe3905`.
+- `BrowserNavigationPolicy.java`: `ea4478dad373bae4c53199d8ba15e1d9af0d953e`.
+- `BrowserAddressResolverTest.java`: `74c68dc4c1886a02745f0d19c928819cc575796e`.
+- `BrowserNavigationPolicyTest.java`: `f6fe5b04b9cfd23b4b0cdd07bdf39ec0ebd900db`.
+
+Exact-head JVM workflow [51698859913](https://github.com/PeareMichael/Syntax/actions/runs/51698859913) passed on `62a8b04ed98370def8bc1479dca49b3830846c86`. Downloaded JUnit artifact [17812859766](https://github.com/PeareMichael/Syntax/actions/runs/51698859913/artifacts/17812859766) was inspected:
+- Address resolver: 26 tests, zero skipped/failures/errors.
+- Navigation policy: 8 tests, zero skipped/failures/errors.
+- **34/34 passed.**
+
+The contract/reference workflow [51698859886](https://github.com/PeareMichael/Syntax/actions/runs/51698859886) also passed on that exact commit. The log records 28 structural rejections and 16 deferred package-stage cases, with all 16 deferred cases rejected at their expected later stage.
+
+### Local key/build-output ignore guard
+
+The Goal -1 branch had no root `.gitignore`. A standard ignore file was added at `.gitignore` to exclude Gradle/Android build output, local properties, generated APK/AAB bundles, local environment files and common local keystore/private-key formats. A recursive tree read returned 143 entries, was not truncated, and found no tracked APK/AAB/APKS, keystore, P12/PFX, PK8/P8, KEY or PEM files. This is a current-tree check only; it is not a complete historical secret scan.
+
+### Verification boundaries
+
+The 34/34 result is JVM-only. It does not execute `BrowserEngineSmokeTest`, build an APK, sign, install, launch on a device, or prove Android API 35 instrumentation. The source-level API 35 correction remains implemented but unverified on an emulator/physical device. No APK build or signing was performed during this follow-up.
