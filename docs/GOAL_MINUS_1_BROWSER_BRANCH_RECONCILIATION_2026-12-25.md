@@ -183,7 +183,9 @@ The following source choices have now been applied to `goal-minus-1/project-cons
 - The Goal -1 branch now contains the complete 19-file Android Gradle/app source set plus the manually gated browser workflow.
 - The resolver now recognises `example.com:8080/path`, `localhost:3000` and `127.0.0.1:8080` as HTTPS destinations, with tests for invalid/out-of-range bare ports.
 - The Goal -1 branch contains a separate `.github/workflows/android-unit-tests.yml` workflow that runs only `testDebugUnitTest` and uploads JUnit XML. It deliberately does not call `assembleDebug`, `assembleRelease`, emulator install or signing.
-- Unit-test-only run [51696048479](https://github.com/PeareMichael/Syntax/actions/runs/51696048479) was queued on commit `17e407063453f72c13b9e8c4a8f738c6f192862c`; result must be read back before claiming success.
+- Initial unit-test run [51696048479](https://github.com/PeareMichael/Syntax/actions/runs/51696048479) failed before Gradle started because the imported `gradlew` mode was not executable; the mode was corrected to `100755`.
+- The next run exposed two incorrect trailing-slash expectations in the new host:port tests; those expectations were corrected to match the resolver's URI normalization.
+- JVM unit-test-only run [51696414123](https://github.com/PeareMichael/Syntax/actions/runs/51696414123), job `159807045287`, then passed 33/33 tests on exact commit `8110f55ca69a75270aed0fdc530072ac7c2e2e85`.
 - Contract-validation run [51696048384](https://github.com/PeareMichael/Syntax/actions/runs/51696048384) was also queued on the same commit; its result must be read back.
 - No APK build, signing operation, release, publication, deployment or emulator install was performed during this integration.
 
