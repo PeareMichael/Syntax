@@ -143,4 +143,24 @@ public class BrowserAddressResolverTest {
                 "https://duckduckgo.com/?q=syntax+%26+browser%3F",
                 BrowserAddressResolver.resolve("syntax & browser?"));
     }
+    @Test
+    public void bareHostWithPortDefaultsToHttps() {
+        assertEquals("https://example.com:8080/path", BrowserAddressResolver.resolve("example.com:8080/path"));
+    }
+
+    @Test
+    public void bareLocalhostWithPortDefaultsToHttps() {
+        assertEquals("https://localhost:3000/", BrowserAddressResolver.resolve("localhost:3000"));
+    }
+
+    @Test
+    public void bareIpv4AddressWithPortDefaultsToHttps() {
+        assertEquals("https://127.0.0.1:8080/", BrowserAddressResolver.resolve("127.0.0.1:8080"));
+    }
+
+    @Test
+    public void bareHostWithOutOfRangePortBecomesSearch() {
+        assertEquals("https://duckduckgo.com/?q=example.com%3A70000", BrowserAddressResolver.resolve("example.com:70000"));
+    }
+
 }
