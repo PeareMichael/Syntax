@@ -3,7 +3,7 @@
 **Goal:** Native Android browser core  
 **Repository:** `PeareMichael/Syntax`  
 **Working branch:** `implementation/android-browser-foundation`  
-**Latest verified browser source commits:** `e84700d09dad6d6dbfec1781a74300b9bf381efd` (IDN normalization), `390ddd843519339c3283f0131505e9df08391cc3` (resolver tests), and `404411b51e167887ac6d21d941c473b6b4039b41` (WebView lifecycle)  
+**Latest verified browser source commits:** `e84700d09dad6d6dbfec1781a74300b9bf381efd` (IDN normalization), `390ddd843519339c3283f0131505e9df08391cc3` (resolver tests), and `404411b51e167887ac6d21d941c473b6b4039b41` (WebView lifecycle) and `46fcd4a222abd7660ae095301366a923f63fac5a` (lifecycle instrumentation)  
 **Latest coordination record:** `14f5cba344b514df368c6687e6a5fdea72b879c5` (Device 2 V0.7 host handoff response; documentation only)  
 **Status:** Active implementation; not accepted as complete.
 
@@ -36,7 +36,7 @@
 - [x] JVM unit tests passed on earlier source snapshot: unit-test workflow run #11 passed on implementation commit `db37f2acfb0d391c80dff958e3241815b5324322`; run #12 also passed on the subsequent documentation/policy-only commit `16e933d222aa1045802c1c1c9a1789dbd524b2f6` (source unchanged). The later IDN normalization and test additions have not yet been executed.
 - [x] Earlier unit-test-only run exposed an incorrect download callback override in `MainActivity`; corrected by moving download handling to `WebView.setDownloadListener` (commit `018705dea3e3a3778b554ca56e85e2a8e85cb51c`). The corrected source subsequently passed unit-test workflows #11 and #12.
 - [ ] Current JVM unit-test suite executed successfully after the IDN changes.
-- [ ] API 35 lifecycle test verifies WebView pause/resume and navigation after returning to the Activity.
+- [x] API 35 lifecycle smoke-test source now exercises Activity pause/resume and verifies that the WebView renders a second local page afterward; saved and read-back verification pending. Execution remains pending on the API 35 workflow.
 - [ ] Instrumentation tests executed successfully on API 35.
 - [x] Previous API 35 run #60 built and signed the debug APK successfully, then executed 4 instrumentation tests: 3 passed (homepage preferences, bookmark store, history store); 1 failed because `Instrumentation.startActivitySync` timed out waiting for the app main thread to become idle while launching `MainActivity`. This is a launch/idle timeout, not a failed WebView rendering assertion. Artifact report inspected; run was on older commit `afb61d05705dce22b9c99e5fd3767ae7c08b1ca0`, not current branch tip.
 - [x] Updated the WebView smoke test to launch through an `ActivityMonitor` instead of `startActivitySync`, avoiding the unnecessary global main-thread-idle wait; change is saved and read-back verified in commit `cfa3067df6322d34cc82a4b315d49fa64301e88c`.
