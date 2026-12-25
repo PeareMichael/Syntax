@@ -123,17 +123,17 @@ public final class SitePermissionStore {
 
     private static String normalizeOrigin(String input) {
         if (input == null) return null;
-        // Reuse the strict HTTP(S) resolver so malformed ports, credentials, invalid
-        // IDNs and ambiguous authorities cannot collapse onto another site's origin.
-        String normalized = BrowserAddressResolver.resolveWebAddress(input.trim());
-        if (normalized == null) return null;
+        // Parse the supplied origin itself. Never pass malformed origin text through
+        // the address-bar resolver: that resolver intentionally turns invalid input
+        // into a search URL, which must never become a remembered permission origin.
         try {
-            URI uri = new URI(normalized);
+            URI uri = new URI(input.trim());
             String scheme = uri.getScheme();
             String host = uri.getHost();
             int port = uri.getPort();
             if (scheme == null || host == null
                 || !"https".equalsIgnoreCase(scheme)
+                || uri.getRawAuthority() == null
                 || uri.getUserInfo() != null
                 || (port != -1 && (port < 1 || port > 65535))) {
                 return null;
