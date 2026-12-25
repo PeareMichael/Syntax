@@ -572,3 +572,28 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Preserve the temporary development keystore approval as temporary only; the recorded certificate fingerprint still needs a safe redacted match before any separately approved signing operation. The updater RSA trust anchor remains a separate unresolved decision.
 - Continue with source-only acceptance traceability and test-gap review. The next validation stage must be a single planned, exact-commit validation attempt that does not violate the debug-build restriction or spend Actions minutes unnecessarily. Stop for explicit, operation-specific build/signing approval and separate installation/merge/release approvals.
 - Goal 0 remains incomplete; Device 2 remains paused and Goal 1 has not started.
+
+
+## Goal 0 test-gap and acceptance traceability review — 25 December 2026
+
+### Exact test inventory read-back
+
+- Re-read the complete API 35 instrumentation source and enumerated its nine test methods: WebView restricted settings/local rendering/lifecycle resume; home-page preference persistence and scheme rejection; bookmark CRUD and duplicate handling; remembered site-permission normalization/revocation; signed manifest and APK digest verification; download filename sanitization/bounds; tab-session filtering/selection/cap; history recording/rejection/clear; and site-permission callback ownership when a tab is closed.
+- Re-read the updater JVM test source. Its seven methods cover official endpoint allowlisting, HTTPS downgrade rejection, untrusted host/endpoint-class rejection, credentials and port rejection, strict release-asset URL path validation, inclusive APK size limit and malformed redirect URL rejection.
+- Together with the 47 resolver/download JVM test methods, the checked-in source inventory is 63 test methods. No execution is claimed.
+
+### Remaining runtime acceptance gaps (explicit)
+
+- **Navigation and WebView:** test real HTTP and HTTPS navigation, redirects, search submission, back/forward/reload, main-frame versus subresource history behavior, popup/new-window policy and external intent handling on API 35 and the minimum supported API.
+- **Tabs and lifecycle:** exercise actual UI creation/switch/close, closing selected and non-selected tabs, all-tabs-closed recovery, process death/session restore, corrupted stored session fallback, tab cap behavior through the UI, background/foreground and renderer termination/recovery.
+- **Downloads and file selection:** exercise real DownloadManager enqueue/progress/completion/failure/cancel/open behavior; malicious redirect and cookie isolation with a controlled server; duplicate destination handling; Android document picker result, cancellation, MIME filters, multiple selection and tab-close cancellation.
+- **Permissions and privacy:** exercise actual WebChromeClient camera/microphone/geolocation requests; allow/deny/remember choices; Android runtime permission denial/revocation; concurrent prompts; navigation/owner-tab cancellation; and clear browsing data across cookies, cache, history and site decisions.
+- **Updater:** exercise live or controlled HTTP redirect chains, response-size bounds, absent/malformed release metadata, invalid signatures, wrong package/version/signer, truncated/oversized APK, digest mismatch, DownloadManager status transitions and the user-mediated package installer. The production updater key remains unconfigured, so only test-key cryptographic logic is presently represented.
+- **Usability and compatibility:** verify small-screen layout, edge-to-edge insets, keyboard/focus behavior, TalkBack labels/order, touch target sizes, contrast, orientation/configuration changes, memory pressure, and the minimum Android API. No visual/accessibility pass is claimed.
+- **Release identity:** safely compare the actual temporary development keystore certificate fingerprint to the committed public certificate record before any separately approved signing operation; establish a separate approved updater RSA public-key/signing process. These are distinct identity purposes.
+
+### Audit conclusion
+
+- This pass found no confirmed defect warranting a production source change. Test gaps are recorded as missing acceptance evidence, not presumed implementation failures.
+- Current-source JVM/API 35 tests, compilation, emulator behavior and device behavior remain unverified. No build, signing, Actions run, artifact, installation, release, deployment or merge was performed.
+- Next: continue source-only review of the UI and acceptance contracts, then prepare a single consolidated exact-commit validation proposal. Respect the owner-approved prohibition on unrequested debug APK builds and all operation-specific approval gates.
