@@ -163,6 +163,8 @@ public final class BrowserEngineSmokeTest {
         BookmarkStore store = new BookmarkStore(context);
         String url = "https://bookmark-" + java.util.UUID.randomUUID() + ".example/page";
         long bookmarkId = -1L;
+        long secondBookmarkId = -1L;
+        String secondUrl = "https://bookmark-second-" + java.util.UUID.randomUUID() + ".example/page";
         try {
             bookmarkId = store.addBookmark("SYNTAX test bookmark", url);
             assertTrue("A valid bookmark should be inserted", bookmarkId > 0L);
@@ -196,11 +198,16 @@ public final class BrowserEngineSmokeTest {
             assertTrue("Edited bookmark should be returned by the store", renamed);
             assertFalse("Unsupported schemes must not be accepted when editing",
                 store.updateBookmark(bookmarkId, "Unsafe edit", "javascript:alert(2)"));
+            secondBookmarkId = store.addBookmark("Second bookmark", secondUrl);
+            assertTrue("Second bookmark should be inserted", secondBookmarkId > 0L);
+            assertFalse("Editing to another bookmark's URL must be rejected",
+                store.updateBookmark(bookmarkId, "Duplicate URL", secondUrl));
             assertTrue("Existing bookmark should be deleted", store.deleteBookmark(bookmarkId));
             assertFalse("Deleting the same bookmark twice should report no change",
                 store.deleteBookmark(bookmarkId));
         } finally {
             if (bookmarkId > 0L) store.deleteBookmark(bookmarkId);
+            if (secondBookmarkId > 0L) store.deleteBookmark(secondBookmarkId);
             store.close();
         }
     }
@@ -243,6 +250,10 @@ public final class BrowserEngineSmokeTest {
         assertThrows("An absent publisher key must fail closed",
             java.security.GeneralSecurityException.class,
             () -> BrowserUpdateManifest.parseAndVerify(json.toString(), ""));
+        json.put("versionName", "tampered");
+        assertThrows("A changed manifest payload must fail signature verification",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
     }
 
     @Test
