@@ -2,6 +2,7 @@ name: SYNTAX Android browser unit tests
 # Intentionally excludes APK assembly and all emulator/device tasks.
 # Includes direct PMS package-descriptor validation coverage.
 # Includes direct PMS install-coordinator failure and cancellation coverage.
+# Re-runs the same safe JVM and instrumentation-source compile gates after test repair.
 
 on:
   workflow_dispatch:
