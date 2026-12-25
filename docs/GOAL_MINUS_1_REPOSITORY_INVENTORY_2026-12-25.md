@@ -36,7 +36,7 @@ The following 22 branch names and head SHAs were returned by the paginated branc
 | `fix/api35-webview-main-thread-smoke-test` | `342cd0b9426db5aa6a12b743464faa83d44d3f18` |
 | `fix/browser-session-restore-test-access` | `2cbfc3ba09857f58af2b67d9dd0bc7d6e1dd2131` |
 | `fix/zip-probe-maven-invocation` | `876ddd560b8ce5bd9b0139c8e763a3b8047b7c68` |
-| `goal-minus-1/project-consolidation` | `3787f1e049dfaec5719cebadebdd4e512a189296` |
+| `goal-minus-1/project-consolidation` | `b76a9d774a0c6290c6b738fde43500cd14dabf0f` |
 | `goals/syntax-core-foundation` | `4ee5092fcdba15dd8531c1d48ca6a8779df42212` |
 | `implementation/android-browser-foundation` | `2c7229ac8b6d1802db7e06fb096e19924181385d` |
 | `improvements/browser-p1-hardening` | `8f21c7880a71f562fa1d958250fa5be692f01441` |
@@ -268,7 +268,7 @@ This supersedes run 51658834316 as the latest contract-validation evidence. It r
 
 ## 15. Current Goal -1 integration checkpoint — 25 December 2026
 
-The Goal -1 branch contains the selective integration candidate combining the Android browser foundation, contract/reference-validation work, decision records and project governance. Latest branch head: `3787f1e049dfaec5719cebadebdd4e512a189296`. The latest source/test checkpoint is its code-identical ancestor `1cac5b4293c4fa66f3126ed4bb863402551449c8`; the later commits only refresh this inventory. PR #10 remains open/draft against `main`; GitHub reports 79 changed files, 94 commits, +7,655/-133 lines. It has not been merged.
+The Goal -1 branch contains the selective integration candidate combining the Android browser foundation, contract/reference-validation work, decision records and project governance. Latest branch head at this snapshot: `b76a9d774a0c6290c6b738fde43500cd14dabf0f`. The latest source/test checkpoint is `cef3817dbdc9b6cdc5765494569c23ffc013fec4`; later commits are documentation/evidence updates. PR #10 remains open/draft against `main`; GitHub reports 84 changed files, 111 commits, +8,200/-165 lines. It has not been merged.
 
 Exact verification at that head:
 - Android JVM unit-test run [51696772098](https://github.com/PeareMichael/Syntax/actions/runs/51696772098), job `159808298866`: success. Downloaded JUnit XML artifact `17812249891` was inspected. Resolver: 25 tests, 0 failures, 0 errors, 0 skipped. Navigation policy: 8 tests, 0 failures, 0 errors, 0 skipped. Total **33/33**.
@@ -296,7 +296,7 @@ GitHub returned **22 branches** (including `main`) and **10 pull requests**. All
 | `fix/api35-webview-main-thread-smoke-test` | 44 | 14 | 28 |
 | `fix/browser-session-restore-test-access` | 74 | 14 | 31 |
 | `fix/zip-probe-maven-invocation` | 98 | 18 | 33 |
-| `goal-minus-1/project-consolidation` | 94 | 0 | 79 |
+| `goal-minus-1/project-consolidation` | 111 | 0 | 84 |
 | `goals/syntax-core-foundation` | 2 | 0 | 2 |
 | `implementation/android-browser-foundation` | 41 | 14 | 28 |
 | `improvements/browser-p1-hardening` | 70 | 14 | 31 |
@@ -355,3 +355,15 @@ All ten PRs were checked through their review, inline review-comment and issue-c
 There are therefore no existing review threads or comment decisions to reconcile in the inspected PR endpoints. This does not imply that commit history, workflow logs, branch protection or external discussions are empty; those remain separate audit sources.
 
 At this update, the exact Goal -1 branch head is `3787f1e049dfaec5719cebadebdd4e512a189296`; the latest source/test checkpoint `1cac5b4293c4fa66f3126ed4bb863402551449c8` remains its ancestor. PR #10 is open/draft, 79 changed files, 94 commits, +7,655/-133 lines. No merge or destructive action occurred.
+
+
+## 18. Complete workflow history and latest build evidence — 25 December 2026
+
+The separate [GitHub Actions history and APK build evidence audit](GOAL_MINUS_1_WORKFLOW_HISTORY_AUDIT_2026-12-25.md) enumerates all **220 distinct workflow runs** returned across three pages and classifies every run by workflow and conclusion.
+
+Key verified results:
+- Latest historical APK build run [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387), commit `2c7229ac8b6d1802db7e06fb096e19924181385d`: APK assembly and metadata/debug-signature verification passed (2/2 = 100% APK build stage). The overall workflow failed at the API 35 emulator smoke test. Artifact `17808665757` was downloaded and inspected; it contains `app-debug.apk` (881,454 bytes), 12 passing JVM tests and one failed instrumentation test caused by WebView access on the instrumentation thread.
+- Latest Goal -1 JVM-only run [51698080689](https://github.com/PeareMichael/Syntax/actions/runs/51698080689), exact code/test commit `cef3817dbdc9b6cdc5765494569c23ffc013fec4`: **33/33** tests passed; downloaded JUnit XML confirms 25 resolver and 8 navigation tests, no failures/errors/skips. No APK was assembled by this workflow.
+- Latest Goal -1 contract run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), runner commit `cef3817dbdc9b6cdc5765494569c23ffc013fec4`, pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`: 82 Python checks, four schemas, 10 positive/3 negative fixtures, 44 ZIP vectors, 28 exact-code structural rejections and 16 package-stage rejects.
+
+The current APK build-progress figure is the historical latest build's **100% APK assembly/verification**, with a failed API 35 smoke test. No new APK build has been initiated during Goal -1.

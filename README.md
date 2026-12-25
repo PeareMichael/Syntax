@@ -15,6 +15,7 @@ SYNTAX is a native Android browser foundation designed to grow into a browser wi
 - [Browser branch and CI reconciliation](docs/GOAL_MINUS_1_BROWSER_BRANCH_RECONCILIATION_2026-12-25.md)
 - [Android browser source audit](docs/GOAL_MINUS_1_ANDROID_BROWSER_SOURCE_AUDIT_2026-12-25.md)
 - [Plugin contract and validation audit](docs/GOAL_MINUS_1_PLUGIN_CONTRACT_AUDIT_2026-12-25.md)
+- [GitHub Actions history and APK build evidence audit](docs/GOAL_MINUS_1_WORKFLOW_HISTORY_AUDIT_2026-12-25.md)
 - [Decision and documentation reconciliation](docs/GOAL_MINUS_1_DECISION_RECONCILIATION_2026-12-25.md)
 
 ## Product sequence

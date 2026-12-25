@@ -261,3 +261,15 @@ The following records are the current working evidence set. They are initial sna
 - Complete final README/roadmap cross-link checks and a full read-back audit of every changed file.
 
 Goal -1 remains **in progress**. Goal 0 implementation work must not start until the consolidation exit criteria above are satisfied. This checkpoint does not authorize a build or merge.
+
+
+## 14. Evidence index
+
+- [Repository inventory and branch/PR register](GOAL_MINUS_1_REPOSITORY_INVENTORY_2026-12-25.md)
+- [Repository reconciliation addendum](GOAL_MINUS_1_REPOSITORY_RECONCILIATION_UPDATE_2026-12-25.md)
+- [Android browser source audit](GOAL_MINUS_1_ANDROID_BROWSER_SOURCE_AUDIT_2026-12-25.md)
+- [Plugin contract and validation audit](GOAL_MINUS_1_PLUGIN_CONTRACT_AUDIT_2026-12-25.md)
+- [GitHub Actions history and APK build evidence](GOAL_MINUS_1_WORKFLOW_HISTORY_AUDIT_2026-12-25.md)
+- [Decision and documentation reconciliation](GOAL_MINUS_1_DECISION_RECONCILIATION_2026-12-25.md)
+
+These records are evidence indexes and dated snapshots. The exact GitHub branch head, workflow run and commit are authoritative for any individual verification claim.
