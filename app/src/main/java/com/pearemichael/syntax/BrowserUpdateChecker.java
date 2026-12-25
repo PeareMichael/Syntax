@@ -81,10 +81,10 @@ public final class BrowserUpdateChecker {
         }
     }
 
-    private static void validateManifestAssetUrl(String input) throws GeneralSecurityException {
+    static void validateManifestAssetUrl(String input) throws GeneralSecurityException {
         try {
             java.net.URI uri = new java.net.URI(input);
-            String path = uri.getPath();
+            String path = uri.getRawPath();
             int port = uri.getPort();
             if (!"https".equalsIgnoreCase(uri.getScheme())
                 || !"github.com".equalsIgnoreCase(uri.getHost())
@@ -94,8 +94,7 @@ public final class BrowserUpdateChecker {
                 || uri.getQuery() != null
                 || uri.getFragment() != null
                 || path == null
-                || !path.startsWith("/PeareMichael/Syntax/releases/download/")
-                || !path.toLowerCase(java.util.Locale.US).endsWith(".json")) {
+                || !path.matches("/PeareMichael/Syntax/releases/download/[^/]+/[^/]+(?i:\\.json)")) {
                 throw new GeneralSecurityException(
                     "Update manifest is not an official SYNTAX release asset.");
             }
