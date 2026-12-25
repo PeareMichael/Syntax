@@ -40,7 +40,7 @@ Goal 0 is not the complete everyday browser and does not require a production pl
 - Default branch: `main`, preserved at baseline `56492efe1e150f915cd202d71f76d6836ec3c99b`.
 - Goal -1 working branch: `goal-minus-1/project-consolidation`.
 - PR #10 remains open/draft and unmerged. The Goal -1 baseline is the isolated branch; it has not been promoted to `main`.
-- Latest PR inventory: 22 branches, 10 open/draft PRs, 139 PR commits and 91 changed paths. Original branches and PRs remain preserved.
+- At the final handover checkpoint, 22 branches and 10 pull requests were preserved; PR #10's live commit/file counts are shown on [the pull request](https://github.com/PeareMichael/Syntax/pull/10). Original branches and PRs remain preserved.
 - Selected browser source, tests, controlled workflows, draft plugin contracts/reference tooling, architecture decisions and governance records are retained. No branch/history cleanup was performed.
 
 ## Core project records
