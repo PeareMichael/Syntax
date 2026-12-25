@@ -3,6 +3,9 @@
 This directory contains the browser-owned draft host contract for the first two SYNTAX goals.
 
 **Current draft:** `syntax.plugin-host 0.1.0-draft`  
+
+**Version reconciliation:** The main-branch baseline remains `0.1.0-draft`. The expanded `0.2.0-draft` work exists only on `contract/diagnostics-report-v1` and is a candidate, not an accepted or main-branch contract. See [Implementation Readiness and Contract Reconciliation](../IMPLEMENTATION_READINESS_GATE.md) before selecting or integrating a contract version.
+
 **Status:** Documentation baseline only; pending owner acceptance, independent schema validation, threat review and Android device evidence.
 
 | Document | Purpose |

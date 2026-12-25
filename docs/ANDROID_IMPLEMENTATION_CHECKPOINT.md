@@ -1,0 +1,162 @@
+# SYNTAX Android implementation checkpoint
+
+**Checkpoint:** Native browser scaffold built, unit tests passed, APK metadata and debug signature verified in GitHub Actions.  
+**Branch:** `implementation/android-browser-foundation`  
+**Verified implementation/build commit:** `90ec7d273c9d58827530faa49dfb5b8ecafdab09`
+
+## Source implemented
+
+- [x] Native Android application module and manifest.
+- [x] Java 17 build configuration; AGP 9.5.0 and Gradle 9.6.0 pinned in CI.
+- [x] Purple browser chrome with address/search and navigation controls.
+- [x] WebView candidate with restrictive defaults.
+- [x] Seven address resolver unit tests.
+- [x] Branch-scoped CI workflow.
+- [x] `testDebugUnitTest` passed: 7 tests, 0 skipped, 0 failures, 0 errors.
+- [x] `assembleDebug` passed.
+- [x] APK package metadata verified as `com.pearemichael.syntax`, versionCode 1, versionName `0.1.0-foundation`.
+- [x] APK debug signature verified by `apksigner` (APK Signature Scheme v2).
+- [x] APK and JUnit XML uploaded as CI artifacts; downloaded and inspected.
+- [ ] Debug APK installed and smoke-tested on a physical Android 15 device.
+- [ ] GeckoView comparison; final engine choice remains open.
+- [ ] Final min/target SDK policy and compatibility matrix.
+- [x] Standard Gradle 9.6.0 Wrapper scripts/JAR committed from upstream `v9.6.0`; distribution checksum pinned to the official release value.
+- [x] CI checks the official Wrapper JAR SHA-256 and uses the Wrapper for build/test tasks.
+- [ ] Exact commit's Wrapper-based CI run passes (pending emulator smoke test).
+
+## Verified CI evidence
+
+- Successful earlier run: [51664129595](https://github.com/PeareMichael/Syntax/actions/runs/51664129595)
+- Tested head SHA: `90ec7d273c9d58827530faa49dfb5b8ecafdab09`
+- Gradle command: `gradle --no-daemon clean testDebugUnitTest assembleDebug`
+- Result: `BUILD SUCCESSFUL`; test, assemble, package metadata, signature verification and artifact upload steps all passed.
+- Test report: `BrowserAddressResolverTest` — 7 tests, 0 skipped, 0 failures, 0 errors.
+- Artifact: `syntax-browser-debug-and-tests`, ID `17798773862`, 873,024-byte ZIP.
+- Extracted APK: 880,486 bytes; SHA-256 `9c30b374e1f5ba01e0d88664410fcae9cda204fe2a832e523045dc2f7e5b38f9`.
+- APK package ID/version were printed by `aapt dump badging`; `apksigner verify --verbose` reported v2 signature verification true.
+- APK ZIP integrity check passed with no errors.
+- The APK has not been installed or device-tested.
+
+## Evidence boundaries
+
+A successful build does not prove browser behaviour on a physical device. The APK uses the standard Gradle debug signing configuration, not a user-controlled release key. No release signing, key creation/change, publishing, deployment or merge occurred. The pull request remains draft and must not be merged without required approval.
+
+## Current workflow verification boundary — 24 December 2026
+
+The current branch workflow `.github/workflows/android-browser-build.yml` includes official Gradle Wrapper JAR checksum verification, Wrapper-based build/test execution, and an API 35 emulator smoke test that checks the WebView provider, restrictive settings and local-page rendering.
+
+The earlier run [51664129595](https://github.com/PeareMichael/Syntax/actions/runs/51664129595) succeeded for source commit `90ec7d273c9d58827530faa49dfb5b8ecafdab09`, but did not execute the newer Wrapper checksum or emulator smoke-test steps. Those newer workflow gates remain pending until a run on the current workflow revision completes successfully.
+
+No physical-device installation or test is established by an emulator run. WebView remains a prototype candidate; GeckoView comparison and final Android support policy remain open. This checkpoint does not authorise merging the draft PR.
+
+## API 35 emulator CI failure and runner-tooling correction — 24 December 2026
+
+**Workflow run:** [51665423637 — failure](https://github.com/PeareMichael/Syntax/actions/runs/51665423637)
+
+The run verified the Gradle Wrapper JAR checksum, completed `clean testDebugUnitTest assembleDebug`, and passed APK package metadata plus debug-signature verification. The API 35 emulator step failed before emulator boot or instrumentation tests began: the shell reported `adb: command not found`. This is a CI runner PATH/tool installation defect, not evidence of an application/WebView test failure.
+
+The workflow was corrected to install Android `platform-tools`, add `$ANDROID_HOME/platform-tools` and `$ANDROID_HOME/emulator` to PATH, and assert that the executables exist. Subsequent CI runs confirmed those checks pass.
+
+## Wrapper build failure and CI diagnostic-capture hardening — 24 December 2026
+
+**Workflow run:** [51665803180](https://github.com/PeareMichael/Syntax/actions/runs/51665803180)  
+**Source checkpoint:** `835383719b545284998954b4fbda82e129255914`.
+
+The run passed Android SDK installation and the official Gradle Wrapper JAR checksum. The Wrapper-based `clean testDebugUnitTest assembleDebug` step failed. APK metadata/signature verification and API 35 emulator tests were skipped. The job's always-run log-capture step remains in progress; GitHub's job-log download endpoint has returned BlobNotFound, so the exact Gradle exception is still **unknown**. Do not invent a root cause.
+
+A separate diagnostics defect was hardened in commit `9b67285a73b6df396933b407fb7e7a0605d2948a`: the capture step now has a one-minute timeout, a 10-second command timeout plus forced kill-after, output redirection and a missing-ADB fallback. The workflow file was read back and verified at blob `96d4316a3256d16a7e1bb3ee536409347796d625`.
+
+The retry [51666278213](https://github.com/PeareMichael/Syntax/actions/runs/51666278213), on source commit `315d14e1d60af36ea11b040fe78528553ccb2e1c`, passed the Wrapper checksum, `clean testDebugUnitTest assembleDebug`, APK metadata/signature verification and artifact upload. Gradle reported `BUILD SUCCESSFUL` and the unit tests completed. This establishes that the Gradle failure did not reproduce on the retry; it does not reveal the original failure's precise cause. The emulator smoke test then failed for the separate AVD issue below.
+
+## API 35 AVD path correction — 24 December 2026
+
+Run [51666278213](https://github.com/PeareMichael/Syntax/actions/runs/51666278213) completed with a successful Gradle build, unit tests, APK metadata/signature checks and artifact upload (artifact ID `17800824517`; ZIP SHA-256 `fe7332ae7a8b23c52bc22829fe7dcd2ad16223e2ee4f43f7f096be69553a091e`). Its emulator smoke test failed before boot: the emulator reported `Unknown AVD name [syntax-api35]` and that `$HOME/.android/avd/syntax-api35.ini` did not exist. The evidence establishes that the AVD definition was not present at the location the emulator searched; no application-level emulator test ran.
+
+Corrective workflow change committed on the isolated implementation branch:
+- Commit: `4370b42316dd07fcff3af680a032ba9840aa23a1` — `ci(android): pin emulator AVD storage path`.
+- Explicitly exports `ANDROID_AVD_HOME="$HOME/.android/avd"` and creates that directory before AVD creation.
+- Uses an explicit newline input to `avdmanager`.
+- Asserts both the AVD `.ini` and `.avd/config.ini` exist before launching the emulator, and prints the registered AVD list for diagnostics.
+- Workflow read-back verified blob SHA `9d66d2b23e67d60976346baf5c34c82ea97dd58e`.
+
+**Next gate:** verify the new workflow run from commit `4370b42316dd07fcff3af680a032ba9840aa23a1`. If the emulator starts, inspect the WebView smoke-test result and only fix confirmed failures. Continue attempting to retrieve logs for run `51665803180` when GitHub makes them available. No physical-device test, release signing, merge, or publication is established or authorised.
+
+## Address resolver edge-case coverage — 24 December 2026
+
+Expanded the pure JVM unit-test suite from 7 to 12 cases without changing production navigation behaviour. Added explicit checks that file URLs and credential-bearing URLs are converted to search queries, IPv6 literal hosts are accepted, malformed ports become search queries, and reserved search-query characters are percent-encoded.
+
+- Test file: `app/src/test/java/com/pearemichael/syntax/BrowserAddressResolverTest.java`
+- Commit: `093db884d7b3ea2dc5964df04274ec13900096ac`
+- Read-back blob: `1e1c30eed2424ed842501826cc077cee0a4089ed`
+- Verification status: source and test changes read back from the implementation branch. CI execution for this exact commit is pending; no test-pass claim is made yet.
+
+The concurrent workflow run `51667880440` is still executing the earlier documentation commit `183486e23d0912d5dc02d4aa769632a3ef87915f`; its SDK installation and Wrapper checksum steps passed and the Gradle unit-test/build step is in progress. That run cannot verify the later test-only commit.
+
+## API 35 emulator acceleration correction — 24 December 2026
+
+The API 35 AVD path correction succeeded in run [51667078458](https://github.com/PeareMichael/Syntax/actions/runs/51667078458): the AVD was created and registered at `$HOME/.android/avd/syntax-api35.avd`. The run also passed the Wrapper checksum, all then-current JVM unit tests, debug APK assembly, APK metadata and debug-signature verification, and artifact upload.
+
+The emulator then exited before boot with an explicit runner error: software CPU emulation using `-accel off` is not enabled unless `ANDROID_I_WANT_MY_TCG=yes` is set. No application-level emulator test ran.
+
+Evidence-backed workflow correction:
+- Commit: `ffc3f7144db294627ee98d3a8ad286449c9b0ede`.
+- Export `ANDROID_I_WANT_MY_TCG=yes` before launching the emulator with `-accel off`.
+- Add `-no-metrics` so the CI emulator does not prompt for usage-metrics configuration.
+- Increase the ADB connection wait to 300 seconds and the boot-completion polling budget to 15 minutes to account for slower software emulation.
+- Workflow read-back blob: `1f0884cbccaa522522abbdb6c1006aeb9d3a1fcd`.
+
+The correction is committed and read back. Its CI result is pending; do not claim emulator boot or smoke-test success until a run on this exact workflow revision completes.
+
+## CI validation diagnosis and run de-duplication — 24 December 2026
+
+The unit-test step failed after the 12-case resolver test expansion. The workflow job-log endpoint returned `BlobNotFound`, but the CI artifact JUnit XML provided exact evidence: 12 tests ran, 1 failed, and the failing test was `ipv6LiteralAddressIsAccepted`; JUnit reported expected `https://[2001:db8::1]/` but actual `https://[2001:db8::1]`. The artifact was `17802040626` from run `51668028620` (SHA-256 `5e63d2537069310e13c1025ec787255d241ed1a9617fd8c5900719bbf89be92b`). A local JDK URI probe independently confirmed the actual serialization. Corrected the test expectation without changing production code.
+
+- Test correction commit: `0630b0770fad3335a7694296700a2b8fc03f456f`.
+- Test file read-back blob: `46f8bafb1c7fe21242f0a06fd5778d7a834cc5b7`.
+- The test correction is a source-level diagnosis supported by the JDK probe; its CI pass remains pending.
+
+Multiple push-triggered Android workflow runs were concurrently installing the same SDK and building successive commits. Added a branch-scoped GitHub Actions concurrency group with `cancel-in-progress: true` so only the newest validation run for this branch continues, avoiding redundant runner work.
+
+- Workflow optimisation commit: `4c37b4584f4249593177c42f154994aeaee8c197`.
+- Workflow read-back blob: `65c95b1ca95bd02f825f6cac5a99b613796fa420`.
+
+The API 35 emulator's previous failure was explicit: `-accel off` requires `ANDROID_I_WANT_MY_TCG=yes`. Although that override was briefly added, GitHub documents hardware acceleration support on hosted Linux runners, and the Android emulator CI reference recommends enabling KVM. The current workflow therefore uses a dedicated KVM setup step (udev permissions plus `/dev/kvm` checks) and launches with `-accel on` rather than slow TCG software emulation. This is the preferred fast path; the next run must prove KVM availability, emulator boot and the smoke test. No emulator pass is claimed.
+
+
+
+## Latest verified CI evidence — 24 December 2026
+
+**Exact implementation branch head:** `a8074e7348ca6f239a08cf443eee7ed4431de24d`  
+**Workflow run:** [51669645751 — failed at emulator smoke-test stage](https://github.com/PeareMichael/Syntax/actions/runs/51669645751)  
+**Job:** `android-debug`; failed step: `Run API 35 emulator browser-engine smoke tests`.
+
+Evidence from the exact-head run and its retained artifact:
+
+- [x] Official Gradle Wrapper JAR checksum check passed.
+- [x] `clean testDebugUnitTest assembleDebug` passed.
+- [x] JUnit report: 12 tests, 0 skipped, 0 failures, 0 errors.
+- [x] APK package metadata check passed: `com.pearemichael.syntax`, versionCode 1, versionName `0.1.0-foundation`.
+- [x] APK debug signature verification passed (v2).
+- [x] Debug APK and test report artifact uploaded (artifact ID `17803226521`).
+- [ ] API 35 emulator smoke test passed.
+- [ ] Physical-device installation and acceptance.
+
+The failed step selected the TCG fallback because `/dev/kvm` was unavailable. The AVD was created and listed, but the later ADB settings command reported `Failure calling service settings: Broken pipe (32)` and exited with code 224. The always-run probe-log artifact was empty (0 bytes). Therefore the evidence does **not** establish emulator boot completion or any application-level WebView instrumentation result. Treat this as an emulator/runner failure, not a browser test failure.
+
+The artifact's JUnit XML and APK were inspected. The APK SHA-256 is `43aefc172fd0b74798e0767c4e81aba346752922ba63b962ddf2c924b147ef2e`. This is a CI debug artifact only; it is not a release APK and no physical installation is claimed.
+
+**Next safe gate:** arrange a runner with working KVM acceleration (or a suitable explicitly provisioned emulator runner), then run the existing instrumentation suite on the exact implementation head. Do not weaken or skip the WebView smoke test merely to turn CI green. Do not merge the draft PR until its required gates and owner approval are satisfied.
+
+**Separate branch failure — do not conflate:** release-validation run [51673731852](https://github.com/PeareMichael/Syntax/actions/runs/51673731852) was on `improvements/browser-p1-hardening`, not this PR head. Its instrumentation compilation failed because `BrowserEngineSmokeTest` called private `MainActivity.restoreBrowserState(Bundle)`. That source snapshot is separate; no change is inferred or applied to the current implementation branch from that failure.
+
+## Address resolver port-boundary hardening — 25 December 2026
+
+The address resolver now rejects explicitly supplied ports outside the valid TCP/UDP port range 1–65535, instead of passing them through as browser URLs. This prevents malformed destinations such as port 0 or 65536 from being treated as valid navigation input; invalid entries are converted to search queries.
+
+- Production change: commit `5261a98b5e636e8366a945fa3853c48dd048cb84`; source blob `379ba32f2aa7733b1618ba380dc51170264393fa`.
+- Regression coverage: commit `e5deca2de6e65574d3363909dd7879ea5072e3f0`; test blob `e6a60f825fa1946f262839e205681e93e7d23907`.
+- The resolver suite now contains 15 tests, including port 0 rejection, port 65536 rejection and acceptance of port 65535.
+- Both changed source files were fetched back from `implementation/android-browser-foundation` and their blob SHAs matched the write results.
+- CI execution for the exact test commit is pending; no test-pass or build-pass claim is made for these changes.
+
+No APK build, signing, installation, release, merge or publication was performed.

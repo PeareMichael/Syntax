@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <string name="app_name">SYNTAX</string>
+ <string name="address_hint">Search or enter website</string>
+ <string name="browser_update_public_key"></string>
+</resources>

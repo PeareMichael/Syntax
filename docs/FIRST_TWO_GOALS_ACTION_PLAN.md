@@ -1363,3 +1363,30 @@ This favors WebView on package footprint, but the final engine is not chosen unt
 The assistant-selected routine defaults are recorded in `docs/architecture/BROWSER_PRODUCT_DEFAULTS.md` on `contract/diagnostics-report-v1`: local new-tab page, DuckDuckGo default search, local-only/no telemetry, ephemeral private sessions, per-origin permissions, safe downloads, stable-only user-initiated updates, and the existing SYNTAX monorepo for independently packaged plugins.
 
 The two plugin IDs are `com.pearemichael.syntax.plugins.universal-diagnostics` and `com.pearemichael.syntax.plugins.sandbox-self-test`. Real publisher identity/key custody remains unselected and approval-gated.
+
+
+---
+
+## 24. Implementation readiness and contract reconciliation
+
+The dated, verified readiness baseline and hard evidence gates are maintained in [Implementation Readiness and Contract Reconciliation](IMPLEMENTATION_READINESS_GATE.md). It records the main-branch 0.1.0 draft versus the unmerged 0.2.0 candidate, the validation workflow's branch-only status, and the evidence required for Android engine, plugin runtime, publisher trust, production ZIP admission, storage/recovery and CI integration. Recheck live repository state before acting; this record does not authorize merges, signing, key changes, publication or deployment.
+
+
+## 25. Development buttons and code quality workflow
+
+Use [DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md](DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md) as the operating specification for CONTINUE, REVIEW & IMPROVE, IMPLEMENT IMPROVEMENTS and CLEAN & OPTIMISE, including the coordinated development cycle, regression safeguards and quality report. This workflow does not change the approved product scope or approval boundaries.
+
+
+## 26. Native Android browser foundation — initial implementation
+
+The isolated branch `implementation/android-browser-foundation` starts the first native Android app scaffold from the verified documentation baseline. The source checkpoint and provisional build/engine decisions are recorded in [Android Browser Foundation](ANDROID_BROWSER_FOUNDATION.md) and [Android Implementation Checkpoint](ANDROID_IMPLEMENTATION_CHECKPOINT.md). The first prototype provides a Java 17 Android app, restrained purple browser chrome, address/search resolution, back/forward/reload/home controls and a WebView-backed browsing candidate with restrictive defaults. The branch-scoped CI runs address resolver unit tests and assembles a debug APK using pinned Gradle/AGP/JDK/SDK versions. The WebView candidate, minSdk 26 and targetSdk 35 are provisional only; the user-approved WebView-versus-GeckoView decision and final Android support policy remain open. Do not claim a successful build until CI succeeds for the exact commit, and do not claim installation/device acceptance without physical-device evidence.
+
+
+## 27. Android foundation build evidence — 24 December 2026
+
+The first native Android foundation build completed successfully in GitHub Actions on implementation commit `90ec7d273c9d58827530faa49dfb5b8ecafdab09`: [run 51664129595](https://github.com/PeareMichael/Syntax/actions/runs/51664129595). The run passed `testDebugUnitTest` (7 tests, 0 failures/errors), `assembleDebug`, APK metadata inspection and debug signature verification. The verified package is `com.pearemichael.syntax`, versionCode 1, versionName `0.1.0-foundation`. The CI artifact `syntax-browser-debug-and-tests` (ID `17798773862`) contains the 880,486-byte APK and JUnit XML; APK SHA-256 `9c30b374e1f5ba01e0d88664410fcae9cda204fe2a832e523045dc2f7e5b38f9`. The APK archive passed integrity checking. This is a debug APK only; physical-device install/smoke testing, final engine/minimum-API selection, and a committed standard Gradle Wrapper remain open. See [Android Implementation Checkpoint](ANDROID_IMPLEMENTATION_CHECKPOINT.md). The WebView candidate is provisional and does not settle the WebView-versus-GeckoView decision.
+
+
+## 28. Verified Gradle Wrapper implementation — 24 December 2026
+
+The Android foundation branch now includes the official Gradle 9.6.0 Wrapper scripts and JAR sourced from the Gradle upstream `v9.6.0` tag. `gradle/wrapper/gradle-wrapper.properties` pins the official HTTPS distribution URL and published distribution SHA-256 `bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01`. The Wrapper JAR's published SHA-256 is `497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7`; CI verifies it explicitly and uses `./gradlew` for the build. Gradle Setup Action v4 performs automatic Wrapper validation. The exact Wrapper-based CI result remains pending. See [Android Browser Foundation](ANDROID_BROWSER_FOUNDATION.md) and [Android Implementation Checkpoint](ANDROID_IMPLEMENTATION_CHECKPOINT.md).

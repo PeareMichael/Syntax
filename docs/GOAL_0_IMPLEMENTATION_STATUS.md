@@ -1,0 +1,84 @@
+# SYNTAX Goal 0 — Implementation Status
+
+**Goal:** Native Android browser core  
+**Repository:** `PeareMichael/Syntax`  
+**Working branch:** `implementation/android-browser-foundation`  
+**Latest verified browser source commits:** `e84700d09dad6d6dbfec1781a74300b9bf381efd` (IDN normalization), `390ddd843519339c3283f0131505e9df08391cc3` (resolver tests), `404411b51e167887ac6d21d941c473b6b4039b41` (WebView lifecycle), `46fcd4a222abd7660ae095301366a923f63fac5a` (lifecycle instrumentation), `c828dffc9ad6277d867fc8e9d14016bfa6e72b31` (HTTP browsing policy), and `7a3dc07a45477dbf09edfe92c3d8e0d5fac4db33` (HTTP policy instrumentation assertion), `3f2eeafe130b79d078c02be15899a49108ba0cd0` (host-and-port address parsing), `7f316cfb29a1ee6144e31595915b8a55006c1855` (host-and-port regression tests), `19019ce99428beea35f0477ab50249f3e03d9f58` (collision-safe download names), `eec9ff197596feb198550870a463497f8f47547a` (download-name instrumentation tests), `24b7b8810e919be5fc1fd7f823528afb9dfd62b9` (48-bit download-name suffixes), `f4de132e628d9d094b7b7f030e0e315b76998b4e` (suffix regression tests), `db0eb531ab7f88648cf9016a7663b95fc0de1994` / `4dad6c2d420c1941c7006f14a5c97f3708e5dad5` (stop-loading action and completion-state handling), and `f0bd8a4dea67ba0f2cd5f7eab2fa0f769fa3f5be` (browser-client-preserving lifecycle/render test) `da02976cd776a592a74f75119841ba76c7485203` / `559b41941ec69b19557c0bdb501d6d691211fe62` (latest approved governance/signing records)  
+**Latest coordination record:** `14f5cba344b514df368c6687e6a5fdea72b879c5` (Device 2 V0.7 host handoff response; documentation only)  
+**Status:** Active implementation; not accepted as complete.
+
+## Source implementation present
+
+- [x] Native Android Activity and Android System WebView browser shell.
+- [x] HTTP(S) address/search resolution, home, back, forward, reload and stop-loading action. The reload control changes to an accessible Stop loading action while a page is loading, then returns to Reload on completion/error. Android cleartext policy explicitly permits user-requested HTTP pages; WebView mixed content remains blocked and sensitive site permissions remain HTTPS-only (manifest commit `c828dffc9ad6277d867fc8e9d14016bfa6e72b31`; stop control commits `db0eb531ab7f88648cf9016a7663b95fc0de1994` and `4dad6c2d420c1941c7006f14a5c97f3708e5dad5`).
+- [x] Address bar distinguishes bare host-and-port inputs such as `example.com:8080` and `localhost:3000/path` from unsupported URI schemes; invalid ports and known non-web schemes remain rejected (resolver commit `3f2eeafe130b79d078c02be15899a49108ba0cd0`).
+- [x] Internationalized domain names are normalized to ASCII/Punycode before navigation; invalid IDN hostnames remain rejected. Source and focused unit tests saved in commits `e84700d09dad6d6dbfec1781a74300b9bf381efd` and `390ddd843519339c3283f0131505e9df08391cc3`; execution of these new tests is pending.
+- [x] Resolver regression tests added for domain/localhost ports, invalid bare ports and non-web schemes with numeric suffixes; the JVM test file now contains 28 tests (test commit `7f316cfb29a1ee6144e31595915b8a55006c1855`).
+- [x] Persisted homepage preference and validation.
+- [x] Bookmark persistence, save/list/open/edit/delete.
+- [x] History recording, listing and clear-all.
+- [x] Up to 8 tabs, tab creation/switch/close and lazy URL-session restoration.
+- [x] Android DownloadManager integration, download list/status, cancel and open completed file.
+- [x] Sanitised, bounded, collision-resistant download filenames. Each download receives a unique suffix while retaining its file extension (source commit `19019ce99428beea35f0477ab50249f3e03d9f58`).
+- [x] User-mediated camera/microphone/location prompts, optional remembered per-origin allow/block decisions, a site-permission management/revocation screen and Android runtime permission checks.
+- [x] Sensitive camera/microphone/location permission requests are denied for non-HTTPS origins; remembered site decisions are stored only for HTTPS origins. Source and instrumentation assertion saved/read-back verified in commits `5cd608d3ff1609d16ca028a0904cecc4dae93498`, `63e711fb80aa6f3327b20cc3a5e9248fd58ed94c` and `9a3bd7caaae7566c4bf45eff749d5a3b09d4afeb`.
+- [x] Device 2 V0.7 host-integration handoff reviewed and answered in `docs/coordination/DEVICE_2_V0_7_HOST_HANDOFF_RESPONSE.md` (commit `14f5cba344b514df368c6687e6a5fdea72b879c5`). The response confirms that the current Goal 0 branch does not provide a plugin runtime/bridge and keeps Device 2 host integration gated.
+- [x] Clear browsing data action for WebView cache/form/history state, cookies, WebStorage, SYNTAX history and remembered site decisions; bookmarks/downloaded files retained.
+- [x] WebView renderer-process termination recovery by replacing the affected tab and reloading its last URL.
+- [x] WebViews receive `onPause()`/`onResume()` alongside the Activity lifecycle so background tabs also suspend and resume their WebView work. Source saved and read-back verified in commit `404411b51e167887ac6d21d941c473b6b4039b41`; runtime lifecycle verification remains pending.
+- [x] GitHub latest-release discovery and strict signed-manifest verifier.
+- [x] APK download verification, package/version inspection, installed-certificate comparison and Android installer handoff with user confirmation.
+- [x] Development signing secret provisioning verified separately on `main`: GitHub Actions run #3 / ID `51682328730`, job `159760552258`, completed successfully. Its redacted log confirms all five development secrets are present, the Android PKCS12 keystore opens with the configured alias/password and contains a private-key entry, and the Ed25519 PKCS#8 key matches its recorded public key. The workflow explicitly performed no APK build, signing, artifact upload or release. Development certificate metadata is recorded in `docs/keys/SYNTAX_DEV_ANDROID_CERTIFICATE.md` (copied to this branch in commit `291ff4403e20960bfbc2c323af8bdfe53aed72b5`). This is not a production release key or the browser update-manifest trust anchor.
+- [x] Architecture, data-lifecycle and update-manifest documentation updated.
+
+## Tests and evidence
+
+- [x] Instrumentation coverage added for homepage persistence/validation, bookmark CRUD/edit, history, tab-session persistence, download filename sanitisation and site permission remember/revoke.
+- [x] API 35 instrumentation assertion added to verify that explicit HTTP browsing is enabled at the Android application policy layer while the existing WebView mixed-content restriction remains in force (test source commit `7a3dc07a45477dbf09edfe92c3d8e0d5fac4db33`); execution is pending.
+- [x] API 35 instrumentation assertions added for collision-safe download destination names, extension preservation and filename length bounds (test source commit `eec9ff197596feb198550870a463497f8f47547a`); execution is pending.
+- [x] Instrumentation assertion added to reject remembered permission grants for insecure HTTP origins; execution remains pending with the API 35 suite.
+- [x] Instrumentation test source added for RSA-signed manifest verification, manifest tampering rejection and APK digest mismatch rejection.
+- [x] JVM unit tests passed on earlier source snapshot: unit-test workflow run #11 passed on implementation commit `db37f2acfb0d391c80dff958e3241815b5324322`; run #12 also passed on the subsequent documentation/policy-only commit `16e933d222aa1045802c1c1c9a1789dbd524b2f6` (source unchanged). The later IDN normalization and test additions have not yet been executed.
+- [x] Earlier unit-test-only run exposed an incorrect download callback override in `MainActivity`; corrected by moving download handling to `WebView.setDownloadListener` (commit `018705dea3e3a3778b554ca56e85e2a8e85cb51c`). The corrected source subsequently passed unit-test workflows #11 and #12.
+- [ ] Current JVM unit-test suite executed successfully after the IDN and host-port changes.
+- [x] Seven standalone Java resolver smoke probes passed for host:port, localhost:port/path, malformed port search fallback, unsafe numeric pseudo-scheme handling, IDN normalization and IPv6. These were direct `javac`/`java` probes against a standalone copy, not Gradle/JUnit or Android tests.
+- [x] API 35 lifecycle smoke-test source now exercises Activity pause/resume and verifies that the WebView renders a second local page afterward without replacing the browser's own clients; it also checks the completed-page Reload accessibility action (test commit `f0bd8a4dea67ba0f2cd5f7eab2fa0f769fa3f5be`). Execution remains pending on the API 35 workflow.
+- [ ] Instrumentation tests executed successfully on API 35.
+- [x] Previous API 35 run #60 built and signed the debug APK successfully, then executed 4 instrumentation tests: 3 passed (homepage preferences, bookmark store, history store); 1 failed because `Instrumentation.startActivitySync` timed out waiting for the app main thread to become idle while launching `MainActivity`. This is a launch/idle timeout, not a failed WebView rendering assertion. Artifact report inspected; run was on older commit `afb61d05705dce22b9c99e5fd3767ae7c08b1ca0`, not current branch tip.
+- [x] Updated the WebView smoke test to launch through an `ActivityMonitor` instead of `startActivitySync`, avoiding the unnecessary global main-thread-idle wait; change is saved and read-back verified in commit `cfa3067df6322d34cc82a4b315d49fa64301e88c`.
+- [x] Further corrected the smoke test so Activity view lookup, WebView settings inspection and WebView client/load operations run on the Android UI thread; the launched Activity is captured as a final reference for the instrumentation callback. Saved and read-back verified in commit `4d74b5d5ac72c56d1bb350e21220c12fc9f050ef` and follow-up compile-safety correction `a3b78795f142251b80d4ed098cfd0f8f95f9a3c0`. These are test-source changes only; no emulator pass is claimed.
+- [x] Corrected stale tab-session source documentation to describe the actual `MAX_TABS` limit (8), saved and read-back verified in commit `06454c4242c70422aaf2deaf3fcb0c151763fa81`.
+- [x] Corrected browser history recording so failed main-frame navigations and subframe URLs are not recorded as successful top-level visits; per-WebView failure markers are cleared when navigation completes or a tab is destroyed. Saved in commit `830310d59571c32f0ec826e6461ccb0fe029ef6e` and lifecycle cleanup in `a364bf16dc64470f4527b10d7a729dc9fbafb7cf`; both source changes read-back verified.
+- [ ] Run the JVM unit-test workflow once against the current source to validate IDN normalization and all existing resolver tests; then run the API 35 build/emulator workflow against the current branch when meaningful. Both workflows are manual-dispatch only; no workflow-dispatch action is available through the connected GitHub tools in this session.
+- [ ] Browser flows visually and functionally checked on emulator.
+- [ ] Physical Android installation and operation verified.
+- [ ] Activity recreation, multi-tab lifecycle, WebView pause/resume and renderer-crash recovery verified at runtime (implementations are present in source).
+- [ ] Accessibility and minimum-supported-API review completed.
+
+Tests are not marked as passed until their actual result is inspected. Source-code changes and routine static review may continue autonomously. The current authoritative `docs/DEVELOPMENT_RULES.md` requires explicit approval for each APK build (including a debug build) and each signing operation; a general instruction to finish Goal 0 does not itself approve a particular build or signing action. Do not start a debug APK build unless the user specifically requests that exact build. Physical-device installation, production signing/publishing, merging to `main`, spending money and irreversible external actions still require explicit approval.
+
+## Remaining implementation
+
+1. Configure the separate RSA publisher public key for the browser update manifest, then publish a signed manifest and matching APK release asset after the required signing/build approvals. The verified development Android keystore is for development APK identity; the separate Ed25519 development key is for plugin publisher tests. Neither is the RSA update-manifest public key currently expected by `BrowserUpdateManifest`.
+2. Execute the signed update check/download/digest/package/signing-certificate/Android installer flow on an authorised test device.
+3. Exercise renderer-process recovery and harden lifecycle behaviour with authorised runtime tests.
+4. Exercise remembered per-origin site permission decisions, revocation and Android app-permission handoff.
+5. Accessibility and compact-screen UI review (toolbar labels and touch targets have received source-level improvements, but no visual review has occurred).
+6. Full Goal 0 acceptance checklist and evidence.
+
+## Release/update trust blocker
+
+A production update verifier fails closed until the official publisher public key is pinned in the app. The verifier, GitHub release discovery, APK digest/package/version checks and Android installer handoff are present in source. The key must be the public half of a release-signing key controlled outside the repository; never place a private signing key in source control. Until that trust anchor exists and a signed release manifest is published, no APK update can be authorised.
+
+## Workflow and branch boundaries
+
+- Implementation remains on `implementation/android-browser-foundation`; no merge to `main` is implied.
+- The Android browser workflow remains manual-dispatch only; pushes must not automatically trigger APK builds or emulator tests.
+- The JVM unit-test workflow is also manual-dispatch only to conserve Actions minutes; its latest recorded runs #11 and #12 passed. Do not trigger duplicate runs for documentation-only changes.
+- Minimise GitHub Actions consumption: perform inexpensive/local checks first, batch related changes, inspect existing runs before dispatching, and use one targeted workflow run only when it provides meaningful new evidence. Avoid rerunning successful jobs or repeating equivalent runs. Prefer local execution where available; do not assume Actions minutes are unlimited or free.
+- The latest implementation commits were checked for push-triggered workflow runs; none were returned. Both browser workflows remain manual-dispatch only. The current execution environment has Java 21 but no Gradle executable or Android SDK/ADB, so Gradle and emulator checks cannot be run locally here. The available GitHub connector has no workflow-dispatch action.
+- Source changes are read back from GitHub after writes. Read-back proves repository persistence, not compilation or runtime correctness.
+
+## Completion rule
+
+Goal 0 is complete only when the source features, tests, signed update path, browser lifecycle, and acceptance evidence are all verified. Source presence and documentation alone are insufficient.

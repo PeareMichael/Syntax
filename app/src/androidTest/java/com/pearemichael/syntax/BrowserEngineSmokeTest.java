@@ -1,0 +1,433 @@
+package com.pearemichael.syntax;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertThrows;
+
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.os.Build;
+import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.webkit.WebSettings;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.io.ByteArrayInputStream;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.MessageDigest;
+import java.security.Signature;
+import java.util.Base64;
+import org.json.JSONObject;
+
+@RunWith(AndroidJUnit4.class)
+public final class BrowserEngineSmokeTest {
+    @Test
+    public void appWebViewUsesRestrictedSettingsAndRendersLocalPage() throws Exception {
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        Intent intent = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        android.app.Instrumentation.ActivityMonitor monitor =
+            instrumentation.addMonitor(MainActivity.class.getName(), null, false);
+        Activity activity = null;
+        try {
+            context.startActivity(intent);
+            activity = monitor.waitForActivityWithTimeout(15000);
+            assertNotNull("SYNTAX MainActivity should launch on the API 35 emulator", activity);
+            final Activity launchedActivity = activity;
+            AtomicReference<WebView> webViewReference = new AtomicReference<>();
+            AtomicReference<Throwable> uiFailure = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= 35) {
+                        ViewGroup content = launchedActivity.findViewById(android.R.id.content);
+                        View root = content == null ? null : content.getChildAt(0);
+                        assertNotNull("Browser root must be present", root);
+                        android.view.WindowInsets insets = root.getRootWindowInsets();
+                        assertNotNull("Root window insets must be dispatched", insets);
+                        float density = launchedActivity.getResources().getDisplayMetrics().density;
+                        int baseTop = Math.round(8 * density);
+                        int baseBottom = Math.round(4 * density);
+                        assertTrue("Content must be padded below the status bar",
+                            root.getPaddingTop() >= baseTop + insets.getSystemWindowInsetTop());
+                        assertTrue("Content must be padded above the navigation bar",
+                            root.getPaddingBottom() >= baseBottom + insets.getSystemWindowInsetBottom());
+                    }
+                    WebView webView = launchedActivity.findViewById(R.id.browser_view);
+                    assertNotNull("Browser WebView must be present", webView);
+                    assertTrue("A general-purpose browser must permit explicit HTTP pages",
+                        (launchedActivity.getApplicationInfo().flags
+                            & android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC) != 0);
+                    WebSettings settings = webView.getSettings();
+                    assertTrue("JavaScript is enabled for normal websites", settings.getJavaScriptEnabled());
+                    assertTrue("DOM storage is enabled for normal websites", settings.getDomStorageEnabled());
+                    assertFalse("File access must remain disabled", settings.getAllowFileAccess());
+                    assertFalse("Content access must remain disabled", settings.getAllowContentAccess());
+                    assertFalse("File-to-file access must remain disabled", settings.getAllowFileAccessFromFileURLs());
+                    assertFalse("Universal file URL access must remain disabled", settings.getAllowUniversalAccessFromFileURLs());
+                    assertEquals("Mixed content must be blocked", WebSettings.MIXED_CONTENT_NEVER_ALLOW, settings.getMixedContentMode());
+                    assertTrue("Safe Browsing must be enabled", settings.getSafeBrowsingEnabled());
+                    assertFalse("Third-party cookies must be disabled", CookieManager.getInstance().acceptThirdPartyCookies(webView));
+                    webViewReference.set(webView);
+                } catch (Throwable failure) {
+                    uiFailure.set(failure);
+                }
+            });
+            if (uiFailure.get() != null) throw new AssertionError("UI-thread browser inspection failed", uiFailure.get());
+            WebView webView = webViewReference.get();
+
+            PackageInfo provider = WebView.getCurrentWebViewPackage();
+            assertNotNull("A system WebView provider must be available", provider);
+
+            CountDownLatch loaded = new CountDownLatch(1);
+            AtomicReference<String> title = new AtomicReference<>();
+            AtomicReference<String> reloadDescription = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                webView.loadDataWithBaseURL(
+                    "about:blank",
+                    "<!doctype html><html><head><title>SYNTAX engine smoke</title></head><body><h1>Engine ready</h1></body></html>",
+                    "text/html",
+                    "UTF-8",
+                    null
+                );
+                webView.postVisualStateCallback(1L, new WebView.VisualStateCallback() {
+                    @Override
+                    public void onComplete(long requestId) {
+                        title.set(webView.getTitle());
+                        android.view.View reload = launchedActivity.findViewById(R.id.browser_reload);
+                        reloadDescription.set(reload == null ? null
+                            : String.valueOf(reload.getContentDescription()));
+                        loaded.countDown();
+                    }
+                });
+            });
+            assertTrue("WebView should finish rendering a local page", loaded.await(20, TimeUnit.SECONDS));
+            assertEquals("SYNTAX engine smoke", title.get());
+            assertEquals("A completed page should expose the Reload action", "Reload",
+                reloadDescription.get());
+
+            CountDownLatch resumedPageLoaded = new CountDownLatch(1);
+            AtomicReference<String> resumedTitle = new AtomicReference<>();
+            AtomicReference<String> resumedReloadDescription = new AtomicReference<>();
+            instrumentation.runOnMainSync(() -> {
+                instrumentation.callActivityOnPause(launchedActivity);
+                instrumentation.callActivityOnResume(launchedActivity);
+                webView.loadDataWithBaseURL(
+                    "about:blank",
+                    "<!doctype html><html><head><title>SYNTAX lifecycle resume</title></head><body><h1>Resumed</h1></body></html>",
+                    "text/html",
+                    "UTF-8",
+                    null
+                );
+                webView.postVisualStateCallback(2L, new WebView.VisualStateCallback() {
+                    @Override
+                    public void onComplete(long requestId) {
+                        resumedTitle.set(webView.getTitle());
+                        android.view.View reload = launchedActivity.findViewById(R.id.browser_reload);
+                        resumedReloadDescription.set(reload == null ? null
+                            : String.valueOf(reload.getContentDescription()));
+                        resumedPageLoaded.countDown();
+                    }
+                });
+            });
+            assertTrue("WebView should render again after Activity pause/resume",
+                resumedPageLoaded.await(20, TimeUnit.SECONDS));
+            assertEquals("SYNTAX lifecycle resume", resumedTitle.get());
+            assertEquals("Reload", resumedReloadDescription.get());
+
+            ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+            manager.getMemoryInfo(memory);
+            long providerVersion = Build.VERSION.SDK_INT >= 28 ? provider.getLongVersionCode() : provider.versionCode;
+            Log.i("SYNTAX_ENGINE_PROBE",
+                "device=" + Build.MANUFACTURER + " " + Build.MODEL
+                + ";api=" + Build.VERSION.SDK_INT
+                + ";abi=" + Build.SUPPORTED_ABIS[0]
+                + ";totalRamMiB=" + (memory.totalMem / (1024 * 1024))
+                + ";webViewProvider=" + provider.packageName
+                + ";webViewVersion=" + providerVersion
+                + ";localPage=PASS;securitySettings=PASS");
+        } finally {
+            if (activity != null) {
+                Activity launchedActivity = activity;
+                instrumentation.runOnMainSync(launchedActivity::finish);
+            }
+            instrumentation.removeMonitor(monitor);
+        }
+    }
+    @Test
+    public void homepagePreferenceDefaultsPersistsAcrossContextsAndRejectsUnsafeSchemes() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Context secondContext = context.getApplicationContext();
+        android.content.SharedPreferences preferences = context.getSharedPreferences(
+            "syntax_browser_preferences", Context.MODE_PRIVATE);
+        String original = BrowserPreferences.getHomePage(context);
+        try {
+            assertTrue("Test preference should be cleared",
+                preferences.edit().remove("home_page").commit());
+            assertEquals("A fresh preference store must use the default home page",
+                BrowserAddressResolver.HOME_URL, BrowserPreferences.getHomePage(context));
+
+            assertFalse("Non-web schemes must not be saved as the home page",
+                BrowserPreferences.setHomePage(context, "javascript:alert(1)"));
+            assertEquals("Rejected input must not replace the default",
+                BrowserAddressResolver.HOME_URL, BrowserPreferences.getHomePage(context));
+
+            assertTrue("A valid HTTP home page should be saved",
+                BrowserPreferences.setHomePage(context, "http://syntax.example/start"));
+            assertEquals("The explicit HTTP scheme and path should be preserved",
+                "http://syntax.example/start", BrowserPreferences.getHomePage(context));
+            assertEquals("A separate application context must read the persisted value",
+                "http://syntax.example/start", BrowserPreferences.getHomePage(secondContext));
+
+            assertFalse("File URLs must not be saved as the home page",
+                BrowserPreferences.setHomePage(context, "file:///etc/passwd"));
+            assertEquals("Rejected updates must leave the previous value intact",
+                "http://syntax.example/start", BrowserPreferences.getHomePage(context));
+        } finally {
+            if (BrowserAddressResolver.HOME_URL.equals(original)) {
+                preferences.edit().remove("home_page").commit();
+            } else {
+                BrowserPreferences.setHomePage(context, original);
+            }
+        }
+    }
+
+    @Test
+    public void bookmarkStoreCreatesListsRejectsDuplicatesAndDeletes() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        BookmarkStore store = new BookmarkStore(context);
+        String url = "https://bookmark-" + java.util.UUID.randomUUID() + ".example/page";
+        long bookmarkId = -1L;
+        long secondBookmarkId = -1L;
+        String secondUrl = "https://bookmark-second-" + java.util.UUID.randomUUID() + ".example/page";
+        try {
+            bookmarkId = store.addBookmark("SYNTAX test bookmark", url);
+            assertTrue("A valid bookmark should be inserted", bookmarkId > 0L);
+
+            boolean found = false;
+            for (BookmarkStore.Bookmark bookmark : store.getBookmarks()) {
+                if (bookmark.id == bookmarkId) {
+                    found = true;
+                    assertEquals("SYNTAX test bookmark", bookmark.title);
+                    assertEquals(url, bookmark.url);
+                    assertTrue("Bookmark creation time should be recorded", bookmark.createdAt > 0L);
+                    break;
+                }
+            }
+            assertTrue("Inserted bookmark should be returned by the store", found);
+            assertEquals("Duplicate normalized URLs must not create duplicate rows",
+                -1L, store.addBookmark("Duplicate", url));
+            assertEquals("Unsupported schemes must be rejected",
+                -1L, store.addBookmark("Unsafe", "javascript:alert(1)"));
+            assertTrue("A bookmark title should be editable",
+                store.updateBookmark(bookmarkId, "Renamed bookmark", url));
+            boolean renamed = false;
+            for (BookmarkStore.Bookmark bookmark : store.getBookmarks()) {
+                if (bookmark.id == bookmarkId) {
+                    renamed = true;
+                    assertEquals("Renamed bookmark", bookmark.title);
+                    assertEquals(url, bookmark.url);
+                    break;
+                }
+            }
+            assertTrue("Edited bookmark should be returned by the store", renamed);
+            assertFalse("Unsupported schemes must not be accepted when editing",
+                store.updateBookmark(bookmarkId, "Unsafe edit", "javascript:alert(2)"));
+            secondBookmarkId = store.addBookmark("Second bookmark", secondUrl);
+            assertTrue("Second bookmark should be inserted", secondBookmarkId > 0L);
+            assertFalse("Editing to another bookmark's URL must be rejected",
+                store.updateBookmark(bookmarkId, "Duplicate URL", secondUrl));
+            assertTrue("Existing bookmark should be deleted", store.deleteBookmark(bookmarkId));
+            assertFalse("Deleting the same bookmark twice should report no change",
+                store.deleteBookmark(bookmarkId));
+        } finally {
+            if (bookmarkId > 0L) store.deleteBookmark(bookmarkId);
+            if (secondBookmarkId > 0L) store.deleteBookmark(secondBookmarkId);
+            store.close();
+        }
+    }
+
+    @Test
+    public void sitePermissionStoreRemembersAndRevokesPerOriginDecisions() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SitePermissionStore store = new SitePermissionStore(context);
+        android.content.SharedPreferences preferences = context.getSharedPreferences(
+            "syntax_browser_preferences", Context.MODE_PRIVATE);
+        String original = preferences.getString("site_permission_decisions", null);
+        try {
+            assertTrue("Site decisions should be cleared before the test", store.clearAll());
+            assertTrue("Valid origin decision should be stored",
+                store.setDecision("https://EXAMPLE.com/page?private=1",
+                    SitePermissionStore.CAMERA, true));
+            assertEquals("Origin should be normalized without its path or query",
+                Boolean.TRUE, store.getDecision("https://example.com/another", SitePermissionStore.CAMERA));
+            assertEquals("Only one remembered decision should exist", 1, store.getAll().size());
+            assertTrue("A site decision should be revocable",
+                store.clearDecision("https://example.com", SitePermissionStore.CAMERA));
+            assertEquals("Forgotten decisions should return to ask-every-time",
+                null, store.getDecision("https://example.com", SitePermissionStore.CAMERA));
+            assertFalse("Unsupported schemes must not be remembered",
+                store.setDecision("file:///tmp/page", SitePermissionStore.LOCATION, true));
+            assertFalse("Sensitive site permissions must not be remembered for insecure HTTP origins",
+                store.setDecision("http://example.com/page", SitePermissionStore.CAMERA, true));
+            assertEquals("An insecure HTTP origin must never receive a remembered allow decision",
+                null, store.getDecision("http://example.com", SitePermissionStore.CAMERA));
+        } finally {
+            store.clearAll();
+            android.content.SharedPreferences.Editor editor = preferences.edit();
+            if (original == null) editor.remove("site_permission_decisions");
+            else editor.putString("site_permission_decisions", original);
+            editor.commit();
+        }
+    }
+
+    @Test
+    public void updateManifestRequiresTrustedSignatureAndVerifiesApkDigest() throws Exception {
+        byte[] apkBytes = "SYNTAX test APK payload".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        StringBuilder digest = new StringBuilder();
+        for (byte value : MessageDigest.getInstance("SHA-256").digest(apkBytes)) {
+            digest.append(String.format(java.util.Locale.US, "%02x", value & 0xff));
+        }
+        String apkUrl = "https://github.com/PeareMichael/Syntax/releases/download/v0.2.0/syntax.apk";
+        String payload = BrowserUpdateManifest.canonicalPayload(
+            BrowserUpdateManifest.EXPECTED_PACKAGE, 2L, "0.2.0", apkUrl, digest.toString());
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        KeyPair pair = generator.generateKeyPair();
+        Signature signer = Signature.getInstance("SHA256withRSA");
+        signer.initSign(pair.getPrivate());
+        signer.update(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String signature = Base64.getEncoder().encodeToString(signer.sign());
+
+        JSONObject json = new JSONObject();
+        json.put("packageName", BrowserUpdateManifest.EXPECTED_PACKAGE);
+        json.put("versionCode", 2L);
+        json.put("versionName", "0.2.0");
+        json.put("apkUrl", apkUrl);
+        json.put("sha256", digest.toString());
+        json.put("signature", signature);
+
+        String publicKey = Base64.getEncoder().encodeToString(pair.getPublic().getEncoded());
+        BrowserUpdateManifest manifest = BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey);
+        assertTrue("Newer signed release should be detected", manifest.isNewerThan(1L));
+        assertFalse("Same version should not be offered as an update", manifest.isNewerThan(2L));
+        assertTrue("APK digest should match the signed manifest",
+            manifest.verifyApkDigest(new ByteArrayInputStream(apkBytes)));
+        assertFalse("Changed APK bytes must fail digest verification",
+            manifest.verifyApkDigest(new ByteArrayInputStream("tampered".getBytes(
+                java.nio.charset.StandardCharsets.UTF_8))));
+        assertThrows("An absent publisher key must fail closed",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), ""));
+        json.put("versionName", "tampered");
+        assertThrows("A changed manifest payload must fail signature verification",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
+    }
+
+    @Test
+    public void downloadFileNamesAreSanitizedAndBounded() {
+        assertEquals("_report_.pdf", BrowserDownloadStore.sanitizeFileName("../report?.pdf"));
+        assertEquals("folder_file.txt", BrowserDownloadStore.sanitizeFileName("folder\\file.txt"));
+        assertEquals("download", BrowserDownloadStore.sanitizeFileName("..."));
+        StringBuilder longName = new StringBuilder();
+        for (int i = 0; i < 140; i++) longName.append('a');
+        assertEquals(120, BrowserDownloadStore.sanitizeFileName(longName.toString()).length());
+        assertEquals("report-123456789abc.pdf",
+            BrowserDownloadStore.uniqueFileName("report.pdf", "123456789abc"));
+        assertFalse("Repeated downloads must receive different destination names",
+            BrowserDownloadStore.uniqueFileName("report.pdf", "12345678").equals(
+                BrowserDownloadStore.uniqueFileName("report.pdf", "cba987654321")));
+        assertTrue("Unique suffixes must preserve the filename size limit",
+            BrowserDownloadStore.uniqueFileName(longName.toString(), "123456789abc").length() <= 120);
+    }
+
+    @Test
+    public void tabSessionStorePersistsValidUrlsAndSelectedTab() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        BrowserTabSessionStore store = new BrowserTabSessionStore(context);
+        android.content.SharedPreferences preferences = context.getSharedPreferences(
+            "syntax_browser_preferences", Context.MODE_PRIVATE);
+        String originalTabs = preferences.getString("open_tabs", null);
+        int originalSelected = preferences.getInt("selected_tab", 0);
+        try {
+            assertTrue("A clean tab session should be prepared",
+                store.clear());
+            java.util.List<String> urls = java.util.Arrays.asList(
+                "https://first.example/", "javascript:alert(1)", "https://second.example/path");
+            assertTrue("Valid tabs should be persisted while unsafe URLs are ignored",
+                store.save(urls, 2));
+            BrowserTabSessionStore.Session session = store.load("https://fallback.example/");
+            assertEquals("Invalid URLs should not be restored as tabs", 2, session.urls.size());
+            assertEquals("The first valid tab should retain its URL",
+                "https://first.example/", session.urls.get(0));
+            assertEquals("The second valid tab should retain its URL",
+                "https://second.example/path", session.urls.get(1));
+            assertEquals("Selected index should follow filtering of invalid tabs",
+                1, session.selectedIndex);
+            assertFalse("An empty tab list cannot replace the current session",
+                store.save(java.util.Collections.<String>emptyList(), 0));
+            java.util.List<String> manyTabs = new java.util.ArrayList<>();
+            for (int i = 0; i < 10; i++) manyTabs.add("https://tab-" + i + ".example/");
+            assertTrue("A larger session should be safely capped",
+                store.save(manyTabs, 7));
+            BrowserTabSessionStore.Session capped = store.load("https://fallback.example/");
+            assertEquals("Session restore must respect the mobile tab limit",
+                BrowserTabSessionStore.MAX_TABS, capped.urls.size());
+            assertEquals("Selected tab should be preserved within the capped session",
+                7, capped.selectedIndex);
+        } finally {
+            store.clear();
+            android.content.SharedPreferences.Editor editor = preferences.edit();
+            if (originalTabs == null) editor.remove("open_tabs");
+            else editor.putString("open_tabs", originalTabs);
+            editor.putInt("selected_tab", originalSelected).commit();
+        }
+    }
+
+    @Test
+    public void historyStoreRecordsListsRejectsUnsafeUrlsAndClears() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        HistoryStore store = new HistoryStore(context);
+        String url = "https://history-" + java.util.UUID.randomUUID() + ".example/page";
+        try {
+            assertTrue("A successful HTTP(S) visit should be recorded",
+                store.recordVisit("SYNTAX history test", url));
+            assertFalse("Unsupported schemes must not enter history",
+                store.recordVisit("Unsafe", "javascript:alert(1)"));
+            assertFalse("Duplicate page-finished callbacks should be suppressed",
+                store.recordVisit("SYNTAX history test", url));
+
+            java.util.List<HistoryStore.Visit> visits = store.getRecentVisits(10);
+            assertFalse("Recorded visit should be listed", visits.isEmpty());
+            assertEquals("SYNTAX history test", visits.get(0).title);
+            assertEquals(url, visits.get(0).url);
+            assertTrue("Visit timestamp should be recorded", visits.get(0).visitedAt > 0L);
+
+            assertTrue("Clear history should remove stored visits", store.clearHistory() >= 1);
+            assertTrue("History should be empty after clearing", store.getRecentVisits(10).isEmpty());
+        } finally {
+            store.clearHistory();
+            store.close();
+        }
+    }
+}

@@ -1,0 +1,34 @@
+package com.pearemichael.syntax;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import org.junit.Test;
+public class BrowserAddressResolverTest {
+ @Test public void blankInputOpensHomePage(){assertEquals(BrowserAddressResolver.HOME_URL,BrowserAddressResolver.resolve("  "));}
+ @Test public void domainDefaultsToHttps(){assertEquals("https://example.com/path",BrowserAddressResolver.resolve("example.com/path"));}
+ @Test public void explicitHttpAddressIsPreserved(){assertEquals("http://example.com/",BrowserAddressResolver.resolve("http://example.com/"));}
+ @Test public void bareDomainWithPortDefaultsToHttps(){assertEquals("https://example.com:8080",BrowserAddressResolver.resolve("example.com:8080"));}
+ @Test public void localhostWithPortAndPathDefaultsToHttps(){assertEquals("https://localhost:3000/dev",BrowserAddressResolver.resolve("localhost:3000/dev"));}
+ @Test public void bareHostWithInvalidPortBecomesSearch(){assertEquals("https://duckduckgo.com/?q=example.com%3Abad",BrowserAddressResolver.resolve("example.com:bad"));}
+ @Test public void plainWordsBecomeSearches(){assertEquals("https://duckduckgo.com/?q=syntax+browser",BrowserAddressResolver.resolve("syntax browser"));}
+ @Test public void nonWebSchemesBecomeSearches(){assertEquals("https://duckduckgo.com/?q=javascript%3Aalert%281%29",BrowserAddressResolver.resolve("javascript:alert(1)"));}
+ @Test public void malformedWebAddressBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2F",BrowserAddressResolver.resolve("https://"));}
+ @Test public void embeddedWhitespaceBecomesSearch(){assertEquals("https://duckduckgo.com/?q=example.com+somewhere",BrowserAddressResolver.resolve("example.com somewhere"));}
+ @Test public void unsupportedFileSchemeBecomesSearch(){assertEquals("https://duckduckgo.com/?q=file%3A%2F%2F%2Fsdcard%2Fsecret.txt",BrowserAddressResolver.resolve("file:///sdcard/secret.txt"));}
+ @Test public void credentialBearingUrlBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fuser%3Apass%40example.com",BrowserAddressResolver.resolve("https://user:pass@example.com"));}
+ @Test public void idnDomainIsNormalizedToAscii(){assertEquals("https://xn--bcher-kva.example/path",BrowserAddressResolver.resolve("https://bücher.example/path"));}
+ @Test public void idnDomainWithPortIsNormalizedToAscii(){assertEquals("https://xn--bcher-kva.example:8443/path",BrowserAddressResolver.resolve("https://bücher.example:8443/path"));}
+ @Test public void invalidInternationalizedDomainIsRejected(){assertNull(BrowserAddressResolver.resolveWebAddress("https://bad_host.example"));}
+ @Test public void ipv6LiteralAddressIsAccepted(){assertEquals("https://[2001:db8::1]",BrowserAddressResolver.resolve("[2001:db8::1]"));}
+ @Test public void malformedPortBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3Abad",BrowserAddressResolver.resolve("https://example.com:bad"));}
+ @Test public void searchQueryReservedCharactersAreEncoded(){assertEquals("https://duckduckgo.com/?q=syntax+%26+browser%3F",BrowserAddressResolver.resolve("syntax & browser?"));}
+ @Test public void portAboveMaximumBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A65536",BrowserAddressResolver.resolve("https://example.com:65536"));}
+ @Test public void portZeroBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A0",BrowserAddressResolver.resolve("https://example.com:0"));}
+ @Test public void maximumPortIsAccepted(){assertEquals("https://example.com:65535",BrowserAddressResolver.resolve("https://example.com:65535"));}
+ @Test public void homepageDefaultsToHttps(){assertEquals("https://example.com",BrowserAddressResolver.resolveWebAddress("example.com"));}
+ @Test public void homepagePreservesHttpScheme(){assertEquals("http://example.com/",BrowserAddressResolver.resolveWebAddress("http://example.com/"));}
+ @Test public void homepageRejectsBlankInput(){assertNull(BrowserAddressResolver.resolveWebAddress(" "));}
+ @Test public void homepageRejectsNonWebSchemes(){assertNull(BrowserAddressResolver.resolveWebAddress("javascript:alert(1)"));}
+ @Test public void homepageRejectsJavascriptSchemeWithNumericSuffix(){assertNull(BrowserAddressResolver.resolveWebAddress("javascript:8080"));}
+ @Test public void homepageRejectsCredentials(){assertNull(BrowserAddressResolver.resolveWebAddress("https://user:pass@example.com"));}
+ @Test public void homepageRejectsOutOfRangePort(){assertNull(BrowserAddressResolver.resolveWebAddress("https://example.com:65536"));}
+}
