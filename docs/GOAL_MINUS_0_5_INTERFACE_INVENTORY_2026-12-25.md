@@ -166,3 +166,49 @@ The EXTENZA diagnostics repository is not D2 and remains separate reference mate
 - Branch protection is disabled on the Goal -0.5 branch and repository rulesets were empty at the audit; no administrative setting was changed.
 
 **Disposition:** retain the pure-Java policy classes. Add the proposed engine port only as a scoped Goal 0 work package after its ADR and method/event contracts are accepted. Keep the plugin protocol draft until owner acceptance and runtime/device evidence gates are satisfied.
+
+
+---
+
+## 9. Goal -0.5 closure review — 25 December 2026
+
+**Latest documentation review head before this update:** `3861cd790c1ee0c6ae735bde2030e034d87a1261`.
+
+### 9.1 Proposed browser-engine port contract
+
+The following is the recommended minimum method/event contract for the later Goal 0 implementation. It is a design baseline, not an implemented or owner-accepted Java API.
+
+| Surface | Proposed operation | Contract |
+|---|---|---|
+| Navigation | `loadUrl(String url)` | Controller supplies a resolved URL; adapter does not resolve search input. |
+| History | `canGoBack()`, `goBack()`, `canGoForward()`, `goForward()` | Availability is reported from engine state; controller does not inspect WebView internals. |
+| Loading | `reload()`, `stopLoading()` | Stop is idempotent; new navigation supersedes stale progress/error events. |
+| State | `getCurrentUrl()`, `getTitle()`, `getProgress()` | Nullable/unknown state is explicit; progress is bounded 0–100. |
+| Session | `saveSession()`, `restoreSession(BrowserSessionSnapshot)` | Snapshot is engine-neutral and versioned; never persist a raw WebView object or framework parcel as the cross-engine contract. |
+| Events | `setListener(Listener)`, `clearListener()` | Callbacks are marshalled to the main thread and tagged with a monotonically increasing navigation ID. |
+| Lifecycle | `destroy()` | Idempotent; detaches callbacks before releasing renderer resources. |
+
+Required listener events: main-frame navigation started/committed/finished, progress, title changed, navigation error (with main-frame/subresource distinction), terminal SSL failure, and renderer loss. SSL failure is fail-closed. A renderer-loss event invalidates the failed engine instance; restoration uses only a validated snapshot and has a bounded retry policy. The Activity/controller must not receive raw WebView, WebSettings, CookieManager or unrestricted JavaScript execution methods.
+
+### 9.2 Proposed browser state and settings boundaries
+
+- A browser controller owns address resolution, navigation policy, loading/error presentation and control enabled state.
+- A settings repository owns typed, versioned preferences and migration; UI components do not write persistence directly.
+- A session repository owns a bounded, versioned engine-neutral session snapshot. Session restore is best-effort and must fall back to a clean home page without crashing if data is corrupt or incompatible.
+- The initial persistence technology is intentionally not frozen in Goal -0.5. Choose the smallest Android-supported mechanism when Goal 0 implementation begins; do not add a persistence dependency without a concrete need.
+- Browser history/bookmarks/downloads remain distinct repositories and are not implied by the basic settings/session boundary.
+
+### 9.3 Proposed host protocol boundary
+
+- Transport is host-mediated and bound out-of-band to one active plugin session; website JavaScript never receives the channel.
+- Requests use a closed method allowlist and schema-validated bounded JSON envelopes. The host binds plugin identity, publisher identity, session identity and grants; plugin-supplied fields cannot establish them.
+- Each request ID is unique while outstanding; responses must match the same session and pending method. Duplicate, late, unsolicited, mismatched and cross-session responses are rejected.
+- The broker re-checks enabled state and the current capability grant on every privileged call. Revocation invalidates authority before subsequent operations.
+- Request deadlines, cancellation, message-size ceilings, output limits and outstanding-request ceilings must be centrally enforced by the host. Existing draft numeric limits remain proposals until target-device evidence confirms enforceability.
+- D2 consumes only a pinned SDK/contract snapshot; it never defines host authority or changes canonical semantics independently.
+
+### 9.4 Interface freeze disposition
+
+The method-level design above closes the *inventory and proposal* work, but not owner acceptance or runtime proof. The browser-engine interface belongs to Goal 0 implementation; freezing it now would over-constrain a prototype before its adapter is written. The plugin protocol and package profile remain `0.2.0-draft`; the exact schema/fixture snapshot can be pinned for review, but it must not be called an accepted production contract.
+
+**Remaining owner gate:** explicit acceptance or requested changes to the exact `syntax.plugin-host 0.2.0-draft` snapshot before Device 2 implementation is bootstrapped. No acceptance is inferred from the request to finish Goal -0.5.
