@@ -60,7 +60,7 @@ The app may need the user to enable its Android “Install unknown apps” permi
 
 - The private updater key secret has not been verified against the pinned public key. The existing secret is not to be changed or rotated.
 - No signed update manifest and APK have been published together in a GitHub release.
-- The current app configuration and personal-release workflow both declare version code `1`. The first actual update offered to an installed version-1 app must use a strictly higher version code; the current validation workflow output would not qualify as an update.
+- The app configuration and manual personal-release workflow are now aligned on candidate version code `2` / version name `0.2.0`, intended to update an installed version-1 foundation build. This candidate has not yet been built or signed by the protected manual workflow, and no signed manifest has been published.
 - The current release workflow is a manual validation workflow. It must not be treated as permission to publish a GitHub release.
 - Download/cancel lifecycle, process-death recovery and real Android installer behaviour still require physical-device validation. Unit tests are not a substitute.
 - A prior personal-use APK signing validation confirmed Android signing identity continuity; it did not prove the updater publisher-key pair, a live signed manifest, update download, installer handoff or physical-device update acceptance.
@@ -70,7 +70,7 @@ The app may need the user to enable its Android “Install unknown apps” permi
 1. Preserve all existing Android and updater signing material.
 2. Review and test source changes without running a build or release workflow unless separately approved.
 3. At an explicitly approved release-validation point, verify the existing updater secret against the already-pinned public key without modifying either.
-4. Produce a versioned signed manifest whose version code is greater than the installed version and whose digest matches the exact APK.
+4. Build the version-2 (`0.2.0`) candidate with a version code greater than the installed version; verify the signed manifest and exact APK digest.
 5. Validate discovery, signature, digest, package, version and signer checks on the physical phone.
 6. Confirm Android's installation prompt and verify the installed version after the user accepts.
 7. Keep publication, merge and deployment behind their separate approval boundaries.
