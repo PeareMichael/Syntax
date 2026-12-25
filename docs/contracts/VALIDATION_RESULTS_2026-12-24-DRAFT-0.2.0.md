@@ -32,7 +32,7 @@
 
 - 4/4 schemas passed Draft 2020-12 meta-schema validation in Python and Ajv.
 - Capability catalogue passed schema validation and exact protocol-method parity; IDs/methods are unique and grants remain default-deny.
-- 8/8 positive fixtures passed.
+- 10/10 positive fixtures passed.
 - 3/3 negative-schema fixtures were rejected as expected.
 - 3/3 indexed semantic-negative manifest fixtures were rejected.
 - Generated semantic vectors rejected unknown/absent capability categories, unsupported capability versions, path collisions and unsorted inventories.
@@ -91,3 +91,18 @@ No signing, key creation/change, publisher enrolment, publication, deployment, m
 - Plugin design: `docs/architecture/REFERENCE_PLUGINS_AND_MASTER_TEMPLATE.md`
 - Update flow: `docs/architecture/BROWSER_AND_PLUGIN_UPDATE_FLOW.md`
 - Validators/workflow: `tools/validate_contracts.py`, `tools/validate_contracts-ajv.mjs`, `.github/workflows/contract-validation.yml`
+
+
+## Latest re-run — 25 December 2026
+
+The corrected Goal -1 contract snapshot was validated again by GitHub Actions run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/51695506772), job `159804077345`, exact runner commit `2761df407b6421a30122c534b452e9158e804b03`, pinned contract snapshot `e92f3f44001f524fb1ce3f40ef75e1f4d90d0784`, conclusion **success**.
+
+- Python semantic/reference validator: **82 checks passed**.
+- Four Draft 2020-12 schemas passed.
+- Ajv independently validated **10 positive fixtures** and **3 expected-rejection fixtures**.
+- The two new diagnostics lifecycle event fixtures passed.
+- 42 hostile ZIP vectors were generated twice and hash-compared.
+- Commons Compress structural probe: 26 early rejections; 16 deferred to package-stage reference checks.
+- Python package-stage reference checks passed, including the two streaming-stage cases.
+
+This run verifies the diagnostics lifecycle capability ID parity correction. It still does not prove production ZIP parsing/extraction, real signature verification, production publisher trust, broker/runtime isolation, plugin execution or Android device acceptance.
