@@ -161,3 +161,14 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - The earlier dialog cancellation fixes are retained in the same source history. This remains static-review evidence only; no compile, JVM, API 35 emulator or device test has been executed for these changes.
 - Required follow-up runtime tests: cancel WebView media prompt before tapping Allow; cancel while Android runtime permission UI is active; issue a second request before the first runtime result; repeat the same cases for geolocation; verify navigation, Activity destruction and prompt dismissal all fail closed.
 - No Actions run or other paid workflow execution was started. Device 2 remains paused.
+
+## Current branch checkpoint — 25 December 2026
+
+- Current branch head after the permission-cancellation hardening is `7d019d75c47b6c9f41d36ad860c7c06047bac042`; PR #1 remains open/draft with `main` as its base and the same head. No merge occurred.
+- Permission-flow source changes are on the branch through `959747d46cad5008c5099863ab0088cec8d7da0a`; latest MainActivity blob is `d11b46bc0eb14912ea3fbe3b95a7cd1e414d8946`. They address stale site-dialog actions, callback cleanup, and serialization of overlapping Android runtime permission prompts.
+- The Goal 0 status record is read-back verified at blob `911fe8392be82de7aaf785d558af5bcdadb0510a`.
+- Queried workflow-dispatch runs for the latest source commit: none exist. No workflow run was started.
+- Rechecked the execution environment: Java exists, but Gradle, Android SDK, ADB and a project Gradle wrapper are unavailable in this runtime. No local compile or emulator route is currently available.
+- The default-branch workflow dispatch limitation remains unchanged: `.github/workflows/android-browser-build.yml` is on the implementation branch, not `main`; connected GitHub tools still provide no workflow-dispatch action. Do not modify `main`, merge PR #1 or create a push-trigger workaround.
+- Remaining verification must include compilation/JVM tests for the permission changes, API 35 cancellation/supersession/runtime-dialog tests, complete browser instrumentation, and visual/accessibility review. The updater trust-anchor/release blocker remains unresolved.
+- Device 2 remains paused. No plugin implementation or integration was started.
