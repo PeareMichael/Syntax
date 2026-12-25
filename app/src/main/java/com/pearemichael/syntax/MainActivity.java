@@ -261,7 +261,18 @@ public final class MainActivity extends Activity {
    }
   });
  }
+ private boolean isSecurePermissionOrigin(String origin){
+  if(origin==null)return false;
+  Uri uri=Uri.parse(origin);
+  return "https".equalsIgnoreCase(uri.getScheme())&&uri.getHost()!=null
+      &&uri.getUserInfo()==null;
+ }
  private void promptMediaPermission(android.webkit.PermissionRequest request){
+  String requestOrigin=request.getOrigin()==null?null:request.getOrigin().toString();
+  if(!isSecurePermissionOrigin(requestOrigin)){
+   request.deny();
+   return;
+  }
   boolean audio=false,video=false;
   for(String resource:request.getResources()){
    if(android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource))audio=true;
@@ -326,6 +337,10 @@ public final class MainActivity extends Activity {
  }
  private void promptLocationPermission(String origin,
      android.webkit.GeolocationPermissions.Callback callback){
+  if(!isSecurePermissionOrigin(origin)){
+   callback.invoke(origin,false,false);
+   return;
+  }
   SitePermissionStore decisions=new SitePermissionStore(this);
   Boolean decision=decisions.getDecision(origin,SitePermissionStore.LOCATION);
   if(Boolean.FALSE.equals(decision)){callback.invoke(origin,false,false);return;}
