@@ -134,6 +134,8 @@ Deliver:
 
 Read back every authoritative GitHub change and record exact branch, commit SHA, file path and blob SHA. No work is complete merely because a file was written or a workflow was configured.
 
+The latest branch-head, PR-state and direct comparison snapshot is recorded in [Goal -1 Repository Reconciliation Update](GOAL_MINUS_1_REPOSITORY_RECONCILIATION_UPDATE_2026-12-25.md). It refreshes the initial inventory but explicitly leaves pairwise sibling-branch provenance and contribution-by-contribution disposition open.
+
 ## 4. Initial repository evidence already identified
 
 This is an initial evidence index, not a claim that the full audit is complete. Recheck every ref before using it for integration.
