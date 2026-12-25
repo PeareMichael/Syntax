@@ -321,6 +321,15 @@ public final class BrowserEngineSmokeTest {
                 1, session.selectedIndex);
             assertFalse("An empty tab list cannot replace the current session",
                 store.save(java.util.Collections.<String>emptyList(), 0));
+            java.util.List<String> manyTabs = new java.util.ArrayList<>();
+            for (int i = 0; i < 10; i++) manyTabs.add("https://tab-" + i + ".example/");
+            assertTrue("A larger session should be safely capped",
+                store.save(manyTabs, 7));
+            BrowserTabSessionStore.Session capped = store.load("https://fallback.example/");
+            assertEquals("Session restore must respect the mobile tab limit",
+                BrowserTabSessionStore.MAX_TABS, capped.urls.size());
+            assertEquals("Selected tab should be preserved within the capped session",
+                7, capped.selectedIndex);
         } finally {
             store.clear();
             android.content.SharedPreferences.Editor editor = preferences.edit();
