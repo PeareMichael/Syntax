@@ -24,7 +24,7 @@ jobs:
       - name: Checkout exact Goal 0 source branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: feature/green-black-brand-refresh
+          ref: 3c7191f794d71b342173347f2d846e488d3b30ca
       - name: Set up JDK 17
         uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4.5.0
         with:
