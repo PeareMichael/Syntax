@@ -261,7 +261,7 @@ public final class MainActivity extends Activity {
   });
   target.setWebChromeClient(new WebChromeClient(){
    @Override public boolean onShowFileChooser(WebView view,
-       android.webkit.ValueCallback<Uri[]> callback,FileChooserParams params){
+       android.webkit.ValueCallback<Uri[]> callback,WebChromeClient.FileChooserParams params){
     if(pendingFileChooserCallback!=null){
      pendingFileChooserCallback.onReceiveValue(null);
      pendingFileChooserCallback=null;
