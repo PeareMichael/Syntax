@@ -211,7 +211,7 @@ public final class MainActivity extends Activity {
   CharSequence[] labels=new CharSequence[bookmarks.size()];
   for(int i=0;i<bookmarks.size();i++){
    BookmarkStore.Bookmark item=bookmarks.get(i);
-   labels[i]=item.title+"\\n"+item.url;
+   labels[i]=item.title+"\n"+item.url;
   }
   new AlertDialog.Builder(this).setTitle("Bookmarks")
       .setItems(labels,(dialog,which)->{
