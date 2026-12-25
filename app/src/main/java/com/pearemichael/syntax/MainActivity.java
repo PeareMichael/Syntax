@@ -3,6 +3,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -40,6 +41,10 @@ public final class MainActivity extends Activity {
  private int selectedTab=0;
  private LinearLayout browserContainer;
  private Button tabsButton,downloadsButton;
+ private static final int REQUEST_SITE_MEDIA=7101, REQUEST_SITE_LOCATION=7102;
+ private android.webkit.PermissionRequest pendingMediaRequest;
+ private android.webkit.GeolocationPermissions.Callback pendingLocationCallback;
+ private String pendingLocationOrigin;
 
  @Override protected void onCreate(Bundle state) {
   super.onCreate(state);
@@ -210,7 +215,98 @@ public final class MainActivity extends Activity {
     Toast.makeText(MainActivity.this,id>0?"Download started.":"This download could not be started.",
         Toast.LENGTH_SHORT).show();
    }
+   @Override public void onPermissionRequest(android.webkit.PermissionRequest request){
+    runOnUiThread(()->promptMediaPermission(request));
+   }
+   @Override public void onPermissionRequestCanceled(android.webkit.PermissionRequest request){
+    if(pendingMediaRequest==request)pendingMediaRequest=null;
+   }
+   @Override public void onGeolocationPermissionsShowPrompt(String origin,
+       android.webkit.GeolocationPermissions.Callback callback){
+    runOnUiThread(()->promptLocationPermission(origin,callback));
+   }
+   @Override public void onGeolocationPermissionsHidePrompt(){
+    if(pendingLocationCallback!=null){
+     pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
+     pendingLocationCallback=null;pendingLocationOrigin=null;
+    }
+   }
   });
+ }
+ private void promptMediaPermission(android.webkit.PermissionRequest request){
+  boolean audio=false,video=false;
+  for(String resource:request.getResources()){
+   if(android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource))audio=true;
+   else if(android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource))video=true;
+   else{request.deny();return;}
+  }
+  if(!audio&&!video){request.deny();return;}
+  String origin=request.getOrigin()==null?"This site":request.getOrigin().toString();
+  String requested=(audio&&video)?"camera and microphone":(audio?"microphone":"camera");
+  new AlertDialog.Builder(this).setTitle("Site permission")
+      .setMessage(origin+" wants to use your "+requested+". Allow this request?")
+      .setNegativeButton("Deny",(dialog,which)->request.deny())
+      .setPositiveButton("Allow",(dialog,which)->{
+       if(pendingMediaRequest!=null)pendingMediaRequest.deny();
+       pendingMediaRequest=request;
+       java.util.ArrayList<String> required=new java.util.ArrayList<>();
+       if(audio&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+           !=android.content.pm.PackageManager.PERMISSION_GRANTED)
+        required.add(android.Manifest.permission.RECORD_AUDIO);
+       if(video&&checkSelfPermission(android.Manifest.permission.CAMERA)
+           !=android.content.pm.PackageManager.PERMISSION_GRANTED)
+        required.add(android.Manifest.permission.CAMERA);
+       if(required.isEmpty()){
+        request.grant(request.getResources());pendingMediaRequest=null;
+       }else{
+        requestPermissions(required.toArray(new String[0]),REQUEST_SITE_MEDIA);
+       }
+      }).show();
+ }
+ private void promptLocationPermission(String origin,
+     android.webkit.GeolocationPermissions.Callback callback){
+  new AlertDialog.Builder(this).setTitle("Location permission")
+      .setMessage(origin+" wants to access your device location. Allow this request?")
+      .setNegativeButton("Deny",(dialog,which)->callback.invoke(origin,false,false))
+      .setPositiveButton("Allow",(dialog,which)->{
+       if(pendingLocationCallback!=null)
+        pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
+       pendingLocationCallback=callback;pendingLocationOrigin=origin;
+       boolean alreadyGranted=checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+           ==android.content.pm.PackageManager.PERMISSION_GRANTED
+           ||checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+           ==android.content.pm.PackageManager.PERMISSION_GRANTED;
+       if(alreadyGranted){
+        callback.invoke(origin,true,false);
+        pendingLocationCallback=null;pendingLocationOrigin=null;
+       }else{
+        requestPermissions(new String[]{
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION},REQUEST_SITE_LOCATION);
+       }
+      }).show();
+ }
+ private void openSitePermissionSettings(){
+  Intent intent=new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+      Uri.parse("package:"+getPackageName()));
+  startActivity(intent);
+ }
+ @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+  super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+  if(requestCode==REQUEST_SITE_MEDIA&&pendingMediaRequest!=null){
+   boolean granted=true;
+   for(int result:grantResults)if(result!=android.content.pm.PackageManager.PERMISSION_GRANTED)granted=false;
+   if(granted)pendingMediaRequest.grant(pendingMediaRequest.getResources());
+   else pendingMediaRequest.deny();
+   pendingMediaRequest=null;
+  }else if(requestCode==REQUEST_SITE_LOCATION&&pendingLocationCallback!=null){
+   boolean granted=checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+       ==android.content.pm.PackageManager.PERMISSION_GRANTED
+       ||checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+       ==android.content.pm.PackageManager.PERMISSION_GRANTED;
+   pendingLocationCallback.invoke(pendingLocationOrigin,granted,false);
+   pendingLocationCallback=null;pendingLocationOrigin=null;
+  }
  }
  private void createTab(String url,boolean activate){
   String safeUrl=BrowserAddressResolver.resolveWebAddress(url);
@@ -365,6 +461,10 @@ public final class MainActivity extends Activity {
   LinearLayout container=new LinearLayout(this);
   container.setPadding(inset,dp(4),inset,0);
   container.addView(homePage,new LinearLayout.LayoutParams(-1,dp(52)));
+  Button permissions=button("Manage site permissions",false);
+  permissions.setTextSize(13);
+  permissions.setOnClickListener(v->openSitePermissionSettings());
+  container.addView(permissions,new LinearLayout.LayoutParams(-1,dp(42)));
   new AlertDialog.Builder(this)
    .setTitle("Browser settings")
    .setMessage("Home page")
@@ -545,6 +645,11 @@ public final class MainActivity extends Activity {
   super.onSaveInstanceState(out);
  }
  @Override protected void onDestroy(){
+  if(pendingMediaRequest!=null){pendingMediaRequest.deny();pendingMediaRequest=null;}
+  if(pendingLocationCallback!=null){
+   pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
+   pendingLocationCallback=null;pendingLocationOrigin=null;
+  }
   for(WebView view:tabs){
    view.stopLoading();view.setWebChromeClient(null);view.setWebViewClient(null);view.destroy();
   }
