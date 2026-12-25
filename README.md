@@ -28,14 +28,14 @@ Goal 0 is not the complete everyday browser and does not require a production pl
 
 ## Repository state during consolidation
 
-The default branch is `main`. At the start of Goal -1, the Android browser implementation, its Gradle project, tests and Android workflows were on unmerged branches; the plugin contracts and validation tools were on a separate branch family. The current Goal -1 branch is consolidating those assets. Do not assume an implementation is present on `main` until the relevant integration is verified and merged with approval.
+The default branch is `main`. The Goal -1 branch now contains a reviewed copy of the Android Gradle/browser source, tests, a manually gated browser workflow, a test-only JVM workflow, and the draft plugin contracts/validation tools. The original source branches and PRs remain untouched. This integration candidate has not been merged to `main`; do not treat it as a verified release baseline until exact-commit tests and the full disposition audit are complete.
 
 Primary source candidates:
 - Browser: `recovery/browser-p1-test-and-build-gates` (head `84f4c7a4648696d03ff0ffdfdb138120ec57df48`).
 - Plugin contracts/reference validation: `fix/zip-probe-maven-invocation` (head `876ddd560b8ce5bd9b0139c8e763a3b8047b7c68`).
 - Goal -1 consolidation: `goal-minus-1/project-consolidation`.
 
-These are candidates and evidence sources, not approved merge targets. Keep original branches and PRs intact until the full audit and explicit integration approvals are complete.
+These remain provenance sources; their useful contents have been selectively copied into the Goal -1 candidate. Keep original branches and PRs intact until the full audit and explicit integration approvals are complete.
 
 ## Core project records
 
