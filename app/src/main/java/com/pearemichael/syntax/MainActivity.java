@@ -25,14 +25,15 @@ import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
 public final class MainActivity extends Activity {
- private static final int BG=Color.rgb(255,255,255), SURFACE=Color.rgb(248,249,250);
- private static final int PURPLE=Color.rgb(103,80,164), TEXT=Color.rgb(32,33,36);
+ private static final int BG=Color.rgb(0,0,0), SURFACE=Color.rgb(8,14,9);
+ private static final int GREEN=Color.rgb(57,255,20), GREEN_DARK=Color.rgb(13,92,27), TEXT=Color.rgb(220,255,214);
  private EditText address;
- private Button back,forward;
+ private Button back,forward; // Retained as navigation state references; no main-screen navigation buttons are shown.
  private ProgressBar progress;
  private WebView browser;
  private final java.util.ArrayList<WebView> tabs=new java.util.ArrayList<>();
@@ -73,8 +74,7 @@ public final class MainActivity extends Activity {
    getWindow().setStatusBarColor(BG);
    getWindow().setNavigationBarColor(BG);
   }
-  if(Build.VERSION.SDK_INT>=23)getWindow().getDecorView().setSystemUiVisibility(
-      View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|(Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0));
+  if(Build.VERSION.SDK_INT>=23)getWindow().getDecorView().setSystemUiVisibility(0);
   LinearLayout root=new LinearLayout(this);
   root.setOrientation(LinearLayout.VERTICAL);
   root.setBackgroundColor(BG);
@@ -95,75 +95,61 @@ public final class MainActivity extends Activity {
    return insets;
   });
 
-  android.widget.TextView brand=new android.widget.TextView(this);
-  brand.setText("SYNTAX");
-  brand.setTextColor(PURPLE);
-  brand.setTextSize(20);
-  brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-  brand.setLetterSpacing(0.08f);
-  brand.setGravity(Gravity.CENTER_VERTICAL);
-  LinearLayout.LayoutParams brandParams=new LinearLayout.LayoutParams(-1,dp(38));
-  brandParams.bottomMargin=dp(8);
-  root.addView(brand,brandParams);
-
   LinearLayout addressRow=new LinearLayout(this);
   addressRow.setGravity(Gravity.CENTER_VERTICAL);
+  addressRow.setPadding(dp(8),dp(4),dp(6),dp(4));
+  GradientDrawable addressFrame=rounded(SURFACE,dp(24));
+  addressFrame.setStroke(dp(1),GREEN);
+  addressRow.setBackground(addressFrame);
+
+  ImageView logo=new ImageView(this);
+  logo.setImageResource(R.drawable.syntax_logo_mark);
+  logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+  logo.setContentDescription("SYNTAX logo");
+  addressRow.addView(logo,new LinearLayout.LayoutParams(dp(58),dp(38)));
+
+  View logoDivider=new View(this);
+  logoDivider.setBackgroundColor(GREEN_DARK);
+  LinearLayout.LayoutParams dividerParams=new LinearLayout.LayoutParams(dp(1),dp(28));
+  dividerParams.leftMargin=dp(6);
+  dividerParams.rightMargin=dp(8);
+  addressRow.addView(logoDivider,dividerParams);
+
   address=new EditText(this);
   address.setSingleLine(true);
   address.setTextSize(16);
   address.setTextColor(TEXT);
-  address.setHintTextColor(Color.rgb(95,99,104));
+  address.setHintTextColor(Color.rgb(112,154,105));
   address.setHint(R.string.address_hint);
   address.setContentDescription("Search or enter website");
   address.setImeOptions(EditorInfo.IME_ACTION_GO);
   address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
   address.setSelectAllOnFocus(true);
-  address.setPadding(dp(18),0,dp(12),0);
-  GradientDrawable addressBackground=rounded(SURFACE,dp(26));
-  addressBackground.setStroke(dp(1),Color.rgb(232,234,237));
-  address.setBackground(addressBackground);
-  addressRow.addView(address,new LinearLayout.LayoutParams(0,dp(48),1f));
-  Button go=button("Go",true);
-  go.setContentDescription("Go to address");
-  LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(dp(58),dp(48));
-  gp.leftMargin=dp(8);
-  addressRow.addView(go,gp);
+  address.setPadding(dp(4),0,dp(6),0);
+  address.setBackgroundColor(Color.TRANSPARENT);
+  addressRow.addView(address,new LinearLayout.LayoutParams(0,dp(46),1f));
+
+  View menuDivider=new View(this);
+  menuDivider.setBackgroundColor(GREEN_DARK);
+  LinearLayout.LayoutParams menuDividerParams=new LinearLayout.LayoutParams(dp(1),dp(28));
+  menuDividerParams.leftMargin=dp(4);
+  menuDividerParams.rightMargin=dp(4);
+  addressRow.addView(menuDivider,menuDividerParams);
+  Button menu=button("⋮",false);
+  menu.setTextSize(27);
+  menu.setContentDescription("More browser options");
+  addressRow.addView(menu,new LinearLayout.LayoutParams(dp(42),dp(42)));
   root.addView(addressRow);
-
-  LinearLayout nav=new LinearLayout(this);
-  nav.setGravity(Gravity.CENTER_VERTICAL);
-  nav.setPadding(0,dp(10),0,dp(8));
-  back=button("‹",false); back.setContentDescription("Back");
-  forward=button("›",false); forward.setContentDescription("Forward");
-  Button reload=button("↻",false); reload.setContentDescription("Reload"); reload.setId(R.id.browser_reload); reloadButton=reload;
-  Button home=button("⌂",false); home.setContentDescription("Home");
-  Button settings=button("⚙",false); settings.setContentDescription("Settings");
-  Button addBookmark=button("☆",false); addBookmark.setContentDescription("Add bookmark");
-  Button openBookmarks=button("★",false); openBookmarks.setContentDescription("Open bookmarks");
-  Button openHistory=button("◷",false); openHistory.setContentDescription("Open history");
-  addNav(nav,back); addNav(nav,forward); addNav(nav,reload); addNav(nav,home);
-  root.addView(nav);
-
-  LinearLayout actions=new LinearLayout(this);
-  actions.setGravity(Gravity.CENTER_VERTICAL);
-  actions.setPadding(0,dp(2),0,dp(4));
-  addNav(actions,addBookmark); addNav(actions,openBookmarks);
-  addNav(actions,openHistory); addNav(actions,settings);
-  root.addView(actions);
 
   LinearLayout tabControls=new LinearLayout(this);
   tabControls.setGravity(Gravity.CENTER_VERTICAL);
-  tabsButton=button("Tabs (1)",false);
+  tabControls.setPadding(0,dp(8),0,dp(6));
+  tabsButton=button("New Tab 1",false);
   tabsButton.setContentDescription("Show open tabs");
-  downloadsButton=button("Downloads",false);
-  downloadsButton.setContentDescription("Show downloads");
-  Button newTab=button("+",false);
+  Button newTab=button("+  New Tab",false);
   newTab.setContentDescription("Open a new tab");
-  tabControls.addView(tabsButton,new LinearLayout.LayoutParams(0,dp(48),1f));
-  LinearLayout.LayoutParams downloadsParams=new LinearLayout.LayoutParams(0,dp(44),1f);
-  downloadsParams.leftMargin=dp(6);
-  tabControls.addView(downloadsButton,downloadsParams);
-  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(dp(48),dp(48));
+  tabControls.addView(tabsButton,new LinearLayout.LayoutParams(0,dp(44),1f));
+  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(0,dp(44),1f);
   newTabParams.leftMargin=dp(6);
   tabControls.addView(newTab,newTabParams);
   root.addView(tabControls);
@@ -171,7 +157,7 @@ public final class MainActivity extends Activity {
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
   progress.setMax(100);
   progress.setContentDescription("Page loading progress");
-  progress.setProgressTintList(android.content.res.ColorStateList.valueOf(PURPLE));
+  progress.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));
   progress.setVisibility(View.GONE);
   root.addView(progress,new LinearLayout.LayoutParams(-1,dp(3)));
 
@@ -180,31 +166,14 @@ public final class MainActivity extends Activity {
   root.addView(browserContainer,new LinearLayout.LayoutParams(-1,0,1f));
   setContentView(root);
 
-  go.setOnClickListener(v->loadAddress());
+  menu.setOnClickListener(v->showOverflowMenu());
   address.setOnEditorActionListener((v,id,event)->{
    boolean enter=event!=null&&event.getKeyCode()==KeyEvent.KEYCODE_ENTER
       &&event.getAction()==KeyEvent.ACTION_DOWN;
    if(id==EditorInfo.IME_ACTION_GO||enter){loadAddress();return true;}
    return false;
   });
-  back.setOnClickListener(v->{if(browser.canGoBack())browser.goBack();updateNavigation();});
-  forward.setOnClickListener(v->{if(browser.canGoForward())browser.goForward();updateNavigation();});
-  reload.setOnClickListener(v->{
-   if(browser==null)return;
-   if(loadingTabs.remove(browser)){
-    failedMainFrameLoads.add(browser);
-    browser.stopLoading();
-    progress.setVisibility(View.GONE);
-    updateReloadButton(false);
-   }else browser.reload();
-  });
-  home.setOnClickListener(v->browser.loadUrl(BrowserPreferences.getHomePage(this)));
-  settings.setOnClickListener(v->showSettings());
-  addBookmark.setOnClickListener(v->addCurrentBookmark());
-  openBookmarks.setOnClickListener(v->showBookmarks());
-  openHistory.setOnClickListener(v->showHistory());
   tabsButton.setOnClickListener(v->showTabs());
-  downloadsButton.setOnClickListener(v->showDownloads());
   newTab.setOnClickListener(v->createTab(BrowserPreferences.getHomePage(this),true));
   BrowserTabSessionStore.Session session=new BrowserTabSessionStore(this)
       .load(BrowserPreferences.getHomePage(this));
@@ -696,13 +665,11 @@ public final class MainActivity extends Activity {
   saveTabSession();
  }
  private void updateReloadButton(boolean loading){
-  if(reloadButton==null)return;
-  reloadButton.setText(loading?"×":"↻");
-  reloadButton.setContentDescription(loading?"Stop loading":"Reload");
+  // Loading state is reflected by the Refresh action in the overflow menu.
  }
  private void updateTabCount(){
   if(tabsButton!=null){
-   tabsButton.setText("Tabs ("+tabs.size()+")");
+   tabsButton.setText("New Tab "+(selectedTab+1)+"  ×");
    tabsButton.setContentDescription("Show "+tabs.size()+" open tabs");
   }
  }
@@ -846,6 +813,52 @@ public final class MainActivity extends Activity {
   }
   updateTabCount();
   saveTabSession();
+ }
+ private void showOverflowMenu(){
+  LinearLayout panel=new LinearLayout(this);
+  panel.setOrientation(LinearLayout.VERTICAL);
+  panel.setPadding(dp(12),dp(4),dp(12),dp(4));
+  AlertDialog dialog=new AlertDialog.Builder(this)
+      .setTitle("SYNTAX MENU")
+      .setView(panel)
+      .setNegativeButton("Close",null)
+      .create();
+  String[] actions={"Back","Forward","Refresh","New Tab","Bookmarks","History","Downloads","Settings","Browser Privacy","Exit"};
+  for(String action:actions){
+   Button item=button(action,false);
+   item.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+   item.setTextSize(16);
+   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(44));
+   p.topMargin=dp(3);p.bottomMargin=dp(3);
+   panel.addView(item,p);
+   item.setOnClickListener(v->{dialog.dismiss();runOverflowAction(action);});
+  }
+  dialog.show();
+ }
+ private void runOverflowAction(String action){
+  if("Back".equals(action)){if(browser!=null&&browser.canGoBack())browser.goBack();return;}
+  if("Forward".equals(action)){if(browser!=null&&browser.canGoForward())browser.goForward();return;}
+  if("Refresh".equals(action)){
+   if(browser==null)return;
+   if(loadingTabs.remove(browser)){failedMainFrameLoads.add(browser);browser.stopLoading();progress.setVisibility(View.GONE);updateReloadButton(false);}
+   else browser.reload();
+   return;
+  }
+  if("New Tab".equals(action)){createTab(BrowserPreferences.getHomePage(this),true);return;}
+  if("Bookmarks".equals(action)){showBookmarks();return;}
+  if("History".equals(action)){showHistory();return;}
+  if("Downloads".equals(action)){showDownloads();return;}
+  if("Settings".equals(action)){showSettings();return;}
+  if("Browser Privacy".equals(action)){showPrivacyOptions();return;}
+  if("Exit".equals(action)){finish();}
+ }
+ private void showPrivacyOptions(){
+  String[] options={"Manage site permissions","Manage app permissions","Clear browsing data"};
+  new AlertDialog.Builder(this).setTitle("Browser Privacy").setItems(options,(d,which)->{
+   if(which==0)showSitePermissions();
+   else if(which==1)openAppPermissionSettings();
+   else confirmClearBrowsingData();
+  }).setNegativeButton("Close",null).show();
  }
  private void showSettings(){
   EditText homePage=new EditText(this);
@@ -1177,15 +1190,16 @@ public final class MainActivity extends Activity {
   if(imm!=null)imm.hideSoftInputFromWindow(address.getWindowToken(),0);
  }
  private void updateNavigation(){
-  if(browser==null||back==null||forward==null)return;
-  boolean b=browser.canGoBack(),f=browser.canGoForward();
-  back.setEnabled(b);forward.setEnabled(f);back.setAlpha(b?1f:.38f);forward.setAlpha(f?1f:.38f);
+  // Navigation actions are intentionally kept in the three-dot menu only.
  }
  private Button button(String label,boolean primary){
-  Button b=new Button(this);b.setText(label);b.setTextColor(primary?Color.WHITE:TEXT);
-  b.setTextSize(primary?14:22);b.setTypeface(Typeface.DEFAULT,primary?Typeface.BOLD:Typeface.NORMAL);
+  Button b=new Button(this);b.setText(label);b.setTextColor(primary?Color.BLACK:GREEN);
+  b.setTextSize(primary?14:16);b.setTypeface(Typeface.DEFAULT,primary?Typeface.BOLD:Typeface.MEDIUM);
   b.setAllCaps(false);b.setMinHeight(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);
-  b.setPadding(dp(8),0,dp(8),0);b.setBackground(rounded(primary?PURPLE:SURFACE,dp(primary?24:14)));
+  b.setPadding(dp(10),0,dp(10),0);
+  GradientDrawable shape=rounded(primary?GREEN:SURFACE,dp(primary?22:14));
+  if(!primary)shape.setStroke(dp(1),GREEN_DARK);
+  b.setBackground(shape);
   if(!primary)b.setStateListAnimator(null);
   return b;
  }
