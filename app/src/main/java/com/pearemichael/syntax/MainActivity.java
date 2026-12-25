@@ -669,7 +669,7 @@ public final class MainActivity extends Activity {
  }
  private void updateTabCount(){
   if(tabsButton!=null){
-   tabsButton.setText("New Tab "+(selectedTab+1)+"  ×");
+   tabsButton.setText("New Tab "+(selectedTab+1));
    tabsButton.setContentDescription("Show "+tabs.size()+" open tabs");
   }
  }
