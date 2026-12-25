@@ -340,3 +340,10 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Static integration review caught that file-picker handling had initially been added as a second `onActivityResult` override alongside the existing update-installer permission handler, which would prevent compilation.
 - Merged file-picker and update-installer result handling into the single existing override. Read-back verified exactly one override remains and both request codes are handled.
 - Latest `MainActivity.java` blob: `62594272c5eeddfd9d1b97ea302b892df2d6673b`. No Gradle compile has run; this source-level correction is not a build verification.
+
+## File chooser tab-lifecycle isolation — 25 December 2026
+
+- Associated each pending file-selection callback with its originating WebView.
+- A pending selection is now cancelled when a newer chooser replaces it, its tab closes, its renderer is replaced, the picker fails, a result returns, or the Activity is destroyed.
+- Merged Activity-result handling remains a single override and supports both file selection and update-installer permission return.
+- Read-back verified `MainActivity.java` blob `41315853b28fcbed4fbba5c8663eb121ab04ec1c`. No Android runtime test has executed.
