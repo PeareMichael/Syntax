@@ -845,7 +845,8 @@ public final class MainActivity extends Activity {
    return;
   }
   if("New Tab".equals(action)){createTab(BrowserPreferences.getHomePage(this),true);return;}
-  if("Plugins".equals(action)){startActivity(new Intent(this,PluginManagementActivity.class));return;}\n  if("Bookmarks".equals(action)){showBookmarks();return;}
+  if("Plugins".equals(action)){startActivity(new Intent(this,PluginManagementActivity.class));return;}
+  if("Bookmarks".equals(action)){showBookmarks();return;}
   if("History".equals(action)){showHistory();return;}
   if("Downloads".equals(action)){showDownloads();return;}
   if("Settings".equals(action)){showSettings();return;}
