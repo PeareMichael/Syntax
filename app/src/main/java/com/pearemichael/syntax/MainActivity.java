@@ -328,7 +328,6 @@ public final class MainActivity extends Activity {
   int index=tabs.indexOf(crashed);
   if(index<0){crashed.destroy();return;}
   boolean wasActive=index==selectedTab;
-  String lastUrl=tabUrls.get(index);
   int oldId=crashed.getId();
   browserContainer.removeView(crashed);
   crashed.stopLoading();
