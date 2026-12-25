@@ -15,7 +15,7 @@ public final class BrowserTabSessionStore {
     private static final String PREFS = "syntax_browser_preferences";
     private static final String KEY_TABS = "open_tabs";
     private static final String KEY_SELECTED = "selected_tab";
-    public static final int MAX_TABS = 20;
+    public static final int MAX_TABS = 8;
 
     public static final class Session {
         public final List<String> urls;
