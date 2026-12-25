@@ -125,3 +125,17 @@ The earlier 220-run inventory remains a dated historical snapshot. The final Goa
 The historical APK workflow evidence remains separate: APK assembly and debug package/signature verification passed on an earlier implementation branch, but API 35 emulator instrumentation failed. Goal -1 did not start an APK build.
 
 Subsequent Goal -1 closeout and Goal -0.5 roadmap-alignment commits are documentation-only. Their exact-head test runs are tracked by the live branch's GitHub Actions history; do not treat an in-progress or cancelled run as a pass.
+
+
+## 7. Latest exact-head workflow verification — 25 December 2026
+
+The latest successful JVM-only run is [51706496222](https://github.com/PeareMichael/Syntax/actions/runs/51706496222), on exact branch head fa29e82af3e649d1563316bda065df7fdf9f4f0d. The run completed successfully; the JUnit artifact [17815944618](https://github.com/PeareMichael/Syntax/actions/runs/51706496222/artifacts/17815944618) was downloaded and inspected:
+- BrowserAddressResolverTest: 26 tests, zero failures/errors/skips.
+- BrowserNavigationPolicyTest: 8 tests, zero failures/errors/skips.
+- **34/34 passed.**
+
+The contract/reference run [51706496219](https://github.com/PeareMichael/Syntax/actions/runs/51706496219) also completed successfully on the same exact head. The workflow validated the pinned 0.2.0 candidate using Python semantic checks, independent Ajv checks, deterministic hostile ZIP generation, Commons Compress structural probing and deferred package/streaming reference checks.
+
+Current branch head db60a0178b263d73c2d8d21d79cf46a0b0ff99cb is a documentation-only successor to fa29. No app source, test source, Gradle build input, workflow definition, contract schema or validator changed after fa29. No exact-head run is claimed for db60.
+
+The latest actual APK build-stage result remains the earlier historical run 51682603387: APK assembly and verification reached 100%, but the API 35 emulator smoke test failed. No APK build, signing operation or install was started during this Goal -1 continuation. The latest JVM and contract workflows are test/reference-only and do not assemble APKs.

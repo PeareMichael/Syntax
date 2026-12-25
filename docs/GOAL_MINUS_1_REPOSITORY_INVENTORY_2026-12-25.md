@@ -409,3 +409,14 @@ All identified branch-family unique commit sets have now been individually patch
 The signed development release workflow and temporary-key working-release workflow remain preserved only on the original recovery branch; they were intentionally not copied into the active Goal -1 branch. The current branch retains the manually approval-gated debug/API 35 workflow and JVM-only tests. No APK build or signing operation was started during this continuation.
 
 This supersedes the older §22 statement that unique commit provenance remained the outstanding audit item. Remaining work is final record consistency/read-back and owner acceptance.
+
+
+## 24. Latest exact state and verification — 25 December 2026
+
+Current Goal -1 branch head: db60a0178b263d73c2d8d21d79cf46a0b0ff99cb. PR #10 remains open/draft/unmerged with 168 commits and 93 changed paths. The repository still has 22 branches and 10 open/draft/unmerged PRs; no original ref was deleted or rewritten.
+
+All identified branch-family unique commit sets have been patch-inspected and dispositioned. The contract/validation, browser/recovery, operating-contract, architecture, signing, readiness, Goal 0, safety and identity reviews are closed. The two release-oriented workflows remain on the original recovery branch only by documented decision; the active branch keeps the manually approval-gated debug/API 35 workflow and JVM-only tests.
+
+Latest successful exact-head test evidence is fa29e82af3e649d1563316bda065df7fdf9f4f0d: JVM run 51706496222, artifact 17815944618, 34/34 passed; contract/reference run 51706496219 succeeded. Current db60 is documentation-only after fa29. No APK build or signing operation was started during this continuation.
+
+Goal -1 is at final dated-record consistency, authoritative read-back and owner-acceptance stage. Goal -0.5 is accepted but not active.

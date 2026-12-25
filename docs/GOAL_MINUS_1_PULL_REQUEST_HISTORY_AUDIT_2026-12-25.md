@@ -87,3 +87,14 @@ All identified branch-family unique commit sets have now been individually patch
 The two release-oriented workflows remain preserved on the original recovery branch only, as documented. Goal -1's active branch retains the manually approval-gated debug/API 35 workflow and JVM-only tests. No APK build, signing, release, publication, deployment, merge, PR closure or branch deletion was performed during this continuation.
 
 **Remaining:** final consistency reconciliation of dated historical records, exact read-back of authoritative records, and owner acceptance. This addendum supersedes §3's earlier statement that unique-contribution review was still open.
+
+
+## 8. Final live PR/branch state — 25 December 2026
+
+Fresh live GitHub reads confirm 22 branches and 10 pull requests. All 10 PRs (#1–#10) remain open, draft and unmerged. PR #10 is the isolated Goal -1 consolidation branch; its current snapshot is 168 commits and 93 changed paths at head db60a0178b263d73c2d8d21d79cf46a0b0ff99cb.
+
+All identified branch-family unique commit sets have now been individually patch-inspected and dispositioned. The contract/validation, browser/recovery, operating-contract, architecture, signing, readiness, Goal 0, safety and development-identity branch reviews are closed. The original branches and PRs remain preserved.
+
+The latest successful JVM-only run is 51706496222 (34/34, JUnit artifact 17815944618) and the latest contract/reference run is 51706496219, both on exact head fa29e82af3e649d1563316bda065df7fdf9f4f0d. The current db60 head contains documentation-only changes after fa29; no exact-head workflow run is claimed.
+
+Remaining Goal -1 work is final dated-record consistency/read-back and explicit owner acceptance. No merge, closure, retargeting, deletion, force-push, history rewrite, APK build, signing, release or deployment occurred.

@@ -135,3 +135,12 @@ All identified branch-family unique commit sets have been individually patch-ins
 The signed development release and temporary-key working-release workflows remain on the original recovery branch only. The active Goal -1 branch retains the manually approval-gated debug/API 35 workflow and JVM-only tests. No APK build or signing operation was started during this continuation.
 
 Goal -1 is at final historical-record reconciliation, authoritative read-back and owner-acceptance stage. It is not yet complete. Goal -0.5 is accepted as the next phase but remains inactive until Goal -1 is explicitly accepted.
+
+
+## 15. Final owner-acceptance handover — 25 December 2026
+
+Current Goal -1 branch head: db60a0178b263d73c2d8d21d79cf46a0b0ff99cb. PR #10 remains open/draft/unmerged with 168 commits and 93 changed paths. All 22 branches and 10 PRs remain preserved.
+
+All identified branch-family unique commit sets have been patch-inspected and dispositioned. The latest successful verification is on fa29e82af3e649d1563316bda065df7fdf9f4f0d: 34/34 JVM tests passed (run 51706496222, artifact 17815944618) and contract/reference run 51706496219 succeeded. Current db60 is documentation-only after fa29.
+
+**Goal -1 is ready for owner acceptance, not yet complete.** The next gate is the owner's final review and explicit acceptance of the consolidated baseline. Do not start Goal -0.5 until that acceptance is given. No APK build, signing, installation, emulator/device run, merge, release, deployment, branch deletion or history rewrite was performed during this continuation.
