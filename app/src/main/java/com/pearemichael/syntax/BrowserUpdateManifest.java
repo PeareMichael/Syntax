@@ -20,6 +20,7 @@ import java.util.Locale;
 
 /** Strict, fail-closed parser and verifier for the signed SYNTAX release manifest. */
 public final class BrowserUpdateManifest {
+    static final long MAX_APK_BYTES = 250L * 1024L * 1024L;
     public static final String EXPECTED_PACKAGE = "com.pearemichael.syntax";
     public final String packageName;
     public final long versionCode;
@@ -106,12 +107,21 @@ public final class BrowserUpdateManifest {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         byte[] buffer = new byte[32768];
         int count;
-        while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count);
+        long total = 0L;
+        while ((count = input.read(buffer)) != -1) {
+            total += count;
+            if (!isWithinApkSizeLimit(total)) return false;
+            digest.update(buffer, 0, count);
+        }
         StringBuilder actual = new StringBuilder(64);
         for (byte value : digest.digest()) actual.append(String.format(Locale.US, "%02x", value & 0xff));
         return MessageDigest.isEqual(
             sha256.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
             actual.toString().getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+    }
+
+    static boolean isWithinApkSizeLimit(long bytes) {
+        return bytes >= 0L && bytes <= MAX_APK_BYTES;
     }
 
     public static String canonicalPayload(String packageName, long versionCode, String versionName,
