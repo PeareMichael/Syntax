@@ -440,3 +440,22 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - The current `MainActivity.java` read-back blob is `9fe5dddc09214b83a0f3cb1a74a8b37b2cd7b727`; it contains the file chooser failure completion, originating-WebView ownership, a single combined Activity-result override and both file-picker and update-installer result handling.
 - The current `BrowserUpdateManifest.java` blob is `00bf1fc40f08f03b9c4754a1933c77b6c4121b96`; `BrowserUpdateChecker.java` is `235839588eab88b03c04cc6224394f3b9da6775b`; `BrowserUpdateCheckerTest.java` is `90ef677aa6fad4c6ae04edb380f74f9141483bc3`.
 - The current-head manual workflow-dispatch run count remains zero. No compilation, JVM suite, APK build, API 35 emulator run or visual/accessibility validation has been performed at this head. Goal 0 remains incomplete; Device 2 remains paused.
+
+## Latest autonomous source audit checkpoint — 25 December 2026
+
+- Confirmed update downloads now follow redirects manually, one hop at a time, with HTTPS, exact host allow-lists, no credentials, default-port-only validation and a five-redirect ceiling. The implementation disconnects each response before moving to the next hop and does not forward credentials.
+- Confirmed the native file chooser and installer-permission return share exactly one Activity-result override.
+- Added strict rejection of empty explicit ports to browser navigation and added IDN/Punycode normalization for valid HTTP(S) download URLs.
+- Added filename sanitization, collision-suffix and length-bound JVM regression coverage.
+- Latest source/test read-back:
+  - `MainActivity.java`: `9fe5dddc09214b83a0f3cb1a74a8b37b2cd7b727`
+  - `BrowserAddressResolver.java`: `893f4cda09894728dca6d095dc889de2d001778a`
+  - `BrowserDownloadStore.java`: `c417fc4927d3c79b14d61e6ffb5e2d698541ad5d`
+  - `BrowserUpdateChecker.java`: `235839588eab88b03c04cc6224394f3b9da6775b`
+  - `BrowserUpdateManifest.java`: `00bf1fc40f08f03b9c4754a1933c77b6c4121b96`
+  - `SitePermissionStore.java`: `b33c6d7a4e244897b0a0edfa8527c0541f30cf8c`
+  - `BrowserAddressResolverTest.java`: `e1f5c7715825544d05881192fc7f9136998d63e3`
+  - `BrowserUpdateCheckerTest.java`: `90ef677aa6fad4c6ae04edb380f74f9141483bc3`
+- Branch head: `ac96aa490a9ebf5e8394a2caf138a0c3121e3bf6`; PR #1 is open, draft=true, merged=false.
+- Exact-head `workflow_dispatch` runs: none. This runtime has Java 21 but no Gradle executable, Android SDK, ADB or checked-out project. The build workflow is still not present on the default branch, and no safe connected workflow-dispatch action is available.
+- No build, test, emulator or device validation is claimed. Goal 0 remains incomplete; Device 2 remains paused.
