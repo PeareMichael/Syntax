@@ -200,10 +200,11 @@ public final class BrowserEngineSmokeTest {
     @Test
     public void downloadFileNamesAreSanitizedAndBounded() {
         assertEquals("report_.pdf", BrowserDownloadStore.sanitizeFileName("../report?.pdf"));
-        assertEquals("folder_file.txt", BrowserDownloadStore.sanitizeFileName("folder\\\\file.txt"));
+        assertEquals("folder_file.txt", BrowserDownloadStore.sanitizeFileName("folder\\file.txt"));
         assertEquals("download", BrowserDownloadStore.sanitizeFileName("..."));
-        assertEquals(120, BrowserDownloadStore.sanitizeFileName(
-            new String(new char[140]).replace('\\0', 'a')).length());
+        StringBuilder longName = new StringBuilder();
+        for (int i = 0; i < 140; i++) longName.append('a');
+        assertEquals(120, BrowserDownloadStore.sanitizeFileName(longName.toString()).length());
     }
 
     @Test
