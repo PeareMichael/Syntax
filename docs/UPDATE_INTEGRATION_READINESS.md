@@ -178,3 +178,15 @@ The updater publisher RSA identity is separate from Android APK signing and any 
 - This is a signed personal-use release APK, not a public GitHub Release. The GitHub Actions artifact is short-retention and the repository is public, so artifact access is not private distribution. No GitHub Release was created.
 - **Self-update activation remains blocked:** the pinned `browser_update_public_key` is blank and no GitHub release currently exists. The app's updater correctly fails closed until the user explicitly approves the separate publisher-key creation/configuration, after which a signed manifest and first official release asset must be prepared. Do not reuse the Android APK signing key for manifest signing.
 - Physical-phone installation and the first real update cycle have not been tested. The user must install the APK and complete Android's confirmation on the physical phone; no Termux substitute. Do not claim the app is already self-updating or Goal 0 complete.
+
+
+## Dedicated updater publisher identity — 25 December 2026
+
+- Owner explicitly approved creation of a dedicated updater publisher identity.
+- Generated an RSA 3072-bit key pair for the updater manifest protocol. This identity is separate from the existing Android APK signing certificate and must never be reused for APK signing.
+- Pinned the public key (X.509 SubjectPublicKeyInfo DER, Base64) in `app/src/main/res/values/strings.xml` as `browser_update_public_key`.
+- Public-key pin commit: `779a016ee3bac5b8eda6ac868d5ade1c38c0cd7b`.
+- Private key is not committed, uploaded as an artifact, or placed in the repository. Owner must add the PEM private-key contents to GitHub Actions repository secret `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM`.
+- The current GitHub integration cannot create repository secrets. Do not attempt to work around this by committing the private key.
+- After the owner confirms the secret is saved, wire the release workflow to consume this secret without logging it, sign the exact canonical manifest payload expected by `BrowserUpdateManifest.canonicalPayload`, and validate signature verification against the pinned public key.
+- No first signed update manifest or public GitHub release has been created. Physical-phone install/update validation remains outstanding.
