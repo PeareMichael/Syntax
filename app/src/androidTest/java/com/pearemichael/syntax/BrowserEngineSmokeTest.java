@@ -346,13 +346,13 @@ public final class BrowserEngineSmokeTest {
         StringBuilder longName = new StringBuilder();
         for (int i = 0; i < 140; i++) longName.append('a');
         assertEquals(120, BrowserDownloadStore.sanitizeFileName(longName.toString()).length());
-        assertEquals("report-12345678.pdf",
-            BrowserDownloadStore.uniqueFileName("report.pdf", "12345678"));
+        assertEquals("report-123456789abc.pdf",
+            BrowserDownloadStore.uniqueFileName("report.pdf", "123456789abc"));
         assertFalse("Repeated downloads must receive different destination names",
             BrowserDownloadStore.uniqueFileName("report.pdf", "12345678").equals(
-                BrowserDownloadStore.uniqueFileName("report.pdf", "87654321")));
+                BrowserDownloadStore.uniqueFileName("report.pdf", "cba987654321")));
         assertTrue("Unique suffixes must preserve the filename size limit",
-            BrowserDownloadStore.uniqueFileName(longName.toString(), "12345678").length() <= 120);
+            BrowserDownloadStore.uniqueFileName(longName.toString(), "123456789abc").length() <= 120);
     }
 
     @Test
