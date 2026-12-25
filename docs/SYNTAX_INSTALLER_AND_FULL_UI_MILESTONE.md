@@ -613,3 +613,15 @@ This is a cache lifecycle safety correction only. Both approved layouts and the 
 - PMS Device 2 integration remains blocked until an accepted host integration resolves publisher trust/admission, explicit consent, host manager/lifecycle wiring and the immutable contract mismatch. Experimental runtime branches do not satisfy this gate.
 - Emulator tests remain skipped. The owner will personally test a future APK after explicitly approving its build.
 - Build and signed-release workflows remain manual-dispatch-only. No APK build/assembly, signing, release, publication, deployment, emulator/phone test or merge was performed.
+
+
+## Installer dashboard initial-state acceptance — 25 December 2026
+
+- Dashboard acceptance instrumentation source was added in commit `d615898ee598a523a86ff7b8afcc41259b840f28` (`test(installer): cover dashboard initial action states`), on branch `fix/installer-retained-state-lifecycle`.
+- Exact-source validation workflow [51867349084](https://github.com/PeareMichael/Syntax/actions/runs/51867349084) completed successfully on that exact commit SHA.
+- Job `unit-tests` (ID `160356056898`) completed with success. The job log independently confirms:
+  - `./gradlew --no-daemon --stacktrace testDebugUnitTest` — `BUILD SUCCESSFUL in 19s`.
+  - `./gradlew --no-daemon --stacktrace compileDebugAndroidTestJavaWithJavac` — `BUILD SUCCESSFUL in 14s`.
+- The instrumentation source includes assertions for idle update discovery, disabled download/install/retry actions until their prerequisites exist, hidden cancellation while idle, and an accessible return-to-browser control. It restores the original installer preferences after the test.
+- This workflow compiles the instrumentation source only; it does not execute the instrumentation test. Dashboard runtime acceptance remains pending a later user-run phone test.
+- No emulator test, APK assembly/build, signing, release, publication, deployment or merge was performed. Download/install and personal-device checks remain grouped at the end of the acceptance sequence and require the owner's explicit APK-build approval.
