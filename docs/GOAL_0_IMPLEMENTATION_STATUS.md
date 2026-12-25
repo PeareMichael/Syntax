@@ -456,6 +456,6 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
   - `SitePermissionStore.java`: `b33c6d7a4e244897b0a0edfa8527c0541f30cf8c`
   - `BrowserAddressResolverTest.java`: `e1f5c7715825544d05881192fc7f9136998d63e3`
   - `BrowserUpdateCheckerTest.java`: `90ef677aa6fad4c6ae04edb380f74f9141483bc3`
-- Branch head at final read-back: `e01de28fd3cac2c0b7109c3367b1f32b9ba05a5d`; PR #1 is open, draft=true, merged=false.
+- Implementation source head before this documentation-only checkpoint commit: `e01de28fd3cac2c0b7109c3367b1f32b9ba05a5d`; PR #1 is open, draft=true, merged=false.
 - Exact-head `workflow_dispatch` runs: none. This runtime has Java 21 but no Gradle executable, Android SDK, ADB or checked-out project. The build workflow is still not present on the default branch, and no safe connected workflow-dispatch action is available.
 - No build, test, emulator or device validation is claimed. Goal 0 remains incomplete; Device 2 remains paused.
