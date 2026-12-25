@@ -224,3 +224,37 @@ The following records are the current working evidence set. They are initial sna
 
 **Current execution checkpoint:** The first complete branch and PR list has been captured, all 21 non-main branch heads have been compared against main, the principal browser branches have been compared directly, three material branch trees have been inspected, and the Android source/CI evidence has been read back. Remaining G-1.1 work includes exhaustive PR reviews/comments, commit-history and file-level provenance mapping, complete workflow/run/artifact evidence, and full contract/architecture/documentation audit.
 
+
+
+---
+
+## Live execution checkpoint — 25 December 2026
+
+**Current consolidation branch:** `goal-minus-1/project-consolidation`  
+**Current head at checkpoint:** `b97d5e2ea83f184ee7fa06626c93bea301d1502f`  
+**Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open, not merged; 79 changed files across 82 commits.
+
+### Completed and read-back verified
+- Created the Goal -1 branch, work order, master-roadmap priority, owner-decision update and consolidated README.
+- Consolidated the canonical nine-control Work Menu and reconciled older development/readiness documentation.
+- Audited browser source, tests, Android manifest/Gradle configuration and competing workflow gates.
+- Copied the reviewed Android browser Gradle project/source/tests into the Goal -1 branch; retained the original source branch.
+- Transplanted only the bare host:port helper/tests from the older resolver branch, retaining hardened resolver behaviour.
+- Replaced the unguarded browser workflow with the manually gated workflow candidate; added a separate JVM-only test workflow that does not assemble APKs.
+- Imported the 0.2.0-draft plugin contract schemas, fixtures and reference validation tools; preserved the original contract branches.
+- Corrected diagnostics lifecycle capability parity and added two positive event fixtures.
+- Updated historical signing records and removed obsolete requests to recreate already-verified development secrets.
+
+### Verified test evidence
+- Contract validation: run [51696193081](https://github.com/PeareMichael/Syntax/actions/runs/51696193081) succeeded with 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 42 deterministic ZIP vectors, 26 structural rejections and 16 package-stage checks.
+- Browser JVM unit tests: run [51696414123](https://github.com/PeareMichael/Syntax/actions/runs/51696414123), exact source commit `8110f55ca69a75270aed0fdc530072ac7c2e2e85`, passed 25 resolver + 8 navigation-policy tests (33/33).
+- Neither workflow assembled an APK. No APK build, signing, emulator installation, release, merge or deployment occurred.
+
+### Still open before Goal -1 can close
+- Finish full PR/commit/file-by-file disposition, including PR comments/reviews and historical branches not yet individually reconciled.
+- Resolve or explicitly defer the remaining draft plugin package-profile conflicts (resource ceilings; directory entries/data descriptors) with clear acceptance blockers.
+- Reconcile all Android workflow variants and preserve only a minimal, safe workflow set.
+- Run the API 35 instrumentation test on the exact Goal -1 integration head only after an approved build/test plan; do not start an APK build without exact approval.
+- Complete final README/roadmap cross-link checks and a full read-back audit of every changed file.
+
+Goal -1 remains **in progress**. Goal 0 implementation work must not start until the consolidation exit criteria above are satisfied. This checkpoint does not authorize a build or merge.
