@@ -100,7 +100,7 @@ Before leaving Goal -0.5, confirm:
 - [ ] Architecture map, interface ownership and technical decisions are recorded.
 - [ ] Complete forward roadmap has dependencies, work packages and measurable acceptance criteria.
 - [ ] Device 1 and Device 2 capabilities and responsibilities are documented.
-- [ ] Plugin repository has been audited and selected through an evidence-based decision; no candidate is assumed selected.
+- [x] Plugin repository audited and selected through an evidence-based decision: `PeareMichael/Syntax-plugin-foundation` (clean, dedicated Device 2 repository; empty at audit). `PeareMichael/-Adim-diagnostics-plugin` remains EXTENZA-only reference material.
 - [ ] Shared host contract/SDK ownership, versioning and compatibility policy are defined.
 - [ ] Independent workstream CI and combined integration acceptance are specified.
 - [ ] Goal 0 scope, first implementation task and its approval requirements are unambiguous.
