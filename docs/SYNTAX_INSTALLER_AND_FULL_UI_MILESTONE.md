@@ -403,3 +403,33 @@ The current installer branch remains at contract `0.1.0-draft` / host API `1.0.0
 - PMS contract/reference validation passes on the immutable 0.2.0 draft pin, but the current host branch remains on 0.1.0 draft and has no production plugin host. Do not silently adopt the newer pin or claim integration.
 - No code defect was sufficiently confirmed to justify a speculative source change in this review. Existing approved browser and installer layouts remain unchanged.
 - Emulator tests remain skipped. The owner will test the APK personally after explicitly approving its build. No new APK build, signing, release, publication, deployment or merge is authorised.
+
+
+## Confirmed retained-cache cleanup defect and correction — 25 December 2026
+
+A source-level lifecycle defect was confirmed: the seven-day cleanup previously deleted every expired file in the verified-update directory without checking whether an expired archive was still referenced by the pending-update preference. This could leave the installer metadata pointing to a missing package after the user had retained an update for more than seven days.
+
+### Correction
+
+Commit `c2aa7369a58d5573dec172cd8c0b08604c65d346`:
+
+- Centralizes the pending preference-file and URI-key constants between the installer and updater.
+- Resolves the current pending archive from the application-scoped preference, then validates its content URI authority, safe filename, canonical private-cache parent and exact FileProvider URI.
+- Excludes that exact pending archive from age-based cleanup.
+- Restricts cleanup to expired files matching the verified-update filename pattern.
+- Leaves unrelated cache files untouched and fails closed when a candidate cannot be canonicalized.
+- Adds instrumentation regression test `expiredCacheCleanupPreservesCurrentPendingPackage`, which creates an expired pending archive, an expired stale update archive and an unrelated cache file, then asserts that only the stale update archive is removed.
+
+Read-back verified:
+- `BrowserUpdateInstaller.java`: blob `8494e4c9fa215c88c760db4b9808ae384d926652`.
+- `InstallerActivity.java`: blob `797c3aed17256d80667f0805626bb5915e00d986`.
+- `InstallerActivityTest.java`: blob `948eb5a7538afe4cf17c5f07d2c9650ac300e549`.
+
+### Validation
+
+- [Run 51860141779](https://github.com/PeareMichael/Syntax/actions/runs/51860141779), attempt 1, completed successfully on exact commit `c2aa7369a58d5573dec172cd8c0b08604c65d346`.
+- Job logs confirm `testDebugUnitTest` completed with `BUILD SUCCESSFUL` and `compileDebugAndroidTestJavaWithJavac` completed with `BUILD SUCCESSFUL`. Report upload and cleanup passed.
+- The new regression test is instrumentation source only. It was compiled, not executed. Emulator testing remains skipped.
+- No APK assembly, signing, release, publication, deployment or merge was performed.
+
+This correction supersedes the earlier source-review statement that no further confirmed installer defect had been found. The cleanup defect is corrected in source and compile-validated; runtime acceptance remains open.
