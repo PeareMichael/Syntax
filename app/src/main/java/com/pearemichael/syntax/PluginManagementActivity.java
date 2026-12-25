@@ -104,8 +104,47 @@ public final class PluginManagementActivity extends Activity {
             + "\\nDeclared capabilities: " + (record.declaredCapabilities.isEmpty()
                 ? "None" : android.text.TextUtils.join(", ", record.declaredCapabilities))
             + "\\n\\nMetadata only. Plugin code is not executed by this screen.";
-        new AlertDialog.Builder(this).setTitle(record.displayName).setMessage(message)
-            .setPositiveButton("Close", null).show();
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+            .setTitle(record.displayName).setMessage(message)
+            .setNegativeButton("Close", null);
+        if (record.state == PluginRecord.State.INSTALLED_DISABLED) {
+            dialog.setPositiveButton("Enable", (d, which) -> updateLifecycle(record, true));
+        } else if (record.state == PluginRecord.State.ENABLED) {
+            dialog.setPositiveButton("Disable", (d, which) -> updateLifecycle(record, false));
+        }
+        if (record.state != PluginRecord.State.INSTALL_PENDING) {
+            dialog.setNeutralButton("Remove record", (d, which) ->
+                new AlertDialog.Builder(this).setTitle("Remove plugin record?")
+                    .setMessage("This removes only the PMS metadata record. It does not delete plugin package files or execute plugin code.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Remove record", (confirm, choice) -> removeRecord(record))
+                    .show());
+        }
+        dialog.show();
+    }
+
+    private void updateLifecycle(PluginRecord record, boolean enable) {
+        try {
+            com.pearemichael.syntax.plugin.PluginLifecycle lifecycle =
+                new com.pearemichael.syntax.plugin.PluginLifecycle(
+                    new LocalPluginRepository(this));
+            boolean changed = enable ? lifecycle.enable(record.id) : lifecycle.disable(record.id);
+            status.setText(changed ? "Plugin state saved" : "Plugin state was not changed");
+            refresh();
+        } catch (IOException error) {
+            status.setText("Could not save plugin state");
+        }
+    }
+
+    private void removeRecord(PluginRecord record) {
+        try {
+            boolean removed = new com.pearemichael.syntax.plugin.PluginLifecycle(
+                new LocalPluginRepository(this)).removeRecord(record.id);
+            status.setText(removed ? "Plugin record removed" : "Plugin record was not removed");
+            refresh();
+        } catch (IOException error) {
+            status.setText("Could not remove plugin record");
+        }
     }
 
     private TextView text(String value, float size, int color) {
