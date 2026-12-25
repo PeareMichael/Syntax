@@ -296,7 +296,7 @@ public final class MainActivity extends Activity {
      callback.onReceiveValue(null);
      Toast.makeText(MainActivity.this,"No compatible file picker is available.",
          Toast.LENGTH_SHORT).show();
-     return false;
+     return true;
     }
    }
    @Override public void onProgressChanged(WebView view,int value){
