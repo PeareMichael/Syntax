@@ -234,3 +234,27 @@ The approved browser and Installer & Updates layouts remain locked. No merge, pr
 - The corresponding private-key secret has **not** been exercised or verified in this work session. Its private/public match check is part of the manual signed-release workflow, which has not been dispatched. No key material was accessed or exposed.
 - Signed-release validation remains gated by explicit owner approval because that workflow assembles and signs an APK. No claim is made that the release workflow or private-key match has passed on the current source.
 
+## Current-source no-emulator validation and source review — 25 December 2026
+
+### Run 51858675356 result
+
+- Exact checked-out commit: `9c80b241e1b837ea74d2a60dd7a99ac9aa0a5bbe`.
+- Final conclusion: **cancelled**, not passed.
+- The JVM test step started and was itself marked cancelled. The instrumentation source-compilation step was skipped.
+- The run was cancelled by later pushes to the same branch because the workflow uses same-ref concurrency with `cancel-in-progress: true`.
+- This run does not validate the later UI-copy/test-assertion changes or the current head. Do not count it as successful evidence.
+
+### Additional read-only installer source review
+
+- Pending metadata persistence uses a synchronous SharedPreferences `commit()` and verifies URI authority, safe filename, canonical private-cache parent, readable nonempty file, size ceiling and exact FileProvider URI before storing.
+- Retained-package hand-off rechecks the canonical cache file, exact FileProvider URI, SHA-256, package identity, version and installed signing certificate before opening Android's installer.
+- Failed final verification clears the pending state and deletes only the exact trusted private package. Android cancellation or a failed installation outcome retains the verified package for retry.
+- Startup recovery validates persisted metadata, installed version state and existence of the retained package; full digest/package/signer verification is intentionally repeated immediately before installation rather than trusting startup metadata.
+- The source review did not run Android runtime tests and is not a substitute for them.
+
+### Validation rerun
+
+- A fresh push-triggered run of `.github/workflows/android-browser-unit-tests.yml` is being requested by this documentation-only checkpoint. That workflow contains only `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac`; it does not assemble APKs, run emulators or install to devices.
+- The run's exact head and both task conclusions must be read back before reporting validation as passed.
+- The APK build workflow and signed personal-release workflow remain manual-dispatch-only. Neither is being dispatched. PR #19 remains draft and unmerged.
+
