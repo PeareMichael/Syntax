@@ -1194,7 +1194,7 @@ public final class MainActivity extends Activity {
  }
  private Button button(String label,boolean primary){
   Button b=new Button(this);b.setText(label);b.setTextColor(primary?Color.BLACK:GREEN);
-  b.setTextSize(primary?14:16);b.setTypeface(Typeface.DEFAULT,primary?Typeface.BOLD:Typeface.MEDIUM);
+  b.setTextSize(primary?14:16);b.setTypeface(primary?Typeface.DEFAULT_BOLD:Typeface.create("sans-serif-medium",Typeface.NORMAL));
   b.setAllCaps(false);b.setMinHeight(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);
   b.setPadding(dp(10),0,dp(10),0);
   GradientDrawable shape=rounded(primary?GREEN:SURFACE,dp(primary?22:14));
