@@ -30,7 +30,7 @@
 - [ ] Instrumentation tests executed on API 35.
 - [ ] Browser flows visually and functionally checked on emulator.
 - [ ] Physical Android installation and operation verified.
-- [ ] Activity recreation, multi-tab lifecycle and renderer-crash recovery verified.
+- [ ] Activity recreation, multi-tab lifecycle and renderer-crash recovery verified at runtime (recovery implementation is present in source).
 - [ ] Accessibility and minimum-supported-API review completed.
 
 Tests are not marked as passed until a run is authorised and its actual result is inspected. No APK build, emulator test, physical installation, signing, release, merge or deployment is authorised by this status record.
