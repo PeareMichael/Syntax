@@ -3,14 +3,14 @@
 **Goal:** Native Android browser core  
 **Repository:** `PeareMichael/Syntax`  
 **Working branch:** `implementation/android-browser-foundation`  
-**Latest verified browser source commits:** `e84700d09dad6d6dbfec1781a74300b9bf381efd` (IDN normalization), `390ddd843519339c3283f0131505e9df08391cc3` (resolver tests), and `404411b51e167887ac6d21d941c473b6b4039b41` (WebView lifecycle) and `46fcd4a222abd7660ae095301366a923f63fac5a` (lifecycle instrumentation)  
+**Latest verified browser source commits:** `e84700d09dad6d6dbfec1781a74300b9bf381efd` (IDN normalization), `390ddd843519339c3283f0131505e9df08391cc3` (resolver tests), `404411b51e167887ac6d21d941c473b6b4039b41` (WebView lifecycle), `46fcd4a222abd7660ae095301366a923f63fac5a` (lifecycle instrumentation), `c828dffc9ad6277d867fc8e9d14016bfa6e72b31` (HTTP browsing policy), and `7a3dc07a45477dbf09edfe92c3d8e0d5fac4db33` (HTTP policy instrumentation assertion)  
 **Latest coordination record:** `14f5cba344b514df368c6687e6a5fdea72b879c5` (Device 2 V0.7 host handoff response; documentation only)  
 **Status:** Active implementation; not accepted as complete.
 
 ## Source implementation present
 
 - [x] Native Android Activity and Android System WebView browser shell.
-- [x] HTTP(S) address/search resolution, home, back, forward and reload.
+- [x] HTTP(S) address/search resolution, home, back, forward and reload. Android cleartext policy explicitly permits user-requested HTTP pages; WebView mixed content remains blocked and sensitive site permissions remain HTTPS-only (manifest commit `c828dffc9ad6277d867fc8e9d14016bfa6e72b31`).
 - [x] Internationalized domain names are normalized to ASCII/Punycode before navigation; invalid IDN hostnames remain rejected. Source and focused unit tests saved in commits `e84700d09dad6d6dbfec1781a74300b9bf381efd` and `390ddd843519339c3283f0131505e9df08391cc3`; execution of these new tests is pending.
 - [x] Persisted homepage preference and validation.
 - [x] Bookmark persistence, save/list/open/edit/delete.
@@ -31,6 +31,7 @@
 ## Tests and evidence
 
 - [x] Instrumentation coverage added for homepage persistence/validation, bookmark CRUD/edit, history, tab-session persistence, download filename sanitisation and site permission remember/revoke.
+- [x] API 35 instrumentation assertion added to verify that explicit HTTP browsing is enabled at the Android application policy layer while the existing WebView mixed-content restriction remains in force (test source commit `7a3dc07a45477dbf09edfe92c3d8e0d5fac4db33`); execution is pending.
 - [x] Instrumentation assertion added to reject remembered permission grants for insecure HTTP origins; execution remains pending with the API 35 suite.
 - [x] Instrumentation test source added for RSA-signed manifest verification, manifest tampering rejection and APK digest mismatch rejection.
 - [x] JVM unit tests passed on earlier source snapshot: unit-test workflow run #11 passed on implementation commit `db37f2acfb0d391c80dff958e3241815b5324322`; run #12 also passed on the subsequent documentation/policy-only commit `16e933d222aa1045802c1c1c9a1789dbd524b2f6` (source unchanged). The later IDN normalization and test additions have not yet been executed.
