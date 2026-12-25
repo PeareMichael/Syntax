@@ -29,13 +29,14 @@ public final class PluginHostBroker {
         private final String pluginId;
         private final String context;
         private final Set<String> requestIds = new HashSet<>();
-        private boolean active = true;
+        private boolean active = false;
+        private boolean closed = false;
         private Session(PluginHostBroker owner, String pluginId) {
             this.owner=owner;this.pluginId=pluginId;this.context=UUID.randomUUID().toString();
         }
         public String pluginId(){return pluginId;}
         public String context(){return context;}
-        public synchronized boolean isActive(){return active;}
+        public synchronized boolean isActive(){return active&&!closed;}
     }
     private final PluginRepository plugins;
     private final PluginPermissionManager permissions;
@@ -54,6 +55,15 @@ public final class PluginHostBroker {
         if(plugin==null||plugin.state!=PluginRecord.State.ENABLED)throw new SecurityException("Plugin is not enabled");
         return new Session(this,pluginId);
     }
+    public void activateSession(Session session)throws IOException{
+        if(session==null||session.owner!=this)throw new SecurityException("Foreign session");
+        synchronized(session){
+            if(session.closed||session.active)throw new IllegalStateException("Session cannot be activated");
+            PluginRecord current=plugins.get(session.pluginId);
+            if(current==null||current.state!=PluginRecord.State.ENABLED)throw new SecurityException("Plugin is not enabled");
+            session.active=true;
+        }
+    }
     public JSONArray grantedCapabilities(String pluginId)throws IOException,JSONException{
         PluginRecord plugin=plugins.get(pluginId);JSONArray grants=new JSONArray();
         if(plugin==null||plugin.state!=PluginRecord.State.ENABLED)return grants;
@@ -64,11 +74,11 @@ public final class PluginHostBroker {
         return grants;
     }
     public JSONObject dispatch(Session session,JSONObject request){
-        String id="invalid";
+        String id="r-000000";
         try{
             if(session==null||session.owner!=this)throw new SecurityException("Foreign session");
             synchronized(session){
-                if(!session.active)throw new ClosedSessionException();
+                if(!session.active||session.closed)throw new ClosedSessionException();
                 if(request==null||request.toString().getBytes(StandardCharsets.UTF_8).length>MAX_MESSAGE_BYTES)
                     throw new IllegalArgumentException("Message exceeds protocol limit");
                 request=StrictJsonParser.parseObject(request.toString(),MAX_MESSAGE_BYTES);
@@ -86,7 +96,12 @@ public final class PluginHostBroker {
             String capability=capabilityFor(method);
             if(!plugin.declaredCapabilities.contains(capability)||!permissions.isGranted(session.pluginId,capability))
                 throw new SecurityException("Capability denied");
-            return success(id,invoke(session.pluginId,method,params));
+            if(!session.isActive())throw new ClosedSessionException();
+            JSONObject result=invoke(session.pluginId,method,params);
+            validateResult(method,result);
+            if(result.toString().getBytes(StandardCharsets.UTF_8).length>MAX_MESSAGE_BYTES)
+                throw new IllegalArgumentException("Host result exceeds protocol limit");
+            return success(id,result);
         }catch(ClosedSessionException closed){return failure(id,"SESSION_CLOSED","The plugin session is closed.");}
         catch(SecurityException denied){return failure(id,"PERMISSION_DENIED","The requested capability is not available.");}
         catch(UnsupportedOperationException unknown){return failure(id,"UNKNOWN_METHOD","The method is not supported.");}
@@ -108,10 +123,15 @@ public final class PluginHostBroker {
             requireKeys(p,"key");String key=storageKey(p.getString("key"));
             return "storage.get".equals(method)?storage.get(pluginId,key):storage.delete(pluginId,key);
         }
-        if("storage.put".equals(method)){requireKeys(p,"key","value");return storage.put(pluginId,storageKey(p.getString("key")),p.get("value"));}
+        if("storage.put".equals(method)){
+            requireKeys(p,"key","value");
+            Object value=p.get("value");
+            if(value.toString().getBytes(StandardCharsets.UTF_8).length>16*1024)throw new IllegalArgumentException("Storage value exceeds 16 KiB");
+            return storage.put(pluginId,storageKey(p.getString("key")),value);
+        }
         throw new UnsupportedOperationException("Unknown method");
     }
-    public void closeSession(Session session){if(session==null||session.owner!=this)return;synchronized(session){session.active=false;}}
+    public void closeSession(Session session){if(session==null||session.owner!=this)return;synchronized(session){session.active=false;session.closed=true;}}
     private static String capabilityFor(String method){
         if("ui.panel.present".equals(method))return "ui.panel.present";
         if("health.summary.read".equals(method))return "health.summary.read";
@@ -122,6 +142,27 @@ public final class PluginHostBroker {
     private static String storageKey(String key){if(key==null||!key.matches("[a-z0-9][a-z0-9._-]{0,127}"))throw new IllegalArgumentException("Invalid key");return key;}
     private static String bounded(String s,int min,int max){if(s==null||s.length()<min||s.length()>max)throw new IllegalArgumentException("Invalid text");return s;}
     private static void requireKeys(JSONObject o,String...keys){if(o==null||o.length()!=keys.length)throw new IllegalArgumentException("Unexpected fields");for(String k:keys)if(!o.has(k))throw new IllegalArgumentException("Missing field");}
+    private static void validateResult(String method,JSONObject result)throws JSONException{
+        if(result==null)throw new IllegalArgumentException("Host returned no result");
+        StrictJsonParser.parseObject(result.toString(),MAX_MESSAGE_BYTES);
+        if("ui.panel.present".equals(method)){
+            requireKeys(result,"panelId","presentation");
+            if(!result.getString("panelId").matches("[A-Za-z0-9._-]{1,64}")||!"accepted".equals(result.getString("presentation")))
+                throw new IllegalArgumentException("Invalid panel result");
+        }else if("health.summary.read".equals(method))validateHealth(result);
+        else if("storage.get".equals(method)){
+            if(Boolean.TRUE.equals(result.opt("found"))){
+                requireKeys(result,"found","value");
+                if(result.get("value").toString().getBytes(StandardCharsets.UTF_8).length>16*1024)
+                    throw new IllegalArgumentException("Storage result exceeds 16 KiB");
+            }else if(!Boolean.FALSE.equals(result.opt("found"))||result.length()!=1)
+                throw new IllegalArgumentException("Invalid storage read result");
+        }else if("storage.put".equals(method)){
+            requireKeys(result,"stored");if(!result.getBoolean("stored"))throw new IllegalArgumentException("Invalid storage write result");
+        }else if("storage.delete".equals(method)){
+            requireKeys(result,"deleted");if(!(result.get("deleted") instanceof Boolean))throw new IllegalArgumentException("Invalid storage delete result");
+        }
+    }
     private static void validateHealth(JSONObject v)throws JSONException{
         requireKeys(v,"schemaVersion","checkedAt","overallStatus","subsystems");
         if(v.getInt("schemaVersion")!=1||!v.getString("checkedAt").matches("[0-9T:.Z-]{20,40}")

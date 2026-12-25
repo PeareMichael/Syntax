@@ -2,6 +2,7 @@ package com.pearemichael.syntax;
 
 import static org.junit.Assert.*;
 import android.content.Context;
+import android.os.Build;
 import androidx.javascriptengine.JavaScriptSandbox;
 import androidx.javascriptengine.JavaScriptIsolate;
 import androidx.javascriptengine.Message;
@@ -27,14 +28,16 @@ import java.util.concurrent.atomic.AtomicReference;
 @RunWith(AndroidJUnit4.class)
 public final class PluginRuntimeSandboxTest {
     @Test public void androidXSandboxMessagePortRoundTripsOnSupportedDevice() throws Exception {
+        Assume.assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
         Assume.assumeTrue(JavaScriptSandbox.isSupported());
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
-        JavaScriptSandbox sandbox=JavaScriptSandbox.createConnectedInstanceAsync(context).get(15,TimeUnit.SECONDS);
+        JavaScriptSandbox sandbox=JavaScriptSandbox.createDedicatedSandboxAsync(context).get(15,TimeUnit.SECONDS);
         ExecutorService executor=Executors.newSingleThreadExecutor();
         JavaScriptIsolate isolate=null;MessagePort port=null;
         try{
             Assume.assumeTrue(sandbox.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS));
             Assume.assumeTrue(sandbox.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN));
+            Assume.assumeTrue(sandbox.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION));
             isolate=sandbox.createIsolate();
             CountDownLatch received=new CountDownLatch(1);AtomicReference<String> payload=new AtomicReference<>();
             port=isolate.createMessageChannel("syntaxDeviceTest",executor,new MessagePortClient(){
@@ -53,7 +56,8 @@ public final class PluginRuntimeSandboxTest {
         boolean features=probe.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS)
             &&probe.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN)
             &&probe.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE)
-            &&probe.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_EVALUATE_WITHOUT_TRANSACTION_LIMIT);
+            &&probe.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_EVALUATE_WITHOUT_TRANSACTION_LIMIT)
+            &&probe.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION);
         probe.close();Assume.assumeTrue(features);
         File dir=new File(context.getFilesDir(),"syntax-runtime-device-test");assertTrue(dir.mkdirs()||dir.isDirectory());
         File entry=new File(dir,"entry.js");
@@ -62,7 +66,7 @@ public final class PluginRuntimeSandboxTest {
         PluginRuntimeEngine engine=new AndroidXJavaScriptRuntimeFactory(context).create("test.plugin",dir,entry);
         CountDownLatch request=new CountDownLatch(1);
         try{
-            engine.start(message->{
+            engine.prepare(message->{
                 try{
                     assertEquals("health.summary.read",message.getString("method"));
                     request.countDown();
@@ -72,7 +76,8 @@ public final class PluginRuntimeSandboxTest {
                             .put("overallStatus","ok").put("subsystems",new org.json.JSONArray()
                                 .put(new JSONObject().put("id","browser").put("status","ok"))));
                 }catch(Exception error){throw new IllegalStateException(error);}
-            },new JSONObject().put("protocol","syntax.plugin/1").put("type","event").put("event","lifecycle.start")
+            });
+            engine.start(new JSONObject().put("protocol","syntax.plugin/1").put("type","event").put("event","lifecycle.start")
                 .put("params",new JSONObject().put("hostApiVersion","1.0.0").put("pluginVersion","1.0.0")
                     .put("grantedCapabilities",new org.json.JSONArray().put(new JSONObject().put("id","health.summary.read").put("version",1)))
                     .put("sessionContext","test-session-context-1234")));

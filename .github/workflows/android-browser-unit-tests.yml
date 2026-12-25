@@ -8,6 +8,7 @@ on:
       - implementation/android-browser-foundation
       - work/plugin-management-device-2
       - work/syntax-android-plugin-runtime
+      - work/syntax-android-plugin-runtime-isolation-v0.1
 
 permissions:
   contents: read

@@ -20,3 +20,10 @@ The JVM suite covers capability denial/revocation, broker message validation, pr
 - AndroidX JavaScriptSandbox provides process/isolate separation and the adapter closes the sandbox on stop, but this implementation does not enforce a CPU-time quota. Heap and evaluation-return limits are feature-gated; a device lacking those features is rejected. No claim of production-secure isolation is made until physical-device and hostile-script validation is complete.
 - No physical-device validation, hostile-package corpus run, runtime resource-exhaustion test, signed publisher trust implementation, APK build/signing, publication or release is included in this branch.
 - Do not use WebView plus addJavascriptInterface as a fallback for plugin execution.
+
+
+## Follow-on hardening — dedicated process and lifecycle integration
+
+The isolated follow-on branch `work/syntax-android-plugin-runtime-isolation-v0.1` upgrades AndroidX JavaScriptEngine to `1.2.0-alpha01` and uses `createDedicatedSandboxAsync` (API 29+). It requires isolate termination support, keeps a 32 MiB heap ceiling, and has no connected/shared-sandbox or WebView fallback. Runtime startup is now two-phase: prepare the MessagePort bootstrap while the broker session is pending, activate the session, then inject `lifecycle.start` and execute the entrypoint. This closes the early-request window during bootstrap. The engine callback queue is bounded to 16 tasks and the existing termination callback is retained.
+
+That branch also adds `PluginRuntimeLifecycleController` and `PluginRuntimeHost` to coordinate enable/disable/revoke/update/uninstall/shutdown and roll metadata back if runtime startup fails. The default host composition uses a rejecting package-admission verifier. The lifecycle composition root is not yet wired into MainActivity or PluginManagementActivity, and no production package verifier exists. The branch is a development stage, not a live activation/release claim.

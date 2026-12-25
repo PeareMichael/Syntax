@@ -42,8 +42,17 @@ public final class PluginHostRuntimeTest {
     }
     private static JSONObject panelParams()throws Exception{return new JSONObject().put("title","Diagnostics").put("body","Done").put("severity","info").put("actions",new JSONArray());}
 
-    @Test public void brokerBindsSessionChecksGrantAndCorrelatesResponses()throws Exception{
+    @Test public void brokerRejectsRequestsUntilRuntimePreparationCompletes()throws Exception{
         PluginHostBroker.Session session=broker.openSession(ID);
+        JSONObject early=broker.dispatch(session,request("r-000001","health.summary.read",new JSONObject()));
+        assertEquals("SESSION_CLOSED",early.getJSONObject("error").getString("code"));
+        broker.activateSession(session);
+        assertTrue(broker.dispatch(session,request("r-000001","health.summary.read",new JSONObject())).getBoolean("ok"));
+        broker.closeSession(session);
+        assertThrows(IllegalStateException.class,()->broker.activateSession(session));
+    }
+    @Test public void brokerBindsSessionChecksGrantAndCorrelatesResponses()throws Exception{
+        PluginHostBroker.Session session=broker.openSession(ID);broker.activateSession(session);
         JSONObject response=broker.dispatch(session,request("r-000001","health.summary.read",new JSONObject()));
         assertTrue(response.getBoolean("ok"));assertEquals("r-000001",response.getString("id"));
         assertEquals("ok",response.getJSONObject("result").getString("overallStatus"));
@@ -52,7 +61,7 @@ public final class PluginHostRuntimeTest {
         assertEquals("SESSION_CLOSED",broker.dispatch(session,request("r-000002","health.summary.read",new JSONObject())).getJSONObject("error").getString("code"));
     }
     @Test public void brokerDeniesMissingUndeclaredAndRevokedCapabilities()throws Exception{
-        PluginHostBroker.Session session=broker.openSession(ID);
+        PluginHostBroker.Session session=broker.openSession(ID);broker.activateSession(session);
         permissions.revoke(ID,"health.summary.read");
         JSONObject denied=broker.dispatch(session,request("r-000001","health.summary.read",new JSONObject()));
         assertEquals("PERMISSION_DENIED",denied.getJSONObject("error").getString("code"));
@@ -60,7 +69,7 @@ public final class PluginHostRuntimeTest {
         assertEquals("UNKNOWN_METHOD",unknown.getJSONObject("error").getString("code"));
     }
     @Test public void panelIsBoundedAndCannotRequestActions()throws Exception{
-        PluginHostBroker.Session session=broker.openSession(ID);
+        PluginHostBroker.Session session=broker.openSession(ID);broker.activateSession(session);
         JSONObject ok=broker.dispatch(session,request("r-000001","ui.panel.present",panelParams()));
         assertEquals("panel-1",ok.getJSONObject("result").getString("panelId"));
         JSONObject bad=panelParams();bad.put("actions",new JSONArray().put("delete"));
@@ -99,7 +108,7 @@ public final class PluginHostRuntimeTest {
         final JSONObject[] start=new JSONObject[1];
         PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new File(path,"entry.js"),(id,path,entry)->new PluginRuntimeEngine(){
             boolean terminated;
-            public void start(HostChannel host,JSONObject event)throws Exception{start[0]=event;}
+            public void prepare(HostChannel host)throws Exception{} public void start(JSONObject event)throws Exception{start[0]=event;}
             public void stop(JSONObject event){terminated=true;}
             public void terminate(){terminated=true;}
             public boolean isTerminated(){return terminated;}
@@ -114,7 +123,16 @@ public final class PluginHostRuntimeTest {
     }
     private static final class FakeEngine implements PluginRuntimeEngine{
         boolean terminated;HostChannel channel;Runnable terminationListener;
-        public void start(HostChannel h,JSONObject event){channel=h;}
+        public void prepare(HostChannel h)throws Exception{
+            channel=h;
+            JSONObject early=channel.request(request("r-000001","health.summary.read",new JSONObject()));
+            assertEquals("SESSION_CLOSED",early.getJSONObject("error").getString("code"));
+        }
+        public void start(JSONObject event)throws Exception{
+            assertEquals("lifecycle.start",event.getString("event"));
+            JSONObject response=channel.request(request("r-000001","health.summary.read",new JSONObject()));
+            assertTrue(response.getBoolean("ok"));
+        }
         public void stop(JSONObject event){terminated=true;}
         public void terminate(){terminated=true;}
         public void setTerminationListener(Runnable listener){terminationListener=listener;}

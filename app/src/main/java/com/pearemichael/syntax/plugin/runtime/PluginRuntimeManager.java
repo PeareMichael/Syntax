@@ -29,7 +29,10 @@ public final class PluginRuntimeManager {
     }
     public synchronized RuntimeHandle start(String id)throws Exception{
         if(active!=null)throw new IllegalStateException("Only one plugin runtime may be active");
-        PluginRecord record=plugins.get(id);if(record==null||record.state!=PluginRecord.State.ENABLED)throw new SecurityException("Plugin must be enabled");
+        PluginRecord record=plugins.get(id);
+        if(record==null||record.state!=PluginRecord.State.ENABLED)throw new SecurityException("Plugin must be enabled");
+        if(!record.version.matches("(0|[1-9][0-9]*)\\\\.(0|[1-9][0-9]*)\\\\.(0|[1-9][0-9]*)"))
+            throw new SecurityException("Plugin version is not valid semantic version");
         File root=packageRoot.getCanonicalFile();
         File candidateDirectory=new File(root,id).getAbsoluteFile();
         if(Files.isSymbolicLink(candidateDirectory.toPath()))throw new SecurityException("Package directory symlink rejected");
@@ -49,10 +52,19 @@ public final class PluginRuntimeManager {
             engine=factory.create(id,dir,entry);if(engine==null)throw new IllegalStateException("No runtime engine");
             RuntimeHandle handle=new RuntimeHandle(id,engine,session);
             engine.setTerminationListener(()->onEngineTerminated(handle));
-            engine.start(request->broker.dispatch(session,request),startEvent(record,broker.grantedCapabilities(id),session));
+            engine.prepare(request->broker.dispatch(session,request));
+            if(engine.isTerminated())throw new IllegalStateException("Runtime terminated during preparation");
+            broker.activateSession(session);
+            active=handle;
+            engine.start(startEvent(record,broker.grantedCapabilities(id),session));
             if(engine.isTerminated())throw new IllegalStateException("Runtime terminated during startup");
-            active=handle;return handle;
-        }catch(Exception failure){broker.closeSession(session);if(engine!=null)engine.terminate();throw failure;}
+            return handle;
+        }catch(Exception failure){
+            if(active!=null&&active.engine==engine)active=null;
+            broker.closeSession(session);
+            if(engine!=null)engine.terminate();
+            throw failure;
+        }
     }
     public synchronized boolean stop(String reason){
         if(active==null)return false;
