@@ -1,22 +1,23 @@
 # SYNTAX Goal 0 — Galaxy A14 physical-device acceptance
 
-Date prepared: 25 December 2026
+Date updated: 25 December 2026
 Target device: Samsung Galaxy A14 4G, Android 15 / API 35
 Test route: install and operate on the physical phone. No Termux or emulator testing is required for this checklist.
 
 ## Candidate under test
 
-- Source commit: `f08a15a069e3f2cf617aaaf98850823675ec1749`
+- Source commit: `c1e3fc599782935001e2746dfa34be3be489a615`
 - Package: `com.pearemichael.syntax`
 - Version: `1 (0.1.0-foundation)`
-- Personal-use signed APK SHA-256: `2b059100126731638323ff50dcb5d50528a4800714567f4c085db7da45fcfe2f`
-- Existing Android signing certificate SHA-256: `03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:EB:08:17:E4:D3:BC`
+- Personal-use signed validation APK SHA-256: `a6c02c05ad4504784155cde34a2668c1ad6bfeea249adac30839a8c7db79fe8f`
+- Existing Android signing certificate SHA-256: `03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC`
+- Artifact classification: signed personal-use **validation build** for physical smoke checks only. It is not Goal 0 acceptance or a final release. Authenticated updater discovery remains disabled because the publisher trust anchor is intentionally unconfigured.
 
 ## Physical-device smoke checks
 
 Record each result as PASS, FAIL, or NOT RUN. Do not infer a pass from CI or source inspection.
 
-- [ ] Install the signed personal-use APK using Android's normal package installer.
+- [ ] Install the signed personal-use validation APK using Android's normal package installer.
 - [ ] Confirm Android reports the expected package and version.
 - [ ] Launch SYNTAX; confirm the main browser screen appears without a crash.
 - [ ] Open a normal HTTPS website.
