@@ -140,6 +140,42 @@ public final class BrowserUpdateManifestTest {
     }
 
     @Test
+    public void rejectsNonPositiveVersionCodesEvenWhenSigned() throws Exception {
+        String zero = signedManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, 0,
+            "0.0.0", "https://github.com/PeareMichael/Syntax/releases/download/v0/syntax.apk",
+            "a".repeat(64));
+        String negative = signedManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, -1,
+            "0.0.0", "https://github.com/PeareMichael/Syntax/releases/download/v0/syntax.apk",
+            "a".repeat(64));
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(zero, publicKey()));
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(negative, publicKey()));
+    }
+
+    @Test
+    public void rejectsInvalidDigestAndCredentialBearingReleaseUrl() throws Exception {
+        String invalidDigest = signedManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, 2,
+            "0.2.0", "https://github.com/PeareMichael/Syntax/releases/download/v0.2.0/syntax.apk",
+            "z".repeat(64));
+        String credentialUrl = signedManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, 2,
+            "0.2.0", "https://user@github.com/PeareMichael/Syntax/releases/download/v0.2.0/syntax.apk",
+            "a".repeat(64));
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(invalidDigest, publicKey()));
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(credentialUrl, publicKey()));
+    }
+
+    @Test
+    public void rejectsMalformedSignatureEncoding() throws Exception {
+        JSONObject object = new JSONObject(validManifest());
+        object.put("signature", "%%%not-base64%%%");
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(object.toString(), publicKey()));
+    }
+
+    @Test
     public void rejectsWeakRsaPublisherKey() throws Exception {
         KeyPairGenerator weakGenerator = KeyPairGenerator.getInstance("RSA");
         weakGenerator.initialize(1024);
