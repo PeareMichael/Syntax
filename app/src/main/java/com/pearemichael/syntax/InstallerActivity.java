@@ -128,13 +128,44 @@ public final class InstallerActivity extends Activity {
         }
     }
 
-    private void savePending() {
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-            .putString(KEY_URI, pendingUri == null ? null : pendingUri.toString())
-            .putLong(KEY_VERSION_CODE, pendingVersionCode)
-            .putString(KEY_VERSION_NAME, pendingVersionName)
-            .putString(KEY_DIGEST, pendingDigest)
-            .apply();
+    /**
+     * Persists a verified update using application-scoped state, not Activity callback timing.
+     * The synchronous commit ensures a recreated Activity can recover the package immediately.
+     */
+    static boolean persistPendingUpdate(android.content.Context context, Uri uri,
+                                        long versionCode, String versionName, String digest) {
+        if (context == null || uri == null || !"content".equals(uri.getScheme())
+                || versionCode <= 0L || versionName == null
+                || !versionName.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")
+                || digest == null || !digest.matches("(?i)[0-9a-f]{64}")) {
+            return false;
+        }
+        android.content.Context app = context.getApplicationContext();
+        if (app == null) app = context;
+        String authority = app.getPackageName() + ".updates";
+        if (!authority.equals(uri.getAuthority())
+                || !BrowserUpdateInstaller.isSafeRetainedFilename(uri.getLastPathSegment())) {
+            return false;
+        }
+        try {
+            java.io.File directory = new java.io.File(app.getCacheDir(), "verified-updates").getCanonicalFile();
+            java.io.File archive = new java.io.File(directory, uri.getLastPathSegment()).getCanonicalFile();
+            if (!directory.equals(archive.getParentFile()) || !archive.isFile()
+                    || !archive.canRead() || archive.length() <= 0L
+                    || !BrowserUpdateManifest.isWithinApkSizeLimit(archive.length())) {
+                return false;
+            }
+            Uri expected = androidx.core.content.FileProvider.getUriForFile(app, authority, archive);
+            if (!expected.equals(uri)) return false;
+            return app.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(KEY_URI, uri.toString())
+                .putLong(KEY_VERSION_CODE, versionCode)
+                .putString(KEY_VERSION_NAME, versionName)
+                .putString(KEY_DIGEST, digest)
+                .commit();
+        } catch (java.io.IOException | IllegalArgumentException error) {
+            return false;
+        }
     }
 
     private void clearPending() {
@@ -406,6 +437,12 @@ public final class InstallerActivity extends Activity {
                         }
                         @Override public boolean isCancelled() { return cancelRequested; }
                     });
+                if (!persistPendingUpdate(getApplicationContext(), verified,
+                        update.versionCode, update.versionName, update.sha256)) {
+                    BrowserUpdateInstaller.discardRetainedUpdate(getApplicationContext(), verified);
+                    verified = null;
+                    throw new java.io.IOException("Verified update could not be saved for recovery.");
+                }
             }
             catch (Exception error) { failure = error; }
             Uri result = verified;
@@ -426,7 +463,6 @@ public final class InstallerActivity extends Activity {
                     pendingVersionCode = update.versionCode;
                     pendingVersionName = update.versionName;
                     pendingDigest = update.sha256;
-                    savePending();
                     lastStatus = "Update " + update.versionName + " verified and retained. Ready for Android installation.";
                 }
                 activePanel = "Overview";
