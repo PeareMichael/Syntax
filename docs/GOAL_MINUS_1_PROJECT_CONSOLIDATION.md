@@ -1,0 +1,209 @@
+# SYNTAX Goal -1 — Full Project Consolidation and Recovery
+
+**Priority:** Highest; must be completed before Goal 0 product implementation resumes as the active priority.  
+**Status:** Accepted priority; execution in progress.  
+**Repository:** `PeareMichael/Syntax`  
+**Baseline branch:** `main`  
+**Baseline commit:** `56492efe1e150f915cd202d71f76d6836ec3c99b`  
+**Working branch:** `goal-minus-1/project-consolidation`  
+**Purpose:** Recover, preserve, understand, reconcile and improve all useful SYNTAX work into one authoritative, maintainable starting point. This is a consolidation—not a restart.
+
+## 1. Accepted objective
+
+SYNTAX has accumulated meaningful work across branches, pull requests, commits, source files, tests, workflows, architecture documents, plugin contracts, security designs, experiments and decisions. Goal -1 makes that entire body of work the subject of one deliberate recovery and consolidation effort.
+
+The outcome must be one coherent, traceable project baseline and one authoritative plan. It must preserve valuable completed work and future-use material, identify what is actually implemented and proven, and remove duplication or unnecessary material only after its purpose and dependencies are understood.
+
+**Preserve first. Understand second. Reconcile third. Review and improve fourth. Remove only after proof.**
+
+Goal 0 remains the next product priority after Goal -1 exits. Goal -1 does not replace, reduce or silently redefine Goal 0.
+
+## 2. What is in scope
+
+Audit the whole accessible SYNTAX project history and working surface, not only `main`:
+
+- Every discoverable branch and its divergence from the baseline.
+- All open, closed, draft, merged and abandoned pull requests, including review discussion and change history where accessible.
+- Commit history, changed files, branch ancestry and unique work not present on `main`.
+- All application source, resources, build configuration, dependencies and Android manifests.
+- Unit, integration, instrumentation, device, contract, security, hostile-input and regression tests.
+- GitHub Actions workflows, scripts, fixtures, artifacts and execution results.
+- Product roadmaps, architecture, interface/API contracts, plugin manifests, schemas and compatibility rules.
+- Browser, navigation, settings, downloads, updater, package handling, plugin host, diagnostics and recovery work.
+- Signing/update identity configuration and validation evidence, without exposing or copying secret values.
+- Experiments, prototypes, parser evaluations, generated corpora, test harnesses and disposable probes.
+- Decisions, accepted requirements, constraints, approvals, known limitations and future plans.
+- Relevant lessons and reusable concepts from EXTENZA, while keeping SYNTAX independent and not blindly copying unstable EXTENZA implementation.
+
+Do not assume that a branch is redundant because it is old, that a PR is useless because it is draft, or that a document is authoritative because it is on `main`. Establish evidence and provenance.
+
+## 3. Required work sequence
+
+### G-1.1 — Freeze the recovery baseline and build the inventory
+
+1. Record the exact starting commit, default branch, repository permissions and current branch/PR/workflow state.
+2. Enumerate all accessible branches, including pagination; record each head SHA and relationship to the baseline.
+3. Enumerate all PRs and their base/head branches, exact head commits, state, draft/merge status, changed files, review status and unique contribution.
+4. Map commit histories and unique file changes so branch-only work is not missed.
+5. Inventory all source, tests, build files, workflows, docs, schemas, fixtures, scripts and artifacts.
+6. Record workflow run IDs, tested commit SHAs, job outcomes and artifact availability.
+7. Preserve the raw inventory and evidence references in the repository.
+
+**Exit evidence:** A dated inventory with complete/partial coverage stated explicitly, exact refs and commit IDs, and no claim that an unsearched area was audited.
+
+### G-1.2 — Classify and trace every material contribution
+
+Classify each material item using these states:
+
+- **Verified working:** exact code and successful relevant test/build/device evidence.
+- **Implemented, not yet verified:** code exists; required evidence is missing.
+- **Partially implemented:** useful working subset with named gaps.
+- **Specification/design:** useful plan or contract, not production implementation.
+- **Experiment/probe:** informative but not production-ready.
+- **Future-use asset:** useful reusable code, tests, fixtures, decisions or research not required immediately.
+- **Duplicate candidate:** appears to overlap another item; dependency and unique-value review required.
+- **Obsolete candidate:** superseded or invalidated by a recorded decision and evidence.
+- **Unknown/unverified:** provenance, behaviour or status not yet established.
+
+For every source/test/document contribution, record its originating branch/commit/path, current equivalent (if any), dependencies, test evidence, limitations and intended disposition. Separate code presence from runtime proof. Separate test-harness success from production implementation. Separate design from accepted policy.
+
+### G-1.3 — Reconcile decisions and create the single source of truth
+
+1. Recover all user-approved requirements, product decisions, constraints and explicit approval boundaries.
+2. Resolve conflicting documents and stale statements against the latest explicit user decisions and verified evidence.
+3. Produce one authoritative master roadmap and a concise project operating/change-control standard.
+4. Maintain a decision register with decision, rationale, date, evidence, status and superseded records.
+5. Maintain a requirement-to-code-to-test-to-evidence traceability map.
+6. Clearly label draft proposals, unaccepted contracts, assumptions and unresolved questions.
+7. Preserve historical documents as historical records where their context is useful; do not silently rewrite history.
+
+The consolidated plan must preserve Goal 0 and the longer-term independently installable plugin platform, Universal Diagnostics, reusable plugin template, second-plugin compatibility proof, browser/plugin updater separation, and other accepted future capabilities.
+
+### G-1.4 — Select the best implementation baseline
+
+1. Compare competing implementations by correctness, completeness, maintainability, Android compatibility, dependencies, test evidence and alignment with accepted requirements.
+2. Prefer proven useful code over a clean-looking rewrite.
+3. Reconcile unique work from multiple branches without losing provenance.
+4. Preserve alternative implementations and experiments in a clearly labelled archive/reference area when they may be useful later.
+5. Establish one canonical integration branch and a clearly identified set of authoritative source paths.
+6. Ensure each retained production component has a clear owner/module boundary and test strategy.
+7. Do not merge PRs or rewrite branch history as part of this step without explicit approval.
+
+### G-1.5 — Review, clean and optimise
+
+After the inventory and baseline selection:
+- Review code for correctness, duplication, dead paths, inconsistent interfaces, unnecessary complexity, dependency risk and maintainability.
+- Review tests for missing coverage, false positives, flaky assumptions, duplicated fixtures and tests that do not exercise production code.
+- Review workflows for accidental build/sign/release/deploy behaviour and unnecessary execution cost.
+- Review documentation for contradictions, stale instructions and duplicated sources of truth.
+- Improve code in small, reviewable, behaviour-preserving changes.
+- Add or adjust tests before changing behaviour.
+- Run the narrowest relevant tests, then broader regression tests, against the exact resulting commit.
+- Record all changes, evidence, limitations and remaining risks.
+
+Do not optimise by deleting features, reducing tests or weakening validation merely to simplify the repository.
+
+### G-1.6 — Remove confirmed duplication and unnecessary material
+
+Deletion is the final, evidence-led step—not an early cleanup technique.
+
+Before any removal, document:
+- Exact path/branch/PR/record affected.
+- Why it is genuinely redundant, obsolete or unnecessary.
+- Which canonical item replaces it.
+- Whether any unique code, test vector, rationale, provenance or future value would be lost.
+- How the replacement and its tests were verified.
+
+Keep useful future-use assets even if they are not needed for Goal 0. Prefer marking material superseded or moving it to a clearly named archive/reference location over irreversible deletion when its future value is uncertain.
+
+**Explicit approval required:** deleting remote branches, closing PRs, rewriting history, force-pushing, deleting unique source/test assets, or any other irreversible/destructive repository action. Goal -1 does not itself grant those permissions.
+
+### G-1.7 — Establish and verify the new starting point
+
+Deliver:
+1. One consolidated master roadmap.
+2. One canonical code/integration baseline and branch strategy.
+3. One project inventory and contribution disposition register.
+4. One decision/approval register.
+5. One requirements-to-implementation-to-test evidence map.
+6. A clean, reviewed, optimised source tree with useful future assets retained.
+7. Reproducible test instructions and exact evidence from the consolidated commit.
+8. A list of remaining gaps, known limitations and the next Goal 0 tasks in priority order.
+9. A recovery note sufficient for a future chat/session to resume without repeating the audit.
+
+Read back every authoritative GitHub change and record exact branch, commit SHA, file path and blob SHA. No work is complete merely because a file was written or a workflow was configured.
+
+## 4. Initial repository evidence already identified
+
+This is an initial evidence index, not a claim that the full audit is complete. Recheck every ref before using it for integration.
+
+### Known branch families and work areas
+
+The initial scan identified branches covering:
+- Android browser foundation and browser P1 hardening/test recovery.
+- Address-bar host/port handling and Android API 35 WebView smoke testing.
+- Browser session-restore test access.
+- Readiness and engine evaluation.
+- Plugin contract and diagnostics report specification.
+- Draft 0.2.0 schemas, fixtures, semantic validation and RFC 8785/JCS.
+- Hostile ZIP corpus generation and parser candidate/strict package profile.
+- Publisher trust, signing and update-flow architecture.
+- Development identity validation and APK CI manual-build gates.
+- Goal and operating-contract documentation.
+
+Initial named refs observed include `implementation/android-browser-foundation`, `improvements/browser-p1-hardening`, `recovery/browser-p1-test-and-build-gates`, `fix/api35-webview-main-thread-smoke-test`, `fix/browser-session-restore-test-access`, `fix/address-bar-host-port`, `architecture/engine-evaluation`, `architecture/readiness-decisions`, `architecture/update-signing-trust`, `contract/diagnostics-report-v1`, `fix/zip-probe-maven-invocation`, `improvements/readiness-and-contract-reconciliation`, `goals/syntax-core-foundation`, `safety/manual-approval-for-apk-ci`, `validation/api35-fix-manual-build-gate`, `validation/draft-2020-12`, `recovery/development-identities-verified`, and `goal-minus-1/project-consolidation`.
+
+### Known pull requests
+
+An initial scan found PRs #1 through #9, including browser foundation, browser hardening, diagnostics/contract work, readiness reconciliation, development identity validation and Goal 0 documentation. Their current state, diffs, reviews and unique contributions must be captured in the complete inventory before any integration or closure decision.
+
+### Evidence already recorded (must be independently rechecked)
+
+- Browser address resolver/navigation policy: 24/24 focused local JVM assertions passed on a recorded recovery branch. This was not a Gradle/JUnit, Android instrumentation, emulator or physical-device test.
+- Draft plugin contract validation: recorded workflow evidence reports four schemas passing two Draft 2020-12 validators, 80 Python reference checks, independent Ajv checks, Python/Node JCS agreement, 42 reproducible hostile ZIP vectors, and structural/package-stage reference probes. This does not establish a production package parser, broker, publisher-trust implementation, plugin runtime, Android device behaviour or production security.
+- Development identities: workflow run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730) previously passed validation of configured development secrets and key material without exposing values. This is not an APK build or signing operation.
+- Draft Universal Diagnostics report specification exists. It defines a user-initiated, read-only, privacy-filtered host-generated report; it is a specification, not an implemented plugin or full-system test runner.
+- Browser updater and plugin updater architecture documents exist. A design is not a working updater.
+- Android build and signing workflows exist in draft/working branches. Their existence does not prove a successful APK build, installation or release.
+
+## 5. Universal Diagnostics relationship
+
+Universal Diagnostics remains an important future plugin and should ultimately be the unified SYNTAX diagnostics/test interface. During Goal -1, inventory and preserve its existing report specification, contracts, fixtures and validation harnesses.
+
+For Goal 0, use only the smallest practical internal test/diagnostics capability needed to verify browser, settings and updater development. Do not block the browser foundation on implementing the independent plugin runtime.
+
+When the plugin host exists, evolve Universal Diagnostics into the independent plugin that discovers and runs supported on-device checks and presents available CI/development-tool results. Clearly distinguish on-device tests from Gradle, emulator, repository and GitHub Actions tests. Report pass/fail/skipped/blocked with evidence; never convert unavailable or skipped tests into passes.
+
+## 6. Governance and safety boundaries
+
+- One priority at a time: Goal -1 first; Goal 0 follows its verified exit.
+- Preserve working code and provenance. Make small controlled changes and test exact commits.
+- Maintain one authoritative roadmap and traceable project records.
+- No unverified claims of code completion, tests, builds, device support or saved changes.
+- No merge without explicit user approval.
+- No APK build or rerun without the user's exact approval of the build plan.
+- No signing/key creation, replacement, export, restoration, rotation or custody change without explicit approval.
+- No public release, publication, deployment, spending, credential exposure, sensitive permission change, destructive action or material security/privacy trade-off without the required explicit approval.
+- Android installer handoff always requires Android's user confirmation.
+- Do not expose secret values. Do not copy secrets into repository documentation or test fixtures.
+- Routine inspection, read-only retrieval, reversible documentation and safe tests may proceed autonomously.
+- If an action crosses an approval boundary, stop at that boundary and present the exact action and consequences.
+
+## 7. Goal -1 completion gate
+
+Goal -1 is complete only when:
+- Repository branches, PRs, commits, source, tests, workflows, docs and material project records have been inventoried to a clearly stated coverage level.
+- Every material contribution has a recorded classification and disposition.
+- Unique valuable work and future-use assets are retained or deliberately superseded with traceability.
+- Conflicts have been reconciled into one accepted roadmap, decision register and operating standard.
+- One canonical implementation baseline and integration strategy are established.
+- Code, tests, docs and workflows have been reviewed and safely improved where justified.
+- Confirmed duplicates/unnecessary material have been handled without unapproved destructive changes.
+- Relevant regression checks pass on the exact consolidation commit, with all gaps and unrun checks disclosed.
+- The new starting point is read-back verified and the next Goal 0 work order is explicit.
+
+**Goal -1 exit does not require an APK build, signing, merge, public release or deployment.** Those remain separately gated.
+
+## 8. Immediate next action
+
+Continue G-1.1: complete the branch/PR/commit/source/test/workflow inventory with exact head SHAs and file-level differences. Do not begin deleting, closing or merging anything. Produce the contribution matrix before selecting the canonical implementation baseline.
