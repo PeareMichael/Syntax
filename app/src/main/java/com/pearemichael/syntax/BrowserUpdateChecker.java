@@ -81,18 +81,24 @@ public final class BrowserUpdateChecker {
     }
 
     private static void validateManifestAssetUrl(String input) throws GeneralSecurityException {
-        Uri uri = Uri.parse(input);
-        String path = uri.getPath();
-        if (!"https".equalsIgnoreCase(uri.getScheme())
-            || !"github.com".equalsIgnoreCase(uri.getHost())
-            || (uri.getPort() != -1 && uri.getPort() != 443)
-            || uri.getUserInfo() != null
-            || uri.getQuery() != null
-            || uri.getFragment() != null
-            || path == null
-            || !path.startsWith("/PeareMichael/Syntax/releases/download/")
-            || !path.toLowerCase(java.util.Locale.US).endsWith(".json")) {
-            throw new GeneralSecurityException("Update manifest is not an official SYNTAX release asset.");
+        try {
+            java.net.URI uri = new java.net.URI(input);
+            String path = uri.getPath();
+            int port = uri.getPort();
+            if (!"https".equalsIgnoreCase(uri.getScheme())
+                || !"github.com".equalsIgnoreCase(uri.getHost())
+                || (port != -1 && port != 443)
+                || uri.getUserInfo() != null
+                || uri.getQuery() != null
+                || uri.getFragment() != null
+                || path == null
+                || !path.startsWith("/PeareMichael/Syntax/releases/download/")
+                || !path.toLowerCase(java.util.Locale.US).endsWith(".json")) {
+                throw new GeneralSecurityException(
+                    "Update manifest is not an official SYNTAX release asset.");
+            }
+        } catch (java.net.URISyntaxException error) {
+            throw new GeneralSecurityException("Update manifest URL is malformed.", error);
         }
     }
 
