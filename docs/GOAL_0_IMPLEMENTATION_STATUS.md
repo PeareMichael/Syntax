@@ -3,7 +3,7 @@
 **Goal:** Native Android browser core  
 **Repository:** `PeareMichael/Syntax`  
 **Working branch:** `implementation/android-browser-foundation`  
-**Latest verified project commit before this status record:** `4097263a00955740526f631b204d95c348167d34`  
+**Latest verified implementation branch tip at this status update:** `06454c4242c70422aaf2deaf3fcb0c151763fa81`  
 **Status:** Active implementation; not accepted as complete.
 
 ## Source implementation present
@@ -32,6 +32,8 @@
 - [ ] Instrumentation tests executed successfully on API 35.
 - [x] Previous API 35 run #60 built and signed the debug APK successfully, then executed 4 instrumentation tests: 3 passed (homepage preferences, bookmark store, history store); 1 failed because `Instrumentation.startActivitySync` timed out waiting for the app main thread to become idle while launching `MainActivity`. This is a launch/idle timeout, not a failed WebView rendering assertion. Artifact report inspected; run was on older commit `afb61d05705dce22b9c99e5fd3767ae7c08b1ca0`, not current branch tip.
 - [x] Updated the WebView smoke test to launch through an `ActivityMonitor` instead of `startActivitySync`, avoiding the unnecessary global main-thread-idle wait; change is saved and read-back verified in commit `cfa3067df6322d34cc82a4b315d49fa64301e88c`.
+- [x] Further corrected the smoke test so Activity view lookup, WebView settings inspection and WebView client/load operations run on the Android UI thread; the launched Activity is captured as a final reference for the instrumentation callback. Saved and read-back verified in commit `4d74b5d5ac72c56d1bb350e21220c12fc9f050ef` and follow-up compile-safety correction `a3b78795f142251b80d4ed098cfd0f8f95f9a3c0`. These are test-source changes only; no emulator pass is claimed.
+- [x] Corrected stale tab-session source documentation to describe the actual `MAX_TABS` limit (8), saved and read-back verified in commit `06454c4242c70422aaf2deaf3fcb0c151763fa81`.
 - [ ] Re-run the API 35 build/emulator workflow against the updated current branch and inspect the test report. The workflow is manual-dispatch only; no workflow-dispatch action is available through the connected GitHub tools in this session.
 - [ ] Browser flows visually and functionally checked on emulator.
 - [ ] Physical Android installation and operation verified.
