@@ -113,7 +113,7 @@ public final class PluginHostRuntimeTest {
         assertFalse(manager.hasActiveRuntime());
     }
     private static final class FakeEngine implements PluginRuntimeEngine{
-        boolean terminated;HostChannel channel;
+        boolean terminated;HostChannel channel;Runnable terminationListener;
         public void start(HostChannel h,JSONObject event){channel=h;}
         public void stop(JSONObject event){terminated=true;}
         public void terminate(){terminated=true;}
