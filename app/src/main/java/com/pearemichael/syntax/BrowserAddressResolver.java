@@ -44,7 +44,7 @@ public final class BrowserAddressResolver {
                     && uri.getHost() != null
                     && uri.getUserInfo() == null
                     && !hasExplicitEmptyPort(uri)
-                    && (uri.getPort() == -1 || uri.getPort() <= 65535)) {
+                    && (uri.getPort() == -1 || (uri.getPort() >= 1 && uri.getPort() <= 65535))) {
                 return uri.toASCIIString();
             }
         } catch (Exception ignored) {
