@@ -235,4 +235,13 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 
 - Tightened the version-code parser further: it now requires a JSON numeric value as well as a positive integer lexical representation. Numeric strings such as `"2"`, fractional numbers, exponent-form values, zero/negative values and out-of-range values are rejected before signature verification.
 - Added an instrumentation assertion that numeric strings are rejected.
-- Read-back verification is pending the final branch checkpoint below; no runtime test was run for this change.
+- Read-back verified: `BrowserUpdateManifest.java` blob `4c00dba2a80453e2b4352305a4e5eb69175307df`; `BrowserEngineSmokeTest.java` blob `371f9b296a335ccc1d5569bea6dab8aae689a954`. No runtime test was run for this change.
+
+## Current Goal 0 continuation checkpoint — 25 December 2026
+
+- Current branch: `implementation/android-browser-foundation`.
+- Source and instrumentation assertion for strict JSON numeric version-code validation were read back and verified. Status document updated to include their exact blob IDs.
+- PR #1 is open, draft, based on `main`, and unmerged. No change to `main`.
+- No current-head validation run was started. No GitHub Actions minutes were consumed.
+- Current-head JVM tests, debug APK assembly/signature checks, API 35 instrumentation, physical browser operation and compact-screen visual/accessibility checks remain unverified. The build-dispatch limitation and unavailable local Android SDK/Gradle runner remain active.
+- Goal 0 is not complete. Device 2 remains paused.
