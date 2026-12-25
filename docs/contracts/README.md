@@ -44,8 +44,8 @@ Additional shared vectors:
 ## Validation and capability schemas
 
 - `../../schemas/plugin-capability-catalogue.schema.json` validates the machine-readable capability catalogue.
-- `CONTRACT_VALIDATION_PLAN.md` defines strict parsing, Draft 2020-12 validation, semantic checks, protocol/storage/health assertions and the 42-case hostile ZIP corpus design.
-- `../../contracts/fixtures/hostile-zip-corpus/README.md` specifies the future binary corpus. The 42 binary ZIP vectors are generated transiently in CI, twice with matching hashes; they are not committed as a persistent corpus.
+- `CONTRACT_VALIDATION_PLAN.md` defines strict parsing, Draft 2020-12 validation, semantic checks, protocol/storage/health assertions and the 44-case hostile ZIP corpus design.
+- `../../contracts/fixtures/hostile-zip-corpus/README.md` specifies the future binary corpus. The 44 binary ZIP vectors are generated transiently in CI, twice with matching hashes; they are not committed as a persistent corpus.
 
 
 ## Contract validation plan
@@ -65,7 +65,7 @@ The later validation workflow run [51658834316](https://github.com/PeareMichael/
 
 ## Current Goal -1 consolidation note — 25 December 2026
 
-The plugin contract remains `0.2.0-draft` and pending owner acceptance. The contract and validation assets are kept in the SYNTAX monorepo; independently packaged plugins do not require a separate repository. See [Goal -1 plugin contract audit](../GOAL_MINUS_1_PLUGIN_CONTRACT_AUDIT_2026-12-25.md) for identified schema, package-profile and test-harness inconsistencies that must be corrected before contract acceptance.
+The plugin contract remains `0.2.0-draft` and pending owner acceptance. The contract and validation assets are kept in the SYNTAX monorepo; independently packaged plugins do not require a separate repository. See [Goal -1 plugin contract audit](../GOAL_MINUS_1_PLUGIN_CONTRACT_AUDIT_2026-12-25.md) for the corrected draft-profile inconsistencies and the remaining production-level acceptance gates.
 
 
 ### Latest validation evidence — 25 December 2026
@@ -74,3 +74,8 @@ Run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/5169550677
 
 
 The same 82-check contract suite was re-run successfully on the Goal -1 integration branch in run [51696193081](https://github.com/PeareMichael/Syntax/actions/runs/51696193081). It confirms the browser source integration did not disturb the draft contract tests; production implementation remains unproven.
+
+
+### Latest strict-profile validation — 25 December 2026
+
+Run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), job `159812586015`, runner commit `cef3817dbdc9b6cdc5765494569c23ffc013fec4`, pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`: 82 Python reference checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic ZIP vectors, 28 exact-code structural rejections and 16 deferred package-stage rejects (2 streaming). This is test-harness evidence only; no production plugin parser, extractor, signature trust, runtime or device behaviour is proven.

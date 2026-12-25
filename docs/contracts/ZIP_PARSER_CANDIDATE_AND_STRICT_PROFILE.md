@@ -1,7 +1,7 @@
 # SYNTAX ZIP Parser Candidate and Strict Package Admission Profile
 
 **Date:** 2026-12-24  
-**Status:** Strict-profile corrections staged; fresh 44-case validation pending; not a production dependency decision  
+**Status:** Strict-profile candidate passed 44-case CI reference validation; not a production dependency decision  
 **Scope:** Plugin ZIP preflight and bounded payload verification
 
 ## 1. Candidate
@@ -94,7 +94,7 @@ The custom preflight must independently inspect raw EOCD/local headers and cross
 
 ## 5. Test plan
 
-Run the 42 generated binary ZIP vectors through the candidate:
+Run the 44 generated binary ZIP vectors through the candidate:
 - All `reject_before_extraction` vectors must fail before any payload stream is opened.
 - `reject_during_streaming_extraction` vectors must abort within bounded bytes and time, leaving no staged files.
 - `reject_before_activation` vectors may pass ZIP structure but must fail the later manifest/publisher/trust/API/digest stage.
@@ -152,3 +152,16 @@ The same CI run now runs `tools/validate_generated_packages.py` after the Common
 - The streaming tests read payloads in bounded chunks in memory. No archive-controlled path was extracted to disk.
 
 All 42 cases therefore reached their expected rejection phase across the two reference stages. This is not production admission code: the signature verifier is stubbed, the ZIP corpus is ephemeral, and no real Ed25519 verification, filesystem staging/atomic swap, Android runtime or device test occurred. The Commons Compress candidate remains provisional until a production implementation, fuzzing and Android compatibility/performance gates pass.
+
+
+## 10. Reconciled 44-case validation — 25 December 2026
+
+Run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), job `159812586015`, tested runner commit `cef3817dbdc9b6cdc5765494569c23ffc013fec4` against pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
+
+- 44 deterministic hostile ZIP vectors generated twice with matching hashes.
+- 28 structural rejections with exact expected diagnostic codes; 16 deferred to later package stages.
+- Package-stage reference probe rejected all 16 deferred cases, including two streaming checks.
+- Directory entries and data-descriptor-flag cases were rejected at the structural stage.
+- The probe checked the generated corpus against the pinned case index, required contiguous local records from byte zero to the central directory, and rejected archive gaps/preambles.
+
+This remains a disposable JVM structural probe plus Python reference package-stage model. It does not implement production extraction, staging cleanup, real signature verification, publisher trust or Android device admission. Commons Compress remains a candidate, not an accepted production dependency.

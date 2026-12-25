@@ -79,7 +79,7 @@ Each layer must fail closed and produce a bounded, non-sensitive diagnostic code
 
 ## 3. Hostile ZIP corpus design
 
-The case index is `contracts/fixtures/package.rejection-cases.json`. It defines 42 named rejection vectors. Workflow run `51658834316` generated all 42 binary vectors transiently, generated each twice and hash-compared them. The archives are not committed as a persistent binary corpus. This supersedes the earlier pre-generation status.
+The case index is `contracts/fixtures/package.rejection-cases.json`. It defines 44 named rejection vectors. Workflow run `51658834316` generated all 44 binary vectors transiently, generated each twice and hash-compared them. The archives are not committed as a persistent binary corpus. This supersedes the earlier pre-generation status.
 
 For each case:
 1. Start from a minimal deterministic valid ZIP fixture with fixed timestamps, permissions, file order and compression settings.
@@ -140,7 +140,7 @@ CI must validate schema files themselves, positive/negative fixtures, capability
 - All schemas pass the official Draft 2020-12 meta-schema and independent validator checks.
 - All positive fixtures pass their intended layers; all negative fixtures fail at the expected layer.
 - No schema/document/catalogue method or capability mismatch remains.
-- All 42 hostile ZIP case definitions have reproducible binary test vectors before parser implementation is accepted.
+- All 44 hostile ZIP case definitions have reproducible binary test vectors before parser implementation is accepted.
 - Storage, health summary, panel and response semantics match the protocol schema exactly.
 - Browser and plugin repositories consume the same immutable contract/fixture snapshot and record the same fixture-set SHA.
 - Owner explicitly accepts the contract version; target-device, trust and archive evidence gates remain separate.
@@ -168,4 +168,11 @@ The v1 admission subset now has one aligned initial ceiling set: 25 MiB compress
 
 Directory entries and data-descriptor-based entries are rejected. Local headers must carry CRC and size values matching the central directory. Local entry records must begin at byte zero, be contiguous and end at the central-directory offset. The Python package-stage reference probe now applies the same root-file and payload limits.
 
-The hostile ZIP corpus adds explicit directory-entry and data-descriptor-flag cases. The Java structural probe compares generated case IDs/phases against the pinned fixture index, no longer swallows arbitrary exceptions as parser rejections, and rejects archive preambles/gaps. These corrections require a fresh CI run before acceptance.
+The hostile ZIP corpus adds explicit directory-entry and data-descriptor-flag cases. The Java structural probe compares generated case IDs/phases and expected rejection codes against the pinned fixture index, catches only the expected library I/O rejection, and rejects archive preambles/gaps. These corrections passed run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704): 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 vectors, 28 exact-code structural rejections and 16 package-stage checks.
+
+
+## Latest exact validation — 25 December 2026
+
+Run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), job `159812586015`, runner commit `cef3817dbdc9b6cdc5765494569c23ffc013fec4`, pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`, conclusion **success**.
+
+The run passed 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic ZIP vectors, 28 structural rejections with exact diagnostic assertions and 16 package-stage rejects (including two streaming cases). The reference probes remain non-production and do not perform extraction to disk or real signature verification.

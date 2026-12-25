@@ -1,6 +1,6 @@
 # SYNTAX Contract 0.2.0-draft Validation Results — 2026-12-24
 
-**Status:** The immutable draft 0.2.0 schemas and indexed fixtures passed two independent Draft 2020-12 validators. The expanded Python reference semantic suite passed 80 checks in workflow run 51658834316 (the 48-check figure is an earlier checkpoint), RFC 8785 canonicalization matched across Python/Node, all 42 indexed hostile ZIP vectors were generated twice with matching hashes, and the Commons Compress structural probe rejected all 26 early-rejection cases while deferring 16 to later stages. This is not owner acceptance and does not establish production broker, package parser, publisher trust, runtime or device security.
+**Latest status (25 December 2026):** the reconciled 0.2.0-draft contract snapshot passed 82 Python reference checks, four Draft 2020-12 schemas, 10 positive/3 negative Ajv fixtures, and 44 deterministic hostile ZIP vectors. The structural probe rejected 28 cases with asserted diagnostic codes and deferred 16 to package-stage checks; all 16 were rejected by the Python reference probe, including two streaming-stage cases. Earlier 80-check/42-vector runs remain historical evidence. This is not owner acceptance and does not establish production broker, package parser/extractor, publisher trust, runtime or device security.
 
 ## Reproducible inputs
 
@@ -111,3 +111,20 @@ This run verifies the diagnostics lifecycle capability ID parity correction. It 
 ### Re-run after browser source integration — 25 December 2026
 
 A further contract-validation run [51696193081](https://github.com/PeareMichael/Syntax/actions/runs/51696193081) succeeded on the Goal -1 integration branch. It retained the same validated contract snapshot and results: 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 42 deterministic ZIP vectors, 26 structural rejections and 16 package-stage checks. This confirms the browser source integration did not disturb the contract-validation suite.
+
+
+## 11. Reconciled 44-case strict-profile validation — 25 December 2026
+
+GitHub Actions run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), job `159812586015`, completed successfully on runner commit `cef3817dbdc9b6cdc5765494569c23ffc013fec4` against immutable contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
+
+- Python semantic/reference validator: **82 checks passed**.
+- Four Draft 2020-12 schemas passed.
+- Independent Ajv validation passed 10 positive and 3 expected-rejection fixtures.
+- **44 hostile ZIP vectors** were generated twice and hash-compared.
+- Commons Compress structural probe: **28 early rejections**, with every expected diagnostic code asserted; **16 deferred** to package-stage checks.
+- The Python package-stage reference probe rejected all 16 deferred cases, including **2 streaming-stage** cases.
+- The new directory-entry and data-descriptor-flag vectors passed their exact structural rejection assertions.
+- The Java probe now checks the pinned fixture index, rejects preambles/gaps/unreferenced bytes, uses a narrowed I/O exception catch and asserts expected structural diagnostics.
+- Resource ceilings and root-entry size limits are aligned across package specification, manifest schema, parser profile and Python reference probe.
+
+This remains disposable JVM/Python reference validation. No production archive parser, extraction-to-disk transaction, real signature verification, publisher trust store, plugin runtime, Android package installer or device acceptance is established.
