@@ -17,7 +17,7 @@
 - [x] Android DownloadManager integration, download list/status, cancel and open completed file.
 - [x] Sanitised download filenames.
 - [x] User-mediated camera/microphone/location prompts, optional remembered per-origin allow/block decisions, a site-permission management/revocation screen and Android runtime permission checks.
-- [x] Clear browsing data action for WebView cache/form/history state, cookies, WebStorage and SYNTAX history; bookmarks/downloaded files retained.
+- [x] Clear browsing data action for WebView cache/form/history state, cookies, WebStorage, SYNTAX history and remembered site decisions; bookmarks/downloaded files retained.
 - [x] WebView renderer-process termination recovery by replacing the affected tab and reloading its last URL.
 - [x] GitHub latest-release discovery and strict signed-manifest verifier.
 - [x] APK download verification, package/version inspection, installed-certificate comparison and Android installer handoff with user confirmation.
@@ -25,7 +25,7 @@
 
 ## Tests and evidence
 
-- [x] Instrumentation coverage added for homepage persistence/validation, bookmark CRUD/edit, history, tab-session persistence and download filename sanitisation.
+- [x] Instrumentation coverage added for homepage persistence/validation, bookmark CRUD/edit, history, tab-session persistence, download filename sanitisation and site permission remember/revoke.
 - [x] Instrumentation test source added for RSA-signed manifest verification, manifest tampering rejection and APK digest mismatch rejection.
 - [ ] Unit tests executed on current source.
 - [ ] Instrumentation tests executed on API 35.
@@ -41,7 +41,7 @@ Tests are not marked as passed until a run is authorised and its actual result i
 1. Configure and pin the official publisher public key, then publish a signed manifest and matching APK release asset.
 2. Execute the signed update check/download/digest/package/signing-certificate/Android installer flow on an authorised test device.
 3. Exercise renderer-process recovery and harden lifecycle behaviour with authorised runtime tests.
-4. Per-origin site-permission management and revocation UI; current permission prompts are per request and Android app permissions are managed in system settings.
+4. Exercise remembered per-origin site permission decisions, revocation and Android app-permission handoff.
 5. Accessibility and compact-screen UI review (toolbar labels and touch targets have received source-level improvements, but no visual review has occurred).
 6. Full Goal 0 acceptance checklist and evidence.
 
