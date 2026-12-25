@@ -77,7 +77,7 @@ public final class PluginHostRuntimeTest {
         assertThrows(java.io.IOException.class,()->storage.put(ID,"large",new String(large)));
     }
     @Test public void runtimeManagerStartsOneEnabledPluginAndStopsIt()throws Exception{
-        File pkg=new File(packageRoot,ID);assertTrue(pkg.mkdirs());Files.write(new File(pkg,"entry.js").toPath(),"globalThis.__syntaxOnLifecycleEvent = function(e) {};".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        File pkg=new File(packageRoot,ID);assertTrue(pkg.mkdirs());Files.write(new File(pkg,"entry.js").toPath(),"globalThis.__syntaxOnLifecycleEvent = function(e) {};".getBytes(java.nio.charset.StandardCharsets.UTF_8));Files.write(new File(pkg,"entry.js").toPath(),"globalThis.__syntaxOnLifecycleEvent = function(e) {};".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         final PluginRuntimeEngine[] engineRef=new PluginRuntimeEngine[1];
         PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new File(path,"entry.js"),(id,path,entry)->{
             assertEquals(ID,id);assertEquals(pkg.getCanonicalFile(),path);
@@ -95,7 +95,7 @@ public final class PluginHostRuntimeTest {
         assertThrows(SecurityException.class,()->manager.start(ID));
     }
     @Test public void runtimeManagerPublishesOnlyExplicitV1Grants()throws Exception{
-        File pkg=new File(packageRoot,ID);assertTrue(pkg.mkdirs());
+        File pkg=new File(packageRoot,ID);assertTrue(pkg.mkdirs());Files.write(new File(pkg,"entry.js").toPath(),"globalThis.__syntaxOnLifecycleEvent = function(e) {};".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         final JSONObject[] start=new JSONObject[1];
         PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new File(path,"entry.js"),(id,path,entry)->new PluginRuntimeEngine(){
             boolean terminated;
