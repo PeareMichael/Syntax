@@ -131,7 +131,7 @@ public final class BrowserUpdateInstaller {
             || !manifest.versionName.equals(update.versionName)) {
             throw new GeneralSecurityException("Downloaded APK version does not match its manifest.");
         }
-        if (!Arrays.equals(signerDigests(update), signerDigests(installed))) {
+        if (!sameSigners(signerDigests(update), signerDigests(installed))) {
             throw new GeneralSecurityException("Downloaded APK signing certificate does not match the installed app.");
         }
     }
@@ -153,6 +153,14 @@ public final class BrowserUpdateInstaller {
         }
         Arrays.sort(digests, (left, right) -> compareBytes(left, right));
         return digests;
+    }
+
+    private static boolean sameSigners(byte[][] left, byte[][] right) {
+        if (left.length != right.length) return false;
+        for (int i = 0; i < left.length; i++) {
+            if (!MessageDigest.isEqual(left[i], right[i])) return false;
+        }
+        return true;
     }
 
     private static int compareBytes(byte[] left, byte[] right) {
