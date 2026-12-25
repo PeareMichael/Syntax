@@ -119,7 +119,7 @@ public final class BrowserDownloadStore {
         StringBuilder safe = new StringBuilder();
         for (int i = 0; i < value.length(); i++) {
             char character = value.charAt(i);
-            boolean unsafe = character == '/' || character == '\\\\'
+            boolean unsafe = character == '/' || character == '\\'
                 || character == ':' || character == '*' || character == '?'
                 || character == '"' || character == '<' || character == '>'
                 || character == '|' || Character.isISOControl(character);
