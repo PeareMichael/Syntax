@@ -12,6 +12,9 @@ public class BrowserAddressResolverTest {
  @Test public void embeddedWhitespaceBecomesSearch(){assertEquals("https://duckduckgo.com/?q=example.com+somewhere",BrowserAddressResolver.resolve("example.com somewhere"));}
  @Test public void unsupportedFileSchemeBecomesSearch(){assertEquals("https://duckduckgo.com/?q=file%3A%2F%2F%2Fsdcard%2Fsecret.txt",BrowserAddressResolver.resolve("file:///sdcard/secret.txt"));}
  @Test public void credentialBearingUrlBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fuser%3Apass%40example.com",BrowserAddressResolver.resolve("https://user:pass@example.com"));}
+ @Test public void idnDomainIsNormalizedToAscii(){assertEquals("https://xn--bcher-kva.example/path",BrowserAddressResolver.resolve("https://bücher.example/path"));}
+ @Test public void idnDomainWithPortIsNormalizedToAscii(){assertEquals("https://xn--bcher-kva.example:8443/path",BrowserAddressResolver.resolve("https://bücher.example:8443/path"));}
+ @Test public void invalidInternationalizedDomainIsRejected(){assertNull(BrowserAddressResolver.resolveWebAddress("https://bad_host.example"));}
  @Test public void ipv6LiteralAddressIsAccepted(){assertEquals("https://[2001:db8::1]",BrowserAddressResolver.resolve("[2001:db8::1]"));}
  @Test public void malformedPortBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3Abad",BrowserAddressResolver.resolve("https://example.com:bad"));}
  @Test public void searchQueryReservedCharactersAreEncoded(){assertEquals("https://duckduckgo.com/?q=syntax+%26+browser%3F",BrowserAddressResolver.resolve("syntax & browser?"));}
