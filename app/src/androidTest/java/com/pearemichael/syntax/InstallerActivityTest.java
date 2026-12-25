@@ -3,6 +3,8 @@ package com.pearemichael.syntax;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -18,6 +20,10 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -144,6 +150,78 @@ public final class InstallerActivityTest {
             prefs.edit().clear().commit();
             //noinspection ResultOfMethodCallIgnored
             archive.delete();
+        }
+    }
+
+    @Test
+    public void activeDownloadWorkerSurvivesActivityConfigurationRecreation() throws Exception {
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        android.app.Instrumentation.ActivityMonitor initialMonitor =
+            instrumentation.addMonitor(InstallerActivity.class.getName(), null, false);
+        Activity initial = null;
+        Activity recreated = null;
+        CountDownLatch workerEntered = new CountDownLatch(1);
+        CountDownLatch allowWorkerToFinish = new CountDownLatch(1);
+        try {
+            Intent intent = new Intent(context, InstallerActivity.class).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            instrumentation.runOnMainSync(() -> context.startActivity(intent));
+            initial = initialMonitor.waitForActivityWithTimeout(30000L);
+            assertNotNull("Installer should launch before lifecycle test", initial);
+
+            BrowserUpdateManifest manifest = new BrowserUpdateManifest(
+                BrowserUpdateManifest.EXPECTED_PACKAGE, 987656L, "0.2.4",
+                "https://github.com/PeareMichael/Syntax/releases/download/v0.2.4/syntax.apk",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+            InstallerActivity.DownloadSession session = new InstallerActivity.DownloadSession(
+                context, manifest, (app, update, listener) -> {
+                    workerEntered.countDown();
+                    listener.onProgress("Lifecycle test download", 37, 37L, 100L);
+                    if (!allowWorkerToFinish.await(20L, TimeUnit.SECONDS)) {
+                        throw new IOException("Timed out waiting for lifecycle test release.");
+                    }
+                    throw new IOException("Synthetic lifecycle test completed.");
+                });
+
+            Field sessionField = InstallerActivity.class.getDeclaredField("downloadSession");
+            sessionField.setAccessible(true);
+            sessionField.set(initial, session);
+            session.attach((InstallerActivity) initial);
+            session.start();
+            assertTrue("Download worker should enter its operation",
+                workerEntered.await(10L, TimeUnit.SECONDS));
+
+            android.app.Instrumentation.ActivityMonitor recreationMonitor =
+                instrumentation.addMonitor(InstallerActivity.class.getName(), null, false);
+            Activity oldActivity = initial;
+            instrumentation.runOnMainSync(oldActivity::recreate);
+            recreated = recreationMonitor.waitForActivityWithTimeout(30000L);
+            instrumentation.removeMonitor(recreationMonitor);
+            assertNotNull("Installer should be recreated", recreated);
+            assertNotSame("Configuration change should create a new Activity", initial, recreated);
+            assertSame("Retained download session should be attached to the new Activity",
+                session, sessionField.get(recreated));
+            assertFalse("Configuration recreation must not cancel the worker",
+                session.isCancelRequested());
+            assertTrue("The same download worker must remain active after recreation",
+                session.isWorkerAlive());
+
+            allowWorkerToFinish.countDown();
+            long deadline = System.currentTimeMillis() + 10000L;
+            while (!session.isFinished() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10L);
+            }
+            assertTrue("Retained worker should report its completion", session.isFinished());
+            assertTrue("Synthetic operation should reach the retained session",
+                session.getFailure() instanceof IOException);
+        } finally {
+            allowWorkerToFinish.countDown();
+            if (recreated != null) instrumentation.runOnMainSync(recreated::finish);
+            if (initial != null && initial != recreated && !initial.isFinishing()) {
+                instrumentation.runOnMainSync(initial::finish);
+            }
+            instrumentation.removeMonitor(initialMonitor);
         }
     }
 
