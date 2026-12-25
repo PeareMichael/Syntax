@@ -36,7 +36,7 @@ The following 22 branch names and head SHAs were returned by the paginated branc
 | `fix/api35-webview-main-thread-smoke-test` | `342cd0b9426db5aa6a12b743464faa83d44d3f18` |
 | `fix/browser-session-restore-test-access` | `2cbfc3ba09857f58af2b67d9dd0bc7d6e1dd2131` |
 | `fix/zip-probe-maven-invocation` | `876ddd560b8ce5bd9b0139c8e763a3b8047b7c68` |
-| `goal-minus-1/project-consolidation` | `1f80c9fb2a00b7c22f6ebd982ba915787f2a74db` |
+| `goal-minus-1/project-consolidation` | `1cac5b4293c4fa66f3126ed4bb863402551449c8` |
 | `goals/syntax-core-foundation` | `4ee5092fcdba15dd8531c1d48ca6a8779df42212` |
 | `implementation/android-browser-foundation` | `2c7229ac8b6d1802db7e06fb096e19924181385d` |
 | `improvements/browser-p1-hardening` | `8f21c7880a71f562fa1d958250fa5be692f01441` |
@@ -65,7 +65,7 @@ The repository returned exactly these 10 pull requests. Every one was `open` and
 | #7 | Validate API 35 WebView fix behind explicit APK-build approval | `validation/api35-fix-manual-build-gate` | `implementation/android-browser-foundation` | `5742bec5f405dc2e864fe79973193727443631ac` |
 | #8 | Record verified development identities and resume roadmap | `recovery/development-identities-verified` | `main` | `fa5b73e592abd5dec32a6adc452207a2a1b94a5c` |
 | #9 | Set SYNTAX Core Foundation as priority goal | `goals/syntax-core-foundation` | `main` | `4ee5092fcdba15dd8531c1d48ca6a8779df42212` |
-| #10 | Establish Goal -1 project consolidation and recovery | `goal-minus-1/project-consolidation` | `main` | `1f80c9fb2a00b7c22f6ebd982ba915787f2a74db` |
+| #10 | Establish Goal -1 project consolidation and recovery | `goal-minus-1/project-consolidation` | `main` | `1cac5b4293c4fa66f3126ed4bb863402551449c8` |
 
 No PR was merged, closed, retargeted or otherwise changed during this inventory.
 
