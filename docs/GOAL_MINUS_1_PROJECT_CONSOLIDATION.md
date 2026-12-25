@@ -231,8 +231,8 @@ The following records are the current working evidence set. They are initial sna
 ## Live execution checkpoint — 25 December 2026
 
 **Current consolidation branch:** `goal-minus-1/project-consolidation`  
-**Current head at checkpoint:** `b97d5e2ea83f184ee7fa06626c93bea301d1502f`  
-**Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open, not merged; 79 changed files across 82 commits.
+**Current head at checkpoint:** `4731546cbc05bd9195de8e4f2ff3cddcc4c286a7`  
+**Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open, not merged; 79 changed files across 89 commits.
 
 ### Completed and read-back verified
 - Created the Goal -1 branch, work order, master-roadmap priority, owner-decision update and consolidated README.
