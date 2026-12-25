@@ -45,6 +45,8 @@ public final class InstallerActivity extends Activity {
     private TextView versionValue;
     private TextView packageValue;
     private TextView detailValue;
+    private TextView progressText;
+    private int progressPercent = -1;
     private Button checkButton;
     private Button downloadButton;
     private Button installButton;
@@ -139,11 +141,18 @@ public final class InstallerActivity extends Activity {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        activityProgress = new ProgressBar(this);
-        activityProgress.setIndeterminate(true);
+        activityProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        activityProgress.setMax(100);
+        activityProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));
         activityProgress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(GREEN));
+        activityProgress.setIndeterminate(busy && progressPercent < 0);
+        if (progressPercent >= 0) activityProgress.setProgress(progressPercent);
         activityProgress.setVisibility(busy ? View.VISIBLE : View.GONE);
-        root.addView(activityProgress, new LinearLayout.LayoutParams(-1, dp(3)));
+        root.addView(activityProgress, new LinearLayout.LayoutParams(-1, dp(4)));
+        progressText = text(busy ? lastStatus : "", 10, MUTED, false);
+        progressText.setPadding(dp(2), dp(5), dp(2), 0);
+        progressText.setVisibility(busy ? View.VISIBLE : View.GONE);
+        root.addView(progressText);
 
         setContentView(root);
         renderPanel();
@@ -291,7 +300,20 @@ public final class InstallerActivity extends Activity {
         new Thread(() -> {
             Uri verified = null;
             Exception failure = null;
-            try { verified = BrowserUpdateInstaller.downloadAndVerify(getApplicationContext(), update); }
+            try {
+                verified = BrowserUpdateInstaller.downloadAndVerify(getApplicationContext(), update,
+                    (stage, percent, completed, total) -> runOnUiThread(() -> {
+                        progressPercent = percent;
+                        lastStatus = percent >= 0
+                            ? stage + ": " + percent + "% (" + completed + " / " + total + " bytes)"
+                            : stage + "…";
+                        if (activityProgress != null) {
+                            activityProgress.setIndeterminate(percent < 0);
+                            if (percent >= 0) activityProgress.setProgress(percent);
+                        }
+                        if (progressText != null) progressText.setText(lastStatus);
+                    }));
+            }
             catch (Exception error) { failure = error; }
             Uri result = verified;
             Exception problem = failure;
@@ -394,7 +416,16 @@ public final class InstallerActivity extends Activity {
     private void setBusy(boolean value, String status) {
         busy = value;
         if (status != null) lastStatus = status;
-        if (activityProgress != null) activityProgress.setVisibility(value ? View.VISIBLE : View.GONE);
+        if (value) progressPercent = -1;
+        if (activityProgress != null) {
+            activityProgress.setVisibility(value ? View.VISIBLE : View.GONE);
+            activityProgress.setIndeterminate(value && progressPercent < 0);
+            if (progressPercent >= 0) activityProgress.setProgress(progressPercent);
+        }
+        if (progressText != null) {
+            progressText.setVisibility(value ? View.VISIBLE : View.GONE);
+            progressText.setText(lastStatus);
+        }
         if (content != null) renderPanel();
     }
 
