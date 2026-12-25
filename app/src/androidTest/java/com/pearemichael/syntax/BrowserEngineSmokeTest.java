@@ -111,4 +111,16 @@ public final class BrowserEngineSmokeTest {
             instrumentation.runOnMainSync(activity::finish);
         }
     }
+    @Test
+    public void homepagePreferencePersistsAndRejectsUnsafeSchemes() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String original = BrowserPreferences.getHomePage(context);
+        assertFalse("Non-web schemes must not be saved as the home page",
+            BrowserPreferences.setHomePage(context, "javascript:alert(1)"));
+        assertTrue("A valid hostname should be saved",
+            BrowserPreferences.setHomePage(context, "syntax.example"));
+        assertEquals("https://syntax.example", BrowserPreferences.getHomePage(context));
+        assertTrue("The original preference should be restored",
+            BrowserPreferences.setHomePage(context, original));
+    }
 }
