@@ -20,6 +20,9 @@ jobs:
       java-version: '17'
    - name: Set up Gradle Wrapper validation and caching
      uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+     with:
+      cache-read-only: false
+      cache-cleanup: always
    - name: Install pinned Android SDK components
      shell: bash
      run: |
@@ -36,7 +39,31 @@ jobs:
      run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
    - name: Run unit tests and assemble debug APK through the verified Wrapper
-     run: ./gradlew --no-daemon --stacktrace clean testDebugUnitTest assembleDebug
+     shell: bash
+     run: |
+      set -uo pipefail
+      log_file="$(mktemp)"
+      for attempt in 1 2 3; do
+       echo "::group::Gradle validation attempt ${attempt}/3"
+       set +e
+       ./gradlew --no-daemon --stacktrace clean testDebugUnitTest assembleDebug 2>&1 | tee "$log_file"
+       gradle_status=${PIPESTATUS[0]}
+       set -e
+       echo "::endgroup::"
+       if [ "$gradle_status" -eq 0 ]; then
+        exit 0
+       fi
+       if ! grep -Eqi 'status code (429|5[0-9][0-9])|Too Many Requests|Connection reset|Read timed out|connect timed out' "$log_file"; then
+        exit "$gradle_status"
+       fi
+       if [ "$attempt" -eq 3 ]; then
+        echo "::error::Gradle dependency resolution still failed after three attempts."
+        exit "$gradle_status"
+       fi
+       delay=$((20 * (2 ** (attempt - 1))))
+       echo "::warning::Transient repository/network failure; retrying in ${delay}s."
+       sleep "$delay"
+      done
    - name: Verify APK package metadata and debug signature
      shell: bash
      run: |
