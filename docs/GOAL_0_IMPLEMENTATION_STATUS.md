@@ -3,7 +3,7 @@
 **Goal:** Native Android browser core  
 **Repository:** `PeareMichael/Syntax`  
 **Working branch:** `implementation/android-browser-foundation`  
-**Latest verified browser source commits:** `e84700d09dad6d6dbfec1781a74300b9bf381efd` (IDN normalization), `390ddd843519339c3283f0131505e9df08391cc3` (resolver tests), `404411b51e167887ac6d21d941c473b6b4039b41` (WebView lifecycle), `46fcd4a222abd7660ae095301366a923f63fac5a` (lifecycle instrumentation), `c828dffc9ad6277d867fc8e9d14016bfa6e72b31` (HTTP browsing policy), and `7a3dc07a45477dbf09edfe92c3d8e0d5fac4db33` (HTTP policy instrumentation assertion), `3f2eeafe130b79d078c02be15899a49108ba0cd0` (host-and-port address parsing), and `7f316cfb29a1ee6144e31595915b8a55006c1855` (host-and-port regression tests)  
+**Latest verified browser source commits:** `e84700d09dad6d6dbfec1781a74300b9bf381efd` (IDN normalization), `390ddd843519339c3283f0131505e9df08391cc3` (resolver tests), `404411b51e167887ac6d21d941c473b6b4039b41` (WebView lifecycle), `46fcd4a222abd7660ae095301366a923f63fac5a` (lifecycle instrumentation), `c828dffc9ad6277d867fc8e9d14016bfa6e72b31` (HTTP browsing policy), and `7a3dc07a45477dbf09edfe92c3d8e0d5fac4db33` (HTTP policy instrumentation assertion), `3f2eeafe130b79d078c02be15899a49108ba0cd0` (host-and-port address parsing), `7f316cfb29a1ee6144e31595915b8a55006c1855` (host-and-port regression tests), and `19019ce99428beea35f0477ab50249f3e03d9f58` (collision-safe download names) and `eec9ff197596feb198550870a463497f8f47547a` (download-name instrumentation tests)  
 **Latest coordination record:** `14f5cba344b514df368c6687e6a5fdea72b879c5` (Device 2 V0.7 host handoff response; documentation only)  
 **Status:** Active implementation; not accepted as complete.
 
@@ -19,7 +19,7 @@
 - [x] History recording, listing and clear-all.
 - [x] Up to 8 tabs, tab creation/switch/close and lazy URL-session restoration.
 - [x] Android DownloadManager integration, download list/status, cancel and open completed file.
-- [x] Sanitised download filenames.
+- [x] Sanitised, bounded, collision-resistant download filenames. Each download receives a unique suffix while retaining its file extension (source commit `19019ce99428beea35f0477ab50249f3e03d9f58`).
 - [x] User-mediated camera/microphone/location prompts, optional remembered per-origin allow/block decisions, a site-permission management/revocation screen and Android runtime permission checks.
 - [x] Sensitive camera/microphone/location permission requests are denied for non-HTTPS origins; remembered site decisions are stored only for HTTPS origins. Source and instrumentation assertion saved/read-back verified in commits `5cd608d3ff1609d16ca028a0904cecc4dae93498`, `63e711fb80aa6f3327b20cc3a5e9248fd58ed94c` and `9a3bd7caaae7566c4bf45eff749d5a3b09d4afeb`.
 - [x] Device 2 V0.7 host-integration handoff reviewed and answered in `docs/coordination/DEVICE_2_V0_7_HOST_HANDOFF_RESPONSE.md` (commit `14f5cba344b514df368c6687e6a5fdea72b879c5`). The response confirms that the current Goal 0 branch does not provide a plugin runtime/bridge and keeps Device 2 host integration gated.
@@ -34,6 +34,7 @@
 
 - [x] Instrumentation coverage added for homepage persistence/validation, bookmark CRUD/edit, history, tab-session persistence, download filename sanitisation and site permission remember/revoke.
 - [x] API 35 instrumentation assertion added to verify that explicit HTTP browsing is enabled at the Android application policy layer while the existing WebView mixed-content restriction remains in force (test source commit `7a3dc07a45477dbf09edfe92c3d8e0d5fac4db33`); execution is pending.
+- [x] API 35 instrumentation assertions added for collision-safe download destination names, extension preservation and filename length bounds (test source commit `eec9ff197596feb198550870a463497f8f47547a`); execution is pending.
 - [x] Instrumentation assertion added to reject remembered permission grants for insecure HTTP origins; execution remains pending with the API 35 suite.
 - [x] Instrumentation test source added for RSA-signed manifest verification, manifest tampering rejection and APK digest mismatch rejection.
 - [x] JVM unit tests passed on earlier source snapshot: unit-test workflow run #11 passed on implementation commit `db37f2acfb0d391c80dff958e3241815b5324322`; run #12 also passed on the subsequent documentation/policy-only commit `16e933d222aa1045802c1c1c9a1789dbd524b2f6` (source unchanged). The later IDN normalization and test additions have not yet been executed.
