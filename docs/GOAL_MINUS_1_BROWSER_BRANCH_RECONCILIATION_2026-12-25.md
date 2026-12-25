@@ -1,0 +1,144 @@
+# SYNTAX Goal -1 — Browser Branch and CI Reconciliation (Initial)
+
+**Snapshot:** 2026-12-25  
+**Repository:** `PeareMichael/Syntax`  
+**Working branch:** `goal-minus-1/project-consolidation`  
+**Purpose:** Record the first direct branch-to-branch comparison of the Android browser implementation family and correlate the available CI job-step evidence. This is an intermediate audit, not canonical-source selection.
+
+## 1. Browser branch lineage and comparison
+
+The initial browser foundation is on `implementation/android-browser-foundation` (head `2c7229ac8b6d1802db7e06fb096e19924181385d`). Direct comparison results:
+
+| Base | Compared branch | Relationship | Ahead / behind | Changed paths |
+|---|---|---|---:|---:|
+| `implementation/android-browser-foundation` | `improvements/browser-p1-hardening` | diverged | 30 / 1 | 10 |
+| `improvements/browser-p1-hardening` | `recovery/browser-p1-test-and-build-gates` | ahead | 23 / 0 | 6 |
+| `recovery/browser-p1-test-and-build-gates` | `fix/browser-session-restore-test-access` | behind | 0 / 19 | 0 |
+| `recovery/browser-p1-test-and-build-gates` | `fix/api35-webview-main-thread-smoke-test` | diverged | 4 / 53 | 3 |
+| `recovery/browser-p1-test-and-build-gates` | `fix/address-bar-host-port` | diverged | 3 / 53 | 3 |
+| `recovery/browser-p1-test-and-build-gates` | `fix/android-kvm-permissions` | diverged | 2 / 53 | 2 |
+| `recovery/browser-p1-test-and-build-gates` | `safety/manual-approval-for-apk-ci` | diverged | 2 / 53 | 2 |
+| `recovery/browser-p1-test-and-build-gates` | `validation/api35-fix-manual-build-gate` | diverged | 5 / 53 | 4 |
+
+The direct comparisons show:
+- The hardening branch adds a hardened address resolver, a central navigation policy, significantly expanded resolver/navigation tests, updated Activity/test code, and a working-release workflow.
+- The recovery branch is a direct 23-commit descendant of hardening and adds release-only workflow, modifies the working-release workflow, changes instrumentation test/UI thread handling, and adds signing/Actions documentation.
+- The session-restore test-access branch is 19 commits behind recovery and contributes no unique diff against recovery in this comparison. Retain its history, but do not treat it as a stronger current source without new evidence.
+- The API 35, address/port, KVM and manual-build-gate branches each contain unique changes not present in the recovery head. They require selective reconciliation; do not replace the recovery branch wholesale with any of them.
+- `validation/api35-fix-manual-build-gate` combines API 35 test changes and manual build-gate changes in a separate branch, but it is still based on the older browser foundation. Its unique changes must be assessed individually.
+
+## 2. Unique follow-up changes requiring preservation and review
+
+### API 35 WebView instrumentation
+`fix/api35-webview-main-thread-smoke-test` adds 4 commits relative to the recovery branch. Its changed paths are:
+- `app/src/androidTest/java/com/pearemichael/syntax/BrowserEngineSmokeTest.java` (42 additions, 25 deletions).
+- `docs/ANDROID_IMPLEMENTATION_CHECKPOINT.md` (26 additions).
+- `docs/FIRST_TWO_GOALS_ACTION_PLAN.md` (64 additions).
+
+The test change moves WebView, WebSettings, CookieManager and view/window-inset reads onto the instrumentation main thread using `runOnMainSync`, capturing exceptions for assertion on the test thread. This appears to correct a real test-thread access issue, but compile/runtime evidence on the exact branch head is still required. The same test change appears in PR #7's diff.
+
+### Address/port resolver
+`fix/address-bar-host-port` adds 3 commits relative to recovery. Changed paths:
+- `BrowserAddressResolver.java` (14 additions, 1 deletion).
+- `BrowserAddressResolverTest.java` (4 additions, 1 deletion).
+- `ANDROID_BROWSER_FOUNDATION.md` (5 additions).
+
+This is a narrow follow-up to the hardened resolver. Preserve and inspect its exact test cases before integration; do not overwrite the hardened resolver with the earlier version.
+
+### KVM workflow
+`fix/android-kvm-permissions` adds 2 commits relative to recovery. It changes:
+- `.github/workflows/android-browser-build.yml` (11 additions, 16 deletions).
+- `ANDROID_IMPLEMENTATION_CHECKPOINT.md` (26 additions).
+
+PR #2 replaces the optional KVM/TCG detection fallback with a udev rule that attempts to expose `/dev/kvm`, then fails if the device is unavailable and forces emulator acceleration. This is an environment-specific CI experiment, not automatically a correctness improvement. Retain the experiment and compare runner constraints before selecting a workflow. Avoid assuming a GitHub-hosted runner permits arbitrary udev/device-node changes.
+
+### Manual APK-build approval gate
+`safety/manual-approval-for-apk-ci` adds 2 commits relative to recovery. It changes:
+- `.github/workflows/android-browser-build.yml` (8 additions).
+- `ANDROID_IMPLEMENTATION_CHECKPOINT.md` (26 additions).
+
+PR #3 introduces a required explicit `workflow_dispatch` approval input and an `if` condition that skips the build job for other events. However, the earlier PR #1 workflow includes a `push` trigger for the browser branch. The approval gate must be verified in the final integrated workflow, not inferred from the presence of an input alone. PR #7 also contains a manual gate in its workflow diff. The consolidated workflow must not run an APK build automatically on push or pull request.
+
+### Combined API 35 + manual gate
+`validation/api35-fix-manual-build-gate` adds 5 commits relative to recovery and changes:
+- `.github/workflows/android-browser-build.yml` (8 additions).
+- `BrowserEngineSmokeTest.java` (42 additions, 25 deletions).
+- `ANDROID_IMPLEMENTATION_CHECKPOINT.md` (26 additions).
+- `FIRST_TWO_GOALS_ACTION_PLAN.md` (64 additions).
+
+This is useful evidence of the intended combined fix, but it is not a replacement for the cumulative hardening/recovery code. Assess and transplant only reviewed changes after checking parent history and exact workflow semantics.
+
+## 3. Pull request-specific findings
+
+All PRs #1–#10 were returned open and draft, with `merged=false`.
+
+- **PR #1** (`implementation/android-browser-foundation` → `main`): 28 files, +1,418 lines. Introduces the Android app, Gradle wrapper/build, browser UI, initial tests and CI. Its original Android debug workflow has a `push` trigger for the implementation branch, so the initial form can automatically build on push. Do not adopt this trigger as-is.
+- **PR #2** (`fix/android-kvm-permissions` → implementation branch): 1 workflow file, +11/-16. Forces KVM through a udev/device-node change; experimental and runner-dependent.
+- **PR #3** (`safety/manual-approval-for-apk-ci` → implementation branch): 1 workflow file, +8. Adds explicit dispatch approval condition. Verify it is carried into the selected final workflow.
+- **PR #4** (`docs/consolidated-syntax-operating-contract` → implementation branch): 4 files, +260/-186. Consolidates the operating contract and replaces duplicate development-button text with an index. The canonical operating contract is valuable, but its content must be reconciled with current Goal -1 button rules.
+- **PR #5** (`fix/api35-webview-main-thread-smoke-test` → implementation branch): 2 files, +106/-25. Moves instrumentation WebView checks to the main thread; follow-up evidence still needed.
+- **PR #6** (`recovery/browser-p1-test-and-build-gates` → hardening branch): 6 files, +481/-54. Adds a signed development release workflow with explicit approval, revises the working-release workflow, updates instrumentation and adds signing/Actions documentation. This is the latest cumulative browser candidate among the primary branches, not yet canonical.
+- **PR #7** (`validation/api35-fix-manual-build-gate` → implementation branch): 3 files, +114/-25. Combines explicit build approval and API 35 instrumentation corrections in an older-base branch.
+- **PR #8** (`recovery/development-identities-verified` → main): 1 documentation file, +19. Records successful read-only development identity validation; it does not authorize signing/building.
+- **PR #9** (`goals/syntax-core-foundation` → main): 2 documentation files, +40. Records Goal 0 product acceptance. Goal -1 is now the higher-priority prerequisite, not a cancellation of Goal 0.
+- **PR #10** (`goal-minus-1/project-consolidation` → main): current Goal -1 work order, roadmap update and this initial repository inventory. It remains draft and unmerged.
+
+## 4. Workflow run evidence reviewed
+
+### Latest observed Android debug run
+Run **51682603387**:
+- Workflow: SYNTAX Android browser debug build.
+- Branch: `implementation/android-browser-foundation`.
+- Exact commit: `2c7229ac8b6d1802db7e06fb096e19924181385d`.
+- Job: `android-debug`, job ID `159761455055`.
+- Overall conclusion: **failure**.
+- Completed step results:
+  1. Set up job — success.
+  2. Checkout — success.
+  3. Set up JDK 17 — success.
+  4. Gradle Wrapper setup — success.
+  5. Android SDK install — success.
+  6. Wrapper JAR checksum — success.
+  7. Unit tests and debug APK assembly — success.
+  8. APK package metadata and debug signature verification — success.
+  9. Emulator acceleration selection — success.
+  10. API 35 emulator browser-engine smoke tests — **failure**.
+  11. Emulator probe log capture — success.
+  12. Artifact upload — success.
+
+The failing step is identified, but the failure's root cause has not yet been recovered from job logs. Do not guess the cause. This is strong evidence that JVM tests and APK assembly passed on this exact commit, but the API 35 emulator instrumentation gate did not pass.
+
+### Earlier successful Android debug run
+Run **51665026405** completed successfully on an earlier implementation branch commit (the run's exact commit and job evidence must be retained with the run record). It does not validate the newer branch head or the latest API 35 instrumentation changes. The latest failed run takes precedence for the current head's acceptance state.
+
+### Contract validation run
+Run **51658834316**, job `schema-and-fixtures`, job ID `159682779451`, completed successfully. All 12 named setup/validation/generation/probe steps completed successfully. This supports the reported schema/fixture/JCS/ZIP-reference-harness results only; it does not prove a production plugin host, package extractor, publisher trust implementation or Android runtime.
+
+### Development identity verification
+Run **51682328730**, job `Verify development secret presence and formats`, job ID `159760552258`, completed successfully. Its one substantive validation step passed. It was read-only; it did not build or sign an APK. Secret values were not accessed or recorded in this audit.
+
+## 5. Preliminary implementation disposition
+
+| Area | Current classification | Next action |
+|---|---|---|
+| Initial Android app and WebView | Implemented, not yet accepted as integrated baseline | Review latest source and compile/test evidence |
+| Hardened address resolver | Implemented; focused local JVM evidence previously recorded | Inspect follow-up host/port changes and retain tests |
+| Navigation policy | Implemented on hardening/recovery line | Verify production wiring and all scheme/redirect cases |
+| Browser UI/session state | Implemented prototype | Review lifecycle/session restore tests and settings persistence gap |
+| Browser unit tests | Present on hardening/recovery branches | Run only non-APK source/unit checks where possible; build gate remains approval-controlled |
+| API 35 instrumentation | Present but latest observed run fails at emulator step | Recover logs and reconcile main-thread fix |
+| Android build workflows | Multiple overlapping variants | Consolidate one manually gated workflow; no automatic APK build triggers |
+| Signing workflow | Explicitly gated workflow exists | Preserve; no signing/build dispatch without exact approval |
+| Development identities | Read-only verification run passed | Retain evidence; never expose values |
+
+## 6. Next browser-audit actions
+
+1. Recover the failing step's logs for run `51682603387` if GitHub exposes them through the available read-only API; otherwise record log-access limitation and do not infer root cause.
+2. Inspect and compare full current browser source/test/build configuration from `recovery/browser-p1-test-and-build-gates`, `fix/address-bar-host-port`, and `validation/api35-fix-manual-build-gate`.
+3. Compare every browser test against actual production code, including UI-thread assumptions, session restoration, address parsing, redirect policy, back/forward and settings persistence.
+4. Reconcile the manual approval changes from PRs #3/#7 with the final candidate workflow; remove push-triggered APK build behaviour only in a controlled, tested integration change.
+5. Select a candidate browser baseline only after exact commit and test coverage mapping; do not merge PRs as part of this step.
+
+## 7. Safety and completeness
+
+This reconciliation was read-only. No workflow was dispatched, no APK was built, no signing occurred, no branch or PR was changed, and no source was deleted. The browser baseline remains undecided. This document does not close G-1.1 or Goal -1.
