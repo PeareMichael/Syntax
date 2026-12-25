@@ -80,3 +80,11 @@ Date: 25 December 2026
 - Production updater publisher trust anchor remains blank; no production key was generated, configured, or used. Signed manifest and APK handoff cannot be accepted end-to-end until the user explicitly approves publisher-key configuration and an actual signed release is validated.
 - Remaining updater verification: exercise FileProvider-to-Android-installer handoff on the physical Galaxy A14; validate Android 15 unknown-app-sources permission flow, cancellation/retry, activity recreation, and a real signed update. Also consider a dedicated Android instrumentation test for provider URI grant/access as part of physical-device evidence.
 - Goal 0 remains incomplete. Continue updater integration/security review without publisher-key generation, then complete approved signing and physical-device acceptance. Device 2 remains paused.
+## Exact updater manifest asset-name hardening — 25 December 2026
+
+- Additional review confirmed the release-manifest URL validator accepted any single `.json` filename inside the official SYNTAX release-download path, although the GitHub release API lookup selected the asset named `syntax-update.json`.
+- Tightened the URL validator to require the exact `/PeareMichael/Syntax/releases/download/{tag}/syntax-update.json` path. Added regression cases rejecting another JSON filename, filename case variation, and query-string mutation.
+- Implementation change commits: `61ce787db38b167868316824988646179f3eabe4` and `187e8acb67720b037c71b72cce40e5e50eea5404`.
+- Current branch head at this checkpoint: `187e8acb67720b037c71b72cce40e5e50eea5404`.
+- CI workflows for the exact current head are running: unit tests [51807651819](https://github.com/PeareMichael/Syntax/actions/runs/51807651819) and Android build [51807651821](https://github.com/PeareMichael/Syntax/actions/runs/51807651821). Their final conclusions are not yet available; do not claim this new change has passed until both finish successfully.
+- No production publisher key was created, configured, or requested. The trust anchor remains blank. No release APK or phone installation was performed.
