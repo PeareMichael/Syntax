@@ -68,7 +68,7 @@ public final class BrowserDownloadStore {
         DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
         request.setTitle(fileName);
         request.setDescription("Downloading with SYNTAX");
-        request.setMimeType(mimeType);
+        if (mimeType != null && !mimeType.trim().isEmpty()) request.setMimeType(mimeType);
         request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName);
         if (userAgent != null && !userAgent.trim().isEmpty()) {
@@ -115,12 +115,20 @@ public final class BrowserDownloadStore {
     }
 
     public static String sanitizeFileName(String input) {
-        String value = input == null ? "download" : input.trim();
-        value = value.replaceAll("[\\\\/\\\\\\\\:*?\\\"<>|\\\\p{Cntrl}]", "_");
-        value = value.replaceAll("^\\\\.+", "");
-        if (value.isEmpty()) value = "download";
-        if (value.length() > 120) value = value.substring(0, 120);
-        return value;
+        String value = input == null ? "" : input.trim();
+        StringBuilder safe = new StringBuilder();
+        for (int i = 0; i < value.length(); i++) {
+            char character = value.charAt(i);
+            boolean unsafe = character == '/' || character == '\\\\'
+                || character == ':' || character == '*' || character == '?'
+                || character == '"' || character == '<' || character == '>'
+                || character == '|' || Character.isISOControl(character);
+            safe.append(unsafe ? '_' : character);
+        }
+        while (safe.length() > 0 && safe.charAt(0) == '.') safe.deleteCharAt(0);
+        if (safe.length() == 0) safe.append("download");
+        if (safe.length() > 120) safe.setLength(120);
+        return safe.toString();
     }
 
     private void remember(long id) {
