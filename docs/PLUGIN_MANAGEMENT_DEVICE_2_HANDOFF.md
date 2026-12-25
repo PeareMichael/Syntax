@@ -135,7 +135,7 @@ Device 2 independently delivers a tested, modular, built-in Plugin Management Sy
 
 ## Device 2 completion record
 
-PMS 0.1–0.6 has been implemented on `work/plugin-management-device-2`. The closeout report records changed files, commit SHAs, exact Device 1 comparison, tests and limitations. The final JVM run passed **85 tests, 0 failures, 0 errors, 0 skipped** on tested code head `4f4786326ecce80ac1c97ae3670d8f35bb3f2fc7` ([run 51839559607](https://github.com/PeareMichael/Syntax/actions/runs/51839559607)).
+PMS 0.1–0.6 has been implemented on `work/plugin-management-device-2`. The closeout report records changed files, commit SHAs, exact Device 1 comparison, tests and limitations. The final JVM run passed **85 tests, 0 failures, 0 errors, 0 skipped**, and Android instrumentation test sources compiled, on head `938c9790f37a93bfac7e9ffae0c79749e4a49cb5` ([run 51839744414](https://github.com/PeareMichael/Syntax/actions/runs/51839744414)).
 
 The built-in UI manages records and consent decisions; it does not run plugin code. The package adapter is a fake/test boundary, not a real installer. Device 1's host APK updater remains separate. No Device 1 files or release/signing settings were changed.
 
