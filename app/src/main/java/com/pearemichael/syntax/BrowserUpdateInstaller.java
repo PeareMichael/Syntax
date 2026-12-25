@@ -230,7 +230,14 @@ public final class BrowserUpdateInstaller {
         File[] files = directory.listFiles();
         if (files == null) return;
         long expiry = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L;
+        Context app = context.getApplicationContext();
+        if (app == null) app = context;
+        boolean hasPendingMetadata = app.getSharedPreferences(
+                PENDING_PREFERENCES, Context.MODE_PRIVATE).contains(PENDING_URI_KEY);
         File retainedArchive = findPendingArchive(context, directory);
+        // Distinguish absent metadata (ordinary orphan cleanup) from metadata that exists
+        // but cannot be trusted or resolved. In the latter case, preserve every candidate.
+        if (hasPendingMetadata && retainedArchive == null) return;
         for (File file : files) {
             if (!file.isFile() || !isSafeRetainedFilename(file.getName())
                     || file.lastModified() >= expiry) continue;
