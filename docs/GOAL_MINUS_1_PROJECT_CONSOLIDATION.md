@@ -134,7 +134,7 @@ Deliver:
 
 Read back every authoritative GitHub change and record exact branch, commit SHA, file path and blob SHA. No work is complete merely because a file was written or a workflow was configured.
 
-The latest branch-head, PR-state and direct comparison snapshot is recorded in [Goal -1 Repository Reconciliation Update](GOAL_MINUS_1_REPOSITORY_RECONCILIATION_UPDATE_2026-12-25.md). The latest exact-head CI evidence is recorded in [Goal -1 Verification Checkpoint](GOAL_MINUS_1_VERIFICATION_CHECKPOINT_2026-12-25.md); it supersedes the earlier pending/failing validation snapshot for the tested head without erasing that history. It refreshes the initial inventory but explicitly leaves pairwise sibling-branch provenance and contribution-by-contribution disposition open.
+The latest branch-head, PR-state and direct comparison snapshot is recorded in [Goal -1 Repository Reconciliation Update](GOAL_MINUS_1_REPOSITORY_RECONCILIATION_UPDATE_2026-12-25.md). The latest exact-head CI evidence is recorded in [Goal -1 Verification Checkpoint](GOAL_MINUS_1_VERIFICATION_CHECKPOINT_2026-12-25.md); it supersedes the earlier pending/failing validation snapshot for the tested head without erasing that history. The all-PR history, review, comment and event snapshot is recorded in [Goal -1 Pull Request History Audit](GOAL_MINUS_1_PULL_REQUEST_HISTORY_AUDIT_2026-12-25.md). It refreshes the initial inventory but explicitly leaves pairwise sibling-branch provenance and contribution-by-contribution disposition open.
 
 ## 4. Initial repository evidence already identified
 
