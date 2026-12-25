@@ -250,3 +250,17 @@ This corrects the preliminary statement that the failure root cause was unknown.
 - The run output states signature verification is stubbed and no production ZIP parser, production trust, broker or Android runtime is claimed.
 
 **Resolved:** 80 is the tested count for this run; 48 is an earlier checkpoint/stale summary. The 42 generated ZIPs are transient CI inputs, not a committed binary corpus.
+
+
+## 14. Latest contract validation — 25 December 2026
+
+Run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/51695506772), job `159804077345`, completed successfully on runner commit `2761df407b6421a30122c534b452e9158e804b03`, pinned contract snapshot `e92f3f44001f524fb1ce3f40ef75e1f4d90d0784`.
+
+- Python semantic/reference validator: **82 checks passed**.
+- Four Draft 2020-12 schemas passed.
+- Ajv passed 10 positive fixtures and 3 expected-rejection fixtures, including the two diagnostics lifecycle events.
+- 42 deterministic hostile ZIP vectors generated twice with matching hashes.
+- Commons Compress structural probe: 26 early rejections, 16 deferred.
+- Python package-stage reference checks passed, including streaming checks.
+
+This supersedes run 51658834316 as the latest contract-validation evidence. It remains reference validation only; production parser/extraction, real signature verification, production trust, plugin runtime and Android device behaviour remain unproven.
