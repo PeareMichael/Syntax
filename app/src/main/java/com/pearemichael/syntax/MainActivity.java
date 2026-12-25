@@ -915,7 +915,7 @@ public final class MainActivity extends Activity {
    final Uri result=verified;
    final Exception problem=failure;
    runOnUiThread(()->{
-    if(updateDownloadWorker==Thread.currentThread())updateDownloadWorker=null;
+    updateDownloadWorker=null;
     if(waiting.isShowing())waiting.dismiss();
     if(isFinishing()||isDestroyed())return;
     if(problem!=null){
@@ -1155,6 +1155,7 @@ public final class MainActivity extends Activity {
   super.onSaveInstanceState(out);
  }
  @Override protected void onDestroy(){
+  if(updateDownloadWorker!=null){updateDownloadWorker.interrupt();updateDownloadWorker=null;}
   if(pendingFileChooserCallback!=null)pendingFileChooserCallback.onReceiveValue(null);
   pendingFileChooserCallback=null;pendingFileChooserWebView=null;
   if(pendingMediaDialog!=null){pendingMediaDialog.dismiss();pendingMediaDialog=null;}
