@@ -42,6 +42,7 @@ public final class MainActivity extends Activity {
  private int selectedTab=0;
  private LinearLayout browserContainer;
  private Button tabsButton,downloadsButton,reloadButton;
+ private AlertDialog tabDialog;
  private final java.util.HashSet<WebView> loadingTabs=new java.util.HashSet<>();
  private static final int REQUEST_SITE_MEDIA=7101, REQUEST_SITE_LOCATION=7102;
  private static final int REQUEST_INSTALL_PERMISSION=7103;
@@ -752,18 +753,51 @@ public final class MainActivity extends Activity {
  }
  private void showTabs(){
   if(tabs.isEmpty())return;
-  CharSequence[] labels=new CharSequence[tabs.size()];
+  LinearLayout list=new LinearLayout(this);
+  list.setOrientation(LinearLayout.VERTICAL);
+  int inset=dp(12);
+  list.setPadding(inset,dp(4),inset,dp(4));
   for(int i=0;i<tabs.size();i++){
+   final int tabIndex=i;
    WebView view=tabs.get(i);
    String title=view.getTitle();
-   labels[i]=(i==selectedTab?"● ":"")+((title==null||title.trim().isEmpty())?"New tab":title)
+   String label=((i==selectedTab)?"● ":"")+((title==null||title.trim().isEmpty())?"New tab":title)
        +"\n"+tabUrls.get(i);
+   LinearLayout row=new LinearLayout(this);
+   row.setGravity(Gravity.CENTER_VERTICAL);
+   Button select=button(label,i==selectedTab);
+   select.setTextSize(12);
+   select.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+   select.setMaxLines(2);
+   select.setContentDescription("Switch to tab "+(i+1)+": "+tabUrls.get(i));
+   row.addView(select,new LinearLayout.LayoutParams(0,dp(58),1f));
+   Button close=button("×",false);
+   close.setTextSize(20);
+   close.setContentDescription("Close tab "+(i+1));
+   LinearLayout.LayoutParams closeParams=new LinearLayout.LayoutParams(dp(48),dp(48));
+   closeParams.leftMargin=dp(8);
+   row.addView(close,closeParams);
+   select.setOnClickListener(v->{
+    if(tabIndex<tabs.size())switchTab(tabIndex);
+    if(tabDialog!=null)tabDialog.dismiss();
+   });
+   close.setOnClickListener(v->{
+    if(tabDialog!=null)tabDialog.dismiss();
+    closeTab(tabIndex);
+    if(!tabs.isEmpty())showTabs();
+   });
+   LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,-2);
+   rowParams.bottomMargin=dp(6);
+   list.addView(row,rowParams);
   }
-  new AlertDialog.Builder(this).setTitle("Open tabs")
-      .setItems(labels,(dialog,which)->manageTab(which))
+  android.widget.ScrollView scroll=new android.widget.ScrollView(this);
+  scroll.addView(list);
+  tabDialog=new AlertDialog.Builder(this).setTitle("Open tabs ("+tabs.size()+")")
+      .setView(scroll)
       .setPositiveButton("New tab",(dialog,which)->createTab(
           BrowserPreferences.getHomePage(this),true))
-      .setNegativeButton("Close",null).show();
+      .setNegativeButton("Done",null).create();
+  tabDialog.show();
  }
  private void manageTab(int index){
   if(index<0||index>=tabs.size())return;
