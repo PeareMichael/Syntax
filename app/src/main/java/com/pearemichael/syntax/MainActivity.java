@@ -786,8 +786,7 @@ public final class MainActivity extends Activity {
    browser=null;
    createTab(BrowserPreferences.getHomePage(this),true);
   }else{
-   if(index<selectedTab)selectedTab--;
-   else if(index==selectedTab)selectedTab=Math.min(index,tabs.size()-1);
+   selectedTab=BrowserTabSelection.afterClose(selectedTab,index,tabs.size());
    switchTab(selectedTab);
   }
   updateTabCount();
