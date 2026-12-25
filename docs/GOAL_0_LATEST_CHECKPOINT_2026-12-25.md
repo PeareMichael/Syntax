@@ -51,3 +51,16 @@ Date: 25 December 2026
 - Device 2 remains paused; its plugin is not a prerequisite for this Device 1 checkpoint.
 
 **Next:** prepare the approved personal-use signed release build using the existing SYNTAX Android signing identity, while preserving the current debug APK bundle as test evidence; then complete actual Galaxy A14 installation and browser acceptance checks with recorded results. No release publication or PR merge is implied.
+
+## Personal-use signed release build — workflow 51793816455 — 25 December 2026
+
+- Release build branch: `device1/personal-release-build`; source commit: `7e60a4dc04c67b3c1629d6597e95aecaf5755283`.
+- Workflow [51793816455](https://github.com/PeareMichael/Syntax/actions/runs/51793816455) completed successfully. All job steps passed, including existing keystore fingerprint verification, JVM tests, signed release assembly, package/version checks, zip alignment, apksigner verification against the recorded SYNTAX certificate, artifact upload, and temporary keystore cleanup.
+- The existing PKCS12 signing identity was used; no new key was generated or substituted. Expected certificate SHA-256: `03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC`.
+- Personal-use APK: `com.pearemichael.syntax`, versionCode 1, versionName `0.1.0-foundation`, size 682,694 bytes, SHA-256 `2cb5b609f6ca2b5da814acb4f15fc3b369d76cd55ac0b3fc99f7ae31c8f07df3`.
+- Artifact [syntax-personal-use-signed-release-apk, ID 17851726687](https://github.com/PeareMichael/Syntax/actions/runs/51793816455/artifacts/17851726687) contains the release APK and release evidence record; expires 26 December 2026. The artifact was downloaded and inspected; the APK's SHA-256 matches the workflow summary.
+- Draft PR [#14](https://github.com/PeareMichael/Syntax/pull/14) carries the release-signing configuration and workflow back to the Device 1 implementation branch. It remains unmerged.
+- This is a signed personal-use build, not a public GitHub Release or Play Store publication. Physical installation and Galaxy A14 operation have not yet been performed; no device acceptance is claimed.
+- The debug validation bundle remains separate and is not the release APK. Device 2 remains paused.
+
+**Next:** complete actual Galaxy A14 installation and browser acceptance using the signed personal-use APK, then record evidence. Preserve the existing signing identity; do not publish or merge without the established review gates.
