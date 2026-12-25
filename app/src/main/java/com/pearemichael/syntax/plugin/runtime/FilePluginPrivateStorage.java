@@ -47,13 +47,16 @@ public final class FilePluginPrivateStorage implements PluginHostBroker.PrivateS
     }
     private File directory(String id)throws IOException{
         if(id==null||!id.matches("[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*"))throw new IllegalArgumentException("Invalid plugin ID");
-        File d=new File(root,id).getCanonicalFile(),r=root.getCanonicalFile();
-        if(!d.toPath().startsWith(r.toPath()))throw new SecurityException("Invalid storage path");
-        if(Files.isSymbolicLink(d.toPath()))throw new SecurityException("Symlinks are not allowed");return d;
+        File candidate=new File(root,id).getAbsoluteFile();
+        if(Files.isSymbolicLink(candidate.toPath()))throw new SecurityException("Symlinks are not allowed");
+        File d=candidate.getCanonicalFile(),r=root.getCanonicalFile();
+        if(!d.toPath().startsWith(r.toPath()))throw new SecurityException("Invalid storage path");return d;
     }
     private File file(String id,String key)throws IOException{
         if(key==null||!key.matches("[a-z0-9][a-z0-9._-]{0,127}"))throw new IllegalArgumentException("Invalid key");
-        File d=directory(id),f=new File(d,key+".json").getCanonicalFile();
-        if(!f.toPath().startsWith(d.toPath())||Files.isSymbolicLink(f.toPath()))throw new SecurityException("Invalid storage path");return f;
+        File d=directory(id),candidate=new File(d,key+".json").getAbsoluteFile();
+        if(Files.isSymbolicLink(candidate.toPath()))throw new SecurityException("Symlinks are not allowed");
+        File f=candidate.getCanonicalFile();
+        if(!f.toPath().startsWith(d.toPath()))throw new SecurityException("Invalid storage path");return f;
     }
 }

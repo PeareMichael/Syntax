@@ -137,4 +137,19 @@ public final class PluginHostRuntimeTest {
         public java.util.List<PluginRecord> list(){return java.util.Collections.unmodifiableList(new java.util.ArrayList<>(records.values()));}
         public boolean remove(String id){return records.remove(id)!=null;}
     }
+
+    @Test public void storageRejectsPluginNamespaceSymlinks()throws Exception{
+        File storageRoot=new File(dir,"syntax-plugin-data");File target=new File(storageRoot,ID);
+        assertTrue(target.mkdirs()||target.isDirectory());
+        File alias=new File(storageRoot,"alias.plugin");
+        Files.createSymbolicLink(alias.toPath(),target.toPath());
+        FilePluginPrivateStorage storage=new FilePluginPrivateStorage(dir);
+        assertThrows(SecurityException.class,()->storage.get("alias.plugin","item"));
+    }
+    @Test public void runtimeManagerRejectsSymlinkPackageDirectories()throws Exception{
+        File outside=Files.createTempDirectory("syntax-outside").toFile();
+        Files.createSymbolicLink(new File(packageRoot,ID).toPath(),outside.toPath());
+        PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new File(path,"entry.js"),(id,path,entry)->new FakeEngine(),packageRoot,100);
+        try{assertThrows(SecurityException.class,()->manager.start(ID));}finally{delete(outside);}
+    }
 }

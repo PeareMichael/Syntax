@@ -30,12 +30,21 @@ public final class PluginRuntimeManager {
     public synchronized RuntimeHandle start(String id)throws Exception{
         if(active!=null)throw new IllegalStateException("Only one plugin runtime may be active");
         PluginRecord record=plugins.get(id);if(record==null||record.state!=PluginRecord.State.ENABLED)throw new SecurityException("Plugin must be enabled");
-        File root=packageRoot.getCanonicalFile(),dir=new File(root,id).getCanonicalFile();
-        if(!dir.toPath().startsWith(root.toPath())||!dir.isDirectory()||Files.isSymbolicLink(dir.toPath()))throw new SecurityException("Package directory is not admitted");
+        File root=packageRoot.getCanonicalFile();
+        File candidateDirectory=new File(root,id).getAbsoluteFile();
+        if(Files.isSymbolicLink(candidateDirectory.toPath()))throw new SecurityException("Package directory symlink rejected");
+        File dir=candidateDirectory.getCanonicalFile();
+        if(!dir.toPath().startsWith(root.toPath())||!dir.isDirectory())throw new SecurityException("Package directory is not admitted");
         PluginHostBroker.Session session=broker.openSession(id);PluginRuntimeEngine engine=null;
         try{
-            File entry=admission.verifyAndResolveEntryPoint(id,dir).getCanonicalFile();
-            if(!entry.toPath().startsWith(dir.toPath())||!entry.isFile()||Files.isSymbolicLink(entry.toPath())||entry.length()<1||entry.length()>5L*1024L*1024L)
+            File suppliedEntry=admission.verifyAndResolveEntryPoint(id,dir);
+            if(suppliedEntry==null)throw new SecurityException("Package admission returned no entry point");
+            java.nio.file.Path entryPath=suppliedEntry.getAbsoluteFile().toPath().normalize();
+            if(!entryPath.startsWith(dir.toPath()))throw new SecurityException("Entry point escapes package directory");
+            for(java.nio.file.Path cursor=entryPath;cursor!=null&&cursor.startsWith(dir.toPath());cursor=cursor.getParent())
+                if(Files.isSymbolicLink(cursor))throw new SecurityException("Package entry path contains a symlink");
+            File entry=entryPath.toFile().getCanonicalFile();
+            if(!entry.toPath().startsWith(dir.toPath())||!entry.isFile()||entry.length()<1||entry.length()>5L*1024L*1024L)
                 throw new SecurityException("Package entry point failed admission checks");
             engine=factory.create(id,dir,entry);if(engine==null)throw new IllegalStateException("No runtime engine");
             RuntimeHandle handle=new RuntimeHandle(id,engine,session);
