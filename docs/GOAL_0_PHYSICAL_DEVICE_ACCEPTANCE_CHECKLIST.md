@@ -45,7 +45,7 @@ Record each result as PASS, FAIL, or NOT RUN. Do not infer a pass from CI, sourc
 
 ## Updater status and physical checks
 
-<PRIVATE_PERSON> updater publisher trust is now configured in the existing workflow environment and its private/public key match was verified in CI against the app-pinned public key. The workflow generated and signature-verified the signed update manifest. The manifest points to the planned GitHub release asset.
+The SYNTAX updater publisher trust anchor is now configured in the existing workflow environment and its private/public key match was verified in CI against the app-pinned public key. The workflow generated and signature-verified the signed update manifest. The manifest points to the planned GitHub release asset.
 
 **The in-app update service is not yet operational for public discovery:** the matching APK and signed manifest have not been published together in a GitHub Release. Publication requires separate explicit owner approval. Do not treat the successful CI artifact as a published update.
 
