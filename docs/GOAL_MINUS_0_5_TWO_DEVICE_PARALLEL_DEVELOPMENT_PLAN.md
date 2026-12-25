@@ -1,7 +1,7 @@
 # SYNTAX Goal -0.5 — Engineering Readiness & Development Roadmap
 
 **Priority:** Required phase after Goal -1 and before Goal 0 implementation.  
-**Status:** Accepted; planning and engineering-readiness work only.  
+**Status:** ACTIVE from 25 December 2026; owner accepted Goal -1 and authorised commencement. Planning, audit, stabilisation and APK-free verification only.  
 **Purpose:** Turn the consolidated Goal -1 repository into a stable, understood and actionable engineering baseline, then prepare the coordinated two-device development programme and a complete forward roadmap.
 
 ## 1. Accepted objective
