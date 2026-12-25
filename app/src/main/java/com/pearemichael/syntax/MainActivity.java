@@ -948,7 +948,7 @@ public final class MainActivity extends Activity {
   if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
    new AlertDialog.Builder(this).setTitle("Allow update installation")
        .setMessage("Android requires you to allow SYNTAX to request installation of updates. You can change this permission in system settings.")
-       .setNegativeButton("Cancel",null)
+       .setNegativeButton("Cancel",(dialog,which)->clearPendingUpdate())
        .setPositiveButton("Open settings",(dialog,which)->{
         Intent settings=new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
             Uri.parse("package:"+getPackageName()));
@@ -969,6 +969,7 @@ public final class MainActivity extends Activity {
   try{startActivity(installer);pendingUpdateUri=null;}
   catch(android.content.ActivityNotFoundException error){
    state.edit().remove("expected_version_code").remove("expected_version_name").apply();
+   clearPendingUpdate();
    Toast.makeText(this,"Android package installer is unavailable.",Toast.LENGTH_LONG).show();
   }
  }
@@ -989,6 +990,7 @@ public final class MainActivity extends Activity {
    if(Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls()){
     prepareUpdateInstall();
    }else{
+    clearPendingUpdate();
     Toast.makeText(this,"Update installation permission was not enabled.",Toast.LENGTH_SHORT).show();
    }
   }
