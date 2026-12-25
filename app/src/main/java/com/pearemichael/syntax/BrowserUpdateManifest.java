@@ -135,7 +135,7 @@ public final class BrowserUpdateManifest {
                 || uri.getQuery() != null
                 || uri.getFragment() != null
                 || path == null
-                || !path.matches("/PeareMichael/Syntax/releases/download/[^/]+/[^/]+(?i:\\.apk)")) {
+                || !path.matches("/PeareMichael/Syntax/releases/download/[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*(?i:\\.apk)")) {
                 throw new GeneralSecurityException(
                     "APK URL must be an official HTTPS SYNTAX release asset.");
             }
