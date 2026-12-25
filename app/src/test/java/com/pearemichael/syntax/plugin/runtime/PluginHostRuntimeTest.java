@@ -36,7 +36,7 @@ public final class PluginHostRuntimeTest {
             new FilePluginPrivateStorage(dir));
     }
     @After public void tearDown()throws Exception{delete(dir);}
-    private static void delete(File f)throws Exception{if(f==null||!f.exists())return;File[] c=f.listFiles();if(c!=null)for(File x:c)delete(x);Files.deleteIfExists(f.toPath());}
+    private static void delete(File f)throws Exception{if(f==null||!f.exists())return;if(Files.isSymbolicLink(f.toPath())){Files.deleteIfExists(f.toPath());return;}File[] c=f.listFiles();if(c!=null)for(File x:c)delete(x);Files.deleteIfExists(f.toPath());}
     private static JSONObject request(String id,String method,JSONObject params)throws Exception{
         return new JSONObject().put("protocol",PluginHostBroker.PROTOCOL).put("type","request").put("id",id).put("method",method).put("params",params);
     }
