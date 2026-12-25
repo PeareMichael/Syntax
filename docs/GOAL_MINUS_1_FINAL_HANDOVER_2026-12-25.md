@@ -1,6 +1,6 @@
-# SYNTAX Goal -1 — Final Consolidation and Recovery Handover
+# SYNTAX Goal -1 — Consolidation and Recovery Handover (Provisional — Goal -1 Still Active)
 
-**Status:** Goal -1 work completed on the isolated consolidation branch; this does not merge or publish the branch.
+**Status:** Provisional recovery handover. Consolidation work is substantial, but final contribution-by-contribution commit review, documentation consistency and owner acceptance remain open. This does not merge or publish the branch.
 **Repository:** `PeareMichael/Syntax`
 **Default branch preserved:** `main` at baseline `56492efe1e150f915cd202d71f76d6836ec3c99b`
 **Consolidation branch:** `goal-minus-1/project-consolidation`
@@ -73,3 +73,14 @@ Goal -0.5 remains planning-only. It does not authorise starting implementation, 
 ## 7. Recovery instruction
 
 Resume from branch `goal-minus-1/project-consolidation` at the exact reviewed head recorded above. Read this handover, `README.md`, `docs/MASTER_ROADMAP.md`, `docs/GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md`, `docs/SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md`, and the linked Goal -1 inventory/evidence records before continuing. Do not restart the repository audit or infer that PR #10 has been merged.
+
+
+## 8. Current status correction — 25 December 2026
+
+This provisional handover supersedes its earlier completion wording. The Goal -1 work order is the current authority for remaining work and acceptance.
+
+At the latest audited snapshot, branch `goal-minus-1/project-consolidation` was at `542ca15c40cde1d85e84ba5d616200a7a4049ea4`; PR #10 remained open/draft, unmerged, with 154 commits and 92 changed paths. The contract-family paginated commit and file audit is now recorded in `docs/GOAL_MINUS_1_CONTRACT_BRANCH_PROVENANCE_2026-12-25.md`, and the live PR file comparison is reconciled in the disposition matrix.
+
+The contract/reference workflow on that snapshot passed (run [51703882042](https://github.com/PeareMichael/Syntax/actions/runs/51703882042)). The JVM-only workflow failed before test execution because Maven Central returned HTTP 429 while Gradle resolved dependencies (run [51703882028](https://github.com/PeareMichael/Syntax/actions/runs/51703882028)); a retry was initiated. Do not describe the failed run as a test failure or as a pass.
+
+Remaining Goal -1 work: finish patch-level unique-contribution review across the remaining branch families, reconcile stale historical status wording, read back all final records and obtain owner acceptance. Goal -0.5 is accepted but not started. No APK build, signing, install, emulator/device run, merge, release, publication, deployment, branch deletion or history rewrite was performed.

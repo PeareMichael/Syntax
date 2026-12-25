@@ -197,3 +197,16 @@ The additional non-matrix path not listed in the original 89-row inventory is:
 | `docs/contracts/VALIDATION_RESULTS_2026-12-24.md` | `validation/draft-2020-12` | Preserve as a historical initial 43-check contract-validation record. It is explicitly superseded for current status by `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md` and the later 82-check Goal -1 validation evidence. |
 
 Accordingly, the non-self-referential disposition inventory is 90 paths: the original 89 plus this historical validation record. The matrix itself is the 91st changed path. No path was removed. The final handover and README link to the current evidence and preserve all earlier snapshots as history.
+
+
+## 7. Live PR #10 file-inventory reconciliation — 25 December 2026
+
+The live GitHub PR #10 files endpoint was read back at head `542ca15c40cde1d85e84ba5d616200a7a4049ea4` and returned **92 changed paths**. An exact filename comparison against the disposition table found 90 existing table entries; the two unlisted paths were the matrix itself (intentionally not self-listed) and the final handover document.
+
+The final handover document is now explicitly classified:
+
+| File | Origin | Classification and disposition |
+|---|---|---|
+| `docs/GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md` | `goal-minus-1/project-consolidation` | Recovery/continuity handover. Preserve as a governance and evidence record; its earlier completion wording is superseded by the current Goal -1 status correction while final audit and owner acceptance remain open. |
+
+The disposition table therefore contains 91 non-self paths. The matrix itself is the 92nd changed path. The live PR reports zero removed paths; no file, branch, PR or history was deleted.

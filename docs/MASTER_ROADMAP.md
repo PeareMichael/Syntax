@@ -1,6 +1,6 @@
 # SYNTAX — Master Product Roadmap
 
-**Status:** Goal -1 closeout recorded on the isolated consolidation branch; Goal -0.5 Engineering Readiness & Development Roadmap is the next required phase  
+**Status:** Goal -1 final audit and owner acceptance remain active on the isolated consolidation branch; Goal -0.5 Engineering Readiness & Development Roadmap is accepted as the next phase but is not active yet  
 **Product:** SYNTAX  
 **Primary repository:** https://github.com/PeareMichael/Syntax  
 **Default branch:** `main`  
@@ -12,15 +12,15 @@
 
 ## Highest priority — Goal -1: Full Project Consolidation and Recovery
 
-**Status:** Complete on the isolated consolidation branch. PR #10 remains open/draft and unmerged; no merge to `main` is implied.
+**Status:** Active — final contribution-by-contribution commit review, file disposition, evidence reconciliation and owner acceptance remain open. PR #10 remains open/draft and unmerged; no merge to `main` is implied.
 
 Recover and consolidate all existing SYNTAX work—branches, pull requests, commits, application code, tests, workflows, contracts, architecture, documentation, experiments, decisions and useful future assets—into one authoritative, traceable project starting point. This is a consolidation, not a restart. Preserve useful work and provenance first; classify implementation and evidence accurately; reconcile conflicting plans; select the strongest existing implementation; review and optimise it; and remove only confirmed duplication or unnecessary material after dependencies and future value are understood.
 
-The completed execution record, inventory, classification, preservation decisions, approval boundaries and handover are defined in [Goal -1 — Full Project Consolidation and Recovery](GOAL_MINUS_1_PROJECT_CONSOLIDATION.md) and [the final recovery handover](GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md). This Master Product Roadmap remains the single product roadmap; Goal -1 is its prerequisite recovery phase, not a replacement for the product goals below. The current branch/PR inventory, browser source audit, plugin contract audit and [GitHub Actions/APK build evidence](GOAL_MINUS_1_WORKFLOW_HISTORY_AUDIT_2026-12-25.md) are linked from the work order's evidence index.
+The working execution record, inventory, classification, preservation decisions, approval boundaries and provisional handover are defined in [Goal -1 — Full Project Consolidation and Recovery](GOAL_MINUS_1_PROJECT_CONSOLIDATION.md) and [the recovery handover checkpoint](GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md). The latest status correction in the work order supersedes earlier statements that Goal -1 is fully complete. This Master Product Roadmap remains the single product roadmap; Goal -1 is its prerequisite recovery phase, not a replacement for the product goals below. The current branch/PR inventory, browser source audit, plugin contract audit and [GitHub Actions/APK build evidence](GOAL_MINUS_1_WORKFLOW_HISTORY_AUDIT_2026-12-25.md) are linked from the work order's evidence index.
 
 **Goal -1 safety rule:** no remote branch deletion, PR closure/merge, history rewrite, force-push or irreversible removal without explicit approval. No APK build without exact approval. Preserve useful future plugin, diagnostics, updater, contract, test and architecture work even when it is not needed immediately for Goal 0.
 
-**Next accepted phase:** Goal -0.5 — Engineering Readiness & Development Roadmap. It stabilises the selected codebase, establishes a reproducible baseline, assesses architecture, produces the complete dependency-aware roadmap and prepares two coordinated device/repository workstreams. Goal 0 — SYNTAX Core Foundation becomes the active implementation priority only after Goal -0.5 is complete and accepted. The existing product vision and future independent plugin-platform goals remain in scope.
+**Next accepted phase (not yet active):** Goal -0.5 — Engineering Readiness & Development Roadmap. It stabilises the selected codebase, establishes a reproducible baseline, assesses architecture, produces the complete dependency-aware roadmap and prepares two coordinated device/repository workstreams. Goal -1 remains active until the remaining contribution review and owner acceptance are complete. Goal 0 — SYNTAX Core Foundation becomes the active implementation priority only after Goal -0.5 is complete and accepted. The existing product vision and future independent plugin-platform goals remain in scope.
 
 ---
 

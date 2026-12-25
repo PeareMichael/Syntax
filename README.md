@@ -4,7 +4,7 @@ SYNTAX is a native Android browser foundation designed to grow into a browser wi
 
 ## Current priority
 
-**Goal -1 — Full Project Consolidation and Recovery is complete on the isolated consolidation branch.** The next required phase is Goal -0.5 — Engineering Readiness & Development Roadmap (code stabilisation, reproducible baseline, architecture, full roadmap and two-device coordination). Goal 0 implementation begins only after Goal -0.5 is complete.
+**Goal -1 — Full Project Consolidation and Recovery remains active on the isolated consolidation branch.** Final commit-level contribution review, file disposition, evidence consistency and owner acceptance are still in progress. Goal -0.5 — Engineering Readiness & Development Roadmap is accepted as the next phase, but it does not start until Goal -1 is completed and accepted. Goal 0 implementation remains behind Goal -0.5.
 
 - [Goal -1 final consolidation and recovery handover](docs/GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md)
 - [Goal -1 work order](docs/GOAL_MINUS_1_PROJECT_CONSOLIDATION.md)

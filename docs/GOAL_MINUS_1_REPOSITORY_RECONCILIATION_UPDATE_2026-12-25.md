@@ -122,3 +122,14 @@ The branch now retains the reviewed browser source, bare host:port fix, explicit
 The principal branch-family comparisons and all PR review/inline-comment/issue-comment endpoints have been inspected. The remaining work is unique commit provenance and final contribution-by-contribution file disposition, final documentation/read-back consistency, and the Goal -1 handover. The historical APK build is separately recorded: 100% APK assembly/verification but failed API 35 instrumentation. No APK build or signing operation was initiated from Goal -1.
 
 No original branch or PR was deleted, closed, retargeted or merged. No history rewrite, release, publication or deployment occurred.
+
+
+## 7. Latest exact-head run reconciliation — 25 December 2026
+
+At branch head `542ca15c40cde1d85e84ba5d616200a7a4049ea4`:
+
+- Contract/reference run [51703882042](https://github.com/PeareMichael/Syntax/actions/runs/51703882042) completed successfully. Python semantic checks, independent Ajv schema/fixture checks, deterministic ZIP generation, Commons Compress structural probing and deferred package/streaming reference checks all completed.
+- JVM-only run [51703882028](https://github.com/PeareMichael/Syntax/actions/runs/51703882028) failed during dependency resolution before the JVM test task could execute. Logs identify repeated HTTP 429 responses from Maven Central while resolving transitive dependencies. This is an infrastructure/dependency-resolution failure, not a failing unit assertion.
+- A retry of the failed JVM job was initiated. Record its final conclusion and exact attempt before claiming a current JVM pass.
+
+Both workflows are test/reference-only. Neither assembles an APK, signs, installs, starts an emulator or deploys. The Goal -1 phase remains active pending final patch-level provenance review, documentation reconciliation and owner acceptance.

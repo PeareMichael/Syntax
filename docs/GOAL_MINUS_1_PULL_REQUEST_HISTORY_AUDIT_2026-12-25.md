@@ -68,3 +68,12 @@ This is PR-level history enumeration and high-level classification. It is not ye
 5. Re-read the resulting authoritative records and complete the Goal -1 recovery handover.
 
 **This audit does not advance any later SYNTAX goal.**
+
+
+## 6. Live PR snapshot and audit-scope correction — 25 December 2026
+
+A fresh read of PR #10 at head `542ca15c40cde1d85e84ba5d616200a7a4049ea4` reports **154 commits and 92 changed files**. The PR remains open/draft and unmerged. The live all-state inventory still contains 10 PRs, all open/draft; none has been merged or closed.
+
+The contract-family commit pagination, exact branch-exclusive SHAs, individual commit patches and 33-path comparison are now recorded in `GOAL_MINUS_1_CONTRACT_BRANCH_PROVENANCE_2026-12-25.md`. This advances that family beyond the high-level snapshot described earlier in this document.
+
+**Important:** this remains a PR-level audit, not proof that every unique commit patch across all remaining branch families has been reviewed. Full patch-level contribution mapping and final owner acceptance remain open Goal -1 work. Keep all original refs and PRs preserved. No merge, close, retarget, deletion, force-push, history rewrite, APK build, signing or release is authorised.

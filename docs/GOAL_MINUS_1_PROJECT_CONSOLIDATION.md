@@ -1,7 +1,7 @@
 # SYNTAX Goal -1 — Full Project Consolidation and Recovery
 
 **Priority:** Highest; must be completed before Goal 0 product implementation resumes as the active priority.  
-**Status:** Complete on the isolated consolidation branch; PR #10 remains open/draft and unmerged.  
+**Status:** Active — final contribution provenance, file-level disposition, evidence consistency and owner-acceptance review remain in progress on the isolated consolidation branch; PR #10 remains open/draft and unmerged.  
 **Repository:** `PeareMichael/Syntax`  
 **Baseline branch:** `main`  
 **Baseline commit:** `56492efe1e150f915cd202d71f76d6836ec3c99b`  
@@ -329,3 +329,29 @@ The final branch/PR reconciliation and handover supersede the earlier open-audit
 - The final handover is `docs/GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md`. It explicitly records remaining Android instrumentation/physical-device acceptance and draft plugin-runtime limitations.
 
 No merge, APK build, signing, installation, release, publication, deployment, branch deletion or history rewrite is authorised by this closeout. Goal -0.5 is the next phase, with its expanded scope defined in `docs/GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md`.
+
+
+## 10. Current Goal -1 status correction and remaining work — 25 December 2026
+
+This section supersedes the earlier closeout wording in §9 and any linked document that describes Goal -1 as fully complete. The prior closeout overstated the completeness of contribution-by-contribution review. Goal -1 remains the active phase; Goal -0.5 is accepted as the next phase but has not started.
+
+### Verified work completed
+
+- All 22 branch names and all 10 pull requests were inventoried; original refs remain preserved and all PRs remain open/draft/unmerged.
+- The live PR #10 files endpoint returned 92 changed paths. The disposition matrix now accounts for all 91 non-self paths; the matrix is the 92nd path.
+- The contract family was fully paginated: 177 commit entries on each of `contract/diagnostics-report-v1` and `fix/zip-probe-maven-invocation`, 175 exact shared SHAs and two branch-exclusive commits on each. All four exclusive commits were fetched and their patches inspected. The two tips differ in two paths. The compare from the Goal -1 branch reports the same 33 changed paths for both source refs.
+- Contract requirement → schema → fixture → validator → evidence traceability is recorded in the contract provenance addendum. The validation-plan status now accurately distinguishes the CI-verified reference pipeline from unimplemented production admission/runtime.
+- Latest contract/reference workflow on head `542ca15c40cde1d85e84ba5d616200a7a4049ea4`, run [51703882042](https://github.com/PeareMichael/Syntax/actions/runs/51703882042), succeeded.
+- Latest JVM-only run on that same head, [51703882028](https://github.com/PeareMichael/Syntax/actions/runs/51703882028), failed during dependency resolution because Maven Central returned HTTP 429 rate limits. The Gradle JVM test task did not reach test execution. A retry of the failed JVM job was initiated; its result must be read back.
+
+### Remaining Goal -1 work
+
+1. Complete commit-by-commit patch review and unique-contribution classification across the remaining browser, architecture, operating-contract, signing, validation, goals and recovery branch families. Existing pairwise comparisons and branch inventories are evidence inputs, not substitutes for reviewing each unique patch.
+2. Reconcile each unique material contribution to its exact changed path(s), current consolidated equivalent, disposition and relevant test/workflow evidence.
+3. Review and reconcile stale or contradictory status statements in the historical inventory, PR, browser, workflow and verification records without erasing their dated history.
+4. Re-read the final authoritative files and confirm their exact branch, commit and blob SHAs.
+5. Complete the final owner-acceptance review before closing Goal -1 or starting Goal -0.5.
+
+### Unchanged approval boundaries
+
+No APK build, signing, installation, emulator/device run, merge, release, publication, deployment, branch deletion, PR closure or history rewrite is authorised by this status correction. PR #10 remains open/draft. The separate plugin repository remains untouched and unselected.
