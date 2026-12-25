@@ -288,6 +288,10 @@ public final class BrowserEngineSmokeTest {
                 null, store.getDecision("https://example.com:0/another", SitePermissionStore.CAMERA));
             assertFalse("Malformed port origins must not receive remembered decisions",
                 store.setDecision("https://example.com:bad", SitePermissionStore.CAMERA, true));
+            assertEquals("Malformed origin text must not be converted into a search-provider permission",
+                null, store.getDecision("https://duckduckgo.com", SitePermissionStore.CAMERA));
+            assertFalse("A search query is not a valid permission origin",
+                store.setDecision("not a URL", SitePermissionStore.CAMERA, true));
             assertEquals("Only one remembered decision should exist", 1, store.getAll().size());
             assertTrue("A site decision should be revocable",
                 store.clearDecision("https://example.com", SitePermissionStore.CAMERA));
