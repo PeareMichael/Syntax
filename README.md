@@ -7,6 +7,7 @@ SYNTAX is a native Android browser foundation designed to grow into a browser wi
 **Goal -1 — Full Project Consolidation and Recovery** is the active highest priority. Audit and preserve all previous implementation, tests, workflows, contracts, architecture and decisions; reconcile them into one authoritative starting point before Goal 0 implementation.
 
 - [Goal -1 work order](docs/GOAL_MINUS_1_PROJECT_CONSOLIDATION.md)
+- [Goal -0.5 two-device parallel development plan](docs/GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md)
 - [Master roadmap](docs/MASTER_ROADMAP.md)
 - [Current owner decisions](docs/USER_DECISIONS/MASTER_DECISIONS_2026-12-24.md)
 - [Goal -1 repository inventory](docs/GOAL_MINUS_1_REPOSITORY_INVENTORY_2026-12-25.md)
