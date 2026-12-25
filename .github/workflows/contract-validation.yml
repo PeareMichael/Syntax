@@ -6,6 +6,7 @@ on:
       - contract/diagnostics-report-v1
       - fix/zip-probe-maven-invocation
       - goal-minus-1/project-consolidation
+      - goal-minus-0.5/engineering-readiness
   workflow_dispatch:
 
 permissions:
