@@ -1,7 +1,7 @@
 # SYNTAX Plugin Package Specification
 
 **Format:** `syntax-plugin-zip/1`  
-**Status:** Draft; paired with `PLUGIN_HOST_CONTRACT.md` `0.1.0-draft`.
+**Status:** Draft; paired with `PLUGIN_HOST_CONTRACT.md` `0.2.0-draft`.
 
 ## 1. Archive layout
 
