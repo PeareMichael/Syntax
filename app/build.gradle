@@ -1,4 +1,7 @@
 plugins { id 'com.android.application' }
+
+def syntaxReleaseKeystorePath = System.getenv('SYNTAX_ANDROID_KEYSTORE_PATH')
+
 android {
  namespace 'com.pearemichael.syntax'
  compileSdk 36
@@ -10,11 +13,29 @@ android {
   versionName '0.1.0-foundation'
   testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
  }
+ signingConfigs {
+  release {
+   // Fail closed unless the existing authorised keystore is injected by the
+   // dedicated release workflow. Never commit signing material or passwords.
+   storeFile = new File(syntaxReleaseKeystorePath ?: "${buildDir}/missing-release-keystore.p12")
+   storeType = 'PKCS12'
+   storePassword = System.getenv('SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD') ?: ''
+   keyAlias = System.getenv('SYNTAX_DEV_ANDROID_KEY_ALIAS') ?: ''
+   keyPassword = System.getenv('SYNTAX_DEV_ANDROID_KEY_PASSWORD') ?: ''
+  }
+ }
+ buildTypes {
+  release {
+   minifyEnabled false
+   signingConfig signingConfigs.release
+  }
+ }
  compileOptions {
   sourceCompatibility JavaVersion.VERSION_17
   targetCompatibility JavaVersion.VERSION_17
  }
 }
+
 dependencies {
  testImplementation 'junit:junit:4.13.2'
  androidTestImplementation 'androidx.test:runner:1.6.2'
