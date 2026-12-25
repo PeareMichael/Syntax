@@ -45,8 +45,13 @@ public final class BrowserEngineSmokeTest {
         android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Context context = instrumentation.getTargetContext();
         Intent intent = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        Activity activity = instrumentation.startActivitySync(intent);
+        android.app.Instrumentation.ActivityMonitor monitor =
+            instrumentation.addMonitor(MainActivity.class.getName(), null, false);
+        Activity activity = null;
         try {
+            context.startActivity(intent);
+            activity = monitor.waitForActivityWithTimeout(15000);
+            assertNotNull("SYNTAX MainActivity should launch on the API 35 emulator", activity);
             if (Build.VERSION.SDK_INT >= 35) {
                 ViewGroup content = activity.findViewById(android.R.id.content);
                 View root = content.getChildAt(0);
@@ -116,7 +121,11 @@ public final class BrowserEngineSmokeTest {
                 + ";webViewVersion=" + providerVersion
                 + ";localPage=PASS;securitySettings=PASS");
         } finally {
-            instrumentation.runOnMainSync(activity::finish);
+            if (activity != null) {
+                Activity launchedActivity = activity;
+                instrumentation.runOnMainSync(launchedActivity::finish);
+            }
+            instrumentation.removeMonitor(monitor);
         }
     }
     @Test
