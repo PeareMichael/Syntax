@@ -3,7 +3,7 @@
 **Goal:** Native Android browser core  
 **Repository:** `PeareMichael/Syntax`  
 **Working branch:** `implementation/android-browser-foundation`  
-**Latest verified implementation branch tip at this status update:** `06454c4242c70422aaf2deaf3fcb0c151763fa81`  
+**Latest verified source/test change before this status-document update:** `06454c4242c70422aaf2deaf3fcb0c151763fa81`  
 **Status:** Active implementation; not accepted as complete.
 
 ## Source implementation present
