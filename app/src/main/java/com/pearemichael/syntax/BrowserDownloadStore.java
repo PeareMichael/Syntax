@@ -61,11 +61,20 @@ public final class BrowserDownloadStore {
     static String normalizeDownloadUrl(String inputUrl) {
         if (inputUrl == null || inputUrl.trim().isEmpty()) return null;
         try {
-            java.net.URI uri = new java.net.URI(inputUrl.trim());
+            java.net.URI original = new java.net.URI(inputUrl.trim());
+            String originalScheme = original.getScheme();
+            if (!"http".equalsIgnoreCase(originalScheme)
+                && !"https".equalsIgnoreCase(originalScheme)) {
+                return null;
+            }
+            // Reuse the browser's strict IDN/authority parser, but only after
+            // confirming the download callback supplied an explicit web scheme.
+            String normalized = BrowserAddressResolver.resolveWebAddress(inputUrl.trim());
+            if (normalized == null) return null;
+            java.net.URI uri = new java.net.URI(normalized);
             String scheme = uri.getScheme();
-            String host = uri.getHost();
             int port = uri.getPort();
-            if (scheme == null || host == null || uri.getRawAuthority() == null
+            if (uri.getHost() == null || uri.getRawAuthority() == null
                 || uri.getRawAuthority().endsWith(":") || uri.getUserInfo() != null
                 || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))
                 || (port != -1 && (port < 1 || port > 65535))) {
