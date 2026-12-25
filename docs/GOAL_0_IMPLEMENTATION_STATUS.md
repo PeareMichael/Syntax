@@ -17,6 +17,7 @@
 - [x] Android DownloadManager integration, download list/status, cancel and open completed file.
 - [x] Sanitised download filenames.
 - [x] User-mediated camera/microphone/location prompts, optional remembered per-origin allow/block decisions, a site-permission management/revocation screen and Android runtime permission checks.
+- [x] Sensitive camera/microphone/location permission requests are denied for non-HTTPS origins; remembered site decisions are stored only for HTTPS origins. Source and instrumentation assertion saved/read-back verified in commits `5cd608d3ff1609d16ca028a0904cecc4dae93498`, `63e711fb80aa6f3327b20cc3a5e9248fd58ed94c` and `9a3bd7caaae7566c4bf45eff749d5a3b09d4afeb`.
 - [x] Clear browsing data action for WebView cache/form/history state, cookies, WebStorage, SYNTAX history and remembered site decisions; bookmarks/downloaded files retained.
 - [x] WebView renderer-process termination recovery by replacing the affected tab and reloading its last URL.
 - [x] GitHub latest-release discovery and strict signed-manifest verifier.
@@ -26,6 +27,7 @@
 ## Tests and evidence
 
 - [x] Instrumentation coverage added for homepage persistence/validation, bookmark CRUD/edit, history, tab-session persistence, download filename sanitisation and site permission remember/revoke.
+- [x] Instrumentation assertion added to reject remembered permission grants for insecure HTTP origins; execution remains pending with the API 35 suite.
 - [x] Instrumentation test source added for RSA-signed manifest verification, manifest tampering rejection and APK digest mismatch rejection.
 - [x] JVM unit tests pass on the latest source snapshot: unit-test workflow run #11 passed on implementation commit `db37f2acfb0d391c80dff958e3241815b5324322`; run #12 also passed on the subsequent documentation/policy-only commit `16e933d222aa1045802c1c1c9a1789dbd524b2f6` (source unchanged).
 - [x] Earlier unit-test-only run exposed an incorrect download callback override in `MainActivity`; corrected by moving download handling to `WebView.setDownloadListener` (commit `018705dea3e3a3778b554ca56e85e2a8e85cb51c`). The corrected source subsequently passed unit-test workflows #11 and #12.
