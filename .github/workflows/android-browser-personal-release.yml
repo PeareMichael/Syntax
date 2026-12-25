@@ -16,6 +16,7 @@ jobs:
       SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD }}
       SYNTAX_DEV_ANDROID_KEY_ALIAS: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_ALIAS }}
       SYNTAX_DEV_ANDROID_KEY_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_PASSWORD }}
+      SYNTAX_UPDATE_PRIVATE_KEY: ${{ secrets.SYNTAX_UPDATE_PRIVATE_KEY }}
     steps:
       - name: Checkout exact source commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -63,6 +64,20 @@ jobs:
           test "$ACTUAL_CERT_SHA256" = "$EXPECTED_CERT_COMPACT"
           echo "Verified existing Android private-key entry and expected certificate fingerprint."
           echo "SYNTAX_ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+      - name: Verify updater publisher private key matches pinned app key
+        shell: bash
+        env:
+          EXPECTED_UPDATE_PUBLIC_KEY: "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtQiDrcS4/jYnMAZNhUIK6e1jEVlVAQzcOWkOUP3/M/EkgrDl77Xgb5l+QKgI5EOcheCWJiK6j+opciziS32JmgRMkfQW0riLEV+74hIYNqjyu9qMnJvN6syNflux7EQ+q/F7Tm83EnPS2mHS7VTSNtfb1KubYt1qcSI0+wKjWcnKMdA1LG5AVhAht366wOJAIe/WeqkVQb6asUYmetIPiRXismUB6b2dfHV/398zal6vM/pgaYQL+0W6qQFjf+G7S7IH4JjWdDs6nxVeAmRjaakQ9GQp6ufMn7au4bi86WPAf8FHWZMv6b3kJsg6J9Fz6oQ0kSsMD5+lFEamA36mZkpj2rbJ8dno2/ek8tK3NMQfMRpbnpqB66zXes6NybLnx52hUGklETclSpW+Z1RXn4GA2MbCuyjR5JLIH7NOP4nDxn1W4xZKHPGoCZL4U/9BdDRNjNgGZYKEYbfcJefNsH43Y22VyVEdhuSHBePdLg1rY6ylIkl50cNF99KqjbD9AgMBAAE="
+        run: |
+          set -euo pipefail
+          test -n "$SYNTAX_UPDATE_PRIVATE_KEY"
+          umask 077
+          KEY="$RUNNER_TEMP/syntax-update-private.pem"
+          printf '%s' "$SYNTAX_UPDATE_PRIVATE_KEY" > "$KEY"
+          openssl pkey -in "$KEY" -check -noout
+          ACTUAL="$(openssl pkey -in "$KEY" -pubout -outform DER | base64 -w0)"
+          test "$ACTUAL" = "$EXPECTED_UPDATE_PUBLIC_KEY"
+          echo 'Updater signing key matches the app-pinned public key.' >> "$GITHUB_STEP_SUMMARY"
       - name: Run JVM tests and assemble signed release APK
         shell: bash
         run: ./gradlew --no-daemon clean testDebugUnitTest assembleRelease
