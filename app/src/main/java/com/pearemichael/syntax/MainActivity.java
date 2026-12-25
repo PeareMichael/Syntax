@@ -61,6 +61,7 @@ public final class MainActivity extends Activity {
 
  @Override protected void onCreate(Bundle state) {
   super.onCreate(state);
+  if(state!=null){String pending=state.getString("syntax.pendingUpdateUri");if(pending!=null)pendingUpdateUri=Uri.parse(pending);}
   if(Build.VERSION.SDK_INT>=35){
    getWindow().setStatusBarColor(Color.TRANSPARENT);
    getWindow().setNavigationBarColor(Color.TRANSPARENT);
@@ -1109,6 +1110,7 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onSaveInstanceState(Bundle out){
   saveTabSession();
+  if(pendingUpdateUri!=null)out.putString("syntax.pendingUpdateUri",pendingUpdateUri.toString());
   super.onSaveInstanceState(out);
  }
  @Override protected void onDestroy(){
