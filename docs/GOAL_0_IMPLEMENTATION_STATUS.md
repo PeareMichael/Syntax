@@ -27,8 +27,8 @@
 
 - [x] Instrumentation coverage added for homepage persistence/validation, bookmark CRUD/edit, history, tab-session persistence, download filename sanitisation and site permission remember/revoke.
 - [x] Instrumentation test source added for RSA-signed manifest verification, manifest tampering rejection and APK digest mismatch rejection.
-- [ ] Unit tests pass on current source.
-- [x] Unit-test-only workflow run #1 reached Java compilation and exposed an incorrect download callback override in `MainActivity`; corrected by moving download handling to `WebView.setDownloadListener` (commit `018705dea3e3a3778b554ca56e85e2a8e85cb51c`). The first run failed before executing tests; the correction has not yet been rerun.
+- [x] JVM unit tests pass on the latest source snapshot: unit-test workflow run #11 passed on implementation commit `db37f2acfb0d391c80dff958e3241815b5324322`; run #12 also passed on the subsequent documentation/policy-only commit `16e933d222aa1045802c1c1c9a1789dbd524b2f6` (source unchanged).
+- [x] Earlier unit-test-only run exposed an incorrect download callback override in `MainActivity`; corrected by moving download handling to `WebView.setDownloadListener` (commit `018705dea3e3a3778b554ca56e85e2a8e85cb51c`). The corrected source subsequently passed unit-test workflows #11 and #12.
 - [ ] Instrumentation tests executed on API 35.
 - [ ] Browser flows visually and functionally checked on emulator.
 - [ ] Physical Android installation and operation verified.
@@ -54,6 +54,7 @@ A production update verifier fails closed until the official publisher public ke
 
 - Implementation remains on `implementation/android-browser-foundation`; no merge to `main` is implied.
 - The Android browser workflow remains manual-dispatch only; pushes must not automatically trigger APK builds or emulator tests.
+- The JVM unit-test workflow is also manual-dispatch only to conserve Actions minutes; its latest recorded runs #11 and #12 passed. Do not trigger duplicate runs for documentation-only changes.
 - Minimise GitHub Actions consumption: perform inexpensive/local checks first, batch related changes, inspect existing runs before dispatching, and use one targeted workflow run only when it provides meaningful new evidence. Avoid rerunning successful jobs or repeating equivalent runs. Prefer local execution where available; do not assume Actions minutes are unlimited or free.
 - The latest implementation commit was checked for push-triggered workflow runs; none were returned.
 - Source changes are read back from GitHub after writes. Read-back proves repository persistence, not compilation or runtime correctness.
