@@ -79,7 +79,7 @@ These are configuration facts, not proof of complete browser security or process
 
 Present: one WebView, address/search, Go, back/forward/reload/home, loading progress, local homepage preference, HTTP(S) resolver, basic WebView hardening, save/restore attempt.
 
-Not yet present or not yet verified: tab model/UI, bookmarks, history, download coordinator, site permission UI, clear-data controls, update discovery/validation/handoff, renderer-crash recovery, accessibility review, physical-device evidence.
+Not yet present or not yet verified: tab model/UI, history, download coordinator, site permission UI, clear-data controls, update discovery/validation/handoff, renderer-crash recovery, accessibility review, bookmark instrumentation execution and physical-device evidence. Basic bookmark persistence plus native save/list controls are now implemented on the Goal 0 branch.
 
 ## 8. Acceptance gates
 
