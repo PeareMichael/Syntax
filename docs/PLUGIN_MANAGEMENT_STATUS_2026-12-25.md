@@ -17,6 +17,8 @@ At the reviewed branch head:
 - The current capability catalogue contains only `ui.panel.present`, `storage.private` and `health.summary.read`, all default-deny.
 - The host contract, package specification, protocol and catalogue are draft reference material. They do not implement package admission, publisher trust, a runtime, a broker, lifecycle enforcement, plugin storage, a manager UI or an install/update route.
 - The current host contract says AndroidX JavaScriptSandbox is the intended runtime adapter, but availability and isolation must be proven on supported devices before acceptance.
+- `contracts/fixtures/fixture-set.json` remains `0.1.0-draft`; its hostile ZIP binary corpus is marked `not-generated`.
+- `docs/contracts/CONTRACT_VALIDATION_PLAN.md` explicitly describes validation design only and says no implementation or validation pipeline is claimed. The current Android JVM workflow runs `testDebugUnitTest` only; it does not validate plugin schemas, fixtures, semantic cross-file rules, or hostile ZIP cases.
 
 ## 2. Device 2 pinned-contract mismatch
 
@@ -50,6 +52,7 @@ The following production components remain unimplemented/unverified in the revie
 7. Host-rendered plugin manager and consent UI.
 8. Host-generated Universal Diagnostics report and its privacy-safe copy/export controls.
 9. A real test-install/removal path and host-backed integration evidence for Device 2.
+10. An independent Draft 2020-12 schema/fixture validation job, semantic cross-file contract checks, and generated hostile-archive corpus tests.
 
 The Device 2 SDK fake-transport tests and package-inspection checks are useful independent evidence, but they do not prove any of these Device 1 host behaviours.
 
@@ -69,7 +72,7 @@ The Device 2 SDK fake-transport tests and package-inspection checks are useful i
 
 1. Keep the current signed browser APK available for the user's separate physical-device check; do not make plugin work dependent on that check while the user is busy.
 2. Reconcile the exact 0.2.0 contract extension and Device 2 immutable pin without changing the pinned SDK baseline.
-3. Complete threat review and independently validate the manifest, protocol, capability and package schemas/fixtures.
+3. Add a separate, credential-free contract-validation workflow for Draft 2020-12 schemas, positive/negative fixtures, catalogue/protocol consistency and semantic checks; generate and test the hostile ZIP corpus without enabling package installation. Complete threat review before runtime work.
 4. Specify the smallest viable host architecture and test seams for package admission, publisher trust, isolated runtime, broker and lifecycle.
 5. Obtain explicit scope approval before production runtime/dependency implementation if it expands the accepted Goal 0 boundary.
 6. Implement package admission and trust before allowing any plugin execution.
