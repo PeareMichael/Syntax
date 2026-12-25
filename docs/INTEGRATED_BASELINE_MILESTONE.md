@@ -30,9 +30,9 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 
 ## Latest CI evidence
 
-- **Latest integration workflow:** [run 51845583386](https://github.com/PeareMichael/Syntax/actions/runs/51845583386) — completed successfully for current integration HEAD `250b3340a18b210ab06af8c477fb0bd9b1db26e0`.
+- **Latest integration workflow:** [run 51845875225](https://github.com/PeareMichael/Syntax/actions/runs/51845875225) — completed successfully for tested integration commit `7d37b8b3a418deca875d694027e249859e0746f5`.
 - **Job:** `unit-tests` — all steps completed successfully, including Android SDK setup, official Gradle Wrapper JAR checksum verification, updater release-version consistency check, JVM unit tests, Android instrumentation test-source compilation and test-report upload.
-- **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully on the tested integration commit.
+- **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully on the tested integration commit `7d37b8b3a418deca875d694027e249859e0746f5`.
 - Test report artifact: `syntax-browser-unit-test-reports`, artifact ID `17871883328`; downloaded and inspected successfully.
 - The latest downloaded JUnit XML artifact was inspected: **91 JVM tests passed, 0 failures, 0 errors and 0 skipped**. Suite breakdown: BrowserAddressResolverTest 47; BrowserTabSelectionTest 6; BrowserUpdateCheckerTest 8; BrowserUpdateInstallResultTest 5; BrowserUpdateManifestTest 9; PluginPackageValidatorTest 6; PluginRepositoryTest 10.
 - A confirmed version mismatch in the manual signed-release workflow was corrected: its package/version assertions and generated APK/manifest naming now match `app/build.gradle` (`versionCode 4`, `versionName 0.2.2`). A safe CI check now prevents this configuration from silently drifting again.
