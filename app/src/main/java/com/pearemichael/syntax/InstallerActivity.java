@@ -10,6 +10,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -17,6 +19,8 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
+import java.lang.ref.WeakReference;
 import android.widget.Toast;
 
 /**
@@ -50,6 +54,7 @@ public final class InstallerActivity extends Activity {
     private Button cancelButton;
     private volatile boolean cancelRequested;
     private boolean downloadInProgress;
+    private DownloadSession downloadSession;
     private Button checkButton;
     private Button downloadButton;
     private Button installButton;
@@ -63,6 +68,114 @@ public final class InstallerActivity extends Activity {
     private String activePanel = "Overview";
     private String lastStatus = "Ready to check for updates.";
 
+    /**
+     * Retained across Activity configuration changes. The worker owns only application
+     * context and immutable manifest data; it never captures an Activity or its Views.
+     */
+    static final class DownloadSession implements BrowserUpdateInstaller.ProgressListener {
+        private static final Handler MAIN = new Handler(Looper.getMainLooper());
+        private final android.content.Context appContext;
+        private final BrowserUpdateManifest update;
+        private volatile boolean cancelRequested;
+        private volatile boolean finished;
+        private volatile int percent = -1;
+        private volatile String status = "Preparing update download…";
+        private volatile Uri verifiedUri;
+        private volatile Exception failure;
+        private WeakReference<InstallerActivity> activity = new WeakReference<>(null);
+        private Thread worker;
+
+        DownloadSession(android.content.Context context, BrowserUpdateManifest manifest) {
+            android.content.Context app = context.getApplicationContext();
+            appContext = app == null ? context : app;
+            update = manifest;
+        }
+
+        synchronized void attach(InstallerActivity owner) {
+            activity = new WeakReference<>(owner);
+            publish();
+        }
+
+        synchronized void detach(InstallerActivity owner) {
+            if (activity.get() == owner) activity.clear();
+        }
+
+        void start() {
+            synchronized (this) {
+                if (worker != null) throw new IllegalStateException("Download session already started.");
+                worker = new Thread(this::run, "syntax-installer-download");
+                worker.start();
+            }
+        }
+
+        void requestCancel() {
+            cancelRequested = true;
+            status = "Cancelling download safely…";
+            publish();
+        }
+
+        boolean isFinished() { return finished; }
+        boolean isCancelRequested() { return cancelRequested; }
+        int getPercent() { return percent; }
+        String getStatus() { return status; }
+        Uri getVerifiedUri() { return verifiedUri; }
+        Exception getFailure() { return failure; }
+        BrowserUpdateManifest getUpdate() { return update; }
+
+        @Override public void onProgress(String stage, int value, long completed, long total) {
+            percent = value;
+            status = value >= 0
+                ? stage + ": " + value + "% (" + completed + " / " + total + " bytes)"
+                : stage + "…";
+            publish();
+        }
+
+        @Override public boolean isCancelled() { return cancelRequested; }
+
+        private void run() {
+            Uri result = null;
+            Exception problem = null;
+            try {
+                result = BrowserUpdateInstaller.downloadAndVerify(appContext, update, this);
+                // Close the cancellation window between verification and durable persistence.
+                if (cancelRequested) {
+                    BrowserUpdateInstaller.discardRetainedUpdate(appContext, result);
+                    result = null;
+                    throw new InterruptedException("Update verification cancelled.");
+                }
+                if (!persistPendingUpdate(appContext, result, update.versionCode,
+                        update.versionName, update.sha256)) {
+                    BrowserUpdateInstaller.discardRetainedUpdate(appContext, result);
+                    result = null;
+                    throw new java.io.IOException("Verified update could not be saved for recovery.");
+                }
+            } catch (Exception error) {
+                problem = error;
+            }
+            verifiedUri = result;
+            failure = problem;
+            finished = true;
+            if (problem instanceof InterruptedException) status = "Download cancelled safely.";
+            else if (problem != null) status = "Download or verification failed: " + safeFailureMessage(problem);
+            else status = "Update " + update.versionName + " verified and retained.";
+            publish();
+        }
+
+        private void publish() {
+            MAIN.post(() -> {
+                InstallerActivity owner;
+                synchronized (DownloadSession.this) { owner = activity.get(); }
+                if (owner != null && !owner.isFinishing() && !owner.isDestroyed()) {
+                    owner.onDownloadSessionChanged(this);
+                }
+            });
+        }
+
+        private static String safeFailureMessage(Exception error) {
+            return error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
+        }
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(BG);
@@ -72,7 +185,67 @@ public final class InstallerActivity extends Activity {
             activePanel = state.getString("panel", activePanel);
             lastStatus = state.getString("status", lastStatus);
         }
+        Object retained = getLastCustomNonConfigurationInstance();
+        if (retained instanceof DownloadSession) {
+            downloadSession = (DownloadSession) retained;
+            downloadInProgress = !downloadSession.isFinished();
+            cancelRequested = downloadSession.isCancelRequested();
+            busy = downloadInProgress;
+            progressPercent = downloadSession.getPercent();
+            lastStatus = downloadSession.getStatus();
+            downloadSession.attach(this);
+        }
         render();
+    }
+
+    @Override public Object onRetainCustomNonConfigurationInstance() {
+        return downloadSession != null && !downloadSession.isFinished() ? downloadSession : null;
+    }
+
+    private void onDownloadSessionChanged(DownloadSession session) {
+        if (downloadSession != session) return;
+        cancelRequested = session.isCancelRequested();
+        progressPercent = session.getPercent();
+        lastStatus = session.getStatus();
+        if (session.isFinished()) {
+            downloadSession = null;
+            downloadInProgress = false;
+            cancelRequested = false;
+            busy = false;
+            Exception problem = session.getFailure();
+            if (problem instanceof InterruptedException) {
+                lastStatus = pendingUri == null
+                    ? "Download cancelled. No new package was retained."
+                    : "Download cancelled. Your previously verified package remains available.";
+            } else if (problem != null) {
+                lastStatus = "Download or verification failed: " + safeMessage(problem);
+            } else {
+                BrowserUpdateManifest update = session.getUpdate();
+                pendingUri = session.getVerifiedUri();
+                pendingVersionCode = update.versionCode;
+                pendingVersionName = update.versionName;
+                pendingDigest = update.sha256;
+                lastStatus = "Update " + update.versionName + " verified and retained. Ready for Android installation.";
+            }
+            activePanel = "Overview";
+            render();
+            return;
+        }
+        downloadInProgress = true;
+        busy = true;
+        if (activityProgress != null) {
+            activityProgress.setVisibility(View.VISIBLE);
+            activityProgress.setIndeterminate(progressPercent < 0);
+            if (progressPercent >= 0) activityProgress.setProgress(progressPercent);
+        }
+        if (progressText != null) {
+            progressText.setVisibility(View.VISIBLE);
+            progressText.setText(lastStatus);
+        }
+        if (cancelButton != null) {
+            cancelButton.setVisibility(View.VISIBLE);
+            cancelButton.setEnabled(!cancelRequested);
+        }
     }
 
     private void loadPending() {
@@ -245,10 +418,7 @@ public final class InstallerActivity extends Activity {
         cancelButton.setVisibility(downloadInProgress ? View.VISIBLE : View.GONE);
         cancelButton.setEnabled(downloadInProgress && !cancelRequested);
         cancelButton.setOnClickListener(v -> {
-            cancelRequested = true;
-            lastStatus = "Cancelling download safely…";
-            if (progressText != null) progressText.setText(lastStatus);
-            cancelButton.setEnabled(false);
+            if (downloadSession != null) downloadSession.requestCancel();
         });
         LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(-1, dp(42));
         cancelParams.topMargin = dp(6);
@@ -412,65 +582,14 @@ public final class InstallerActivity extends Activity {
     }
 
     private void downloadUpdate() {
-        if (busy || availableUpdate == null) return;
-        BrowserUpdateManifest update = availableUpdate;
-        cancelRequested = false;
+        if (busy || availableUpdate == null || downloadSession != null) return;
+        downloadSession = new DownloadSession(getApplicationContext(), availableUpdate);
         downloadInProgress = true;
+        cancelRequested = false;
+        progressPercent = -1;
         setBusy(true, "Downloading the release APK. Verification will run before installation is offered.");
-        new Thread(() -> {
-            Uri verified = null;
-            Exception failure = null;
-            try {
-                verified = BrowserUpdateInstaller.downloadAndVerify(getApplicationContext(), update,
-                    new BrowserUpdateInstaller.ProgressListener() {
-                        @Override public void onProgress(String stage, int percent, long completed, long total) {
-                            runOnUiThread(() -> {
-                                if (isFinishing() || isDestroyed()) return;
-                                progressPercent = percent;
-                                lastStatus = percent >= 0
-                                    ? stage + ": " + percent + "% (" + completed + " / " + total + " bytes)"
-                                    : stage + "…";
-                                if (activityProgress != null) {
-                                    activityProgress.setIndeterminate(percent < 0);
-                                    if (percent >= 0) activityProgress.setProgress(percent);
-                                }
-                                if (progressText != null) progressText.setText(lastStatus);
-                            });
-                        }
-                        @Override public boolean isCancelled() { return cancelRequested; }
-                    });
-                if (!persistPendingUpdate(getApplicationContext(), verified,
-                        update.versionCode, update.versionName, update.sha256)) {
-                    BrowserUpdateInstaller.discardRetainedUpdate(getApplicationContext(), verified);
-                    verified = null;
-                    throw new java.io.IOException("Verified update could not be saved for recovery.");
-                }
-            }
-            catch (Exception error) { failure = error; }
-            Uri result = verified;
-            Exception problem = failure;
-            runOnUiThread(() -> {
-                downloadInProgress = false;
-                cancelRequested = false;
-                if (isFinishing() || isDestroyed()) return;
-                setBusy(false, null);
-                if (problem instanceof InterruptedException) {
-                    lastStatus = pendingUri == null
-                        ? "Download cancelled. No new package was retained."
-                        : "Download cancelled. Your previously verified package remains available.";
-                } else if (problem != null) {
-                    lastStatus = "Download or verification failed: " + safeMessage(problem);
-                } else {
-                    pendingUri = result;
-                    pendingVersionCode = update.versionCode;
-                    pendingVersionName = update.versionName;
-                    pendingDigest = update.sha256;
-                    lastStatus = "Update " + update.versionName + " verified and retained. Ready for Android installation.";
-                }
-                activePanel = "Overview";
-                render();
-            });
-        }, "syntax-installer-download").start();
+        downloadSession.attach(this);
+        downloadSession.start();
     }
 
     private void prepareInstall() {
@@ -661,7 +780,10 @@ public final class InstallerActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (downloadInProgress) cancelRequested = true;
+        if (downloadSession != null) {
+            downloadSession.detach(this);
+            if (!isChangingConfigurations()) downloadSession.requestCancel();
+        }
         super.onDestroy();
     }
 
