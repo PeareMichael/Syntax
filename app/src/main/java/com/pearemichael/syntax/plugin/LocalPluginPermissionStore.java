@@ -16,6 +16,7 @@ import java.util.List;
 
 /** App-private audit store for explicit capability decisions; absent entries mean deny. */
 public final class LocalPluginPermissionStore implements PluginPermissionStore {
+    private static final Object LOCK = new Object();
     private static final String FILE_NAME = "syntax_plugin_permissions.json";
     private static final int MAX_DECISIONS = 8192;
     private final File dataFile;
@@ -59,6 +60,14 @@ public final class LocalPluginPermissionStore implements PluginPermissionStore {
         List<Decision> selected = new ArrayList<>();
         for (Decision item : readAll()) if (item.pluginId.equals(pluginId)) selected.add(item);
         return Collections.unmodifiableList(selected);
+    }
+
+    @Override public synchronized boolean removeAll(String pluginId) throws IOException {
+        if (!validId(pluginId)) throw new IllegalArgumentException("Invalid plugin ID");
+        List<Decision> all = readAll();
+        boolean removed = all.removeIf(item -> item.pluginId.equals(pluginId));
+        if (removed) writeAll(all);
+        return removed;
     }
 
     private List<Decision> readAll() throws IOException {
