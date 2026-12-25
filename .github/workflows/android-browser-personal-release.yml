@@ -1,6 +1,9 @@
 name: SYNTAX personal-use signed release APK (Goal 0 validation)
 
 on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/android-browser-personal-release.yml]
   workflow_dispatch:
 permissions:
   contents: read
