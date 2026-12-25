@@ -14,6 +14,45 @@ public final class BrowserUpdateInstallerPolicyTest {
     }
 
     @Test
+    public void acceptsOnlyCompleteOfficialReleaseManifestMetadataBeforeDownload() throws Exception {
+        BrowserUpdateManifest valid = new BrowserUpdateManifest(
+            BrowserUpdateManifest.EXPECTED_PACKAGE, 42L, "0.2.3",
+            "https://github.com/PeareMichael/Syntax/releases/download/v0.2.3/syntax.apk",
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+        BrowserUpdateInstaller.validateDownloadManifest(valid);
+    }
+
+    @Test
+    public void rejectsWrongPackageAndMalformedManifestBeforeDownload() {
+        BrowserUpdateManifest wrongPackage = new BrowserUpdateManifest(
+            "com.example.other", 42L, "0.2.3",
+            "https://github.com/PeareMichael/Syntax/releases/download/v0.2.3/syntax.apk",
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+        try {
+            BrowserUpdateInstaller.validateDownloadManifest(wrongPackage);
+            throw new AssertionError("Wrong package must be rejected.");
+        } catch (java.security.GeneralSecurityException expected) { }
+
+        BrowserUpdateManifest unsafeUrl = new BrowserUpdateManifest(
+            BrowserUpdateManifest.EXPECTED_PACKAGE, 42L, "0.2.3",
+            "https://attacker.example/syntax.apk",
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+        try {
+            BrowserUpdateInstaller.validateDownloadManifest(unsafeUrl);
+            throw new AssertionError("Non-official download URL must be rejected.");
+        } catch (java.security.GeneralSecurityException expected) { }
+
+        BrowserUpdateManifest malformedDigest = new BrowserUpdateManifest(
+            BrowserUpdateManifest.EXPECTED_PACKAGE, 42L, "0.2.3",
+            "https://github.com/PeareMichael/Syntax/releases/download/v0.2.3/syntax.apk",
+            "not-a-sha256");
+        try {
+            BrowserUpdateInstaller.validateDownloadManifest(malformedDigest);
+            throw new AssertionError("Malformed digest must be rejected.");
+        } catch (java.security.GeneralSecurityException expected) { }
+    }
+
+    @Test
     public void rejectsUnsafeOrUnexpectedCacheFilenames() {
         assertFalse(BrowserUpdateInstaller.isSafeRetainedFilename(null));
         assertFalse(BrowserUpdateInstaller.isSafeRetainedFilename("../syntax-update-42-a1b2c.apk"));
