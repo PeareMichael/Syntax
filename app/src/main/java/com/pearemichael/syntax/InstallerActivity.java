@@ -169,6 +169,8 @@ public final class InstallerActivity extends Activity {
     }
 
     private void clearPending() {
+        // Remove only the exact app-private retained package before dropping its metadata.
+        BrowserUpdateInstaller.discardRetainedUpdate(getApplicationContext(), pendingUri);
         pendingUri = null;
         pendingVersionCode = 0L;
         pendingVersionName = null;
