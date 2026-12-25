@@ -640,3 +640,35 @@ Local validation of the recovered original artifact completed successfully witho
 A single-value recovery file was prepared from the original saved artifact at `/mnt/data/SYNTAX_DEV_ANDROID_KEYSTORE_BASE64.txt` for replacing only the malformed GitHub Actions secret. The complete five-value original artifact remains in the user's Library; no private value was added to this roadmap or committed to GitHub.
 
 **Remaining action:** replace only `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64` with the complete value from the recovery file, then manually rerun the existing verification workflow. The other four GitHub secrets need not be re-entered. Once the workflow succeeds, read back the run and close the development-key priority. No build or signing operation is authorised by this recovery or verification.
+
+
+---
+
+## Current status correction and Goal -1 evidence — 25 December 2026
+
+**Goal -1 is the active highest priority.** Its work order and evidence records are linked from [Goal -1 — Full Project Consolidation and Recovery](GOAL_MINUS_1_PROJECT_CONSOLIDATION.md).
+
+Initial audit records:
+- [Repository inventory](GOAL_MINUS_1_REPOSITORY_INVENTORY_2026-12-25.md)
+- [Browser branch and CI reconciliation](GOAL_MINUS_1_BROWSER_BRANCH_RECONCILIATION_2026-12-25.md)
+- [Android browser source audit](GOAL_MINUS_1_ANDROID_BROWSER_SOURCE_AUDIT_2026-12-25.md)
+- [Decision and documentation reconciliation](GOAL_MINUS_1_DECISION_RECONCILIATION_2026-12-25.md)
+
+### Development identity status correction
+
+The historical development-key recovery text earlier in this roadmap is superseded by the successful read-only verification:
+- Run: [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730)
+- Exact tested commit: `a2048666622faca350bfbce7822745f835f12553`
+- Job: `159760552258`, success.
+
+The development Android PKCS12 identity and development Ed25519 identity were validated without exposing secret values. The development-identity provisioning priority is closed. Do not ask the owner to recreate or re-enter the already verified secrets. This verification did **not** sign an APK, build a signed development release, publish, deploy or merge. Production/release signing and production publisher trust remain separate and approval-gated.
+
+### Clarification of product decisions
+
+- Goal 0 uses Android System WebView as its initial browser engine behind a replaceable internal boundary. The broader full-browser engine evaluation remains available if later requirements or device evidence justify reconsideration.
+- API 26 is the current prototype's configured minimum only; it is not a final compatibility guarantee.
+- Keep browser host, plugins, template, contracts and tools in the SYNTAX monorepo initially. Plugins remain independently packaged and versioned.
+- Canonical planned plugin IDs are `com.pearemichael.syntax.plugins.universal-diagnostics` and `com.pearemichael.syntax.plugins.sandbox-self-test`.
+- The intended home/new-tab surface is local SYNTAX UI; DuckDuckGo is the default search provider, not the final homepage.
+
+These clarifications reconcile earlier draft documentation and do not imply that settings, the updater, plugin runtime or diagnostics plugin are already implemented.
