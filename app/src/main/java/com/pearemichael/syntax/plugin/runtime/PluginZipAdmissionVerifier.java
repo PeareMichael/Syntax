@@ -128,6 +128,25 @@ public final class PluginZipAdmissionVerifier {
         }
     }
 
+    public VerifiedPluginPackageStore.Record admitVerifiedRecord(File archive,
+            PluginPackageDescriptor expected, PluginRecord record, File privatePackageRoot) throws Exception {
+        File entry = admit(archive, expected, record, privatePackageRoot);
+        byte[] wrapperBytes = Files.readAllBytes(new File(entry.getParentFile(), MANIFEST_NAME).toPath());
+        JSONObject wrapper = StrictJsonParser.parseObject(
+            new String(wrapperBytes, StandardCharsets.UTF_8), MAX_MANIFEST_BYTES);
+        JSONObject manifest = StrictJsonParser.parseObject(wrapper.getString("signedPayload"), MAX_MANIFEST_BYTES);
+        JSONArray files = manifest.getJSONArray("files");
+        java.util.List<VerifiedPluginPackageStore.FileDigest> inventory = new java.util.ArrayList<>();
+        for (int i=0;i<files.length();i++) {
+            JSONObject item=files.getJSONObject(i);
+            inventory.add(new VerifiedPluginPackageStore.FileDigest(
+                safePath(item.getString("path")),item.getLong("size"),item.getString("sha256")));
+        }
+        return new VerifiedPluginPackageStore.Record(expected,manifest.getString("publisherId"),
+            manifest.getString("keyId"),safePath(manifest.getString("entryPoint")),
+            System.currentTimeMillis(),inventory);
+    }
+
     private void extractAndVerify(File archive, File staging, PluginPackageDescriptor expected,
             PluginRecord record, String archiveDigest) throws Exception {
         Map<String, FileSpec> inventory = new HashMap<>();
