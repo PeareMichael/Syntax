@@ -115,11 +115,11 @@ public final class BrowserUpdateInstaller {
         try {
             archive = File.createTempFile("syntax-update-check-", ".apk", context.getCacheDir());
             try (InputStream input = context.getContentResolver().openInputStream(downloadedUri)) {
-                if (!manifest.verifyApkDigest(input)) {
+                if (!manifest.verifyApkDigest(input, listener == null ? null : listener::isCancelled)) {
                     throw new GeneralSecurityException("Downloaded APK SHA-256 does not match the signed manifest.");
                 }
             }
-            copyToFile(context, downloadedUri, archive);
+            copyToFile(context, downloadedUri, archive, listener);
             if (Thread.currentThread().isInterrupted()
                     || (listener != null && listener.isCancelled())) {
                 throw new InterruptedException("Update verification was cancelled.");
@@ -159,7 +159,15 @@ public final class BrowserUpdateInstaller {
         if (manager != null) manager.remove(id);
     }
 
-    private static void copyToFile(Context context, Uri source, File destination)
+    private static void checkCancelled(ProgressListener listener) throws InterruptedException {
+        if (Thread.currentThread().isInterrupted()
+                || (listener != null && listener.isCancelled())) {
+            throw new InterruptedException("Update verification was cancelled.");
+        }
+    }
+
+    private static void copyToFile(Context context, Uri source, File destination,
+                                    ProgressListener listener)
             throws IOException, InterruptedException {
         try (InputStream input = context.getContentResolver().openInputStream(source);
              FileOutputStream output = new FileOutputStream(destination)) {
@@ -167,10 +175,11 @@ public final class BrowserUpdateInstaller {
             byte[] buffer = new byte[32768];
             int count;
             long total = 0L;
-            while ((count = input.read(buffer)) != -1) {
-                if (Thread.currentThread().isInterrupted()) {
-                    throw new InterruptedException("Update verification was cancelled.");
-                }
+            while (true) {
+                checkCancelled(listener);
+                count = input.read(buffer);
+                if (count == -1) break;
+                checkCancelled(listener);
                 total += count;
                 if (!BrowserUpdateManifest.isWithinApkSizeLimit(total)) {
                     throw new IOException("Update APK exceeds the permitted download size.");
