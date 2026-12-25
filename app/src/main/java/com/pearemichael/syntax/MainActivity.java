@@ -238,7 +238,9 @@ public final class MainActivity extends Activity {
     runOnUiThread(()->promptMediaPermission(request));
    }
    @Override public void onPermissionRequestCanceled(android.webkit.PermissionRequest request){
-    if(pendingMediaRequest==request)pendingMediaRequest=null;
+    if(pendingMediaRequest==request){
+     pendingMediaRequest=null;pendingMediaNeedsAudio=false;pendingMediaNeedsVideo=false;
+    }
    }
    @Override public void onGeolocationPermissionsShowPrompt(String origin,
        android.webkit.GeolocationPermissions.Callback callback){
@@ -397,7 +399,7 @@ public final class MainActivity extends Activity {
            Toast.LENGTH_SHORT).show();
       }).show();
  }
- private void openSitePermissionSettings(){
+ private void openAppPermissionSettings(){
   Intent intent=new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
       Uri.parse("package:"+getPackageName()));
   startActivity(intent);
@@ -609,7 +611,7 @@ public final class MainActivity extends Activity {
   container.addView(homePage,new LinearLayout.LayoutParams(-1,dp(52)));
   Button permissions=button("Manage app permissions",false);
   permissions.setTextSize(13);
-  permissions.setOnClickListener(v->openSitePermissionSettings());
+  permissions.setOnClickListener(v->openAppPermissionSettings());
   container.addView(permissions,new LinearLayout.LayoutParams(-1,dp(48)));
   Button sitePermissions=button("Manage site permissions",false);
   sitePermissions.setTextSize(13);
