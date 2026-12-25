@@ -115,3 +115,18 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Source file read-back verified: `app/src/main/java/com/pearemichael/syntax/BrowserUpdateChecker.java`, blob `4af31b08b7f1434995fb3e22e4e77c486d4e6d8f`.
 - Test file read-back verified: `app/src/test/java/com/pearemichael/syntax/BrowserUpdateCheckerTest.java`, blob `8a97de02a1f7cb01decf82e812abc352f8a4455f`.
 - This is source/test evidence only. No Gradle test, APK build or emulator run was started; the repository's explicit per-build approval gate and GitHub dispatch blocker remain in force.
+
+
+## Autonomous Goal 0 continuation checkpoint — 25 December 2026
+
+- User instructed the assistant to finish Goal 0 without asking for further input. Continue all work that can be completed within existing project boundaries; do not treat this instruction as approval to merge to `main`, publish/sign a production release, install on a physical device, spend money, or bypass repository governance.
+- Rechecked the current branch head: `34f9d4c3ae486b7ae3030591889f4eaadae65eaa`. PR #1 remains open, draft, base `main`; no merge occurred.
+- Queried `workflow_dispatch` runs for this exact head: none exist.
+- Checked `.github/workflows` on `main`: the only workflow file there is `verify-development-secrets.yml`; it verifies development secret formats only and performs no checkout, compilation, APK build, or emulator testing. The Android browser build workflow is present only on the implementation branch. No existing default-branch workflow can safely be reused to validate the browser source.
+- No GitHub connector action supports creating a new workflow dispatch. The available workflow actions are read, inspect, artifact download and rerun existing runs; rerunning an older run would validate its old commit, not the current source. No Actions run was started.
+- Continued source audit found the updater's post-redirect check did not require HTTPS. Fixed `BrowserUpdateChecker.isTrustedFinalUrl` to require HTTPS, trusted endpoint class/host, no URL credentials, and default/443 port after redirects. Added six JVM tests for trusted endpoints, redirect downgrade, host/endpoint confusion, credentials, ports and malformed URLs.
+- Exact source/test read-back verified: `BrowserUpdateChecker.java` blob `4af31b08b7f1434995fb3e22e4e77c486d4e6d8f`; `BrowserUpdateCheckerTest.java` blob `8a97de02a1f7cb01decf82e812abc352f8a4455f`.
+- Existing instrumentation suite includes WebView security/render/lifecycle checks, homepage persistence, bookmark CRUD, site permission decisions, update manifest signature/digest checks, download filename safety, tab session restore and history behaviour. Those tests remain unexecuted against the current head.
+- **Goal 0 acceptance remains blocked by missing current-head build evidence:** JVM test execution, debug APK assembly/metadata/signature checks, API 35 emulator execution, and visual/accessibility/runtime review have not been verified for current source. Source presence and older workflow successes are not substitutes.
+- **Safe dispatch resolution:** cannot be completed with the currently connected GitHub capabilities without modifying the default branch or using a separate runner. Do not modify `main`, merge PR #1, force a push trigger, or rerun stale workflow results as a workaround. Keep this blocker explicit until an authorised dispatch route or approved local runner is available.
+- Device 2 remains fully paused until Goal 0 is actually complete.
