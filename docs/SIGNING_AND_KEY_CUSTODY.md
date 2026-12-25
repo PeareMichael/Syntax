@@ -87,10 +87,6 @@ The following must never be committed to GitHub:
 
 Use ignored local configuration or a secure secret-injection mechanism if a later build workflow needs signing. Keep sample configuration limited to variable names and placeholders. Scan commits and artifacts for accidental secret exposure before publishing.
 
-## 9. Confirmed SYNTAX application ID
-
-The owner confirmed on 24 December 2026 that the permanent SYNTAX Android application ID is `com.pearemichael.syntax`. Retain this exact ID for the first release and compatible future updates. This decision does not authorize key creation, APK signing, building, publication or installation. Version code/name and Android API support policy must still be finalised before the first release build.
-
 ## 8. Approval gates and acceptance checklist
 
 - [ ] Application ID selected and frozen before first release.
@@ -106,4 +102,4 @@ The owner confirmed on 24 December 2026 that the permanent SYNTAX Android applic
 - [ ] User explicitly approves each APK signing operation.
 - [ ] Signed APK signature and fingerprint verified after each approved operation.
 
-**Current state:** This document governs the production/personal-use release-signing identity, which remains design-only. No production release key has been generated, copied, backed up, restored or used, and no release APK has been signed. A separate development-only Android keystore is documented in `docs/keys/SYNTAX_DEV_ANDROID_CERTIFICATE.md`; its GitHub secret presence and format were validated by workflow run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730). That validation did not perform an APK signing operation and does not authorise release-key creation or signing.
+**Current state — clarified 25 December 2026:** This document concerns the production/release APK signing identity. That production/release key remains design-only and has not been generated or used. The separate development Android keystore has been created and passed read-only validation in run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730); it has not been used to sign a development APK. Development and production/release identities must not be conflated. No signing operation is authorised by this status update.
