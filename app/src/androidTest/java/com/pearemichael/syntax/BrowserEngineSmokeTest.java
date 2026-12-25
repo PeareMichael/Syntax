@@ -174,6 +174,20 @@ public final class BrowserEngineSmokeTest {
                 -1L, store.addBookmark("Duplicate", url));
             assertEquals("Unsupported schemes must be rejected",
                 -1L, store.addBookmark("Unsafe", "javascript:alert(1)"));
+            assertTrue("A bookmark title should be editable",
+                store.updateBookmark(bookmarkId, "Renamed bookmark", url));
+            boolean renamed = false;
+            for (BookmarkStore.Bookmark bookmark : store.getBookmarks()) {
+                if (bookmark.id == bookmarkId) {
+                    renamed = true;
+                    assertEquals("Renamed bookmark", bookmark.title);
+                    assertEquals(url, bookmark.url);
+                    break;
+                }
+            }
+            assertTrue("Edited bookmark should be returned by the store", renamed);
+            assertFalse("Unsupported schemes must not be accepted when editing",
+                store.updateBookmark(bookmarkId, "Unsafe edit", "javascript:alert(2)"));
             assertTrue("Existing bookmark should be deleted", store.deleteBookmark(bookmarkId));
             assertFalse("Deleting the same bookmark twice should report no change",
                 store.deleteBookmark(bookmarkId));
