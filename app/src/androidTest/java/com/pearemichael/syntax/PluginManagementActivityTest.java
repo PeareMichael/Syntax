@@ -49,6 +49,8 @@ public final class PluginManagementActivityTest {
                     containsText(root, "PLUGIN MANAGEMENT"));
                 assertTrue("Return-to-browser control should be visible",
                     containsText(root, "Back to browser"));
+                assertTrue("Test-only package simulation control should be visible",
+                    containsText(root, "Simulate package flow · TEST ONLY"));
             });
         } finally {
             if (activity != null) {
