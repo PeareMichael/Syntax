@@ -100,7 +100,7 @@ WebView's own cookies, cache and web storage remain provider-managed; browser re
 
 1. Keep homepage in SharedPreferences; regression coverage now checks default value, valid HTTP save, rejected schemes preserving the previous value, and visibility through a second application context. Instrumentation execution remains pending because CI run #44 was cancelled during emulator startup.
 2. The first multi-record feature selected SQLiteOpenHelper, avoiding a new external dependency. `BookmarkStore` currently creates a version-1 app-private bookmarks table with a unique normalized URL, timestamp, list and delete operations. Its upgrade path deliberately fails rather than destructively resetting data until explicit migrations are added.
-3. Complete bookmark UI and lifecycle tests before marking bookmarks feature-complete.
+3. Basic native controls now allow saving the current page and opening the saved-bookmark list. User-facing delete/edit controls, lifecycle tests, and instrumentation execution remain outstanding before marking bookmarks feature-complete.
 4. Add history schema with clear-history and privacy behaviour before recording visits.
 5. Add tab/session model and restoration limits; then multi-tab UI.
 6. Add download metadata and DownloadManager/content-URI integration with progress, cancellation and failure tests.
