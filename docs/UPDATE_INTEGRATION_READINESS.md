@@ -14,11 +14,11 @@
 
 ## Remaining work from source audit
 
-1. **Cancellation coverage:** the DownloadManager polling loop checks the listener and removes the active request. However, the APK copy/inspection helper checks thread interruption rather than the listener's cancellation state. Propagate cooperative cancellation through digesting and copying so cancellation is prompt throughout verification.
-2. **Installer-result semantics:** `verifyPendingUpdateResult(true)` currently treats any installer activity return as terminal, then reports failure if the installed version is still below the target. Review Android installer result semantics and make the persisted state machine robust to cancellation, delayed package replacement, process death and relaunch. Do not report success until the installed version is observed.
-3. **Activity lifecycle:** the raw worker captures the Activity for progress/completion callbacks. Destruction interrupts it, but rotation/recreation and duplicate update actions need explicit handling and regression coverage.
+1. **Cancellation coverage (partially improved):** cancellation is now checked while copying the downloaded APK into the verification archive and throughout SHA-256 digest reads, in addition to DownloadManager polling. Package/signature inspection and all Android I/O cancellation edges still need device-level validation.
+2. **Installer-result semantics (partially improved):** expected version, staged URI, handoff time and installer return/result are persisted. The installed version takes precedence over the installer activity result; a successful installer activity return does not itself claim success. A cancellation result gets a short settling window for package replacement, and unresolved states remain pending until a later resume/recheck or timeout. Validate actual PackageInstaller behaviour on-device, including process death/relaunch and delayed package replacement.
+3. **Activity lifecycle:** the raw worker still captures the Activity for progress/completion callbacks. Destruction interrupts it, but rotation/recreation, duplicate update actions and process-death recovery need explicit handling and regression coverage.
 4. **Staged-download cleanup:** verify cleanup for every failure/cancel path, permission denial, installer cancellation, process death and stale pending state. Do not delete a staged APK while Android may still be consuming it.
-5. **Focused tests:** add coverage for progress, cancellation during each phase, DownloadManager cleanup, installer permission denial/handoff, duplicate actions, lifecycle/process recreation, and post-install state transitions. JVM tests alone cannot establish Android installer behaviour.
+5. **Focused tests:** JVM coverage now includes cancellation before/during digest reads and installer state decisions. Still add coverage for progress, DownloadManager cleanup, permission denial/handoff, duplicate actions, lifecycle/process recreation and Android installer integration. JVM tests alone cannot establish Android installer behaviour.
 6. **Physical-device acceptance:** validate update discovery, signed-manifest rejection cases, download/cancel, Android's confirmation UI, app-data continuity, and actual installed-version verification on the phone. No Termux testing is part of this plan.
 7. Keep app-updater trust separate from the Android APK signing identity and future plugin-publisher trust.
 
@@ -39,7 +39,9 @@ The updater publisher RSA key is distinct from the Android APK signing key and a
 
 ## Verified test evidence
 
-- GitHub Actions workflow run **#56** on commit `09b38ef4fed6a47e8c102f86b88c3dc96c11d1d9` completed successfully.
-- The recorded JVM suite result is **61 tests passed, 0 failures, 0 errors, 0 skipped**. This covers address resolution, tab-selection bounds and update-checker unit tests.
+- GitHub Actions workflow run **#67** (run ID `51802369218`) on commit `9f280947fbd42fcc30a4bb7c3abf30f3f933cf85` completed successfully.
+- The uploaded JUnit XML artifact (`syntax-browser-unit-test-reports`, artifact ID `17855541193`) was downloaded and inspected. Exact totals: **70 tests, 70 passed, 0 failures, 0 errors, 0 skipped**.
+- Suite breakdown: `BrowserAddressResolverTest` 50; `BrowserTabSelectionTest` 2; `BrowserUpdateCheckerTest` 9; `BrowserUpdateInstallStateTest` 5; `BrowserUpdateManifestCancellationTest` 4.
+- The new tests verify the pure-Java cancellation checks in digest verification and the pure-Java installer-state decision rules. They do not exercise Android DownloadManager, PackageInstaller, Activity lifecycle, or real APK installation.
 - This workflow runs JVM unit tests only. It does **not** build an APK, exercise Android's installer, validate a physical phone, or prove the updater works end to end.
 - The publisher public-key resource is still empty, so signed update verification is intentionally unavailable until the approval gate is completed.
