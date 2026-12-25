@@ -86,6 +86,7 @@ public final class MainActivity extends Activity {
   address.setTextColor(TEXT);
   address.setHintTextColor(Color.rgb(183,176,194));
   address.setHint(R.string.address_hint);
+  address.setContentDescription("Search or enter website");
   address.setImeOptions(EditorInfo.IME_ACTION_GO);
   address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
   address.setSelectAllOnFocus(true);
@@ -93,6 +94,7 @@ public final class MainActivity extends Activity {
   address.setBackground(rounded(SURFACE,dp(14)));
   addressRow.addView(address,new LinearLayout.LayoutParams(0,dp(48),1f));
   Button go=button("Go",true);
+  go.setContentDescription("Go to address");
   LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(dp(58),dp(48));
   gp.leftMargin=dp(8);
   addressRow.addView(go,gp);
@@ -110,25 +112,34 @@ public final class MainActivity extends Activity {
   Button openBookmarks=button("★",false); openBookmarks.setContentDescription("Open bookmarks");
   Button openHistory=button("◷",false); openHistory.setContentDescription("Open history");
   addNav(nav,back); addNav(nav,forward); addNav(nav,reload); addNav(nav,home);
-  addNav(nav,addBookmark); addNav(nav,openBookmarks); addNav(nav,openHistory); addNav(nav,settings);
   root.addView(nav);
+
+  LinearLayout actions=new LinearLayout(this);
+  actions.setGravity(Gravity.CENTER_VERTICAL);
+  addNav(actions,addBookmark); addNav(actions,openBookmarks);
+  addNav(actions,openHistory); addNav(actions,settings);
+  root.addView(actions);
 
   LinearLayout tabControls=new LinearLayout(this);
   tabControls.setGravity(Gravity.CENTER_VERTICAL);
   tabsButton=button("Tabs (1)",false);
+  tabsButton.setContentDescription("Show open tabs");
   downloadsButton=button("Downloads",false);
+  downloadsButton.setContentDescription("Show downloads");
   Button newTab=button("+",false);
-  tabControls.addView(tabsButton,new LinearLayout.LayoutParams(0,dp(38),1f));
-  LinearLayout.LayoutParams downloadsParams=new LinearLayout.LayoutParams(0,dp(38),1f);
+  newTab.setContentDescription("Open a new tab");
+  tabControls.addView(tabsButton,new LinearLayout.LayoutParams(0,dp(44),1f));
+  LinearLayout.LayoutParams downloadsParams=new LinearLayout.LayoutParams(0,dp(44),1f);
   downloadsParams.leftMargin=dp(6);
   tabControls.addView(downloadsButton,downloadsParams);
-  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(dp(48),dp(38));
+  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(dp(48),dp(44));
   newTabParams.leftMargin=dp(6);
   tabControls.addView(newTab,newTabParams);
   root.addView(tabControls);
 
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
   progress.setMax(100);
+  progress.setContentDescription("Page loading progress");
   progress.setProgressTintList(android.content.res.ColorStateList.valueOf(PURPLE));
   progress.setVisibility(View.GONE);
   root.addView(progress,new LinearLayout.LayoutParams(-1,dp(3)));
@@ -388,7 +399,10 @@ public final class MainActivity extends Activity {
   saveTabSession();
  }
  private void updateTabCount(){
-  if(tabsButton!=null)tabsButton.setText("Tabs ("+tabs.size()+")");
+  if(tabsButton!=null){
+   tabsButton.setText("Tabs ("+tabs.size()+")");
+   tabsButton.setContentDescription("Show "+tabs.size()+" open tabs");
+  }
  }
  private void saveTabSession(){
   new BrowserTabSessionStore(this).save(tabUrls,selectedTab);
@@ -775,7 +789,7 @@ public final class MainActivity extends Activity {
   return b;
  }
  private void addNav(LinearLayout row,Button b){
-  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(42),1f);p.rightMargin=dp(6);row.addView(b,p);
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(46),1f);p.rightMargin=dp(6);row.addView(b,p);
  }
  private GradientDrawable rounded(int color,int radius){
   GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
