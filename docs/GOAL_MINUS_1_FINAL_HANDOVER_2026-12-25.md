@@ -1,0 +1,75 @@
+# SYNTAX Goal -1 — Final Consolidation and Recovery Handover
+
+**Status:** Goal -1 work completed on the isolated consolidation branch; this does not merge or publish the branch.
+**Repository:** `PeareMichael/Syntax`
+**Default branch preserved:** `main` at baseline `56492efe1e150f915cd202d71f76d6836ec3c99b`
+**Consolidation branch:** `goal-minus-1/project-consolidation`
+**Exact reviewed branch head:** `96caadf6a1f1dccd239851e23a89865b757dbb98`
+**PR:** [#10 — Establish Goal -1 project consolidation and recovery](https://github.com/PeareMichael/Syntax/pull/10), open, draft, base `main`.
+**Snapshot:** 25 December 2026 UTC.
+
+## 1. Outcome
+
+The consolidation branch is the single reviewed Goal -1 starting point. It retains the selected Android browser source, unit and instrumentation test source, controlled CI workflows, draft plugin contracts/schemas/fixtures/reference validators, architecture decisions, project governance, and recovery evidence. The original branches and pull requests remain intact. No destructive cleanup was performed.
+
+The selected branch is not the default branch and is not a release baseline. PR #10 remains draft and unmerged. The owner retains control over merge, release, publication, deployment, signing and APK-build approvals.
+
+## 2. Repository inventory and provenance
+
+- All 22 repository branches were enumerated (21 working branches plus `main`).
+- All 10 pull requests were enumerated; all remain open/draft and none is merged.
+- PR #10 currently records 139 commits and 91 changed paths (+9,162/-171 in the latest PR snapshot).
+- The latest compare of `main...goal-minus-1/project-consolidation` reports 139 commits ahead, zero behind and 91 changed paths.
+- The dated repository inventory records the 22 branch names and their exact heads at its inventory snapshot. The browser, contract, architecture, governance and recovery branch families have direct comparisons and disposition notes. The file-disposition matrix records the retained paths and their source branch families; the pull-request history audit records all 10 PRs, their branch/base relationships, commit counts, changed-file counts and review/comment checks.
+- All 10 PRs were checked for submitted reviews, inline review comments, review threads and issue comments; the recorded snapshot returned zero in each category.
+- The Actions history audit enumerated 220 runs (three pages: 100 + 100 + 20) and distinguishes successful, failed and cancelled runs.
+- The current PR/file counts supersede earlier inventory/matrix counts. See the latest addendum in the file-disposition matrix.
+
+Commit counts across branches and PRs overlap and must not be summed as unique commits. The GitHub compare endpoint exposes branch-level ancestry and changed-file comparisons, not a complete per-commit author/message/path export for every historical branch. Provenance is recorded at the source-branch/head-commit/file-family level; the full raw commit-by-commit history remains recoverable from the preserved refs.
+
+## 3. Current exact-head verification
+
+The latest branch head is `96caadf6a1f1dccd239851e23a89865b757dbb98` (documentation-only commit preserving the historical 43-check validation report).
+
+GitHub Actions push runs on that exact head:
+
+- [Contract validation run 51702265659](https://github.com/PeareMichael/Syntax/actions/runs/51702265659), job `159826254886`: success. All validator, corpus-generation, Commons Compress structural-probe and deferred package/streaming steps completed successfully. This validates the pinned draft/reference snapshot, not a production plugin host.
+- [Android JVM unit-test run 51702265743](https://github.com/PeareMichael/Syntax/actions/runs/51702265743), job `159826280209`: success. The exact-head workflow ran `testDebugUnitTest` only and uploaded JUnit XML artifact `17815727371`. The immediately preceding code checkpoint `97cb3b4c86028097bead6dfc16b08e2dff4d7f81` had 34/34 tests inspected and passed (26 resolver + 8 navigation tests); the latest commit changes documentation only.
+- Contract validation at the preceding code checkpoint passed 82 Python checks, four Draft 2020-12 schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic hostile ZIP vectors, 28 exact-code structural rejections and 16 deferred package-stage checks.
+
+The exact-head jobs did not assemble an APK, sign, install, run an emulator or deploy anything.
+
+## 4. Selected baseline and retained material
+
+- **Android browser:** retain the cumulative recovery implementation with HTTPS-first address resolution, navigation policy, browser UI/session-state source, 26 resolver tests and 8 navigation-policy tests. Goal 0 uses WebView as the initial engine behind a replaceable boundary; this is not a final full-browser engine decision.
+- **Build and CI:** retain a manually gated APK workflow, a separate JVM-only test workflow, pinned contract/reference validation, and a manual read-only engine metadata probe. The APK workflow was not dispatched from Goal -1.
+- **Plugin platform:** retain draft 0.2.0 schemas, capability/protocol contracts, diagnostics report specification, fixtures, hostile ZIP corpus generator, independent validators and structural/package-stage probes. These are reference/validation assets, not a production package admission pipeline, trust store, broker, sandbox or runtime.
+- **Architecture and governance:** retain the reconciled roadmap, decision register, Work Menu/operating contract, signing/approval boundaries and evidence index. Superseded proposals remain historical records rather than being silently erased.
+- **Two-repository direction:** SYNTAX owns the host contract, schemas, fixtures and SDK. The separate plugin source repository remains unselected until Goal -0.5 audits candidates. `PeareMichael/-Adim-diagnostics-plugin` is not approved/selected and must not be modified as part of this handover.
+
+## 5. Explicit limitations and deferred acceptance
+
+- The historical APK workflow on the earlier implementation branch completed APK assembly and debug package/signature verification (2/2 build-stage steps) but failed later at API 35 emulator smoke testing. No Goal -1 APK was built. The corrected instrumentation test source still requires an explicitly approved APK/test workflow before it can be claimed as runtime-verified.
+- No physical-device acceptance is claimed.
+- Plugin contract, package, publisher-trust, cryptographic verification, sandbox and runtime behaviour remain draft/specification/reference work.
+- The development signing identities were read-only validated in the earlier recorded workflow; no secret values were accessed or exposed in this closeout.
+- No merge, signing operation, branch deletion, history rewrite, release, publication, deployment or installation handoff was performed.
+
+These limitations do not prevent Goal -1 from handing over a traceable development baseline; they remain explicit implementation/acceptance work for later goals.
+
+## 6. Goal -0.5 handover
+
+Goal -0.5 is now the next required phase, before Goal 0 implementation.
+
+1. Inventory both physical devices (models, Android versions, available storage, development tooling).
+2. Audit candidate plugin repositories; select one only after evidence-based review and explicit owner selection.
+3. Freeze and version the minimum SYNTAX host/plugin contract and SDK distribution.
+4. Assign this device to the diagnostics foundation/template plugin workstream and the other device to the SYNTAX browser/application workstream, with separate repositories and working copies.
+5. Define independent CI, artifact identity, compatibility tests and a combined integration acceptance record.
+6. Keep the plugin repository untouched until the Goal -0.5 audit and selection are complete.
+
+Goal -0.5 remains planning-only. It does not authorise starting implementation, APK builds, signing, merges, releases, publication, deployment or changes to a candidate plugin repository.
+
+## 7. Recovery instruction
+
+Resume from branch `goal-minus-1/project-consolidation` at the exact reviewed head recorded above. Read this handover, `README.md`, `docs/MASTER_ROADMAP.md`, `docs/GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md`, `docs/SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md`, and the linked Goal -1 inventory/evidence records before continuing. Do not restart the repository audit or infer that PR #10 has been merged.
