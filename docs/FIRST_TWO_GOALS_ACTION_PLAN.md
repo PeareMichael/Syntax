@@ -1363,3 +1363,26 @@ This favors WebView on package footprint, but the final engine is not chosen unt
 The assistant-selected routine defaults are recorded in `docs/architecture/BROWSER_PRODUCT_DEFAULTS.md` on `contract/diagnostics-report-v1`: local new-tab page, DuckDuckGo default search, local-only/no telemetry, ephemeral private sessions, per-origin permissions, safe downloads, stable-only user-initiated updates, and the existing SYNTAX monorepo for independently packaged plugins.
 
 The two plugin IDs are `com.pearemichael.syntax.plugins.universal-diagnostics` and `com.pearemichael.syntax.plugins.sandbox-self-test`. Real publisher identity/key custody remains unselected and approval-gated.
+
+
+---
+
+## Current validation evidence correction — 25 December 2026
+
+This section supersedes earlier planning/checkpoint wording where it conflicts with the later exact workflow evidence. It does not change the scope or acceptance requirements.
+
+### Contract/reference validation
+
+Workflow run [51658834316](https://github.com/PeareMichael/Syntax/actions/runs/51658834316), exact tested runner/workflow commit `d2542e10716155457e422857b5708d22e3871903`, completed successfully. Its job log explicitly reports **80 Python semantic/reference checks passed**, generated 42 deterministic hostile ZIP vectors twice with matching hashes, and passed the configured schema/fixture, JCS and package/streaming reference checks. The 48-check figure is an earlier checkpoint and is superseded for this tested run.
+
+This remains reference/contract validation only. The workflow output explicitly states signature verification is stubbed and does not claim a production ZIP parser, cryptographic trust implementation, package extractor, plugin broker/runtime or Android runtime.
+
+The 42 binary archives are generated transiently in CI and hash-compared; they are not a committed persistent binary corpus. Any older statement that the binary corpus had not yet been generated is stale.
+
+### Browser API 35 instrumentation
+
+Run [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387), branch `implementation/android-browser-foundation`, commit `2c7229ac8b6d1802db7e06fb096e19924181385d`, passed the Gradle unit-test/debug-APK assembly step but failed the API 35 emulator instrumentation test. The uploaded test artifact identified the exact cause: `WebView.getSettings()` was called from the instrumentation runner thread instead of the WebView main/UI thread.
+
+That main-thread test correction exists in the later API 35 fix branch and in the cumulative `recovery/browser-p1-test-and-build-gates` source. The corrected recovery branch head has not yet been validated by a new workflow run. The earlier successful run [51665026405](https://github.com/PeareMichael/Syntax/actions/runs/51665026405) did not execute emulator instrumentation and is not device/emulator acceptance evidence.
+
+No new workflow was dispatched for this documentation update.
