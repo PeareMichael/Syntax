@@ -36,7 +36,7 @@ jobs:
       - name: Verify official Gradle Wrapper JAR checksum
         shell: bash
         run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
-      - name: Run JVM unit tests and assemble debug APK through the verified Wrapper
+      - name: Run JVM tests and assemble both APKs for physical-device validation
         shell: bash
         run: |
           set -uo pipefail
@@ -44,7 +44,7 @@ jobs:
           for attempt in 1 2 3; do
             echo "::group::Gradle validation attempt ${attempt}/3"
             set +e
-            ./gradlew --no-daemon --stacktrace clean testDebugUnitTest assembleDebug 2>&1 | tee "$log_file"
+            ./gradlew --no-daemon --stacktrace clean testDebugUnitTest assembleDebug assembleDebugAndroidTest 2>&1 | tee "$log_file"
             gradle_status=${PIPESTATUS[0]}
             set -e
             echo "::endgroup::"
@@ -58,21 +58,28 @@ jobs:
               echo "::error::Gradle dependency resolution still failed after three attempts."
               exit "$gradle_status"
             fi
-            delay=$((20 * (2 ** (attempt - 1))))
+            delay=$((20 * (2 ** (attempt - 1)))
             echo "::warning::Transient repository/network failure; retrying in ${delay}s."
             sleep "$delay"
           done
-      - name: Verify APK package metadata and debug signature
+      - name: Verify app and instrumentation APK metadata and debug signatures
         shell: bash
         run: |
-          "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk
-          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
-      - name: Upload debug APK and JVM test report (for physical-device handoff)
+          APP_APK="app/build/outputs/apk/debug/app-debug.apk"
+          TEST_APK="app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          test -s "$APP_APK"
+          test -s "$TEST_APK"
+          "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging "$APP_APK"
+          "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging "$TEST_APK"
+          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose "$APP_APK"
+          "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose "$TEST_APK"
+      - name: Upload app, instrumentation APK and JVM test report
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: syntax-browser-debug-and-unit-tests
+          name: syntax-browser-physical-device-test-bundle
           path: |
             app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             app/build/test-results/testDebugUnitTest/*.xml
           if-no-files-found: error
           retention-days: 7
