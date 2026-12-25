@@ -35,7 +35,7 @@ public final class PluginRepositoryTest {
     }
 
     private static PluginRecord record(String id, PluginRecord.State state) {
-        return new PluginRecord(id, "com.example." + id.replace('-', '_'),
+        return new PluginRecord(id, "com.example.p" + id.replace('-', '_').replace('.', '_'),
             "Example " + id, "1.0.0", "Test plugin", "syntax>=0.2",
             Arrays.asList("tabs.read", "history.read"), state);
     }
