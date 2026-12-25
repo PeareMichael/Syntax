@@ -184,8 +184,8 @@ public final class PluginRepositoryTest {
         assertEquals(PluginInstallAdapter.Status.SUCCEEDED, coordinator.install(descriptor).status);
         assertEquals(PluginRecord.State.INSTALLED_DISABLED, repository.get(available.id).state);
 
-        assertTrue("Installed plugins must not be reinstalled by this metadata coordinator",
-            !coordinator.install(descriptor).status.equals(PluginInstallAdapter.Status.SUCCEEDED));
+        assertFalse("Installed plugins must not be reinstalled by this metadata coordinator",
+            coordinator.install(descriptor).status == PluginInstallAdapter.Status.SUCCEEDED);
     }
 
     @Test public void packageAdapterFailureAndCancellationReturnSafeMetadataStates() throws Exception {
