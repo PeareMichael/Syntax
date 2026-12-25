@@ -1,4 +1,5 @@
 name: SYNTAX Android browser unit tests
+# Intentionally excludes APK assembly and all emulator/device tasks.
 
 on:
   push:
