@@ -9,10 +9,12 @@ public class BrowserAddressResolverTest {
  @Test public void nonWebSchemesBecomeSearches(){assertEquals("https://duckduckgo.com/?q=javascript%3Aalert%281%29",BrowserAddressResolver.resolve("javascript:alert(1)"));}
  @Test public void malformedWebAddressBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2F",BrowserAddressResolver.resolve("https://"));}
  @Test public void embeddedWhitespaceBecomesSearch(){assertEquals("https://duckduckgo.com/?q=example.com+somewhere",BrowserAddressResolver.resolve("example.com somewhere"));}
-
  @Test public void unsupportedFileSchemeBecomesSearch(){assertEquals("https://duckduckgo.com/?q=file%3A%2F%2F%2Fsdcard%2Fsecret.txt",BrowserAddressResolver.resolve("file:///sdcard/secret.txt"));}
  @Test public void credentialBearingUrlBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fuser%3Apass%40example.com",BrowserAddressResolver.resolve("https://user:pass@example.com"));}
  @Test public void ipv6LiteralAddressIsAccepted(){assertEquals("https://[2001:db8::1]",BrowserAddressResolver.resolve("[2001:db8::1]"));}
  @Test public void malformedPortBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3Abad",BrowserAddressResolver.resolve("https://example.com:bad"));}
  @Test public void searchQueryReservedCharactersAreEncoded(){assertEquals("https://duckduckgo.com/?q=syntax+%26+browser%3F",BrowserAddressResolver.resolve("syntax & browser?"));}
+ @Test public void portAboveMaximumBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A65536",BrowserAddressResolver.resolve("https://example.com:65536"));}
+ @Test public void portZeroBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A0",BrowserAddressResolver.resolve("https://example.com:0"));}
+ @Test public void maximumPortIsAccepted(){assertEquals("https://example.com:65535",BrowserAddressResolver.resolve("https://example.com:65535"));}
 }
