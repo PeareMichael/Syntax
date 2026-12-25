@@ -24,6 +24,26 @@ The detailed execution sequence, inventory requirements, classification rules, p
 
 ---
 
+## Goal -0.5 — Two-Device Parallel Development Plan
+
+**Status:** Accepted; planning-only phase, to be completed after Goal -1 and before Goal 0 implementation.
+
+Prepare two isolated, simultaneous workstreams:
+- **Device A / SYNTAX repository:** develop and build the Android browser application and own the canonical host/plugin API contract.
+- **Device B / separate plugin repository:** independently develop and package the plugin against a pinned, versioned SYNTAX host contract.
+
+The candidate plugin repository is `PeareMichael/-Adim-diagnostics-plugin`, but it must first be audited for suitability; it is currently known as an EXTENZA Admin Diagnostics sample, not a confirmed SYNTAX-ready plugin. Do not modify it during Goal -1.
+
+Goal -0.5 must document device capabilities, repository boundaries, ownership, shared contract/SDK versioning, parallel work packages, independent build/test pipelines, artifact provenance, compatibility checks and combined integration acceptance. The two devices must not silently co-edit a shared contract or depend on an uncontrolled shared working tree.
+
+**No implementation or build is authorised by Goal -0.5 itself.** Existing exact-run approval for SYNTAX APK builds remains in force. Plugin package builds and releases have their own repository and approval gates.
+
+The detailed plan and acceptance checklist are in [Goal -0.5 — Two-Device Parallel Development Plan](GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md).
+
+Goal 0 becomes the active product implementation priority only after Goal -1 is accepted and Goal -0.5 planning is complete.
+
+---
+
 ## 1. Product vision
 
 SYNTAX is an Android browser and reusable plugin platform. It will provide a reliable browser that can receive updates through GitHub and host independently developed plugins. A reusable Universal Diagnostics Plugin Template will establish the shared architecture and compatibility contract for future specialist plugins.
