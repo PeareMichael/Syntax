@@ -1,0 +1,150 @@
+# SYNTAX Goal -1 — Decision and Documentation Reconciliation (Initial)
+
+**Snapshot:** 2026-12-25  
+**Working branch:** `goal-minus-1/project-consolidation`  
+**Status:** Initial reconciliation register; decisions below are working resolutions for consolidation, not permission to perform approval-gated operations.
+
+## 1. Authority order
+
+Use this order when sources conflict:
+1. Latest explicit user decision and accepted project scope.
+2. Current Goal -1 work order and accepted Goal 0 definition.
+3. Current master roadmap and master decision register after reconciliation.
+4. Current architecture/contract documents, with their draft/accepted status respected.
+5. Older action plans, checkpoints and branch-specific notes.
+6. Implementation state and test evidence, which show what exists but do not by themselves change product requirements.
+7. Assistant proposals and experiments, which remain proposals unless adopted.
+
+Preserve older records and provenance. Mark superseded text rather than silently rewriting historical evidence.
+
+## 2. Conflicts and working resolutions
+
+### R-01 — Browser engine for Goal 0 versus full browser engine selection
+**Conflicting sources:**
+- `docs/USER_DECISIONS/MASTER_DECISIONS_2026-12-24.md` says compare WebView and GeckoView and select after comparative testing.
+- `docs/architecture/ANDROID_ENGINE_AND_PLUGIN_RUNTIME_DECISION.md` says no engine is finally selected.
+- `docs/FIRST_TWO_GOALS_ACTION_PLAN.md` records Android System WebView as the preferred first engine behind a small adapter.
+- Existing Android browser source uses WebView.
+
+**Working resolution:** Goal 0 uses Android System WebView as the initial engine behind a small replaceable internal engine boundary. This is the practical minimum foundation and aligns with the user's later accepted Goal 0 direction. Do not interpret it as a final full-browser engine decision or implement dual engines. Retain the WebView/GeckoView comparative evaluation for the later complete-browser decision if the evidence or requirements justify reconsideration.
+
+**Required doc action:** Update the authoritative roadmap/architecture decision to distinguish the Goal 0 implementation choice from the later full-browser evaluation. Mark the old blanket "no engine selected" wording as superseded for Goal 0 only.
+
+### R-02 — Android minimum API
+**Conflicting sources:**
+- Architecture documents say the final minimum Android API is not selected and API 26 is only a candidate test point.
+- The current prototype's Gradle config sets `minSdk 26`.
+
+**Working resolution:** Treat API 26 as the current prototype's build setting, not a verified support guarantee or final product minimum. Do not lower or raise it without dependency/device evidence. Final support floor requires compatibility tests across the selected engine and dependencies, with API 35 physical-device acceptance.
+
+### R-03 — Plugin identifiers
+**Conflicting sources:**
+- `docs/architecture/REFERENCE_PLUGINS_AND_MASTER_TEMPLATE.md` calls `com.pearemichael.syntax.universaldiagnostics` a provisional ID.
+- `docs/architecture/BROWSER_PRODUCT_DEFAULTS.md` and the action plan use `com.pearemichael.syntax.plugins.universal-diagnostics` and `com.pearemichael.syntax.plugins.sandbox-self-test`.
+
+**Working resolution:** Use the namespaced pair from the product defaults/action plan as the canonical planned IDs:
+- `com.pearemichael.syntax.plugins.universal-diagnostics`
+- `com.pearemichael.syntax.plugins.sandbox-self-test`
+
+Treat `com.pearemichael.syntax.universaldiagnostics` as an earlier provisional proposal, not an implemented identity. No plugin packages or publisher keys exist as a result of this resolution.
+
+### R-04 — Plugin source repository layout
+**Conflicting sources:**
+- The master roadmap says the complete reference plugin/template is developed in a separate plugin repository.
+- The product defaults and reference-plugin architecture use the existing SYNTAX monorepo, with independent plugin package boundaries and release tags.
+
+**Working resolution:** Keep browser host, plugin sources, templates, contracts and validation tools in the SYNTAX monorepo for the initial product. Each plugin remains independently packaged, versioned, tested, installed, updated and removable. A separate repository split is a future option, not a prerequisite.
+
+**Required doc action:** Correct the master roadmap's "separate plugin repository" wording; retain independent package/release semantics.
+
+### R-05 — Home page versus search provider
+**Conflicting sources:**
+- `BROWSER_PRODUCT_DEFAULTS.md` specifies a local SYNTAX new-tab/home page and DuckDuckGo as the configurable default search provider.
+- Current `BrowserAddressResolver.java` uses DuckDuckGo itself as `HOME_URL`.
+
+**Working resolution:** Local SYNTAX new-tab/home page is the intended product default; DuckDuckGo is the default search provider only. The existing remote DuckDuckGo home URL is a prototype shortcut and should be replaced when the home/new-tab surface is implemented. This is a product-default/code mismatch, not grounds to discard the resolver's search logic.
+
+### R-06 — Browser settings and session persistence
+**Conflicting sources:**
+- Product defaults require configurable search provider and local preferences/session behaviour.
+- Current `MainActivity.java` saves WebView state in Activity instance state but has no durable preferences store or settings screen.
+
+**Working resolution:** Treat the current browser as lacking Goal 0 settings persistence. WebView instance-state restoration is not a substitute for persistent settings. Add a small native settings surface and durable local preferences as part of Goal 0 implementation after consolidation.
+
+### R-07 — Browser update path
+**Conflicting sources:**
+- `UPDATE_SYSTEM.md` and architecture docs define a detailed GitHub update design.
+- The inspected Android source tree contains no updater/discovery/download/integrity/package identity/installer-handoff implementation.
+
+**Working resolution:** The update system is design/specification only. Do not mark it implemented. Goal 0 requires a working end-to-end GitHub update path with package identity and integrity checks followed by Android installer handoff and user confirmation. The browser APK signing key remains distinct from plugin publisher identity.
+
+### R-08 — Universal Diagnostics scope and timing
+**Conflicting sources:**
+- Earlier architecture describes Universal Diagnostics as the first independently installable reference plugin.
+- Goal 0 is now the minimum usable browser foundation and must not be delayed by a premature full plugin runtime.
+
+**Working resolution:** During Goal 0, build only the internal diagnostics/test foundation needed to verify the browser and update system. After the browser host and plugin runtime are ready, implement Universal Diagnostics as the first independently installable plugin. Preserve its host-generated, read-only, privacy-filtered report design.
+
+### R-09 — Validation suite count
+**Conflicting sources:**
+- The opening summary of `VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md` says the Python reference suite passed 48 checks.
+- Its detailed results section says 80 checks passed.
+- `FIRST_TWO_GOALS_ACTION_PLAN.md` records the earlier 48-check checkpoint.
+
+**Working resolution:** Do not select either number as the final count until the exact successful workflow run's step output and tested commit are inspected. Preserve both as historical checkpoints if they refer to different suite revisions. The latest detailed report claims 80; mark that as reported, not independently reconciled.
+
+### R-10 — Hostile ZIP corpus status
+**Conflicting sources:**
+- `CONTRACT_VALIDATION_PLAN.md` contains stale wording that the 42-case binary corpus has not yet been generated.
+- Later validation results and workflow evidence say all 42 indexed cases were generated twice with matching hashes and checked by reference probes.
+
+**Working resolution:** The old sentence is stale. Update the plan to state that the 42-case corpus was generated transiently in CI and not committed or persisted; distinguish generated test archives from production package parser/extractor implementation.
+
+### R-11 — Browser build workflow approval
+**Conflicting sources:**
+- Initial PR #1 debug workflow triggers on push to the implementation branch and has no job approval condition.
+- PR #3/#7 add explicit workflow-dispatch approval conditions.
+- Later release workflows are manually dispatched with explicit approval choices.
+
+**Working resolution:** The final canonical workflow must not run APK build steps on push or pull request. APK build must be explicitly approved for the exact run. Keep signing approval separate. Do not dispatch any workflow during Goal -1 inventory/reconciliation.
+
+### R-12 — Main branch as source of truth
+**Conflicting sources:**
+- Current `main` is the default branch and has the contract/fixture/docs foundation.
+- The Android browser app, Gradle project, tests and build workflows are on unmerged branches.
+- Plugin/architecture validation tools and architecture docs are on a different branch family.
+
+**Working resolution:** `main` is the repository's default branch, not a complete product baseline. The Goal -1 working branch remains an isolated consolidation branch. Select a canonical integration baseline only after combining and verifying the best browser, contract, architecture, testing and governance contributions. Do not merge existing draft PRs as a shortcut.
+
+## 3. Known implementation versus design
+
+| Capability | Current status after source review |
+|---|---|
+| Native Android Activity and WebView | Prototype source exists on unmerged branch |
+| Address/search resolver | Implemented with focused tests |
+| HTTPS navigation policy | Implemented and wired into WebViewClient |
+| Basic back/forward/reload/home | Implemented in prototype |
+| WebView session state | Activity-instance state only; not durable settings |
+| Persistent settings UI/store | Not found in inspected app source |
+| Browser update discovery/download/verification/installer handoff | Design only; no app implementation found |
+| Plugin host/runtime/broker | Not found in inspected app source |
+| Plugin manifest/schema/contract/fixtures | Present on contract branch |
+| Plugin validators and hostile ZIP reference probes | Present; CI validation evidence exists |
+| Production plugin package admission/extraction | Not implemented/proven |
+| Publisher trust/signature verification/key lifecycle | Design only; real publisher key not created/enrolled |
+| Universal Diagnostics report | Specification and fixtures only; no host UI/plugin implementation |
+| Second plugin/template/generator | Design only; no production package implementation |
+
+## 4. Follow-up documentation work
+
+1. Apply the resolutions above to the consolidated roadmap and relevant architecture docs.
+2. Preserve prior versions/branch SHAs in the decision register.
+3. Ensure the Goal 0 requirements are mapped to actual code and tests.
+4. Reconcile contract validation counts from the exact workflow run.
+5. Reconcile stale corpus wording and other historical checkpoints.
+6. Mark every design/specification as draft or accepted explicitly; do not convert proposals into accepted user decisions without evidence.
+7. Read back every updated file and record commit/blob identifiers.
+
+## 5. Safety
+
+This is a reconciliation record, not an authorization to create publisher keys, sign, build APKs, publish, deploy, merge, delete branches or rewrite history. No code, workflows or secrets were changed by this decision analysis.
