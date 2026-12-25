@@ -4,6 +4,14 @@ on:
   push:
     branches:
       - implementation/android-browser-foundation
+  pull_request:
+    branches:
+      - feature/installer-full-ui-milestone
+    paths:
+      - 'app/src/**'
+      - 'app/build.gradle'
+      - 'gradle/**'
+      - '.github/workflows/android-browser-build.yml'
 permissions:
   contents: read
 concurrency:
