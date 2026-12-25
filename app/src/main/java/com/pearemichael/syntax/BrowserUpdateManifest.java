@@ -122,10 +122,10 @@ public final class BrowserUpdateManifest {
             + apkUrl + "\n" + sha256.toLowerCase(Locale.US);
     }
 
-    private static void validateReleaseUrl(String input) throws GeneralSecurityException {
+    static void validateReleaseUrl(String input) throws GeneralSecurityException {
         try {
             URI uri = new URI(input);
-            String path = uri.getPath();
+            String path = uri.getRawPath();
             int port = uri.getPort();
             if (!"https".equalsIgnoreCase(uri.getScheme())
                 || !"github.com".equalsIgnoreCase(uri.getHost())
@@ -135,8 +135,7 @@ public final class BrowserUpdateManifest {
                 || uri.getQuery() != null
                 || uri.getFragment() != null
                 || path == null
-                || !path.startsWith(RELEASE_PATH)
-                || !path.toLowerCase(Locale.US).endsWith(".apk")) {
+                || !path.matches("/PeareMichael/Syntax/releases/download/[^/]+/[^/]+(?i:\\.apk)")) {
                 throw new GeneralSecurityException(
                     "APK URL must be an official HTTPS SYNTAX release asset.");
             }
