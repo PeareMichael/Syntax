@@ -50,7 +50,7 @@ A backup is not considered verified merely because a file exists. Verification m
 
 ## 5. Signing workflow
 
-Every signing operation requires the user's explicit approval for that specific operation.
+Signing with the already-authorised existing SYNTAX Android development key is covered by the standing owner authorisation recorded in `docs/DEVELOPMENT_RULES.md` sections 7.1 and 8; no operation-by-operation approval is required for this in-scope use. Key creation/replacement, key custody changes, new cryptographic identities, spending, secret exposure and mandatory Android installer confirmations remain outside that authorisation.
 
 Before signing:
 - Confirm the exact source commit, branch and build variant.
@@ -67,7 +67,7 @@ After signing:
 - Keep the signed APK private unless the user explicitly authorizes distribution.
 - Report the exact commit and verification evidence.
 
-No signing may occur based only on this design document or a general project-continuation instruction.
+No new key or key-custody operation may be inferred from this document. Use the already-authorised existing key only in the established secret-isolated workflow, after matching its public certificate fingerprint. The owner’s standing in-scope authorisation applies; never expose the keystore or passwords.
 
 ## 6. Loss, compromise and rotation
 
@@ -103,7 +103,7 @@ The owner confirmed on 24 December 2026 that the permanent SYNTAX Android applic
 - [ ] Backup hashes match the primary keystore.
 - [ ] Recovery route and password access verified.
 - [ ] No key or password appears in GitHub, logs or build artifacts.
-- [ ] User explicitly approves each APK signing operation.
+- [x] Standing owner authorisation for in-scope signing with the existing development key is recorded in `docs/DEVELOPMENT_RULES.md` sections 7.1 and 8.
 - [ ] Signed APK signature and fingerprint verified after each approved operation.
 
-**Current state:** This document governs the production/personal-use release-signing identity, which remains design-only. No production release key has been generated, copied, backed up, restored or used, and no release APK has been signed. A separate development-only Android keystore is documented in `docs/keys/SYNTAX_DEV_ANDROID_CERTIFICATE.md`; its GitHub secret presence and format were validated by workflow run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730). That validation did not perform an APK signing operation and does not authorise release-key creation or signing.
+**Current state:** No separate production key has been created. The existing development Android PKCS12 identity is temporarily approved for Goal 0 and was fingerprint-matched and used successfully for a personal-use release validation in workflow [51781960359](https://github.com/PeareMichael/Syntax/actions/runs/51781960359). The validated APK's package/version and signer fingerprint passed; its SHA-256 is `d2b246580ddcc297dc60385d255bd60da3479c10726ef74602b77d6479055dc8`. The APK remained on the ephemeral runner and was not published or delivered. Never use the Android signing key as the browser update-manifest RSA key or the plugin publisher key.
