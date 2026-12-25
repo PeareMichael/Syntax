@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - implementation/android-browser-foundation
+      - syntax/goal0-tab-address-updater-prep
 
 permissions:
   contents: read
