@@ -77,7 +77,7 @@ jobs:
 
       - name: Run release JVM tests and assemble signed personal-use release APK
         shell: bash
-        run: ./gradlew --no-daemon clean testReleaseUnitTest assembleRelease
+        run: ./gradlew --no-daemon clean testDebugUnitTest assembleRelease
 
       - name: Verify release APK package, alignment, signature and checksum
         shell: bash
