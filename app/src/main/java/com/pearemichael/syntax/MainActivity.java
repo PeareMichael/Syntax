@@ -221,18 +221,17 @@ public final class MainActivity extends Activity {
     return true;
    }
   });
+  target.setDownloadListener((url,userAgent,contentDisposition,mimeType,contentLength)->{
+   BrowserDownloadStore downloads=new BrowserDownloadStore(MainActivity.this);
+   long id=downloads.enqueue(url,userAgent,mimeType,contentDisposition);
+   Toast.makeText(MainActivity.this,id>0?"Download started.":"This download could not be started.",
+       Toast.LENGTH_SHORT).show();
+  });
   target.setWebChromeClient(new WebChromeClient(){
    @Override public void onProgressChanged(WebView view,int value){
     if(view==browser){
      progress.setProgress(value);progress.setVisibility(value>=100?View.GONE:View.VISIBLE);
     }
-   }
-   @Override public void onDownloadStart(String url,String userAgent,String contentDisposition,
-       String mimeType,long contentLength){
-    BrowserDownloadStore downloads=new BrowserDownloadStore(MainActivity.this);
-    long id=downloads.enqueue(url,userAgent,mimeType,contentDisposition);
-    Toast.makeText(MainActivity.this,id>0?"Download started.":"This download could not be started.",
-        Toast.LENGTH_SHORT).show();
    }
    @Override public void onPermissionRequest(android.webkit.PermissionRequest request){
     runOnUiThread(()->promptMediaPermission(request));
