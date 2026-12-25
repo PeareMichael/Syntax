@@ -5,6 +5,7 @@ on:
     branches:
       - contract/diagnostics-report-v1
       - fix/zip-probe-maven-invocation
+      - goal-minus-1/project-consolidation
   workflow_dispatch:
 
 permissions:
@@ -23,7 +24,7 @@ jobs:
       - name: Checkout immutable contract snapshot
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 6748b0c9f2f159388da0913f5f19c0be0290353b
+          ref: e92f3f44001f524fb1ce3f40ef75e1f4d90d0784
           fetch-depth: 1
           path: pinned
       - name: Set up Python
