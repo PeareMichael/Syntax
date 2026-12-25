@@ -1,0 +1,114 @@
+# SYNTAX Goal -1 — GitHub Actions History and APK Build Evidence
+
+**Snapshot:** 25 December 2026, approximately 01:00 UTC  
+**Repository:** `PeareMichael/Syntax`  
+**Scope:** All GitHub Actions workflow-run records returned across three pages; exact inspection of the latest APK build, latest working-release validation, latest Android JVM test and latest contract-validation runs.
+
+## 1. Complete workflow-run inventory
+
+Three API pages returned **220 distinct workflow runs** (100 + 100 + 20); no duplicate run IDs were observed in this snapshot.
+
+| Workflow | Runs | Success | Failure | Cancelled |
+|---|---:|---:|---:|---:|
+| Contract validation (Draft 2020-12) | 139 | 118 | 21 | 0 |
+| SYNTAX Android JVM unit tests (no APK assembly) | 37 | 6 | 2 | 29 |
+| SYNTAX Android browser debug build | 36 | 7 | 19 | 10 |
+| Verify development signing secrets | 3 | 1 | 2 | 0 |
+| SYNTAX Android working release validation | 3 | 0 | 2 | 1 |
+| Engine dependency metadata probe | 2 | 2 | 0 | 0 |
+| **Total** | **220** | **134** | **46** | **40** |
+
+The high number of cancelled runs is primarily repeated push-triggered validation while branches were being updated. They are not successful tests and are not counted as such. Historical failed runs are retained as evidence; the latest exact successful run is the current checkpoint for each test suite.
+
+## 2. Latest actual Android APK build — run 51682603387
+
+- Workflow: **SYNTAX Android browser debug build**
+- Run: [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387)
+- Branch: `implementation/android-browser-foundation`
+- Exact tested commit: `2c7229ac8b6d1802db7e06fb096e19924181385d`
+- Conclusion: **failure after APK creation**, during API 35 emulator browser-engine smoke testing.
+- Job: `android-debug`, job ID `159761455055`.
+
+### APK build-stage percentage
+
+**100% of the APK build stage completed.**
+
+Denominator: the two APK-production/verification steps in this workflow:
+1. `Run unit tests and assemble debug APK through the verified Wrapper` — passed.
+2. `Verify APK package metadata and debug signature` — passed.
+
+Result: **2/2 = 100%**. This is the actual APK build result, not a roadmap estimate.
+
+### Full workflow result
+
+The 12 primary workflow tasks (setup through artifact upload) all completed; 11 succeeded and one failed:
+- Passed: checkout, JDK setup, Gradle setup/cache, Android SDK installation, wrapper checksum, unit tests + APK assembly, APK metadata/debug-signature verification, emulator acceleration selection, emulator log capture, artifact upload, plus setup completion.
+- Failed: **Run API 35 emulator browser-engine smoke tests**.
+- Pending/running: none.
+- The overall workflow therefore failed; APK creation itself did not fail.
+
+The full job had 16 steps including post-job cleanup. All ended; one main validation step failed. Do not describe the entire CI workflow as passed.
+
+### Artifact read-back
+
+Artifact `17808665757` was downloaded and inspected:
+- ZIP artifact size: 878,317 bytes.
+- SHA-256: `fe8472422af38a21fd368e00f3d2180f92b3ed4458842ba77b14e52f0f89e38c`.
+- Contains `outputs/apk/debug/app-debug.apk`, 881,454 bytes.
+- JVM JUnit XML: 12 tests, 0 failures, 0 errors, 0 skipped.
+- API 35 instrumentation XML: 1 test, 1 failure, 0 errors, 0 skipped.
+- Failure: `BrowserEngineSmokeTest.appWebViewUsesRestrictedSettingsAndRendersLocalPage` called `WebView.getSettings()` on the instrumentation runner thread instead of the Android main thread (failure at `BrowserEngineSmokeTest.java:58`).
+
+This proves a debug APK was assembled, package metadata/signature checks passed, and the APK artifact was uploaded. It does **not** prove successful API 35 browser-engine acceptance.
+
+## 3. Latest working-release validation — run 51673731852
+
+- Run: [51673731852](https://github.com/PeareMichael/Syntax/actions/runs/51673731852)
+- Branch: `improvements/browser-p1-hardening`
+- Commit: `8f21c7880a71f562fa1d958250fa5be692f01441`.
+- Release APK assembly passed.
+- Signing with an **ephemeral test key** and package verification passed.
+- API 35 instrumentation failed; install/launch was skipped.
+- This was not a user-key production release and did not publish or deploy anything.
+
+The earlier working-release run [51673373449](https://github.com/PeareMichael/Syntax/actions/runs/51673373449) assembled successfully but failed at ephemeral test signing/package verification. One earlier run was cancelled.
+
+## 4. Current Goal -1 validation checkpoints
+
+### Android JVM tests — no APK assembly
+
+Run [51698080689](https://github.com/PeareMichael/Syntax/actions/runs/51698080689), job `159812623917`, succeeded on exact commit `cef3817dbdc9b6cdc5765494569c23ffc013fec4`.
+
+JUnit artifact `17813697021` was downloaded and inspected:
+- `BrowserAddressResolverTest`: 25 tests, 0 failures/errors/skips.
+- `BrowserNavigationPolicyTest`: 8 tests, 0 failures/errors/skips.
+- **33/33 passed**.
+
+The workflow runs `testDebugUnitTest` only. It does not assemble an APK, sign, install, or run an emulator.
+
+### Contract/reference validation
+
+Run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), job `159812586015`, succeeded on runner commit `cef3817dbdc9b6cdc5765494569c23ffc013fec4` against pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`.
+
+- 82 Python semantic/reference checks.
+- Four Draft 2020-12 schemas.
+- 10 positive and 3 negative Ajv fixtures.
+- 44 deterministic hostile ZIP vectors generated twice and hash-compared.
+- 28 structural rejections with exact diagnostic-code assertions; 16 deferred to package-stage checks.
+- Python package-stage reference probe rejected all 16 deferred cases, including two streaming-stage cases.
+
+No production extraction, real signature verification, publisher trust store, plugin runtime or Android device acceptance is proven.
+
+### Development signing identity verification
+
+Run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730) succeeded in read-only verification of the configured development signing secrets and public-key match. It did not sign or build an APK. No secret values are included in this record.
+
+## 5. Progress-report rule
+
+For the PROGRESS control, use the latest relevant APK build workflow and report:
+- APK build-stage percentage from the defined assemble/verification steps;
+- exact run, branch and commit;
+- passed, failed, running and pending steps separately;
+- the full workflow conclusion separately from the APK build-stage conclusion.
+
+At this snapshot, the latest APK build stage is **100% complete**, while the latest APK build workflow failed its API 35 emulator smoke test. No new APK build has been initiated during Goal -1 consolidation. The 33/33 JVM run and contract-validation run are test-only and must never be mistaken for APK builds.
