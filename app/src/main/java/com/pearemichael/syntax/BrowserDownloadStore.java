@@ -58,8 +58,27 @@ public final class BrowserDownloadStore {
         this.manager = (DownloadManager) this.context.getSystemService(Context.DOWNLOAD_SERVICE);
     }
 
+    static String normalizeDownloadUrl(String inputUrl) {
+        if (inputUrl == null || inputUrl.trim().isEmpty()) return null;
+        try {
+            java.net.URI uri = new java.net.URI(inputUrl.trim());
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            int port = uri.getPort();
+            if (scheme == null || host == null || uri.getRawAuthority() == null
+                || uri.getRawAuthority().endsWith(":") || uri.getUserInfo() != null
+                || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))
+                || (port != -1 && (port < 1 || port > 65535))) {
+                return null;
+            }
+            return uri.toASCIIString();
+        } catch (java.net.URISyntaxException ignored) {
+            return null;
+        }
+    }
+
     public long enqueue(String inputUrl, String userAgent, String mimeType, String contentDisposition) {
-        String url = BrowserAddressResolver.resolveWebAddress(inputUrl);
+        String url = normalizeDownloadUrl(inputUrl);
         if (url == null || manager == null) return -1L;
 
         String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
