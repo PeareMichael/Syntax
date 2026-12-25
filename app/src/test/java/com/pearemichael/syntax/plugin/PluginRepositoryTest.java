@@ -102,7 +102,6 @@ public final class PluginRepositoryTest {
             () -> repository.put(record("plugin.overflow", PluginRecord.State.AVAILABLE)));
         assertNotNull(repository.get("plugin.0"));
     }
-}
 
     @Test public void lifecycleEnablesDisablesAndRemovesOnlyMetadata() throws Exception {
         PluginRecord installed = record("installed.reader", PluginRecord.State.INSTALLED_DISABLED);
@@ -204,3 +203,4 @@ public final class PluginRepositoryTest {
         assertEquals(PluginInstallAdapter.Status.CANCELLED, cancelled.status);
         assertEquals(PluginRecord.State.AVAILABLE, repository.get(available.id).state);
     }
+}
