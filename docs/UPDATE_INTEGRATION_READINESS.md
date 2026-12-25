@@ -34,3 +34,11 @@ The updater publisher RSA key is distinct from the Android APK signing key and a
 - [ ] Physical-phone update test confirms Android confirmation and app-data continuity.
 - [ ] Failure/cancellation paths preserve the installed app and user data.
 - [ ] Only after source review and test acceptance may a signed APK be built.
+
+## Verified implementation gaps from source review
+
+- No Settings/About action currently invokes `BrowserUpdateChecker.checkForUpdate`; discovery is not user-accessible in the browser UI.
+- `BrowserUpdateInstaller.downloadAndVerify` is explicitly blocking and polls DownloadManager. It must be called only from a worker, and currently has no caller-provided cancellation/progress callback.
+- The current installer helper returns a DownloadManager content URI after checks, but a complete ActivityResult/installer-permission flow and post-install result handling are not yet integrated.
+- Add tests for worker dispatch, progress/cancel, download cleanup on every failure, installer permission denial, and re-checking the installed version after returning from Android's package installer.
+- A focused JVM test now locks in the fail-closed behaviour when the publisher public key is empty. This does not make updater discovery or installation operational.
