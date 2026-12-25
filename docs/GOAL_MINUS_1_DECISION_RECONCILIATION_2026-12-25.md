@@ -208,3 +208,30 @@ The roadmap contains earlier recovery notes that requested replacing a malformed
 ### R-9 latest evidence update — 25 December 2026
 
 The 80-check result for run 51658834316 was correct for that earlier runner/snapshot. A newer Goal -1 validation run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/51695506772), job `159804077345`, now reports **82 Python checks passed**, four schemas passed, 10 positive/3 negative Ajv fixtures passed, and the 42-vector ZIP/package reference checks passed. The new run includes the diagnostics lifecycle capability parity correction. Use run 51695506772 as the latest evidence; preserve the earlier 80-check record as history.
+
+
+## 3. Architecture and decision branch pairwise provenance — 2026-12-25 01:05 UTC
+
+The following direct comparisons were performed between the remaining architecture/readiness/decision branches:
+
+| Base | Compared branch | Status | Ahead | Behind | Changed paths |
+|---|---|---:|---:|---:|---:|
+| `architecture/engine-evaluation` | `architecture/readiness-decisions` | diverged | 5 | 6 | 2 |
+| `architecture/engine-evaluation` | `architecture/update-signing-trust` | diverged | 7 | 6 | 3 |
+| `architecture/readiness-decisions` | `improvements/readiness-and-contract-reconciliation` | diverged | 10 | 5 | 5 |
+| `architecture/update-signing-trust` | `docs/development-signing-scope-clarification` | diverged | 2 | 1 | 2 |
+| `docs/consolidated-syntax-operating-contract` | `improvements/readiness-and-contract-reconciliation` | behind | 0 | 43 | 0 |
+| `goals/syntax-core-foundation` | `recovery/development-identities-verified` | diverged | 1 | 2 | 1 |
+
+### Unique material and disposition
+
+- `architecture/readiness-decisions` adds `docs/architecture/ANDROID_ENGINE_AND_PLUGIN_RUNTIME_DECISION.md` and extends `FIRST_TWO_GOALS_ACTION_PLAN.md`. Preserve the engine/runtime decision history; its current authority must be reconciled with the Goal -1 owner-decision register and the current product-defaults record.
+- `architecture/update-signing-trust` adds `BROWSER_UPDATE_SIGNING_AND_TRUST_DECISION.md` and `DEVELOPMENT_SIGNING_KEYS_GITHUB_ACTIONS.md`, and updates the action plan. Preserve both as distinct trust domains: browser update signing and development APK signing are not publisher identity/signing.
+- `docs/development-signing-scope-clarification` is a follow-up with two unique commits and modifications to the two signing architecture documents. Preserve its explicit clarification and reconcile it with the latest owner-approved signing boundaries; do not copy old key setup instructions blindly.
+- `improvements/readiness-and-contract-reconciliation` adds the development button/code-quality guide and implementation-readiness gate, and updates development rules, action plan and contracts index. The operating-contract branch is an ancestor in this comparison; retain the canonical operating contract and the later readiness additions as complementary records, not competing button specifications.
+- `recovery/development-identities-verified` and `goals/syntax-core-foundation` have divergent histories; the identity branch contributes a master-roadmap change. Preserve both as separate decision provenance and do not treat read-only key identity verification as an authorization to sign or build.
+- The Goal -1 consolidated documents are the current reconciliation destination. Branch comparison alone does not make any source branch canonical or authorize branch deletion.
+
+### Remaining limitations
+
+These comparisons establish branch-level divergence and changed-path sets, not a complete per-commit patch review or decision chronology. Review the exact changed document versions, identify which explicit user decisions supersede earlier proposals, and map each accepted decision to the consolidated record before Goal -1 closure.
