@@ -118,7 +118,9 @@ public final class InstallerActivity extends Activity {
         java.io.File retained = new java.io.File(getCacheDir(), "verified-updates");
         // A persisted content URI is useful only while its private cached package still exists.
         String fileName = pendingUri.getLastPathSegment();
-        java.io.File packageFile = fileName == null ? null : new java.io.File(retained, fileName);
+        boolean safeFileName = fileName != null
+            && fileName.matches("syntax-update-[0-9]+-[0-9]+\\.apk");
+        java.io.File packageFile = safeFileName ? new java.io.File(retained, fileName) : null;
         if (packageFile == null || !packageFile.isFile() || !packageFile.canRead()) {
             clearPending();
             lastStatus = "The retained update package is no longer available. Check for updates to download it again.";
@@ -346,8 +348,8 @@ public final class InstallerActivity extends Activity {
             BrowserUpdateManifest update = result;
             Exception problem = failure;
             runOnUiThread(() -> {
-                setBusy(false, null);
                 if (isFinishing() || isDestroyed()) return;
+                setBusy(false, null);
                 if (problem != null) {
                     availableUpdate = null;
                     lastStatus = "Update check failed: " + safeMessage(problem);
@@ -378,6 +380,7 @@ public final class InstallerActivity extends Activity {
                     new BrowserUpdateInstaller.ProgressListener() {
                         @Override public void onProgress(String stage, int percent, long completed, long total) {
                             runOnUiThread(() -> {
+                                if (isFinishing() || isDestroyed()) return;
                                 progressPercent = percent;
                                 lastStatus = percent >= 0
                                     ? stage + ": " + percent + "% (" + completed + " / " + total + " bytes)"
@@ -398,8 +401,8 @@ public final class InstallerActivity extends Activity {
             runOnUiThread(() -> {
                 downloadInProgress = false;
                 cancelRequested = false;
-                setBusy(false, null);
                 if (isFinishing() || isDestroyed()) return;
+                setBusy(false, null);
                 if (problem instanceof InterruptedException) {
                     lastStatus = pendingUri == null
                         ? "Download cancelled. No new package was retained."
