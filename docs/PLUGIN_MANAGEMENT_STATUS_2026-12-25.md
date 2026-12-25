@@ -85,3 +85,8 @@ The Device 2 SDK fake-transport tests and package-inspection checks are useful i
 This record is a documentation-only status and reconciliation note. It does not accept draft contract 0.2.0, authorise a runtime/dependency change, create publisher keys, authorise package installation, or change the Goal 0 acceptance boundary.
 
 **No production source, dependency, workflow, signing identity, publisher trust configuration, package, or Device 2 immutable contract was changed by this update.**
+
+
+## 7. Follow-on runtime implementation branch
+
+The follow-on branch `work/diagnostics-host-runtime-v0.1` adds the AndroidX dedicated JavaScript runtime adapter, lifecycle composition root, pending-session capability broker and app-private storage implementation. It deliberately retains the `0.1.0-draft` contract baseline. The implementation status and residual blockers are recorded in `docs/PLUGIN_RUNTIME_BROKER_IMPLEMENTATION_2026-12-25.md` and `docs/PLUGIN_RUNTIME_SECURITY_REVIEW.md` on that branch. It does not implement package signature/trust admission, wire the composition root into MainActivity, or provide Android device proof. No contract acceptance is implied.

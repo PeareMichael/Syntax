@@ -36,6 +36,8 @@ android {
 }
 dependencies {
  implementation 'androidx.core:core:1.15.0'
+ // Dedicated per-plugin process and MessagePort transport; API 1.2 alpha is explicitly pinned.
+ implementation 'androidx.javascriptengine:javascriptengine:1.2.0-alpha01'
  testImplementation 'junit:junit:4.13.2'
  testImplementation 'org.json:json:20240303'
  androidTestImplementation 'androidx.test:runner:1.6.2'
