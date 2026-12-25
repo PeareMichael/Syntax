@@ -27,6 +27,9 @@ public final class LocalPluginPermissionStore implements PluginPermissionStore {
     }
 
     @Override public Decision get(String pluginId, String capability) throws IOException {
+        if (!validId(pluginId) || !validCapability(capability)) {
+            throw new IllegalArgumentException("Invalid permission key");
+        }
         synchronized (LOCK) {
             for (Decision item : readAll()) {
                 if (item.pluginId.equals(pluginId) && item.capability.equals(capability)) return item;
