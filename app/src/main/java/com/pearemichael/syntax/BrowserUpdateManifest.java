@@ -43,6 +43,15 @@ public final class BrowserUpdateManifest {
             throw new GeneralSecurityException("Publisher public key is not configured.");
         }
         JSONObject object = new JSONObject(json);
+        java.util.Iterator<String> fields = object.keys();
+        while (fields.hasNext()) {
+            String field = fields.next();
+            if (!"packageName".equals(field) && !"versionCode".equals(field)
+                && !"versionName".equals(field) && !"apkUrl".equals(field)
+                && !"sha256".equals(field) && !"signature".equals(field)) {
+                throw new GeneralSecurityException("Manifest contains an unsupported field.");
+            }
+        }
         String packageName = object.getString("packageName");
         Object versionCodeValue = object.get("versionCode");
         if (!(versionCodeValue instanceof Number)) {
