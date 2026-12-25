@@ -18,11 +18,14 @@
 - [x] Sanitised download filenames.
 - [x] User-mediated camera/microphone/location prompts with Android runtime permission checks.
 - [x] Clear browsing data action for WebView cache/form/history state, cookies, WebStorage and SYNTAX history; bookmarks/downloaded files retained.
-- [x] Architecture and data-lifecycle documentation updated.
+- [x] GitHub latest-release discovery and strict signed-manifest verifier.
+- [x] APK download verification, package/version inspection, installed-certificate comparison and Android installer handoff with user confirmation.
+- [x] Architecture, data-lifecycle and update-manifest documentation updated.
 
 ## Tests and evidence
 
 - [x] Instrumentation coverage added for homepage persistence/validation, bookmark CRUD/edit, history, tab-session persistence and download filename sanitisation.
+- [x] Instrumentation test source added for RSA-signed manifest verification and APK digest mismatch rejection.
 - [ ] Unit tests executed on current source.
 - [ ] Instrumentation tests executed on API 35.
 - [ ] Browser flows visually and functionally checked on emulator.
@@ -34,17 +37,16 @@ Tests are not marked as passed until a run is authorised and its actual result i
 
 ## Remaining implementation
 
-1. GitHub update discovery from the official SYNTAX repository.
-2. Signed update-manifest validation with a pinned publisher public key.
-3. APK digest verification and Android package-installer handoff, retaining Android's user confirmation.
-4. Renderer-process failure/recovery handling and lifecycle hardening.
-5. Per-origin site-permission management and revocation UI; current permission prompts are per request and Android app permissions are managed in system settings.
-6. Accessibility and compact-screen UI review.
-7. Full Goal 0 acceptance checklist and evidence.
+1. Configure and pin the official publisher public key, then publish a signed manifest and matching APK release asset.
+2. Execute the signed update check/download/digest/package/signing-certificate/Android installer flow on an authorised test device.
+3. Renderer-process failure/recovery handling and lifecycle hardening.
+4. Per-origin site-permission management and revocation UI; current permission prompts are per request and Android app permissions are managed in system settings.
+5. Accessibility and compact-screen UI review.
+6. Full Goal 0 acceptance checklist and evidence.
 
 ## Release/update trust blocker
 
-A production update verifier must fail closed until the official publisher public key is pinned in the app. The key must be the public half of a release-signing key controlled outside the repository; never place a private signing key in source control. Until that trust anchor exists and a signed release manifest is published, update discovery may report available metadata but must not authorise an APK installation.
+A production update verifier fails closed until the official publisher public key is pinned in the app. The verifier, GitHub release discovery, APK digest/package/version checks and Android installer handoff are present in source. The key must be the public half of a release-signing key controlled outside the repository; never place a private signing key in source control. Until that trust anchor exists and a signed release manifest is published, no APK update can be authorised.
 
 ## Workflow and branch boundaries
 
