@@ -181,7 +181,7 @@ No plugin runtime, production package parser/extractor, publisher trust store, p
 
 The following findings have been corrected in the Goal -1 branch; the next contract-validation run is still required:
 
-- **C-01 lifecycle diagnostics capability parity — source corrected.** The protocol schema now includes `diagnostics.report.present` in both lifecycle grant/change enums. Two positive lifecycle event fixtures were added. The Python validator now compares catalogue capability IDs with both event allowlists. Fresh Python/Ajv CI evidence is pending.
+- **C-01 lifecycle diagnostics capability parity — source corrected.** The protocol schema now includes `diagnostics.report.present` in both lifecycle grant/change enums. Two positive lifecycle event fixtures were added. The Python validator now compares catalogue capability IDs with both event allowlists. Fresh Python/Ajv CI evidence passed in run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/51695506772): 82 Python checks and 10 positive/3 negative Ajv fixtures.
 - **C-04 Unicode fixture wording — corrected.** The case now says the non-ASCII paths are rejected by the ASCII-only rule before NFC-collision processing; it no longer claims the NFC collision itself is exercised.
 - **C-05 trust-state fixture wording — corrected.** Unknown/revoked cases now explicitly describe the test verifier stub and placeholder signature, not a real valid signature.
 - **C-06 health summary — documentation corrected.** The v1 health summary is status-only and does not expose numeric quota or storage values.
@@ -194,3 +194,17 @@ Still unresolved:
 - A fresh validation run for the diagnostics lifecycle changes and any subsequent contract-profile changes.
 
 Current Goal -1 branch head at this update: `1aa595a409d8dc9ae09599c133ca3f9bc1c6a803`. The draft PR #10 has 58 changed files across 54 commits and remains open/draft against `main`; it has not been merged.
+
+
+## 9. Latest contract validation — 25 December 2026
+
+Run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/51695506772), job `159804077345`, succeeded on runner commit `2761df407b6421a30122c534b452e9158e804b03` with pinned snapshot `e92f3f44001f524fb1ce3f40ef75e1f4d90d0784`.
+
+- 82 Python semantic/reference checks passed.
+- Four schemas passed.
+- Ajv passed 10 positive fixtures and 3 negative fixtures, including both diagnostics lifecycle events.
+- 42 deterministic hostile ZIP vectors were generated twice with matching hashes.
+- Structural probe: 26 early rejections; 16 deferred to package-stage checks.
+- Package-stage reference checks passed.
+
+C-01 is now resolved and validated at the contract/reference level. C-02 resource ceilings and C-03 directory/data-descriptor wording remain draft-profile reconciliation work. No production plugin parser, extractor, trust store, runtime or Android device implementation is established by this run.
