@@ -203,6 +203,26 @@ public final class BrowserUpdateInstaller {
             && fileName.matches("syntax-update-[0-9]+-[A-Za-z0-9_-]+\\.apk");
     }
 
+    /** Deletes only the exact verified-update file represented by this app's private FileProvider URI. */
+    static void discardRetainedUpdate(Context context, Uri uri) {
+        if (context == null || uri == null || !"content".equals(uri.getScheme())
+                || !(context.getPackageName() + ".updates").equals(uri.getAuthority())
+                || !isSafeRetainedFilename(uri.getLastPathSegment())) return;
+        try {
+            File directory = new File(context.getCacheDir(), "verified-updates").getCanonicalFile();
+            File archive = new File(directory, uri.getLastPathSegment()).getCanonicalFile();
+            if (!directory.equals(archive.getParentFile())) return;
+            Uri expected = FileProvider.getUriForFile(context,
+                    context.getPackageName() + ".updates", archive);
+            if (expected.equals(uri) && archive.isFile()) {
+                //noinspection ResultOfMethodCallIgnored
+                archive.delete();
+            }
+        } catch (IOException | IllegalArgumentException ignored) {
+            // Fail closed: never delete a path that could not be fully validated.
+        }
+    }
+
     private static void removeExpiredVerifiedUpdates(File directory) {
         File[] files = directory.listFiles();
         if (files == null) return;
