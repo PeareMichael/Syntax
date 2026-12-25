@@ -83,13 +83,13 @@ public final class InstallerActivityTest {
             output.write(new byte[] { 1, 2, 3, 4 });
             output.getFD().sync();
         }
-        android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
-            context, context.getPackageName() + ".updates", archive);
         android.content.SharedPreferences prefs =
             context.getSharedPreferences("syntax.installer.panel", Context.MODE_PRIVATE);
-        assertTrue("Test preferences should reset", prefs.edit().clear().commit());
         String digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         try {
+            assertTrue("Test preferences should reset", prefs.edit().clear().commit());
+            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                context, context.getPackageName() + ".updates", archive);
             assertTrue("Verified package metadata should persist synchronously",
                 InstallerActivity.persistPendingUpdate(context, uri, 987654L, "0.2.3", digest));
             assertEquals("URI should be immediately recoverable", uri.toString(),
@@ -100,8 +100,14 @@ public final class InstallerActivityTest {
                 prefs.getString("pending.versionName", null));
             assertEquals("Digest should be immediately recoverable", digest,
                 prefs.getString("pending.sha256", null));
-            assertFalse("Invalid metadata must not overwrite recoverable state",
+            assertFalse("Invalid version must not overwrite recoverable state",
                 InstallerActivity.persistPendingUpdate(context, uri, 0L, "0.2.3", digest));
+            android.net.Uri untrustedUri = new android.net.Uri.Builder()
+                .scheme("content").authority("untrusted.example").appendPath(archive.getName()).build();
+            assertFalse("Untrusted FileProvider authority must be rejected",
+                InstallerActivity.persistPendingUpdate(context, untrustedUri, 987654L, "0.2.3", digest));
+            assertFalse("Malformed digest must be rejected",
+                InstallerActivity.persistPendingUpdate(context, uri, 987654L, "0.2.3", "bad-digest"));
             assertEquals("Valid saved URI must survive rejected metadata", uri.toString(),
                 prefs.getString("pending.uri", null));
         } finally {
