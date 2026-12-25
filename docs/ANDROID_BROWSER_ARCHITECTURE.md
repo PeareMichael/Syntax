@@ -1,3 +1,15 @@
+# SYNTAX Browser Architecture Decision — 25 December 2026
+
+**Decision:** Retain Android System WebView for the first Goal 0 usable browser release.
+
+**Evidence and rationale:** The current native application already embeds Android System WebView and exercises its settings/lifecycle through Android instrumentation. AndroidX WebKit 1.18.0 was measured at 295,710 bytes, while GeckoView 162.0.20261218144139 has a 251,108,842-byte aggregate AAR and a 94,011,155-byte arm64 AAR. GeckoView and the JavaScriptEngine alternative also require a dependency override and resolved-graph scan because the probed dependency metadata included Guava versions affected by CVE-2026-102554; the fixed version identified in the evaluation was 33.7.2-android. For the first personal-use browser, WebView minimizes bundled engine size and maintenance surface while relying on Android System WebView provider updates.
+
+**Trade-offs and safeguards:** SYNTAX does not control WebView provider update timing, cannot promise a SYNTAX-managed renderer sandbox, and currently shares a WebView profile/cookie store across tabs. Keep third-party cookies disabled, mixed content blocked, file/content access disabled, Safe Browsing enabled, and native JavaScript bridges absent. Record provider package/version on successful emulator/device probes. GeckoView may be reconsidered only if tested WebView behaviour fails an agreed capability, security, privacy, compatibility or reliability requirement; any migration requires a new dependency/security/size evaluation.
+
+**Scope:** This is a reasoned Goal 0 first-release engine choice, not proof of emulator or physical-device acceptance. Minimum Android API support remains provisional pending minimum-API and physical-device testing.
+
+---
+
 # SYNTAX Android Browser Architecture — Goal 0
 
 **Status:** Working architecture baseline; decisions remain subject to implementation evidence and the Goal 0 acceptance gates.
