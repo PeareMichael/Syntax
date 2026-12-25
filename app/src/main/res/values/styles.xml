@@ -5,8 +5,8 @@
   <item name="android:colorAccent">@color/syntax_purple</item>
   <item name="android:statusBarColor">@color/syntax_background</item>
   <item name="android:navigationBarColor">@color/syntax_background</item>
-  <item name="android:windowLightStatusBar">false</item>
-  <item name="android:windowLightNavigationBar">false</item>
+  <item name="android:windowLightStatusBar">true</item>
+  <item name="android:windowLightNavigationBar">true</item>
   <item name="android:windowBackground">@color/syntax_background</item>
  </style>
 </resources>
