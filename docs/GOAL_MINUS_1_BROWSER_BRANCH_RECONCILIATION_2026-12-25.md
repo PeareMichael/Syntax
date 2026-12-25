@@ -190,3 +190,39 @@ The following source choices have now been applied to `goal-minus-1/project-cons
 - No APK build, signing operation, release, publication, deployment or emulator install was performed during this integration.
 
 The Goal -1 branch is now the first combined browser + plugin-contract consolidation candidate. It is not yet accepted as the canonical baseline: the unit test result, full file disposition, package-contract profile issues and later exact emulator evidence still need reconciliation. The original source branches and PRs remain untouched.
+
+
+## 5. Goal -1 follow-up pairwise provenance checkpoint — 2026-12-25 01:03 UTC
+
+The browser-family comparisons were re-run directly against current branch refs. These are pairwise results, not another comparison against `main`:
+
+| Base | Compared branch | Status | Ahead | Behind | Changed paths |
+|---|---|---:|---:|---:|---:|
+| `recovery/browser-p1-test-and-build-gates` | `implementation/android-browser-foundation` | diverged | 1 | 53 | 1 |
+| `recovery/browser-p1-test-and-build-gates` | `improvements/browser-p1-hardening` | behind | 0 | 23 | 0 |
+| `recovery/browser-p1-test-and-build-gates` | `fix/address-bar-host-port` | diverged | 3 | 53 | 3 |
+| `recovery/browser-p1-test-and-build-gates` | `fix/android-kvm-permissions` | diverged | 2 | 53 | 2 |
+| `recovery/browser-p1-test-and-build-gates` | `fix/api35-webview-main-thread-smoke-test` | diverged | 4 | 53 | 3 |
+| `recovery/browser-p1-test-and-build-gates` | `fix/browser-session-restore-test-access` | behind | 0 | 19 | 0 |
+| `recovery/browser-p1-test-and-build-gates` | `safety/manual-approval-for-apk-ci` | diverged | 2 | 53 | 2 |
+| `recovery/browser-p1-test-and-build-gates` | `validation/api35-fix-manual-build-gate` | diverged | 5 | 53 | 4 |
+
+The results strengthen the prior interpretation:
+- `improvements/browser-p1-hardening` is an ancestor of the recovery branch at the current refs (the recovery branch is 23 commits ahead); it contributes no unique tree delta relative to the recovery head.
+- `fix/browser-session-restore-test-access` is also behind the recovery head and contributes no unique tree delta in this comparison.
+- The other follow-up branches retain distinct deltas and must not be discarded merely because the recovery branch is the leading cumulative browser candidate.
+- `implementation/android-browser-foundation` differs from recovery only by its implementation-checkpoint document in this direction; its original app implementation is already represented in the later browser lineage.
+
+### Exact follow-up file comparison
+
+The address/port branch adds a small bare-host-with-port path. Its branch source blob is `a1fff5a5eabda7c68d7c46fa94f7c0bf3f921a68`; its branch test blob is `2ad2816b9bd13d98c6072f235d148d8ecc4da15b`. The Goal -1 integrated equivalents are not byte-identical (source blob `9876a39f199d87ffec4078fa098ce8bb424a5959`, test blob `8bc5af3cdd827909bf6639d04d0b59ffdb915322)); the integrated source is the larger hardened resolver, and its tests explicitly cover bare host:port, localhost, IPv4, malformed/empty/out-of-range ports and internationalized domains. The Goal -1 exact-head JVM workflow subsequently passed all 25 resolver and 8 navigation-policy tests. This supports a disposition of **functionality selectively integrated into a more complete implementation**, not a byte-for-byte cherry-pick.
+
+The API 35 branch source blob `9dd1729b6c9d63d5c17ad56191c44de5911926e3` differs from the integrated instrumentation blob `8f1b3c2efafaaf611ccde059524bdc529f7bcf94`. The API 35 main-thread correction is present in the integrated test source; however, no exact-head instrumentation/emulator result is claimed. The JVM-only workflow does not execute this instrumentation class.
+
+### Current Goal -1 workflow policy check
+
+The current consolidated `.github/workflows/android-browser-build.yml` blob is `dfce689a78e9dba0b41232df900500b9bf1c47ec`. It retains a push trigger for the original implementation branch, but the APK-producing job has a job-level condition requiring `workflow_dispatch` and the exact explicit approval choice. Thus the push event cannot execute the APK build job. The separate `android-unit-tests.yml` is the JVM-only no-APK workflow. The current workflows directory contains four workflows: Android browser build, Android JVM unit tests, draft contract validation, and read-only development-secret verification.
+
+The older KVM branch workflow change remains an experiment: the selected consolidated workflow uses runtime detection and a TCG fallback when `/dev/kvm` is unavailable rather than requiring a udev/device-node mutation. The manual approval gate is retained in the consolidated build workflow.
+
+**Coverage limitation:** These pairwise comparisons cover the listed browser-family refs and the selected file deltas. They do not complete every commit's patch-level review or all cross-family provenance. Preserve the original branches and PRs until the full Goal -1 disposition register is complete.
