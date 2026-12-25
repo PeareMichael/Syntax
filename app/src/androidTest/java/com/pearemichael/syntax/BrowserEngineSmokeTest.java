@@ -44,7 +44,8 @@ public final class BrowserEngineSmokeTest {
     public void appWebViewUsesRestrictedSettingsAndRendersLocalPage() throws Exception {
         android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Context context = instrumentation.getTargetContext();
-        Intent intent = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent intent = new Intent(context, MainActivity.class).addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         android.app.Instrumentation.ActivityMonitor monitor =
             instrumentation.addMonitor(MainActivity.class.getName(), null, false);
         Activity activity = null;
