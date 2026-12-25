@@ -38,6 +38,18 @@ jobs:
           SIGNATURE="$RUNNER_TEMP/syntax-update-signature.bin"
           printf '%s' "$SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM" > "$PRIVATE_KEY"
           chmod 600 "$PRIVATE_KEY"
+          # Normalize CRLF/BOM and literal \\n line separators without ever printing the secret.
+          python3 - <<'PY'
+          import os, pathlib
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "syntax-update-publisher-private.pem"
+          text = path.read_text(encoding="utf-8")
+          if "\\\\n" in text and "\\n" not in text:
+              text = text.replace("\\\\n", "\\n")
+          text = text.lstrip("\\ufeff").replace("\\r\\n", "\\n").strip() + "\\n"
+          if not (text.startswith("-----BEGIN PRIVATE KEY-----") or text.startswith("-----BEGIN RSA PRIVATE KEY-----")):
+              raise SystemExit("The GitHub secret is present but is not a complete unencrypted PEM private key. Re-enter the full contents of the .pem file, including its BEGIN/END lines; do not enter the filename or public key.")
+          path.write_text(text, encoding="utf-8")
+          PY
           openssl pkey -in "$PRIVATE_KEY" -check -noout
           openssl pkey -in "$PRIVATE_KEY" -pubout -outform DER -out "$RUNNER_TEMP/private-derived-public.der"
           python3 - <<'PY'
