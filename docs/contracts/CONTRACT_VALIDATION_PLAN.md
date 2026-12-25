@@ -3,7 +3,7 @@
 Contract: syntax.plugin-host 0.1.0-draft
 Protocol: syntax.plugin/1
 Fixture set: syntax.plugin-contract/0.1.0-draft
-Status: Validation design only. No implementation or validation pipeline is claimed.
+Status: Draft validation plan; a Python/Ajv/ZIP-reference validation pipeline is implemented and CI-verified. Production package admission, publisher trust, broker/runtime isolation and Android device acceptance are not implemented or claimed.
 
 This plan is normative for preparing contract acceptance evidence. The browser repository remains the single source of truth. A successful schema check is necessary but never sufficient for package admission or runtime trust.
 
