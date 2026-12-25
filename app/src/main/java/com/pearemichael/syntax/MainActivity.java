@@ -204,6 +204,11 @@ public final class MainActivity extends Activity {
    @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
     if(view==browser&&request.isForMainFrame())Toast.makeText(MainActivity.this,"Page could not be loaded.",Toast.LENGTH_SHORT).show();
    }
+   @Override public boolean onRenderProcessGone(WebView view,
+       android.webkit.RenderProcessGoneDetail detail){
+    recoverRenderer(view);
+    return true;
+   }
   });
   target.setWebChromeClient(new WebChromeClient(){
    @Override public void onProgressChanged(WebView view,int value){
@@ -318,6 +323,35 @@ public final class MainActivity extends Activity {
    pendingLocationCallback.invoke(pendingLocationOrigin,granted,false);
    pendingLocationCallback=null;pendingLocationOrigin=null;
   }
+ }
+ private void recoverRenderer(WebView crashed){
+  int index=tabs.indexOf(crashed);
+  if(index<0){crashed.destroy();return;}
+  boolean wasActive=index==selectedTab;
+  String lastUrl=tabUrls.get(index);
+  int oldId=crashed.getId();
+  browserContainer.removeView(crashed);
+  crashed.stopLoading();
+  crashed.setWebChromeClient(null);
+  crashed.setWebViewClient(null);
+  crashed.destroy();
+
+  WebView replacement=new WebView(this);
+  replacement.setId(oldId);
+  replacement.setBackgroundColor(BG);
+  replacement.setOverScrollMode(View.OVER_SCROLL_NEVER);
+  configureBrowser(replacement);
+  tabs.set(index,replacement);
+  tabLoaded.set(index,false);
+  browserContainer.addView(replacement,new LinearLayout.LayoutParams(-1,-1));
+  if(wasActive){
+   switchTab(index);
+   Toast.makeText(this,"A page renderer stopped. The tab has been restarted.",
+       Toast.LENGTH_LONG).show();
+  }else{
+   replacement.setVisibility(View.GONE);
+  }
+  saveTabSession();
  }
  private void createTab(String url,boolean activate){
   String safeUrl=BrowserAddressResolver.resolveWebAddress(url);
