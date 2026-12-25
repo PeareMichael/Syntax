@@ -150,12 +150,12 @@ public class BrowserAddressResolverTest {
 
     @Test
     public void bareLocalhostWithPortDefaultsToHttps() {
-        assertEquals("https://localhost:3000/", BrowserAddressResolver.resolve("localhost:3000"));
+        assertEquals("https://localhost:3000", BrowserAddressResolver.resolve("localhost:3000"));
     }
 
     @Test
     public void bareIpv4AddressWithPortDefaultsToHttps() {
-        assertEquals("https://127.0.0.1:8080/", BrowserAddressResolver.resolve("127.0.0.1:8080"));
+        assertEquals("https://127.0.0.1:8080", BrowserAddressResolver.resolve("127.0.0.1:8080"));
     }
 
     @Test
