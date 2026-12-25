@@ -4,11 +4,11 @@ SYNTAX is a native Android browser foundation designed to grow into a browser wi
 
 ## Current priority
 
-**Goal -1 — Full Project Consolidation and Recovery is complete on the isolated consolidation branch.** The next required phase is Goal -0.5 — Two-Device Parallel Development Plan. Goal 0 implementation begins only after Goal -0.5 is complete.
+**Goal -1 — Full Project Consolidation and Recovery is complete on the isolated consolidation branch.** The next required phase is Goal -0.5 — Engineering Readiness & Development Roadmap (code stabilisation, reproducible baseline, architecture, full roadmap and two-device coordination). Goal 0 implementation begins only after Goal -0.5 is complete.
 
 - [Goal -1 final consolidation and recovery handover](docs/GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md)
 - [Goal -1 work order](docs/GOAL_MINUS_1_PROJECT_CONSOLIDATION.md)
-- [Goal -0.5 two-device parallel development plan](docs/GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md)
+- [Goal -0.5 engineering readiness and development roadmap](docs/GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md)
 - [Master roadmap](docs/MASTER_ROADMAP.md)
 - [Current owner decisions](docs/USER_DECISIONS/MASTER_DECISIONS_2026-12-24.md)
 - [Goal -1 repository inventory](docs/GOAL_MINUS_1_REPOSITORY_INVENTORY_2026-12-25.md)
@@ -26,7 +26,7 @@ SYNTAX is a native Android browser foundation designed to grow into a browser wi
 ## Product sequence
 
 1. **Goal -1 — Full Project Consolidation and Recovery.**
-2. **Goal -0.5 — Two-Device Parallel Development Plan:** complete device/repository boundaries, contract versioning, independent work packages and integration gates before implementation.
+2. **Goal -0.5 — Engineering Readiness & Development Roadmap:** stabilise and clean the codebase, establish a reproducible technical baseline, assess architecture, produce the complete dependency-aware roadmap, coordinate two independent device/repository workstreams and verify Goal 0 readiness.
 3. **Goal 0 — SYNTAX Core Foundation:** smallest usable installable Android app with a WebView-backed browser engine behind a replaceable boundary, basic browser UI, address/search and navigation, persistent basic settings, and GitHub update discovery/download/verification/Android installer handoff with user confirmation.
 4. **Goal 1 — Complete Android browser.**
 5. **Goal 2 — Independent plugin host/platform.**
