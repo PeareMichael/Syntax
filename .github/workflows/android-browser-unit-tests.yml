@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - implementation/android-browser-foundation
+      - work/plugin-management-device-2
 
 permissions:
   contents: read
