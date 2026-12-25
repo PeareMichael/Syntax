@@ -1,7 +1,7 @@
 # SYNTAX Plugin Management Milestone — Device 2
 
 **Owner:** Device 2  
-**Status:** Planned / implementation evidence to be recorded incrementally  
+**Status:** PMS 0.1–0.6 implemented; final branch verification pending; owner review required after final checks  
 **Working branch:** `work/plugin-management-device-2`  
 **Handoff:** [PLUGIN_MANAGEMENT_DEVICE_2_HANDOFF.md](./PLUGIN_MANAGEMENT_DEVICE_2_HANDOFF.md)
 
@@ -17,12 +17,12 @@
 
 Complete and evidence each increment in order:
 
-- [ ] **PMS 0.1 — Core model and repository:** plugin metadata, stable IDs, lifecycle states, validation, local repository/storage and focused tests.
-- [ ] **PMS 0.2 — Built-in UI:** management entry point, plugin list, empty state, detail/status display, approved black/green styling and navigation regression checks.
-- [ ] **PMS 0.3 — Lifecycle controls:** safe enable/disable, persistent state, record removal distinct from package deletion, invalid-state handling and tests.
-- [ ] **PMS 0.4 — Permission/trust foundation:** declared capabilities, deny-by-default, explicit consent, auditable decisions, revoke path, tests and honest trust-boundary documentation.
-- [ ] **PMS 0.5 — PMS-owned plugin installation boundary:** plugin-package metadata and validation, narrow adapter, pending/success/failure/cancel states, fake/local adapter tests and truthful reporting of any platform-dependent stub. Do not call Device 1's host-app updater.
-- [ ] **PMS 0.6 — Independent closeout:** review PMS architecture and adapter; perform a read-only responsibility/compatibility comparison with Device 1's available updater documentation; record separate ownership, any accidental coupling, security boundaries and optional future integration.
+- [x] **PMS 0.1 — Core model and repository:** plugin metadata, stable IDs, lifecycle states, validation, local repository/storage and focused JVM tests.
+- [x] **PMS 0.2 — Built-in UI:** management entry point, plugin list, empty state, detail/status display, approved black/green styling and an authored instrumentation launch test (not yet executed).
+- [x] **PMS 0.3 — Lifecycle controls:** persistent metadata enable/disable flags, metadata-only removal, invalid-state handling and tests. No plugin code is started/stopped.
+- [x] **PMS 0.4 — Permission/trust foundation:** declared capabilities, deny-by-default, explicit user decisions, timestamps, revocation, record-removal cleanup and tests. Not an execution sandbox or publisher-signature trust store.
+- [x] **PMS 0.5 — PMS-owned plugin installation boundary:** descriptor validation, PMS-owned adapter contract, pending/success/failure/cancel states and fake-adapter tests. No real package-byte verification or production installer. Do not call Device 1's host-app updater.
+- [x] **PMS 0.6 — Independent closeout:** architecture, adapter and read-only Device 1 updater comparison recorded in `docs/PLUGIN_MANAGEMENT_CLOSEOUT_2026-12-25.md`.
 
 ## PMS 0.6 is not a Device 1 dependency
 
@@ -62,3 +62,12 @@ After recording the closeout, Device 2 stops and waits for owner review. The nex
 - No signing identity, private-key, credential or updater-secret changes.
 - No APK build/sign/release, publication, deployment, merge or irreversible action without explicit owner approval.
 - Do not bypass Android platform security or permission confirmation.
+
+
+## Implementation evidence and final stop point
+
+The implementation and known limitations are recorded in [PMS closeout](./PLUGIN_MANAGEMENT_CLOSEOUT_2026-12-25.md). The latest verified JVM run before the final UI/adapter refinements passed 84 tests (9 PMS, 75 existing) at commit `0c731db9a042e6e496143e00d822c77e94d4dc11`; final branch rerun remains pending. The instrumented UI test and physical-phone validation have not been run.
+
+PMS 0.5 is a fake-adapter contract/test path only. It is not a production plugin installer. No code execution runtime, package-byte signature verification, marketplace or individual plugin is included. The PMS metadata Enable/Disable flag does not execute code.
+
+After the final JVM rerun and evidence update, Device 2 stops for owner review. No APK build/sign/release, merge, publication, deployment or physical installation is authorised.
