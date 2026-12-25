@@ -2,7 +2,8 @@ package com.pearemichael.syntax;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.net.Uri;
+import java.net.URI;
+import java.net.URISyntaxException;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -122,19 +123,26 @@ public final class SitePermissionStore {
 
     private static String normalizeOrigin(String input) {
         if (input == null) return null;
-        Uri uri = Uri.parse(input.trim());
-        String scheme = uri.getScheme();
-        String host = uri.getHost();
-        if (scheme == null || host == null
-            || !"https".equalsIgnoreCase(scheme)
-            || uri.getUserInfo() != null || uri.getPort() > 65535 || uri.getPort() == 0) {
+        // Reuse the strict HTTP(S) resolver so malformed ports, credentials, invalid
+        // IDNs and ambiguous authorities cannot collapse onto another site's origin.
+        String normalized = BrowserAddressResolver.resolveWebAddress(input.trim());
+        if (normalized == null) return null;
+        try {
+            URI uri = new URI(normalized);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            int port = uri.getPort();
+            if (scheme == null || host == null
+                || !"https".equalsIgnoreCase(scheme)
+                || uri.getUserInfo() != null
+                || (port != -1 && (port < 1 || port > 65535))) {
+                return null;
+            }
+            boolean defaultPort = port == -1 || port == 443;
+            return "https://" + host.toLowerCase(Locale.US)
+                + (defaultPort ? "" : ":" + port);
+        } catch (URISyntaxException ignored) {
             return null;
         }
-        scheme = scheme.toLowerCase(Locale.US);
-        host = host.toLowerCase(Locale.US);
-        int port = uri.getPort();
-        boolean defaultPort = port == -1 || ("https".equals(scheme) && port == 443)
-            || ("http".equals(scheme) && port == 80);
-        return scheme + "://" + host + (defaultPort ? "" : ":" + port);
     }
 }
