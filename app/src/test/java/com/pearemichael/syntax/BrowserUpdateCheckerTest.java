@@ -79,6 +79,16 @@ public class BrowserUpdateCheckerTest {
     }
 
     @Test
+    public void apkSizeLimitIsInclusiveAndRejectsOversizedOrNegativeValues() {
+        assertTrue(BrowserUpdateManifest.isWithinApkSizeLimit(0L));
+        assertTrue(BrowserUpdateManifest.isWithinApkSizeLimit(
+            BrowserUpdateManifest.MAX_APK_BYTES));
+        assertFalse(BrowserUpdateManifest.isWithinApkSizeLimit(
+            BrowserUpdateManifest.MAX_APK_BYTES + 1L));
+        assertFalse(BrowserUpdateManifest.isWithinApkSizeLimit(-1L));
+    }
+
+    @Test
     public void malformedRedirectUrlIsRejected() {
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl("not a URL", false));
     }
