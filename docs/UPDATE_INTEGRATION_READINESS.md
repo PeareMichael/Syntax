@@ -248,3 +248,6 @@ Preflight trigger commit: publisher-key rotation is installed and the owner has 
 - Commit: `3e86bad15b7062e1616556091de4709ce1e071a2`; read-back confirmed the pinned value exactly matches the newly generated public key.
 - Android app-signing identity remains unchanged. No APK build/release was run.
 - Owner must replace the Actions secret `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM` with the complete latest PKCS#8 PEM handoff. After the owner confirms, trigger guarded preflight. Do not treat earlier key handoffs as valid.
+
+
+Owner confirmed replacement secret updated after corrected 3072-bit key handoff. Trigger guarded updater signing preflight only; do not build or release APK.
