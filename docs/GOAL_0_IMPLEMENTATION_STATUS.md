@@ -681,3 +681,12 @@ These are real completion dependencies, but none prevents continued source, work
 - Device 2 remains paused; Goal 1 has not started. PR #1 remains draft and unmerged.
 
 **Verified conclusion:** JVM validation now passes on the exact source commit above. Goal 0 is still not accepted as complete; no APK, release signature, emulator pass, physical installation or end-to-end updater acceptance is claimed.
+
+
+## Latest execution checkpoint — 25 December 2026
+
+- Current branch head: `628e8c3fe379ff2b348735d979a246249b21c70b` (`ci: run consolidated API 35 validation on implementation branch`). This commit adds a push trigger to the implementation-branch build workflow file; GitHub did not launch that full build because the default-branch workflow definition remains manual-dispatch-only.
+- JVM-only Actions run #15: `51778822456`, running on the current head at last check. This is not an APK build or emulator run. The prior JVM-only run #13 (`51778220365`) passed on app source commit `592272477266279b4c8183f1666e2b4da948f4a6`.
+- The connected GitHub integration exposes no workflow-dispatch action, and this execution environment has no local Android SDK/ADB. Therefore API 35 instrumentation and APK assembly have not been executed from this session.
+- No separate RSA browser-update trust anchor exists in the project configuration. Creating a new cryptographic identity or changing key custody is outside the existing authorisation; do not reuse the APK signing key or plugin publisher key as a substitute.
+- Goal 0 remains open. No APK build, emulator pass, release signature, physical install, or updater end-to-end acceptance is claimed.
