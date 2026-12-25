@@ -4,8 +4,9 @@ SYNTAX is a native Android browser foundation designed to grow into a browser wi
 
 ## Current priority
 
-**Goal -1 — Full Project Consolidation and Recovery** is the active highest priority. Audit and preserve all previous implementation, tests, workflows, contracts, architecture and decisions; reconcile them into one authoritative starting point before Goal -0.5 planning and Goal 0 implementation.
+**Goal -1 — Full Project Consolidation and Recovery is complete on the isolated consolidation branch.** The next required phase is Goal -0.5 — Two-Device Parallel Development Plan. Goal 0 implementation begins only after Goal -0.5 is complete.
 
+- [Goal -1 final consolidation and recovery handover](docs/GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md)
 - [Goal -1 work order](docs/GOAL_MINUS_1_PROJECT_CONSOLIDATION.md)
 - [Goal -0.5 two-device parallel development plan](docs/GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md)
 - [Master roadmap](docs/MASTER_ROADMAP.md)
@@ -34,16 +35,13 @@ SYNTAX is a native Android browser foundation designed to grow into a browser wi
 
 Goal 0 is not the complete everyday browser and does not require a production plugin runtime. Tabs, bookmarks, history, downloads management, private browsing and the full plugin platform remain later work.
 
-## Repository state during consolidation
+## Consolidated repository state
 
-The default branch is `main`. The Goal -1 branch now contains a reviewed copy of the Android Gradle/browser source, tests, a manually gated browser workflow, a test-only JVM workflow, and the draft plugin contracts/validation tools. The original source branches and PRs remain untouched. This integration candidate has not been merged to `main`; do not treat it as a verified release baseline until exact-commit tests and the full disposition audit are complete.
-
-Primary source candidates:
-- Browser: `recovery/browser-p1-test-and-build-gates` (head `84f4c7a4648696d03ff0ffdfdb138120ec57df48`).
-- Plugin contracts/reference validation: `fix/zip-probe-maven-invocation` (head `876ddd560b8ce5bd9b0139c8e763a3b8047b7c68`).
-- Goal -1 consolidation: `goal-minus-1/project-consolidation`.
-
-These remain provenance sources; their useful contents have been selectively copied into the Goal -1 candidate. Keep original branches and PRs intact until the full audit and explicit integration approvals are complete.
+- Default branch: `main`, preserved at baseline `56492efe1e150f915cd202d71f76d6836ec3c99b`.
+- Goal -1 working branch: `goal-minus-1/project-consolidation`.
+- PR #10 remains open/draft and unmerged. The Goal -1 baseline is the isolated branch; it has not been promoted to `main`.
+- Latest PR inventory: 22 branches, 10 open/draft PRs, 139 PR commits and 91 changed paths. Original branches and PRs remain preserved.
+- Selected browser source, tests, controlled workflows, draft plugin contracts/reference tooling, architecture decisions and governance records are retained. No branch/history cleanup was performed.
 
 ## Core project records
 
@@ -77,6 +75,6 @@ The plugin contract remains **draft**. Schema and fixture validation does not pr
 
 ## Build and test status
 
-The latest verified branch checkpoint `97cb3b4c86028097bead6dfc16b08e2dff4d7f81` passed 34/34 JVM unit tests in run [51701715881](https://github.com/PeareMichael/Syntax/actions/runs/51701715881); JUnit artifact `17814848309` was downloaded and inspected (26 resolver + 8 navigation tests, zero failures/errors/skips). Contract/reference validation also passed on that exact head in run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893): 82 Python checks, four schemas, 10 positive/3 negative fixtures, 44 ZIP vectors, 28 exact-code structural rejections and 16 package-stage checks. Both workflows are test-only and did not assemble an APK, sign, install or run an emulator. API 35 instrumentation and physical-device acceptance remain unverified. See the [Goal -1 verification checkpoint](docs/GOAL_MINUS_1_VERIFICATION_CHECKPOINT_2026-12-25.md) and [integrated browser source audit](docs/GOAL_MINUS_1_ANDROID_BROWSER_SOURCE_AUDIT_2026-12-25.md) for exact evidence and limitations.
+Latest exact-head checks are recorded in the [Goal -1 final handover](docs/GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md). On code checkpoint `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`, 34/34 JVM unit tests passed and the contract/reference validation passed (82 Python checks, four schemas, 10 positive/3 negative fixtures, 44 ZIP vectors, 28 structural rejections and 16 package-stage checks). The later documentation-only head `96caadf6a1f1dccd239851e23a89865b757dbb98` also passed the JVM-only workflow (run [51702265743](https://github.com/PeareMichael/Syntax/actions/runs/51702265743)) and contract-validation workflow (run [51702265659](https://github.com/PeareMichael/Syntax/actions/runs/51702265659)). No APK was assembled, signed, installed or run in an emulator by those Goal -1 workflows. API 35 instrumentation and physical-device acceptance remain unverified.
 
-No APK build is authorized by this README. Use the Goal -1 work order and current approval rules before any build or signing action.
+No APK build is authorized by this README. Use the Goal -1 handover and current approval rules before any build or signing action.
