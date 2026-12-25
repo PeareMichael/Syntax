@@ -1,6 +1,8 @@
 package com.pearemichael.syntax;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.DownloadManager;
+import android.content.Intent;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -37,7 +39,7 @@ public final class MainActivity extends Activity {
  private final java.util.ArrayList<Boolean> tabLoaded=new java.util.ArrayList<>();
  private int selectedTab=0;
  private LinearLayout browserContainer;
- private Button tabsButton;
+ private Button tabsButton,downloadsButton;
 
  @Override protected void onCreate(Bundle state) {
   super.onCreate(state);
@@ -106,10 +108,14 @@ public final class MainActivity extends Activity {
   LinearLayout tabControls=new LinearLayout(this);
   tabControls.setGravity(Gravity.CENTER_VERTICAL);
   tabsButton=button("Tabs (1)",false);
+  downloadsButton=button("Downloads",false);
   Button newTab=button("+",false);
   tabControls.addView(tabsButton,new LinearLayout.LayoutParams(0,dp(38),1f));
-  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(dp(52),dp(38));
-  newTabParams.leftMargin=dp(8);
+  LinearLayout.LayoutParams downloadsParams=new LinearLayout.LayoutParams(0,dp(38),1f);
+  downloadsParams.leftMargin=dp(6);
+  tabControls.addView(downloadsButton,downloadsParams);
+  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(dp(48),dp(38));
+  newTabParams.leftMargin=dp(6);
   tabControls.addView(newTab,newTabParams);
   root.addView(tabControls);
 
@@ -140,6 +146,7 @@ public final class MainActivity extends Activity {
   openBookmarks.setOnClickListener(v->showBookmarks());
   openHistory.setOnClickListener(v->showHistory());
   tabsButton.setOnClickListener(v->showTabs());
+  downloadsButton.setOnClickListener(v->showDownloads());
   newTab.setOnClickListener(v->createTab(BrowserPreferences.getHomePage(this),true));
   BrowserTabSessionStore.Session session=new BrowserTabSessionStore(this)
       .load(BrowserPreferences.getHomePage(this));
@@ -196,6 +203,13 @@ public final class MainActivity extends Activity {
      progress.setProgress(value);progress.setVisibility(value>=100?View.GONE:View.VISIBLE);
     }
    }
+   @Override public void onDownloadStart(String url,String userAgent,String contentDisposition,
+       String mimeType,long contentLength){
+    BrowserDownloadStore downloads=new BrowserDownloadStore(MainActivity.this);
+    long id=downloads.enqueue(url,userAgent,mimeType,contentDisposition);
+    Toast.makeText(MainActivity.this,id>0?"Download started.":"This download could not be started.",
+        Toast.LENGTH_SHORT).show();
+   }
   });
  }
  private void createTab(String url,boolean activate){
@@ -238,6 +252,64 @@ public final class MainActivity extends Activity {
  }
  private void saveTabSession(){
   new BrowserTabSessionStore(this).save(tabUrls,selectedTab);
+ }
+ private void showDownloads(){
+  BrowserDownloadStore store=new BrowserDownloadStore(this);
+  java.util.List<BrowserDownloadStore.Download> downloads=store.getDownloads();
+  if(downloads.isEmpty()){
+   new AlertDialog.Builder(this).setTitle("Downloads")
+       .setMessage("No downloads started in SYNTAX.")
+       .setPositiveButton("OK",null).show();
+   return;
+  }
+  CharSequence[] labels=new CharSequence[downloads.size()];
+  for(int i=0;i<downloads.size();i++){
+   BrowserDownloadStore.Download item=downloads.get(i);
+   labels[i]=item.title+"\\n"+downloadStatus(item);
+  }
+  new AlertDialog.Builder(this).setTitle("Downloads")
+      .setItems(labels,(dialog,which)->manageDownload(downloads.get(which)))
+      .setNegativeButton("Close",null).show();
+ }
+ private String downloadStatus(BrowserDownloadStore.Download item){
+  if(item.status==DownloadManager.STATUS_SUCCESSFUL)return "Complete";
+  if(item.status==DownloadManager.STATUS_FAILED)return "Failed ("+item.reason+")";
+  if(item.status==DownloadManager.STATUS_PAUSED)return "Paused";
+  if(item.status==DownloadManager.STATUS_PENDING)return "Queued";
+  if(item.status==DownloadManager.STATUS_RUNNING){
+   if(item.totalBytes>0)return "Downloading "+(item.receivedBytes*100/item.totalBytes)+"%";
+   return "Downloading";
+  }
+  return "Unknown status";
+ }
+ private void manageDownload(BrowserDownloadStore.Download item){
+  BrowserDownloadStore store=new BrowserDownloadStore(this);
+  AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(item.title)
+      .setMessage(downloadStatus(item));
+  if(item.isComplete()){
+   dialog.setPositiveButton("Open",(d,w)->{
+    android.net.Uri uri=store.getCompletedUri(item.id);
+    if(uri==null){
+     Toast.makeText(this,"Downloaded file is no longer available.",Toast.LENGTH_SHORT).show();
+     return;
+    }
+    Intent intent=new Intent(Intent.ACTION_VIEW);
+    intent.setDataAndType(uri,item.mimeType==null?"*/*":item.mimeType);
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    try{startActivity(intent);}
+    catch(android.content.ActivityNotFoundException error){
+     Toast.makeText(this,"No app can open this file type.",Toast.LENGTH_SHORT).show();
+    }
+   });
+  }else if(item.isActive()){
+   dialog.setNeutralButton("Cancel download",(d,w)->{
+    boolean cancelled=store.cancel(item.id);
+    Toast.makeText(this,cancelled?"Download cancelled.":"Download could not be cancelled.",
+        Toast.LENGTH_SHORT).show();
+    showDownloads();
+   });
+  }
+  dialog.setNegativeButton("Close",null).show();
  }
  private void showTabs(){
   if(tabs.isEmpty())return;
