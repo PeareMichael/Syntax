@@ -13,7 +13,9 @@ const positive={
  "contracts/fixtures/protocol.error-permission-denied.json":"schemas/plugin-protocol.schema.json",
  "contracts/fixtures/publisher-statement.shape-only.json":"schemas/publisher-statement.schema.json",
  "contracts/fixtures/protocol.request-diagnostics-report.json":"schemas/plugin-protocol.schema.json",
- "contracts/fixtures/protocol.response-diagnostics-report.json":"schemas/plugin-protocol.schema.json"};
+ "contracts/fixtures/protocol.response-diagnostics-report.json":"schemas/plugin-protocol.schema.json",
+ "contracts/fixtures/protocol.event-lifecycle-start-diagnostics.json":"schemas/plugin-protocol.schema.json",
+ "contracts/fixtures/protocol.event-permission-changed-diagnostics.json":"schemas/plugin-protocol.schema.json"};
 const negative={
  "contracts/fixtures/manifest.invalid-unknown-field.json":"schemas/plugin-manifest.schema.json",
  "contracts/fixtures/protocol.invalid-unknown-method.json":"schemas/plugin-protocol.schema.json",
