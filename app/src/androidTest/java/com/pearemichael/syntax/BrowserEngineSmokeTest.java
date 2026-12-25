@@ -148,4 +148,38 @@ public final class BrowserEngineSmokeTest {
             }
         }
     }
+
+    @Test
+    public void bookmarkStoreCreatesListsRejectsDuplicatesAndDeletes() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        BookmarkStore store = new BookmarkStore(context);
+        String url = "https://bookmark-" + java.util.UUID.randomUUID() + ".example/page";
+        long bookmarkId = -1L;
+        try {
+            bookmarkId = store.addBookmark("SYNTAX test bookmark", url);
+            assertTrue("A valid bookmark should be inserted", bookmarkId > 0L);
+
+            boolean found = false;
+            for (BookmarkStore.Bookmark bookmark : store.getBookmarks()) {
+                if (bookmark.id == bookmarkId) {
+                    found = true;
+                    assertEquals("SYNTAX test bookmark", bookmark.title);
+                    assertEquals(url, bookmark.url);
+                    assertTrue("Bookmark creation time should be recorded", bookmark.createdAt > 0L);
+                    break;
+                }
+            }
+            assertTrue("Inserted bookmark should be returned by the store", found);
+            assertEquals("Duplicate normalized URLs must not create duplicate rows",
+                -1L, store.addBookmark("Duplicate", url));
+            assertEquals("Unsupported schemes must be rejected",
+                -1L, store.addBookmark("Unsafe", "javascript:alert(1)"));
+            assertTrue("Existing bookmark should be deleted", store.deleteBookmark(bookmarkId));
+            assertFalse("Deleting the same bookmark twice should report no change",
+                store.deleteBookmark(bookmarkId));
+        } finally {
+            if (bookmarkId > 0L) store.deleteBookmark(bookmarkId);
+            store.close();
+        }
+    }
 }
