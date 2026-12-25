@@ -29,7 +29,10 @@
 - [x] Instrumentation test source added for RSA-signed manifest verification, manifest tampering rejection and APK digest mismatch rejection.
 - [x] JVM unit tests pass on the latest source snapshot: unit-test workflow run #11 passed on implementation commit `db37f2acfb0d391c80dff958e3241815b5324322`; run #12 also passed on the subsequent documentation/policy-only commit `16e933d222aa1045802c1c1c9a1789dbd524b2f6` (source unchanged).
 - [x] Earlier unit-test-only run exposed an incorrect download callback override in `MainActivity`; corrected by moving download handling to `WebView.setDownloadListener` (commit `018705dea3e3a3778b554ca56e85e2a8e85cb51c`). The corrected source subsequently passed unit-test workflows #11 and #12.
-- [ ] Instrumentation tests executed on API 35.
+- [ ] Instrumentation tests executed successfully on API 35.
+- [x] Previous API 35 run #60 built and signed the debug APK successfully, then executed 4 instrumentation tests: 3 passed (homepage preferences, bookmark store, history store); 1 failed because `Instrumentation.startActivitySync` timed out waiting for the app main thread to become idle while launching `MainActivity`. This is a launch/idle timeout, not a failed WebView rendering assertion. Artifact report inspected; run was on older commit `afb61d05705dce22b9c99e5fd3767ae7c08b1ca0`, not current branch tip.
+- [x] Updated the WebView smoke test to launch through an `ActivityMonitor` instead of `startActivitySync`, avoiding the unnecessary global main-thread-idle wait; change is saved and read-back verified in commit `cfa3067df6322d34cc82a4b315d49fa64301e88c`.
+- [ ] Re-run the API 35 build/emulator workflow against the updated current branch and inspect the test report. The workflow is manual-dispatch only; no workflow-dispatch action is available through the connected GitHub tools in this session.
 - [ ] Browser flows visually and functionally checked on emulator.
 - [ ] Physical Android installation and operation verified.
 - [ ] Activity recreation, multi-tab lifecycle and renderer-crash recovery verified at runtime (recovery implementation is present in source).
@@ -56,7 +59,7 @@ A production update verifier fails closed until the official publisher public ke
 - The Android browser workflow remains manual-dispatch only; pushes must not automatically trigger APK builds or emulator tests.
 - The JVM unit-test workflow is also manual-dispatch only to conserve Actions minutes; its latest recorded runs #11 and #12 passed. Do not trigger duplicate runs for documentation-only changes.
 - Minimise GitHub Actions consumption: perform inexpensive/local checks first, batch related changes, inspect existing runs before dispatching, and use one targeted workflow run only when it provides meaningful new evidence. Avoid rerunning successful jobs or repeating equivalent runs. Prefer local execution where available; do not assume Actions minutes are unlimited or free.
-- The latest implementation commit was checked for push-triggered workflow runs; none were returned.
+- The latest implementation commit was checked for push-triggered workflow runs; none were returned. The latest test-harness change also has no workflow run yet because both workflows are manual-dispatch only.
 - Source changes are read back from GitHub after writes. Read-back proves repository persistence, not compilation or runtime correctness.
 
 ## Completion rule
