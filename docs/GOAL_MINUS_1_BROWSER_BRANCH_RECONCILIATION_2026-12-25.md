@@ -163,3 +163,28 @@ Exact evidence:
 The earlier successful run **51665026405** predates the emulator instrumentation step; its job ran unit tests and debug APK assembly but did not execute `connectedDebugAndroidTest`. It is not emulator evidence.
 
 No new workflow was dispatched and no APK was built during this diagnosis.
+
+
+## 6. Selective integration status in Goal -1 — 25 December 2026
+
+The following source choices have now been applied to `goal-minus-1/project-consolidation` as a new integration candidate. This is not a merge to `main`.
+
+| Contribution | Selected source | Integration result |
+|---|---|---|
+| Android Gradle project, app resources, Activity, WebView engine, resolver, navigation policy, JUnit/instrumentation tests | `recovery/browser-p1-test-and-build-gates` head `84f4c7a4648696d03ff0ffdfdb138120ec57df48` | Copied into Goal -1 branch; exact source blobs verified against recovery tree. |
+| API 35 WebView main-thread fix and session-restore assertions | Recovery-head `BrowserEngineSmokeTest.java` blob `8f1b3c2efafaaf611ccde059524bdc529f7bcf94` | Retained. It already uses `runOnMainSync`; do not replace with the older test from the API35-only branch. |
+| Bare host:port address handling | `fix/address-bar-host-port` | Narrow helper and four tests selectively transplanted into the hardened resolver. Hardened HTTP upgrade, IDN, credentials and malformed-port behaviour retained. |
+| Explicit APK build approval gate | `validation/api35-fix-manual-build-gate` workflow blob `dfce689a78e9dba0b41232df900500b9bf1c47ec` | Copied into Goal -1 branch. Required exact `workflow_dispatch` approval input and job-level condition skip push events. No APK workflow dispatched. |
+| KVM/udev experiment | `fix/android-kvm-permissions` | Not selected. Retain as historical CI experiment; no evidence justifies replacing the hosted-runner acceleration fallback. |
+| Session-restore test-access branch | `fix/browser-session-restore-test-access` | No unique diff against recovery in the recorded comparison; keep original branch/history only. |
+
+### Current Goal -1 browser source state
+
+- The Goal -1 branch now contains the complete 19-file Android Gradle/app source set plus the manually gated browser workflow.
+- The resolver now recognises `example.com:8080/path`, `localhost:3000` and `127.0.0.1:8080` as HTTPS destinations, with tests for invalid/out-of-range bare ports.
+- The Goal -1 branch contains a separate `.github/workflows/android-unit-tests.yml` workflow that runs only `testDebugUnitTest` and uploads JUnit XML. It deliberately does not call `assembleDebug`, `assembleRelease`, emulator install or signing.
+- Unit-test-only run [51696048479](https://github.com/PeareMichael/Syntax/actions/runs/51696048479) was queued on commit `17e407063453f72c13b9e8c4a8f738c6f192862c`; result must be read back before claiming success.
+- Contract-validation run [51696048384](https://github.com/PeareMichael/Syntax/actions/runs/51696048384) was also queued on the same commit; its result must be read back.
+- No APK build, signing operation, release, publication, deployment or emulator install was performed during this integration.
+
+The Goal -1 branch is now the first combined browser + plugin-contract consolidation candidate. It is not yet accepted as the canonical baseline: the unit test result, full file disposition, package-contract profile issues and later exact emulator evidence still need reconciliation. The original source branches and PRs remain untouched.
