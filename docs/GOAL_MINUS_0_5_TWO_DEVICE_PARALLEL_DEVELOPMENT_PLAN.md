@@ -1,101 +1,112 @@
-# SYNTAX Goal -0.5 — Two-Device Parallel Development Plan
+# SYNTAX Goal -0.5 — Engineering Readiness & Development Roadmap
 
-**Priority:** Required planning phase after Goal -1 and before Goal 0 implementation.
-**Status:** Accepted as a roadmap goal; planning only. No implementation or builds are authorised by this goal.
-**Purpose:** Prepare two independent development workstreams so the SYNTAX Android application and its independently packaged plugin can be developed and validated in parallel on two devices and in separate repositories.
+**Priority:** Required phase after Goal -1 and before Goal 0 implementation.  
+**Status:** Accepted; planning and engineering-readiness work only.  
+**Purpose:** Turn the consolidated Goal -1 repository into a stable, understood and actionable engineering baseline, then prepare the coordinated two-device development programme and a complete forward roadmap.
 
-## 1. Accepted outcome
+## 1. Accepted objective
 
-Produce a practical, executable plan that assigns one device to SYNTAX application development and a second device to plugin development. The two workstreams must be able to progress concurrently without sharing a working tree or requiring constant serial hand-offs. They must remain compatible through a controlled, versioned interface and integration process.
+Goal -0.5 is the bridge between recovery and product implementation. It must establish what code is worth carrying forward, what actually works, what remains provisional, how the system should be structured, and exactly how development will proceed.
 
-Goal -0.5 follows Goal -1. It does not interrupt, replace or reduce the full consolidation and recovery work. Goal 0 implementation begins only after Goal -1 is accepted and the Goal -0.5 plan is complete.
+This phase is not a second repository-wide recovery exercise and must not discard Goal -1 evidence. Start from the reviewed consolidation branch and its handover. Reuse verified work, reopen only specific findings that new evidence calls into question, and record all changes with branch, commit, test and read-back evidence.
 
-## 2. Device and repository boundaries
+Goal 0 implementation begins only after Goal -1 closeout is accepted and the Goal -0.5 exit criteria are met.
 
-### Device A — SYNTAX application
-- Dedicated development environment and working copy for `PeareMichael/Syntax`.
-- Owns the Android application, browser engine boundary, browser UI/navigation, persistent settings, browser update discovery and Android installer hand-off.
-- Owns the canonical host/plugin API contract and compatibility policy.
-- Runs application unit tests, integration tests and approved Android build/device tests.
-- Does not absorb plugin implementation code into the app repository as an uncontrolled copy.
+## 2. Codebase stabilisation and cleanup
 
-### Device B — Plugin
-- Dedicated development environment and working copy for a separate plugin repository.
-- Candidate repository: `PeareMichael/-Adim-diagnostics-plugin`; its current contents and suitability must be audited before it is selected or changed. It is currently known as an EXTENZA Admin Diagnostics sample, not a confirmed SYNTAX-ready plugin.
+- Review the selected Android application source and supporting build configuration as a coherent codebase.
+- Identify defects, dead code, duplicated logic, inconsistent naming, fragile boundaries and avoidable complexity.
+- Classify every proposed cleanup as required fix, safe refactor, deferred improvement or rejected change.
+- Preserve useful source, tests, contracts, fixtures, architecture decisions and historical provenance.
+- Remove or relocate material only when its duplication/obsolescence and dependencies are demonstrated; preserve recoverability and do not delete remote branches or PRs.
+- Keep changes small, reviewable and independently testable. Avoid feature expansion during stabilisation.
+
+**Deliverable:** a code-cleanup register with file/path, finding, rationale, proposed treatment, risk, test evidence and final disposition.
+
+## 3. Reliable technical baseline
+
+Establish a reproducible baseline that another development session/device can check out and understand.
+
+- Record the authoritative repository, branch, exact commit and clean starting state.
+- Verify Gradle Wrapper integrity, JDK/Android SDK requirements, dependency versions and build configuration.
+- Run permitted APK-free unit tests and static/reference validation; record exact workflow run, commit, job, step outcomes and test totals.
+- Distinguish source-reviewed, locally tested, CI-tested, emulator-tested and physical-device-tested behaviour.
+- Record known failures, untested areas, platform limits and external prerequisites.
+- Define the exact commands and environment needed to reproduce the baseline.
+
+**Deliverable:** a baseline report with reproducibility instructions, evidence links, pass/fail results and an explicit limitations register.
+
+No APK build, signing, installation or emulator test is authorised merely by Goal -0.5. Existing exact-run approval requirements remain in force.
+
+## 4. Architecture and technical decision assessment
+
+Review the current design against the product goals and the evidence preserved in Goal -1.
+
+- Define the Android application layers and boundaries, including browser UI, address/search, navigation, browser engine adapter, settings/persistence and update discovery/handoff.
+- Keep the initial WebView implementation behind a replaceable engine boundary; do not silently treat the prototype as a final engine decision.
+- Define the host/plugin boundary, canonical contract ownership, SDK distribution, lifecycle, capabilities, permission model and compatibility policy.
+- Separate current implementation facts from proposals and unresolved decisions.
+- Record architecture decisions with context, options considered, chosen direction, rationale, consequences and revisit triggers.
+- Avoid speculative abstractions and security overengineering that do not support a concrete requirement; do not misrepresent draft contracts or probes as production enforcement.
+
+**Deliverable:** an agreed architecture map, component responsibility list, interface inventory and decision register.
+
+## 5. Complete forward development roadmap
+
+Produce one authoritative, sequenced roadmap for the remaining SYNTAX programme.
+
+For every goal, milestone and work package define:
+- intended outcome and scope;
+- prerequisites and dependencies;
+- repository/device owner;
+- implementation tasks and expected outputs;
+- test strategy and acceptance criteria;
+- evidence required to mark it complete;
+- risks, unresolved decisions and fallback path;
+- explicit approval gates for builds, signing, merges, releases, deployment or irreversible actions.
+
+The roadmap must distinguish the smallest usable Goal 0 browser foundation from later full-browser capabilities and the independently installable plugin platform. It must show critical-path dependencies without forcing unrelated work into a serial sequence.
+
+**Deliverable:** a practical, dependency-aware roadmap with measurable exit criteria and a clear next action for each workstream.
+
+## 6. Two-device parallel development plan
+
+Prepare two genuinely independent workstreams that can progress simultaneously while remaining compatible.
+
+### Device 1 — SYNTAX Android application
+- Dedicated working environment and working copy for `PeareMichael/Syntax`.
+- Owns the Android browser application, browser engine boundary, UI/navigation, persistent settings and browser update path.
+- Owns the canonical SYNTAX host/plugin contract and compatibility policy.
+
+### Device 2 — Independent plugin subsystem
+- Dedicated working environment and a separate plugin repository.
+- Audits and selects the plugin repository before changing it. `PeareMichael/-Adim-diagnostics-plugin` is a candidate only, not an approved selection.
 - Owns plugin implementation, plugin-specific UI, manifest, packaging, release metadata and plugin tests.
-- Consumes the versioned SYNTAX host contract/SDK from an explicitly recorded compatible version.
-- Produces an independently versioned plugin package; plugin changes should not require a browser APK rebuild when they remain within an already-supported host API.
+- Consumes an immutable, versioned SYNTAX host contract/SDK.
 
-The actual physical device models, operating systems, available storage and development tooling are not yet recorded. The plan must inventory these before assigning installation-specific setup instructions.
+The two devices must not share an uncontrolled working tree or silently co-edit the live contract. Define independent branches, CI, test evidence, artifact identity, credential boundaries and hand-off records. Contract changes require proposal, review, versioning and compatibility tests. Record actual device models, Android versions, storage and development tooling before prescribing device-specific setup.
 
-## 3. Shared contract and coordination
+**Integration deliverable:** a compatibility matrix and end-to-end acceptance plan linking both repository commits, the exact contract/SDK version, test runs and package identity.
 
-- SYNTAX repository is authoritative for host API definitions, capability names, lifecycle semantics, permission rules, compatibility ranges and contract test fixtures.
-- Publish or otherwise distribute immutable, versioned contract/SDK snapshots. Never have both devices silently edit a shared live contract.
-- Plugin work records the exact host API/SDK version it targets.
-- Contract changes use a proposal/review/version-bump process and include compatibility tests.
-- Keep repository credentials and signing material scoped to the relevant repository/device; never copy secrets into source, logs, chat or artifacts.
-- Use GitHub issues/PRs and concise integration notes to coordinate; each workstream records exact branch, commit, test run and artifact identity.
+## 7. Goal 0 readiness gate
 
-## 4. Parallel work packages
+Before leaving Goal -0.5, confirm:
 
-| SYNTAX device | Plugin device |
-|---|---|
-| Browser host and application foundation | Plugin module skeleton and build |
-| Host API/SDK and compatibility contract | Consume pinned host API/SDK |
-| Browser settings and update path | Plugin manifest, lifecycle and UI |
-| Host-side plugin discovery/management integration | Plugin package/release metadata |
-| Host contract and app integration tests | Plugin unit and contract tests |
+- [ ] Code cleanup register completed and justified.
+- [ ] Stable, reproducible technical baseline documented.
+- [ ] Required APK-free tests and validators pass, with exact evidence.
+- [ ] Known failures, unverified behaviour and limitations are explicit.
+- [ ] Architecture map, interface ownership and technical decisions are recorded.
+- [ ] Complete forward roadmap has dependencies, work packages and measurable acceptance criteria.
+- [ ] Device 1 and Device 2 capabilities and responsibilities are documented.
+- [ ] Plugin repository has been audited and selected through an evidence-based decision; no candidate is assumed selected.
+- [ ] Shared host contract/SDK ownership, versioning and compatibility policy are defined.
+- [ ] Independent workstream CI and combined integration acceptance are specified.
+- [ ] Goal 0 scope, first implementation task and its approval requirements are unambiguous.
 
-Parallel work is allowed only where the published contract is stable enough. Work that depends on an undecided interface remains isolated behind adapters or documented stubs; do not invent incompatible APIs independently.
+**Exit condition:** a stable baseline exists, the architecture and roadmap are actionable, both workstreams can proceed independently and compatibly, and Goal 0 can start without reopening basic recovery or planning questions.
 
-## 5. Build, test and integration gates
+## 8. Explicit exclusions and governance
 
-1. Each repository has its own reproducible build and test workflow.
-2. Plugin-only changes produce and validate a plugin package, not a SYNTAX APK.
-3. SYNTAX APK builds remain subject to the existing exact-run explicit approval rule.
-4. Contract tests run in both repositories against the same pinned contract version.
-5. Each plugin release declares its supported host API range and Android requirements.
-6. Integration tests verify discovery, package validation, install/update/remove lifecycle, permission handling, failure recovery and compatibility.
-7. A combined acceptance run records both repository commits, contract version, test runs and package hashes.
-8. Failed integration blocks promotion, not independent safe work in either repository.
+Goal -0.5 does not itself authorise feature implementation, modifying an unselected plugin repository, APK builds, signing, installation, merges, branch deletion, history rewrites, releases, publication or deployment. Keep all existing project approval boundaries. Preserve secrets and signing-key material. Record accepted decisions, blockers, evidence and next actions in the repository and verify every material write by reading it back.
 
-## 6. Integration sequence
-
-- Complete Goal -1 inventory, reconciliation, preservation and exact-head verification first.
-- Complete the Goal -0.5 device capability inventory and final repository selection.
-- Freeze and version the minimum host/plugin contract.
-- Set up isolated device environments and independent CI workflows.
-- Start compatible browser-host and plugin work packages concurrently.
-- Integrate through versioned contract releases and automated compatibility tests.
-- Perform combined install/update/lifecycle acceptance only when both sides meet their independent gates.
-
-## 7. Goal -0.5 deliverables and acceptance checklist
-
-- [ ] Device A and Device B capabilities and constraints inventoried.
-- [ ] Device roles, ownership and independent working-copy boundaries documented.
-- [ ] Plugin repository selected only after audit; no unreviewed repository replacement.
-- [ ] Host API/SDK ownership, versioning and compatibility policy documented.
-- [ ] Parallel work packages and dependency map agreed.
-- [ ] Independent build/test/artifact workflows specified.
-- [ ] Secret and signing-key boundaries documented without recording secret values.
-- [ ] Cross-repository integration and combined acceptance tests specified.
-- [ ] Recovery, rollback and provenance recording procedure specified.
-- [ ] Final execution plan reviewed and ready before Goal 0 starts.
-
-**Exit condition:** All deliverables are complete, repository and device boundaries are unambiguous, shared contracts are versioned, and the two workstreams can proceed independently while remaining testably compatible.
-
-## 8. Explicit exclusions
-
-Goal -0.5 does not authorise starting either implementation, creating or modifying the separate plugin repository, building APKs, signing, publishing, deploying, merging, deleting branches or changing repository history. Those actions remain governed by the existing project approval rules and later goals.
-
-
-## 9. User-approved device-role orientation and repository selection boundary
-
-The user accepted Goal -0.5 as the phase after Goal -1. The intended parallel orientation is:
-- **This device:** develop the diagnostics foundation/template plugin in the separate plugin repository.
-- **Other device:** continue SYNTAX browser/application core work in `PeareMichael/Syntax`.
-
-The Device A/Device B labels above describe functional workstreams, not yet the physical device models. Record the actual device models, Android versions, storage and development tooling during the Goal -0.5 capability inventory.
-
-`PeareMichael/-Adim-diagnostics-plugin` remains an assistant-identified candidate only. The user has not selected or approved it as the plugin repository. Audit its contents and suitability during Goal -0.5, then select the repository based on evidence. Do not modify it during Goal -1 or assume it is the chosen repository.
