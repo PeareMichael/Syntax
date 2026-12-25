@@ -117,7 +117,8 @@ public final class BrowserUpdateInstaller {
             if (!directory.exists() && !directory.mkdirs()) throw new IOException("Private update cache could not be created.");
             removeExpiredVerifiedUpdates(directory);
             archive = File.createTempFile("syntax-update-" + manifest.versionCode + "-", ".apk", directory);
-            copyToFile(context, downloadedUri, archive);
+            if (listener != null && listener.isCancelled()) throw new InterruptedException("Update verification cancelled.");
+            copyToFile(context, downloadedUri, archive, listener);
             try (InputStream input = new FileInputStream(archive)) {
                 if (!manifest.verifyApkDigest(input)) throw new GeneralSecurityException("Downloaded APK SHA-256 does not match the signed manifest.");
             }
@@ -127,7 +128,7 @@ public final class BrowserUpdateInstaller {
             Uri verifiedUri = FileProvider.getUriForFile(context, context.getPackageName() + ".updates", archive);
             manager.remove(id);
             return verifiedUri;
-        } catch (IOException | GeneralSecurityException | RuntimeException error) {
+        } catch (IOException | GeneralSecurityException | InterruptedException | RuntimeException error) {
             manager.remove(id);
             if (archive != null) {
                 //noinspection ResultOfMethodCallIgnored
@@ -147,7 +148,8 @@ public final class BrowserUpdateInstaller {
         }
     }
 
-    private static void copyToFile(Context context, Uri source, File destination) throws IOException {
+    private static void copyToFile(Context context, Uri source, File destination,
+                                   ProgressListener listener) throws IOException, InterruptedException {
         try (InputStream input = context.getContentResolver().openInputStream(source);
              FileOutputStream output = new FileOutputStream(destination)) {
             if (input == null) throw new IOException("Cannot read downloaded update.");
@@ -155,6 +157,9 @@ public final class BrowserUpdateInstaller {
             int count;
             long total = 0L;
             while ((count = input.read(buffer)) != -1) {
+                if (listener != null && listener.isCancelled()) {
+                    throw new InterruptedException("Update verification cancelled.");
+                }
                 total += count;
                 if (!BrowserUpdateManifest.isWithinApkSizeLimit(total)) {
                     throw new IOException("Update APK exceeds the permitted download size.");
