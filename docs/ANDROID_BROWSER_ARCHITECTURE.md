@@ -77,9 +77,9 @@ These are configuration facts, not proof of complete browser security or process
 
 ## 7. Current implementation gap
 
-Present: one WebView, address/search, Go, back/forward/reload/home, loading progress, local homepage preference, HTTP(S) resolver, basic WebView hardening, save/restore attempt.
+Present: one WebView, address/search, Go, back/forward/reload/home, loading progress, local homepage preference, HTTP(S) resolver, basic WebView hardening, save/restore attempt, bookmark save/list/open/delete controls, and history recording/list/clear controls.
 
-Not yet present or not yet verified: tab model/UI, history, download coordinator, site permission UI, clear-data controls, update discovery/validation/handoff, renderer-crash recovery, accessibility review, bookmark instrumentation execution and physical-device evidence. Basic bookmark persistence plus native save/list controls are now implemented on the Goal 0 branch.
+Not yet present or not yet verified: tab model/UI, download coordinator, site permission UI, broader clear-data controls, update discovery/validation/handoff, renderer-crash recovery, accessibility review, bookmark/history instrumentation execution and physical-device evidence. History and bookmark features have source and test coverage but remain unverified at runtime.
 
 ## 8. Acceptance gates
 
