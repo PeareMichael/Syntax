@@ -184,3 +184,16 @@ A later cleanup may remove a file only if its content is proven fully duplicated
 - Browser JVM tests on exact checkpoint `dd96ecb31c21f5d82f27ef62e01879f53fce8334`: 34/34 passed (26 resolver, 8 navigation); JUnit artifact `17814347360` inspected.
 - Contract/reference validation on the same checkpoint: 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic ZIP vectors, 28 exact-code structural rejections and 16 package-stage rejects.
 - No APK was built from Goal -1. The historical APK build on the earlier implementation branch completed assembly/verification but failed API 35 instrumentation; see the workflow-history audit.
+
+
+## 6. Superseding final inventory addendum — 25 December 2026
+
+The earlier 89-path comparison and 90th-path self-reference above are historical counts. The latest GitHub PR #10 file listing and `main...goal-minus-1/project-consolidation` comparison at reviewed head `96caadf6a1f1dccd239851e23a89865b757dbb98` report **91 changed paths**, all additions or modifications, with **zero removed paths**. The PR records 139 commits (+9,162/-171). The matrix itself is one of the 91 paths.
+
+The additional non-matrix path not listed in the original 89-row inventory is:
+
+| File | Origin | Classification and disposition |
+|---|---|---|
+| `docs/contracts/VALIDATION_RESULTS_2026-12-24.md` | `validation/draft-2020-12` | Preserve as a historical initial 43-check contract-validation record. It is explicitly superseded for current status by `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md` and the later 82-check Goal -1 validation evidence. |
+
+Accordingly, the non-self-referential disposition inventory is 90 paths: the original 89 plus this historical validation record. The matrix itself is the 91st changed path. No path was removed. The final handover and README link to the current evidence and preserve all earlier snapshots as history.
