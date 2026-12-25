@@ -41,7 +41,8 @@ jobs:
           openssl pkey -in "$PRIVATE_KEY" -check -noout
           openssl pkey -in "$PRIVATE_KEY" -pubout -outform DER -out "$RUNNER_TEMP/private-derived-public.der"
           python3 - <<'PY'
-          import base64, pathlib, re
+          import base64, os, pathlib, re
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
           xml = pathlib.Path("app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
           match = re.search(r'<string name="browser_update_public_key">([^<]+)</string>', xml)
           if not match:
@@ -49,21 +50,22 @@ jobs:
           encoded = match.group(1).strip()
           if not encoded:
               raise SystemExit("Pinned browser_update_public_key resource is empty.")
-          pathlib.Path("$RUNNER_TEMP/pinned-public.der").write_bytes(base64.b64decode(encoded, validate=True))
+          temp / "pinned-public.der".write_bytes(base64.b64decode(encoded, validate=True))
           PY
           # Compare the public key derived from the private secret with the exact app-pinned DER key.
           cmp "$RUNNER_TEMP/private-derived-public.der" "$RUNNER_TEMP/pinned-public.der"
           cp "$RUNNER_TEMP/pinned-public.der" "$PUBLIC_DER"
           openssl pkey -pubin -inform DER -in "$PUBLIC_DER" -out "$PUBLIC_PEM"
           python3 - <<'PY'
-          import hashlib, json, pathlib
+          import hashlib, json, os, pathlib
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
           package = "com.pearemichael.syntax"
           version_code = 2
           version_name = "0.2.0-signing-preflight"
           apk_url = "https://github.com/PeareMichael/Syntax/releases/download/v0.2.0-signing-preflight/syntax-release.apk"
           digest = hashlib.sha256(b"SYNTAX updater signing preflight fixture").hexdigest()
           canonical = "\\n".join((package, str(version_code), version_name, apk_url, digest))
-          pathlib.Path("$RUNNER_TEMP/syntax-update-canonical-payload.txt").write_text(canonical, encoding="utf-8")
+          temp / "syntax-update-canonical-payload.txt".write_text(canonical, encoding="utf-8")
           manifest = {
               "packageName": package,
               "versionCode": version_code,
@@ -71,7 +73,7 @@ jobs:
               "apkUrl": apk_url,
               "sha256": digest
           }
-          pathlib.Path("$RUNNER_TEMP/syntax-update-unsigned-manifest.json").write_text(
+          temp / "syntax-update-unsigned-manifest.json".write_text(
               json.dumps(manifest, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
           PY
           openssl dgst -sha256 -sign "$PRIVATE_KEY" -out "$SIGNATURE" "$PAYLOAD"
