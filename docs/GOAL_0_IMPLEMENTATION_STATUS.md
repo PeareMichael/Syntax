@@ -641,3 +641,24 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - No source or build file was modified in this pass. No build, compilation, test execution, APK generation, signing, Actions dispatch/re-run, artifact creation, device/emulator installation, publication, deployment or merge was performed.
 - The next meaningful validation requires an exact-commit plan that respects the owner-approved no-unrequested-debug-APK-build boundary. If validation requires a build task, stop and request operation-specific approval first; separately retain signing, physical installation, release and merge gates.
 - Goal 0 remains incomplete. Device 2 remains paused; Goal 1 remains unstarted.
+
+
+## Operating rules and completion dependency review — 25 December 2026
+
+### Updated owner operating rules
+
+- The user has removed operation-by-operation approval requirements for in-scope SYNTAX work, including builds, signing with the existing authorised key, tests, installation, merge and release.
+- Conserve GitHub Actions minutes, build time and tool usage. Batch related work, avoid speculative or duplicate runs, reuse reliable evidence and do not repeat completed audits without changed evidence.
+- Continue to protect credentials and private keys. Do not create or replace signing keys, change key custody, spend money or enter paid commitments without a separate explicit instruction.
+- Respect Android/platform installer confirmation prompts; never claim or attempt silent installation.
+- Keep work within the existing Goal 0 scope, verify every result and record meaningful decisions and evidence.
+
+### Completion dependencies rechecked
+
+- **Build/test execution:** no local Android SDK, Gradle installation or ADB is available in the current working session. Current-source compilation and test execution remain unverified. Inspect the repository workflows and available execution routes before choosing the lowest-cost viable validation path.
+- **Updater trust anchor:** the production updater RSA public key remains unconfigured. Signed-update acceptance cannot pass until a dedicated updater key and matching signed-manifest process are established. This key must not be conflated with the Android APK signing identity or plugin publisher key.
+- **Device acceptance:** API 35 emulator and physical-device acceptance evidence remains outstanding. Android may require user confirmation during package installation.
+
+These are real completion dependencies, but none prevents continued source, workflow, test-preparation or configuration work in the meantime. No Goal 0 completion claim is made.
+
+**Next action:** inspect the current build/release workflows and signing-certificate record, identify the least wasteful exact-commit validation route, and continue resolving the updater trust-anchor and runtime acceptance dependencies without repeating completed source audits.
