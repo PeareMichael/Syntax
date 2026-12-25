@@ -1,6 +1,7 @@
 package com.pearemichael.syntax;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -47,6 +48,28 @@ public class BrowserUpdateCheckerTest {
             "https://api.github.com:/repos/PeareMichael/Syntax/releases/latest", true));
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
             "https://release-assets.githubusercontent.com:/asset", false));
+    }
+
+
+    @Test
+    public void releaseAssetUrlsMustUseOneLiteralTagAndFilenameSegment() throws Exception {
+        BrowserUpdateChecker.validateManifestAssetUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax-update.json");
+        BrowserUpdateManifest.validateReleaseUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax.apk");
+
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateChecker.validateManifestAssetUrl(
+                "https://github.com/PeareMichael/Syntax/releases/download/v1/extra/syntax-update.json"));
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateChecker.validateManifestAssetUrl(
+                "https://github.com/PeareMichael/Syntax/releases/download/v1%2Fextra/syntax-update.json"));
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.validateReleaseUrl(
+                "https://github.com/PeareMichael/Syntax/releases/download/v1/../syntax.apk"));
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.validateReleaseUrl(
+                "https://github.com/PeareMichael/Syntax/releases/download/v1%2Fextra/syntax.apk"));
     }
 
     @Test
