@@ -1,6 +1,6 @@
 # SYNTAX — Master Product Roadmap
 
-**Status:** Goal -1 complete on the isolated consolidation branch; Goal -0.5 is the next required planning phase  
+**Status:** Goal -1 closeout recorded on the isolated consolidation branch; Goal -0.5 Engineering Readiness & Development Roadmap is the next required phase  
 **Product:** SYNTAX  
 **Primary repository:** https://github.com/PeareMichael/Syntax  
 **Default branch:** `main`  
@@ -20,28 +20,30 @@ The completed execution record, inventory, classification, preservation decision
 
 **Goal -1 safety rule:** no remote branch deletion, PR closure/merge, history rewrite, force-push or irreversible removal without explicit approval. No APK build without exact approval. Preserve useful future plugin, diagnostics, updater, contract, test and architecture work even when it is not needed immediately for Goal 0.
 
-**Next accepted phase:** Goal -0.5 — Two-Device Parallel Development Plan, a planning-only phase already accepted by the user. Goal 0 — SYNTAX Core Foundation becomes the active implementation priority only after Goal -0.5 is complete. The existing product vision and future independent plugin-platform goals remain in scope.
+**Next accepted phase:** Goal -0.5 — Engineering Readiness & Development Roadmap. It stabilises the selected codebase, establishes a reproducible baseline, assesses architecture, produces the complete dependency-aware roadmap and prepares two coordinated device/repository workstreams. Goal 0 — SYNTAX Core Foundation becomes the active implementation priority only after Goal -0.5 is complete and accepted. The existing product vision and future independent plugin-platform goals remain in scope.
 
 ---
 
-## Goal -0.5 — Two-Device Parallel Development Plan
+## Goal -0.5 — Engineering Readiness & Development Roadmap
 
-**Status:** Accepted; planning-only phase, to be completed after Goal -1 and before Goal 0 implementation.
+**Status:** Accepted; required after Goal -1 and before Goal 0 implementation. Planning and stabilisation only.
 
-Prepare two isolated, simultaneous workstreams:
-- **Device A / SYNTAX repository:** develop and build the Android browser application and own the canonical host/plugin API contract.
-- **Device B / separate plugin repository:** independently develop and package the plugin against a pinned, versioned SYNTAX host contract.
+Turn the consolidated Goal -1 repository into a reliable engineering starting point and prepare the complete forward development programme. This phase includes:
 
-The candidate plugin repository is `PeareMichael/-Adim-diagnostics-plugin`, but it must first be audited for suitability; it is currently known as an EXTENZA Admin Diagnostics sample, not a confirmed SYNTAX-ready plugin. Do not modify it during Goal -1.
+1. **Codebase stabilisation:** review and clean the selected code, correct justified defects, reduce duplication and complexity, and preserve useful work and provenance.
+2. **Reliable technical baseline:** establish a reproducible branch/commit, documented toolchain and dependencies, APK-free test evidence, known limitations and exact reproduction instructions.
+3. **Architecture assessment:** document application layers, browser engine boundary, host/plugin interfaces, ownership, unresolved decisions and rationale.
+4. **Complete development roadmap:** sequence goals and work packages with dependencies, owners, outputs, tests, measurable acceptance criteria, risks and approval gates.
+5. **Two-device parallel development:** Device 1 owns the SYNTAX Android application and canonical host contract in `PeareMichael/Syntax`; Device 2 independently develops the plugin subsystem in a separate repository against an immutable, versioned contract/SDK. Audit and select the plugin repository before modifying it; `PeareMichael/-Adim-diagnostics-plugin` remains a candidate only.
+6. **Goal 0 readiness assessment:** verify the baseline, architecture, roadmap and integration arrangements are ready before implementation starts.
 
-Goal -0.5 must document device capabilities, repository boundaries, ownership, shared contract/SDK versioning, parallel work packages, independent build/test pipelines, artifact provenance, compatibility checks and combined integration acceptance. The two devices must not silently co-edit a shared contract or depend on an uncontrolled shared working tree.
+The two workstreams must have independent working copies, CI/test evidence and artifact identity, with controlled contract versioning and combined compatibility acceptance. Actual device capabilities must be inventoried before device-specific setup is prescribed.
 
-**No implementation or build is authorised by Goal -0.5 itself.** Existing exact-run approval for SYNTAX APK builds remains in force. Plugin package builds and releases have their own repository and approval gates.
+The detailed work order and acceptance checklist are in [Goal -0.5 — Engineering Readiness & Development Roadmap](GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md).
 
-The detailed plan and acceptance checklist are in [Goal -0.5 — Two-Device Parallel Development Plan](GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md).
+**No feature implementation, APK build, signing, installation, merge, release, publication, deployment or destructive repository operation is authorised by Goal -0.5 itself.** Existing explicit approval boundaries remain in force.
 
-Goal 0 becomes the active product implementation priority only after Goal -1 is accepted and Goal -0.5 planning is complete.
-
+Goal 0 becomes the active product implementation priority only after Goal -1 closeout is accepted and Goal -0.5 exit criteria are complete.
 ---
 
 ## 1. Product vision
