@@ -47,3 +47,12 @@ No APK has been built from the Goal -1 integration branch. Exact unit-test and l
 The integrated Goal -1 source passed 34/34 JVM tests on code/test checkpoint `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`: 26 resolver tests and 8 navigation-policy tests. JUnit artifact `17814848309` from run [51701715881](https://github.com/PeareMichael/Syntax/actions/runs/51701715881) was downloaded and inspected. No APK was assembled by this JVM-only workflow.
 
 The latest historical APK build [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387) assembled and verified a debug APK but failed the API 35 instrumentation smoke test on the earlier implementation branch. The corrected instrumentation source is integrated into Goal -1, but it has not been executed on an emulator/device at the consolidated head. No APK has been built from the Goal -1 branch.
+
+
+## Goal -1 consolidated browser-source update — 25 December 2026
+
+The selected resolver supports bare host/port inputs such as `localhost:3000`, `127.0.0.1:8080` and `example.com:8080/path` by applying HTTPS. Invalid, empty, zero and out-of-range ports, credential-bearing URLs and unsupported schemes fall back to search. Internationalised hostnames are converted to IDN ASCII without rewriting raw path/query/fragment bytes.
+
+The current consolidated source has 26 address-resolver tests and 8 navigation-policy tests. On code head `542ca15c40cde1d85e84ba5d616200a7a4049ea4`, the JVM-only retry in run [51703882028](https://github.com/PeareMichael/Syntax/actions/runs/51703882028) completed successfully; downloaded JUnit artifact [17815359580](https://github.com/PeareMichael/Syntax/actions/runs/51703882028/artifacts/17815359580) confirms 34/34 passed, zero failures/errors/skips. The first attempt hit Maven Central HTTP 429 before test execution; the retry is the successful evidence.
+
+The API 35 instrumentation source now performs WebView and view access on the main thread, but no emulator/physical-device acceptance is claimed. The APK-producing workflow requires manual dispatch and the exact explicit approval input; push events skip the APK build job. No APK build, signing, installation or emulator run was started from Goal -1.

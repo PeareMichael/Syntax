@@ -246,3 +246,35 @@ The older KVM branch workflow change remains an experiment: the selected consoli
 The original unguarded push-triggered debug workflow was not selected. The Goal -1 branch carries the manual approval gate from the API 35 validation branch; the two release-oriented workflows on the recovery branch remain reference-only. The KVM hard-requirement workflow is not selected. The older address resolver was not copied wholesale.
 
 Exact Goal -1 JVM run [51701715881](https://github.com/PeareMichael/Syntax/actions/runs/51701715881), checkpoint `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`, passed 34/34 tests; JUnit artifact `17814848309` was inspected. Historical APK run [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387) assembled and verified a debug APK but failed API 35 instrumentation. The corrected instrumentation source has not been run on an emulator/device at the integrated head.
+
+
+## 8. Final browser-family source read-back — 25 December 2026
+
+Fresh comparisons used `recovery/browser-p1-test-and-build-gates` as the base:
+
+| Compared branch | Ahead / behind | Changed paths | Disposition |
+|---|---:|---|---|
+| `fix/address-bar-host-port` | 3 / 53 | Resolver, resolver tests, browser foundation doc | Three commits inspected; retain host:port fix and focused tests. |
+| `fix/android-kvm-permissions` | 2 / 53 | Android build workflow, implementation checkpoint | Two commits inspected; reject hard KVM/udev requirement, retain KVM detection plus TCG fallback. |
+| `fix/api35-webview-main-thread-smoke-test` | 4 / 53 | Instrumentation test, implementation checkpoint, action plan | Four commits inspected; retain main-thread test correction and evidence. |
+| `fix/browser-session-restore-test-access` | 0 / 19 | None | Ancestor of recovery branch; preserve history. |
+| `improvements/browser-p1-hardening` | 0 / 23 | None | Ancestor of recovery branch; preserve history. |
+| `implementation/android-browser-foundation` | 1 / 53 | Implementation checkpoint | Preserve the one documentation checkpoint. |
+| `validation/api35-fix-manual-build-gate` | 5 / 53 | Build workflow, instrumentation test, implementation checkpoint, action plan | Five commits inspected; retain explicit manual approval gate and corrected instrumentation source. |
+
+Branch-exclusive patch SHAs inspected: address/port `cf1b9580835b147ec89a3a5066bc3fde77db0f96`, `325d786c616792c15f08c3b32093977cdcad98e0`, `8b70329efaf5ecec69c9746e7e2d6411b4829362`; KVM `8805b355ad28c3bda12e57080834af7cc31942b7`, `2c7229ac8b6d1802db7e06fb096e19924181385d`; API 35 `619a9648a31c046cdd4ff601694ad55d31a33a97`, `f45857cf5ef70c5171019b499b3ae77b9771c526`, `342cd0b9426db5aa6a12b743464faa83d44d3f18`; manual gate `5742bec5f405dc2e864fe79973193727443631ac`. The API 35 branch also shares the implementation-checkpoint commit above.
+
+### Current consolidated tree read-back
+
+- `BrowserAddressResolver.java` blob `74b0fea45c582fc20ddde0b6df764278c6fe3905`: bare host:port handling, HTTPS normalisation, IDN conversion, credential and invalid-port rejection.
+- `BrowserAddressResolverTest.java` blob `74c68dc4c1886a02745f0d19c928819cc575796e`: 26 tests.
+- `BrowserNavigationPolicy.java` blob `ea4478dad373bae4c53199d8ba15e1d9af0d953e`; test blob `f6fe5b04b9cfd23b4b0cdd07bdf39ec0ebd900db`: HTTPS-only policy and 8 tests.
+- `BrowserEngineSmokeTest.java` blob `8f1b3c2efafaaf611ccde059524bdc529f7bcf94`: WebView, WebSettings, CookieManager and view/inset operations are marshalled to the UI thread; 48dp navigation touch targets are asserted.
+- `.github/workflows/android-browser-build.yml` blob `dfce689a78e9dba0b41232df900500b9bf1c47ec`: APK job requires workflow_dispatch and the exact explicit approval choice; push events do not run the APK-producing job. KVM detection retains a TCG fallback.
+- `MainActivity.java` blob `62fc4d237e0db35d7791fd8f60e19320ddae3651`: central navigation policy is used by the WebView.
+
+The compare from Goal -1 to the recovery branch reports 93 commits ahead, 169 behind and 33 changed paths. This is a divergent history, not a claim that the entire recovery commit graph was imported. The current tree contains the selected browser source/test/workflow assets listed above.
+
+JVM retry run [51703882028](https://github.com/PeareMichael/Syntax/actions/runs/51703882028), on code head `542ca15c40cde1d85e84ba5d616200a7a4049ea4`, produced JUnit artifact [17815359580](https://github.com/PeareMichael/Syntax/actions/runs/51703882028/artifacts/17815359580): 26 resolver + 8 navigation-policy tests = **34/34**, zero failures/errors/skips. The first attempt failed before test execution due Maven Central HTTP 429 rate limiting; the retry passed.
+
+**Still open:** full historical patch-by-patch review across the browser lineage and final Goal -1 owner acceptance. API 35 emulator/physical-device acceptance is a separate unverified gate. No APK build, signing, installation, emulator launch, merge, release, deployment, branch deletion or history rewrite was performed by this audit.
