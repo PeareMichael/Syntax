@@ -88,3 +88,29 @@ Date: 25 December 2026
 - Current branch head at this checkpoint: `187e8acb67720b037c71b72cce40e5e50eea5404`.
 - CI workflows for the exact current head are running: unit tests [51807651819](https://github.com/PeareMichael/Syntax/actions/runs/51807651819) and Android build [51807651821](https://github.com/PeareMichael/Syntax/actions/runs/51807651821). Their final conclusions are not yet available; do not claim this new change has passed until both finish successfully.
 - No production publisher key was created, configured, or requested. The trust anchor remains blank. No release APK or phone installation was performed.
+## Goal 0 closeout assessment — 25 December 2026
+
+### Exact-commit CI verification
+- Re-read the feature branch and confirmed source head `4fe4c6c020dc3fc4a1acb47668ae61eaeb0f77c2`.
+- Unit workflow [51807746691](https://github.com/PeareMichael/Syntax/actions/runs/51807746691) completed successfully on that exact SHA.
+- Android build workflow [51807746654](https://github.com/PeareMichael/Syntax/actions/runs/51807746654) completed successfully on that exact SHA. It ran JVM tests and assembled/checked debug app and instrumentation APKs; it did not run instrumentation tests on a physical device.
+- The Android workflow artifact is `syntax-browser-physical-device-test-bundle`, ID `17856969338`, SHA-256 `79116379e5b99688e320655f8451ac68c8a237f88b617150dad69126d344e1d0`. It is a short-lived debug validation bundle, not the required signed personal-use release deliverable.
+
+### Installer lifecycle source review
+- Confirmed the verified update is exposed only through the non-exported FileProvider scoped to `cache/verified-updates/`.
+- Confirmed installer handoff uses `FLAG_GRANT_READ_URI_PERMISSION`, checks `canRequestPackageInstalls()` on Android 8+, re-checks permission after returning from system settings, and saves/restores the pending content URI through activity recreation.
+- Confirmed the app does not claim silent installation. The Android package installer remains the confirmation authority.
+- Remaining acceptance gap: the app currently starts the installer with `startActivity`, clears the pending URI after successful activity launch, and does not independently record the installer's final accepted/cancelled outcome or verify the installed version after return. This must be completed and tested before updater lifecycle acceptance.
+- No Android instrumentation tests were executed on the physical Galaxy A14. No FileProvider grant, unknown-app-sources settings round trip, installer cancellation/retry, or actual update was observed on that device.
+
+### Release and trust blockers
+- The production update-manifest public-key resource `browser_update_public_key` remains empty. This is fail-closed and means automatic update discovery cannot authenticate a release manifest yet.
+- User instruction for this checkpoint: do not create or configure a publisher key. Therefore do not merge or cherry-pick the draft publisher-key branch/PR #13, do not provision `SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64`, and do not build an APK that is represented as having a working authenticated updater.
+- Draft PR #14's existing personal-use release build is based on an older divergent source branch/commit and its successful artifact is not the exact current source head. It is not a valid deliverable for this checkpoint.
+- The latest exact-head CI artifact is debug-signed only. Do not present it as the requested personal-use signed release APK.
+
+### Goal 0 decision
+- Goal 0 is **not complete**. The native browser foundation and updater verification components compile, and exact-head CI passes, but the required operational authenticated updater, post-installer outcome verification, personal-use signed release built from the final source, and physical Galaxy A14 acceptance are not evidenced.
+- No publisher key was created, configured, provisioned or used. No current-source release APK was built, installed or delivered. No merge or public release was performed.
+- Minimum remaining gates: complete and test installer-result/post-install-version handling; obtain explicit permission to configure the dedicated updater trust anchor (or formally change the updater requirement); perform physical Galaxy A14 validation; then run the consolidated personal-use signed release workflow against the accepted exact source and deliver the verified APK plus checksum.
+- Device 2 integration remains deferred until Goal 0 is accepted.
