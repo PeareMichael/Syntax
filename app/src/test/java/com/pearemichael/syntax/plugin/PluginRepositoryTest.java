@@ -124,3 +124,31 @@ public final class PluginRepositoryTest {
         assertNull(repository.get(installed.id));
         assertNotNull("No package path is owned or deleted by this repository", repository.get(pending.id));
     }
+
+    @Test public void permissionsAreDenyByDefaultRequireDeclarationAndCanBeRevoked() throws Exception {
+        PluginRecord plugin = new PluginRecord("secure.reader", "com.example.secure_reader",
+            "Secure Reader", "1.0", "", "", Arrays.asList("tabs.read", "history.read"),
+            PluginRecord.State.INSTALLED_DISABLED);
+        repository.put(plugin);
+        LocalPluginPermissionStore persisted = new LocalPluginPermissionStore(directory);
+        PluginPermissionManager permissions = new PluginPermissionManager(repository, persisted);
+
+        assertFalse("Undecided capabilities must be denied", permissions.isGranted(plugin.id, "tabs.read"));
+        assertFalse("Undeclared capabilities must be denied", permissions.isGranted(plugin.id, "host.admin"));
+        assertThrows(IllegalArgumentException.class,
+            () -> permissions.recordExplicitDecision(plugin.id, "host.admin", true));
+
+        permissions.recordExplicitDecision(plugin.id, "tabs.read", true);
+        assertTrue(permissions.isGranted(plugin.id, "tabs.read"));
+        assertTrue("A decision should be persisted", new LocalPluginPermissionStore(directory)
+            .get(plugin.id, "tabs.read").granted);
+
+        permissions.recordExplicitDecision(plugin.id, "history.read", false);
+        assertFalse("An explicit denial remains denied", permissions.isGranted(plugin.id, "history.read"));
+        assertEquals(2, permissions.decisionsFor(plugin.id).size());
+
+        assertTrue("Grant revocation should remove the decision",
+            permissions.revoke(plugin.id, "tabs.read"));
+        assertFalse("Revocation returns to deny-by-default", permissions.isGranted(plugin.id, "tabs.read"));
+        assertFalse(permissions.revoke(plugin.id, "tabs.read"));
+    }
