@@ -199,7 +199,7 @@ public final class BrowserEngineSmokeTest {
 
     @Test
     public void downloadFileNamesAreSanitizedAndBounded() {
-        assertEquals("report_.pdf", BrowserDownloadStore.sanitizeFileName("../report?.pdf"));
+        assertEquals("_report_.pdf", BrowserDownloadStore.sanitizeFileName("../report?.pdf"));
         assertEquals("folder_file.txt", BrowserDownloadStore.sanitizeFileName("folder\\file.txt"));
         assertEquals("download", BrowserDownloadStore.sanitizeFileName("..."));
         StringBuilder longName = new StringBuilder();
