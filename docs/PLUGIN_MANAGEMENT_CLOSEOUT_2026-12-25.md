@@ -68,17 +68,17 @@ Working branch history includes these milestone commits (full SHAs):
 - PMS 0.4: `6dcdd374d501d0ba450db4b36faa3223e58bf8a8`, `b9cc2275ee643cad89630117d88e260b2a736f48`, `fbb828e00785461e3e14b25ffaf16e6b3071e76f`, `bb0235570d2563dd663a3f036205fa6a615b7519`, `62f637cfa3733e6760d2e683349a652fe6e1f943`, `4f908d59a45fade54e36f2247b358191a8691cd9`, `c601f21e2c69ca48ca85a08e9fa6e9de1a53c997`, `e2c09d4c14b657a7e57dd661edfce2dda5b7b85e`, `0c731db9a042e6e496143e00d822c77e94d4dc11`, `e1d8b7184e64837f368b836781dba7da981fb958`.
 - PMS 0.5: `2d8cea740435896cdc00a8efab7310ff8ac77fec`, `f1289dcadc55f5ded7257901911f556b1acfef71`, `f8a45e0c52b9b4b60c48c215862a90265a5a7ef9`, `7a8ccfeff265e4fd5843ef57469a182ca30c2e22`, `97d7cbc6a954c3056492fa2d9a0c9c9230769531`, `65e0ac1a6378edc8c1a5944591222ba372c89d5f`, `05a05221ba87c1fcdf008ffa1edf4b26f665413e`, `9dcdf1997773ea20c5ff2c1ccf3713c19b4468f8`.
 
-The final branch head and documentation commits are recorded in the branch after this closeout file is committed.
+Final implementation/tested code head: `4f4786326ecce80ac1c97ae3670d8f35bb3f2fc7`. The final closeout/milestone/handoff documentation commits follow this tested code head; they do not change application or test source.
 
 ## 6. Test and validation evidence
 
-- Workflow: [SYNTAX Android browser unit tests — run 51839206424](https://github.com/PeareMichael/Syntax/actions/runs/51839206424)
-- Tested commit: `0c731db9a042e6e496143e00d822c77e94d4dc11`
+- Workflow: [SYNTAX Android browser unit tests — final run 51839559607](https://github.com/PeareMichael/Syntax/actions/runs/51839559607)
+- Tested commit: `4f4786326ecce80ac1c97ae3670d8f35bb3f2fc7`
 - Command: `./gradlew --no-daemon --stacktrace testDebugUnitTest`
-- Result: **84 JVM tests passed; 0 failures, 0 errors, 0 skipped**, including 9 PMS unit tests and 75 existing browser/updater unit tests.
-- The test report artifact was read back; `PluginRepositoryTest` reported 9 tests, 0 failures, 0 errors and 0 skipped.
-- The run compiled the Android application and test classes and ran JVM unit tests. It did not assemble an APK or run instrumentation/emulator/device tests.
-- The later UI wording and adapter-result validation commits are after the recorded successful run; final-branch rerun is still required before calling the current head fully verified.
+- Result: **85 JVM tests passed; 0 failures, 0 errors, 0 skipped**, including 10 PMS unit tests and 75 existing browser/updater unit tests.
+- The uploaded test report artifact was downloaded and read back; `PluginRepositoryTest` reported 10 tests, 0 failures, 0 errors and 0 skipped.
+- The run compiled the Android application and unit-test classes and ran JVM unit tests. It did not assemble an APK or run instrumentation/emulator/device tests.
+- `PluginManagementActivityTest` is authored but not executed. No physical-phone validation has been performed.
 - `PluginManagementActivityTest` is authored but not executed.
 - No physical-phone validation has been performed.
 
@@ -86,4 +86,4 @@ The final branch head and documentation commits are recorded in the branch after
 
 No APK build, signing, release, publication, deployment, merge, physical installation, signing-key change or Device 1 modification occurred.
 
-PMS 0.1–0.6 source work is recorded. Remaining acceptance evidence is the final JVM rerun on the completed branch and later physical-phone validation. No individual plugin or marketplace work has started. Device 2 stops after final verification and awaits owner review.
+PMS 0.1–0.6 source work and final JVM rerun are recorded. Remaining acceptance evidence is the instrumented UI test and later physical-phone validation. No individual plugin or marketplace work has started. Device 2 stops after final verification and awaits owner review.
