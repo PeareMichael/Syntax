@@ -347,3 +347,9 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - A pending selection is now cancelled when a newer chooser replaces it, its tab closes, its renderer is replaced, the picker fails, a result returns, or the Activity is destroyed.
 - Merged Activity-result handling remains a single override and supports both file selection and update-installer permission return.
 - Read-back verified `MainActivity.java` blob `41315853b28fcbed4fbba5c8663eb121ab04ec1c`. No Android runtime test has executed.
+
+## Site permission prompt origin gate — 25 December 2026
+
+- Hardened the WebChromeClient permission-prompt gate to parse the original origin with `java.net.URI`, require HTTPS and a real host/authority, reject credentials and empty explicit ports, and enforce the valid port range.
+- Malformed origins are denied before any website prompt or Android runtime permission request is shown.
+- Read-back verified `MainActivity.java` blob `4d0623b7422e768a12ae42f5cc0020bfdafba600`. Runtime permission-flow tests remain pending.
