@@ -935,16 +935,50 @@ public final class MainActivity extends Activity {
      pendingUpdateUri=result;
      pendingUpdateVersionCode=update.versionCode;
      pendingUpdateVersionName=update.versionName;
-     new AlertDialog.Builder(this).setTitle("Update verified")
-         .setMessage("The release signature, APK digest, package version and installed signing certificate match. Continue to Android's installer?")
-         .setNegativeButton("Cancel",(d,w)->clearPendingUpdate())
-         .setPositiveButton("Continue",(d,w)->prepareUpdateInstall())
-         .show();
+     persistVerifiedUpdate();
+     showVerifiedUpdateConfirmation();
     }
    });
   },"syntax-update-download");
   updateDownloadWorker=worker;
   worker.start();
+ }
+ private void persistVerifiedUpdate(){
+  if(pendingUpdateUri==null||pendingUpdateVersionCode<=0L||pendingUpdateVersionName==null)return;
+  getSharedPreferences("syntax_update_state",MODE_PRIVATE).edit()
+      .putString("verified_update_uri",pendingUpdateUri.toString())
+      .putLong("verified_update_version_code",pendingUpdateVersionCode)
+      .putString("verified_update_version_name",pendingUpdateVersionName)
+      .putLong("verified_update_created_at",System.currentTimeMillis()).apply();
+ }
+ private void restoreVerifiedUpdate(){
+  android.content.SharedPreferences state=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
+  String uri=state.getString("verified_update_uri",null);
+  long version=state.getLong("verified_update_version_code",0L);
+  String name=state.getString("verified_update_version_name",null);
+  long created=state.getLong("verified_update_created_at",0L);
+  if(uri==null||version<=0L||name==null||created<=0L)return;
+  if(!BrowserUpdateHandoffState.shouldRestoreVerifiedUpdate(created,System.currentTimeMillis())){
+   try{BrowserUpdateInstaller.discardDownloadedUpdate(this,Uri.parse(uri));}catch(RuntimeException ignored){}
+   clearVerifiedUpdateState();
+   return;
+  }
+  try{pendingUpdateUri=Uri.parse(uri);pendingUpdateVersionCode=version;pendingUpdateVersionName=name;}
+  catch(RuntimeException invalid){clearVerifiedUpdateState();return;}
+  showVerifiedUpdateConfirmation();
+ }
+ private void showVerifiedUpdateConfirmation(){
+  if(pendingUpdateUri==null||isFinishing()||isDestroyed())return;
+  new AlertDialog.Builder(this).setTitle("Update verified")
+      .setMessage("The release signature, APK digest, package version and installed signing certificate match. Continue to Android's installer?")
+      .setNegativeButton("Cancel",(d,w)->clearPendingUpdate())
+      .setPositiveButton("Continue",(d,w)->prepareUpdateInstall())
+      .show();
+ }
+ private void clearVerifiedUpdateState(){
+  getSharedPreferences("syntax_update_state",MODE_PRIVATE).edit()
+      .remove("verified_update_uri").remove("verified_update_version_code")
+      .remove("verified_update_version_name").remove("verified_update_created_at").apply();
  }
  private void prepareUpdateInstall(){
   if(pendingUpdateUri==null)return;
