@@ -99,53 +99,59 @@ public final class BrowserEngineSmokeTest {
 
             CountDownLatch loaded = new CountDownLatch(1);
             AtomicReference<String> title = new AtomicReference<>();
+            AtomicReference<String> reloadDescription = new AtomicReference<>();
             instrumentation.runOnMainSync(() -> {
-                webView.setWebViewClient(new WebViewClient() {
-                    @Override
-                    public void onPageFinished(WebView view, String url) {
-                        title.set(view.getTitle());
-                        loaded.countDown();
-                    }
-
-                    @Override
-                    public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                        return false;
-                    }
-                });
                 webView.loadDataWithBaseURL(
-                    "https://syntax.invalid/",
+                    "about:blank",
                     "<!doctype html><html><head><title>SYNTAX engine smoke</title></head><body><h1>Engine ready</h1></body></html>",
                     "text/html",
                     "UTF-8",
                     null
                 );
+                webView.postVisualStateCallback(1L, new WebView.VisualStateCallback() {
+                    @Override
+                    public void onComplete(long requestId) {
+                        title.set(webView.getTitle());
+                        android.view.View reload = launchedActivity.findViewById(R.id.browser_reload);
+                        reloadDescription.set(reload == null ? null
+                            : String.valueOf(reload.getContentDescription()));
+                        loaded.countDown();
+                    }
+                });
             });
             assertTrue("WebView should finish rendering a local page", loaded.await(20, TimeUnit.SECONDS));
             assertEquals("SYNTAX engine smoke", title.get());
+            assertEquals("A completed page should expose the Reload action", "Reload",
+                reloadDescription.get());
 
             CountDownLatch resumedPageLoaded = new CountDownLatch(1);
             AtomicReference<String> resumedTitle = new AtomicReference<>();
+            AtomicReference<String> resumedReloadDescription = new AtomicReference<>();
             instrumentation.runOnMainSync(() -> {
                 instrumentation.callActivityOnPause(launchedActivity);
                 instrumentation.callActivityOnResume(launchedActivity);
-                webView.setWebViewClient(new WebViewClient() {
-                    @Override
-                    public void onPageFinished(WebView view, String url) {
-                        resumedTitle.set(view.getTitle());
-                        resumedPageLoaded.countDown();
-                    }
-                });
                 webView.loadDataWithBaseURL(
-                    "https://syntax.invalid/lifecycle/",
+                    "about:blank",
                     "<!doctype html><html><head><title>SYNTAX lifecycle resume</title></head><body><h1>Resumed</h1></body></html>",
                     "text/html",
                     "UTF-8",
                     null
                 );
+                webView.postVisualStateCallback(2L, new WebView.VisualStateCallback() {
+                    @Override
+                    public void onComplete(long requestId) {
+                        resumedTitle.set(webView.getTitle());
+                        android.view.View reload = launchedActivity.findViewById(R.id.browser_reload);
+                        resumedReloadDescription.set(reload == null ? null
+                            : String.valueOf(reload.getContentDescription()));
+                        resumedPageLoaded.countDown();
+                    }
+                });
             });
             assertTrue("WebView should render again after Activity pause/resume",
                 resumedPageLoaded.await(20, TimeUnit.SECONDS));
             assertEquals("SYNTAX lifecycle resume", resumedTitle.get());
+            assertEquals("Reload", resumedReloadDescription.get());
 
             ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
             ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
