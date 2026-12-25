@@ -1,7 +1,7 @@
 # SYNTAX Goal -1 — Full Project Consolidation and Recovery
 
 **Priority:** Highest; must be completed before Goal 0 product implementation resumes as the active priority.  
-**Status:** Accepted priority; execution in progress.  
+**Status:** Complete on the isolated consolidation branch; PR #10 remains open/draft and unmerged.  
 **Repository:** `PeareMichael/Syntax`  
 **Baseline branch:** `main`  
 **Baseline commit:** `56492efe1e150f915cd202d71f76d6836ec3c99b`  
@@ -307,3 +307,12 @@ These records are evidence indexes and dated snapshots. The exact GitHub branch 
 - Produce the final Goal -1 handover and Goal -0.5 planning handover.
 
 Goal -1 remains in progress. Goal -0.5 planning follows Goal -1; Goal 0 product implementation does not begin until both Goal -1 and Goal -0.5 are complete. No APK build, signing, merge, release, publication, deployment, branch deletion or history rewrite was performed during this consolidation.
+
+
+## 6. Final closeout — 25 December 2026
+
+Goal -1 is complete on `goal-minus-1/project-consolidation`. The consolidated baseline, inventory, branch/PR history, file disposition, decision reconciliation, test/workflow evidence and recovery handover are recorded in [the final consolidation handover](GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md). The README now points to that handover as the project entry point.
+
+Final reviewed content checkpoint: `96caadf6a1f1dccd239851e23a89865b757dbb98`. PR #10: 139 commits and 91 changed paths; 22 branches and 10 PRs preserved. Latest exact-head Actions runs: JVM-only run `51702265743` succeeded; contract validation run `51702265659` succeeded. No Goal -1 APK build, signing, merge, release, publication, deployment, branch deletion or history rewrite occurred.
+
+The final handover states the remaining product/runtime limitations and the exact Goal -0.5 next phase. Goal -0.5 remains planning-only and must be completed before Goal 0 implementation. The isolated consolidation branch is the handover baseline; no merge to `main` is implied or authorised by this closeout.
