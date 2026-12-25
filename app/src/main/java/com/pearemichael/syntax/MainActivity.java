@@ -972,7 +972,8 @@ public final class MainActivity extends Activity {
   try{startActivityForResult(installer,REQUEST_UPDATE_INSTALLER);pendingUpdateUri=null;}
   catch(android.content.ActivityNotFoundException error){
    state.edit().remove("expected_version_code").remove("expected_version_name")
-       .remove("staged_download_uri").remove("handoff_time").apply();
+       .remove("staged_download_uri").remove("handoff_time")
+      .remove("installer_returned").remove("installer_result").apply();
    clearPendingUpdate();
    Toast.makeText(this,"Android package installer is unavailable.",Toast.LENGTH_LONG).show();
   }
@@ -991,7 +992,11 @@ public final class MainActivity extends Activity {
    return;
   }
   if(requestCode==REQUEST_UPDATE_INSTALLER){
+   getSharedPreferences("syntax_update_state",MODE_PRIVATE).edit()
+       .putBoolean("installer_returned",true).putInt("installer_result",resultCode).apply();
    verifyPendingUpdateResult(true,resultCode);
+   new android.os.Handler(getMainLooper()).postDelayed(
+       ()->verifyPendingUpdateResult(true,resultCode),BrowserUpdateInstallState.CANCEL_SETTLE_MS+250L);
    return;
   }
   if(requestCode==REQUEST_INSTALL_PERMISSION&&pendingUpdateUri!=null){
@@ -1166,7 +1171,9 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onResume(){
   super.onResume();
-  verifyPendingUpdateResult(false,RESULT_CANCELED);
+  android.content.SharedPreferences updateState=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
+  verifyPendingUpdateResult(updateState.getBoolean("installer_returned",false),
+      updateState.getInt("installer_result",RESULT_CANCELED));
   for(WebView view:tabs)view.onResume();
  }
  private void verifyPendingUpdateResult(boolean installerReturned,int installerResult){
@@ -1183,8 +1190,10 @@ public final class MainActivity extends Activity {
   }catch(android.content.pm.PackageManager.NameNotFoundException error){
    return;
   }
+  boolean returned=installerReturned||state.getBoolean("installer_returned",false);
+  int result=installerReturned?installerResult:state.getInt("installer_result",RESULT_CANCELED);
   BrowserUpdateInstallState.Outcome outcome=BrowserUpdateInstallState.evaluate(
-      expected,installed,installerReturned,installerResult,handoffTime,System.currentTimeMillis());
+      expected,installed,returned,result,handoffTime,System.currentTimeMillis());
   if(outcome==BrowserUpdateInstallState.Outcome.WAITING)return;
   state.edit().remove("expected_version_code").remove("expected_version_name")
       .remove("staged_download_uri").remove("handoff_time").apply();
