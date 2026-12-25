@@ -266,3 +266,33 @@ The approved browser and Installer & Updates layouts remain locked. No merge, pr
 - Overall run: not a complete validation pass. This is partial evidence only.
 - A final no-emulator validation run is being triggered after this checkpoint so it can run without a later branch push cancelling it. No APK build, emulator, device install or signing task is part of that workflow.
 
+
+
+## Verified no-emulator validation and installer hardening — 25 December 2026
+
+**Branch:** `fix/installer-retained-state-lifecycle`  
+**Validated source head:** `c070a4aeab8ee2fb682590aee26593eee85f4d14`  
+**PR:** #19 remains open, draft and unmerged.
+
+### Exact validation evidence
+
+- Earlier no-emulator run [51858864762, attempt 2](https://github.com/PeareMichael/Syntax/actions/runs/51858864762) completed successfully on exact commit `023305edd42d7301b4db53a92998331539067403`.
+- Its JVM unit-test task passed and Android instrumentation test Java sources compiled successfully. The workflow did not assemble an APK, execute instrumentation tests, run an emulator or install to a device.
+- The earlier instrumentation-source task failure on that run's first attempt was caused by Maven Central HTTP 429 (Too Many Requests) while resolving `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.7.1`. The retry succeeded; no source compiler defect was established by that failed attempt.
+- Latest no-emulator run [51859392970](https://github.com/PeareMichael/Syntax/actions/runs/51859392970) completed successfully on exact head `c070a4aeab8ee2fb682590aee26593eee85f4d14`.
+- On that exact head, JVM unit tests passed and Android instrumentation test source compilation passed. Android SDK platform setup and Gradle wrapper checksum verification also passed.
+- These are compile/unit-test checks only. The instrumentation tests were not executed.
+
+### Additional installer hardening
+
+- Commit `a3795352946f8d8d9af858c28115fd8b7d7ba621` snapshots the previous pending-update metadata before attempting a synchronous SharedPreferences commit. If `commit()` returns false, it restores the previous URI/version/digest values so the current process does not continue exposing metadata for a newly discarded archive. Source read-back blob: `4385a2daa7adb0b4bdf29d43f6fd20da92ad7747`.
+- Commit `c070a4aeab8ee2fb682590aee26593eee85f4d14` updates the installer instrumentation fixtures to snapshot and restore the original preference contents rather than clearing the entire installer preference file after each test. Test source read-back blob: `f7fa0bf3688df02e9118a409b2272df7fc304040`.
+- The latest validation run above compiles the updated instrumentation test sources and runs the JVM suite. It does not execute those instrumentation cases.
+
+### Current acceptance boundaries
+
+- Emulator tests remain intentionally skipped by owner instruction.
+- The assistant does not test on the owner's Galaxy A14. The owner will test a future APK personally after explicitly approving its build.
+- APK build/assembly, signing, release, publication, deployment and merge remain approval-gated. Build and signed-release workflows remain manual-dispatch-only.
+- The older unintended run [51858397154](https://github.com/PeareMichael/Syntax/actions/runs/51858397154) was still reported in progress at the latest check; its debug artifact is not an approved deliverable. Do not claim its emulator job was cancelled.
+- Installer runtime lifecycle acceptance, full visual/theme acceptance, browser regression acceptance and final PMS integration/contract reconciliation remain outstanding. Source presence and compile-only checks do not close those items.
