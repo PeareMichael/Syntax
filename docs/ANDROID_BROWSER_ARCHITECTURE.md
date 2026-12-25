@@ -68,7 +68,7 @@ These are configuration facts, not proof of complete browser security or process
 ## 6. Lifecycle and failure handling
 
 - Create each tab's WebView on the Activity/UI thread.
-- Persist up to 20 validated tab URLs and the selected index; restore tabs lazily. This does not restore each WebView's complete back/forward stack or renderer state.
+- Persist up to 8 validated tab URLs and the selected index; restore tabs lazily. This does not restore each WebView's complete back/forward stack or renderer state.
 - Stop loading, detach clients and destroy every WebView before Activity teardown.
 - Keep progress UI tied to the active tab; background tabs must not overwrite active navigation state.
 - WebView renderer termination now replaces the affected tab's WebView and reloads its last URL; provider absence, low-memory behaviour and process recreation still need explicit tests before claiming resilient recovery.
@@ -77,7 +77,7 @@ These are configuration facts, not proof of complete browser security or process
 
 ## 7. Current implementation gap
 
-Present in source: native address/search and navigation, homepage preference, HTTP(S) resolver, WebView configuration, bookmark save/list/open/edit/delete, history recording/list/clear, multi-WebView tabs with lazy URL-session restoration (up to 20), DownloadManager integration with status/cancel/open, remembered per-origin camera/microphone/location consent plus Android runtime permissions, site-permission management/revocation, confirmed clear-browsing-data controls, renderer-process recovery, GitHub release discovery, signed RSA manifest verification, bounded APK download, SHA-256/package/version/signing-certificate checks and Android installer handoff.
+Present in source: native address/search and navigation, homepage preference, HTTP(S) resolver, WebView configuration, bookmark save/list/open/edit/delete, history recording/list/clear, multi-WebView tabs with lazy URL-session restoration (up to 8), DownloadManager integration with status/cancel/open, remembered per-origin camera/microphone/location consent plus Android runtime permissions, site-permission management/revocation, confirmed clear-browsing-data controls, renderer-process recovery, GitHub release discovery, signed RSA manifest verification, bounded APK download, SHA-256/package/version/signing-certificate checks and Android installer handoff.
 
 Release trust is intentionally incomplete: the pinned publisher public key is empty, so the verifier fails closed until the official key is configured and a signed release asset is published. Tab restore saves URLs/selected index, not each tab's complete navigation stack. Android app-level permission grants remain managed in system settings.
 
