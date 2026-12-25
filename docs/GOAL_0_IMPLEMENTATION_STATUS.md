@@ -390,3 +390,11 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
   - `BrowserUpdateChecker.java`: `6b5a8c857b19afcd9d72669745742a73d4435c40`
   - `BrowserUpdateCheckerTest.java`: `90ef677aa6fad4c6ae04edb380f74f9141483bc3`
 - The tests have been added but not executed. No compile, APK build or emulator test has run for these changes.
+
+## Internationalized download hostname support — 25 December 2026
+
+- Browser download URL validation previously used `URI.getHost()` directly and rejected valid Unicode IDN hostnames, even though the address bar supports normalizing them to ASCII/Punycode.
+- Updated download URL normalization to require an explicit HTTP(S) scheme, then reuse the strict browser address resolver for IDN/authority validation and ASCII normalization. Credentials, malformed authorities, empty/invalid ports and unsupported schemes remain rejected.
+- Added JVM regression tests for IDN download URL normalization and scheme-less input rejection.
+- Read-back verified `BrowserDownloadStore.java` blob `c417fc4927d3c79b14d61e6ffb5e2d698541ad5d` and `BrowserAddressResolverTest.java` blob `a2eb019ad9e2c951b12d788289c13a8d198a2fbd`.
+- No Gradle/JUnit run has executed for this change.
