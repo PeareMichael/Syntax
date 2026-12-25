@@ -623,12 +623,14 @@ Verified, redacted diagnostic:
 - Validation stopped at this first Android keystore decoding gate. PKCS12 parsing, Android alias/password matching, and Ed25519 private/public-key matching were not reached or verified.
 - No APK build, APK/plugin signing, artifact upload, release or deployment occurred.
 
-**Next action required:** replace only SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 in GitHub Actions with the complete Base64-encoded PKCS12 keystore bytes, then manually rerun Verify development signing secrets. Do not share secret values in chat. The original Android keystore value is not recoverable through the GitHub connector; if the complete original encoded value is no longer available, stop and arrange an approved development-keystore replacement rather than inventing or guessing a value.
+**Historical next action at that time (superseded):** replace only SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 in GitHub Actions with the complete Base64-encoded PKCS12 keystore bytes, then manually rerun Verify development signing secrets. Do not share secret values in chat. The original Android keystore value is not recoverable through the GitHub connector; if the complete original encoded value is no longer available, stop and arrange an approved development-keystore replacement rather than inventing or guessing a value.
 
-The development-key priority remains open. Do not resume the general browser/APK goal until a successful verification run is read back. Existing build and each actual signing-operation approval gates remain unchanged.
+At that time the development-key priority remained open. This status was superseded by successful read-only verification run 51682328730; the current priority is Goal -1, followed by Goal 0. Existing build and each actual signing-operation approval gates remain unchanged.
 
 
 ## Recovered original Android keystore provisioning value — 24 December 2026
+
+**Historical recovery record only; superseded by successful read-only verification run 51682328730 and the current status correction below. Do not repeat the old secret-replacement instruction.**
 
 The original provisioning artifact was recovered from the user's ChatGPT Library: `SECRET_VALUES.txt` (created 2026-12-24 22:37 UTC). The saved original Android Base64 value is valid; the prior GitHub Actions failure therefore indicates the value currently stored in the repository secret does not exactly match the saved original (for example, an incomplete or altered copy), not that the generated keystore itself is malformed.
 
@@ -640,7 +642,7 @@ Local validation of the recovered original artifact completed successfully witho
 
 A single-value recovery file was prepared from the original saved artifact at `/mnt/data/SYNTAX_DEV_ANDROID_KEYSTORE_BASE64.txt` for replacing only the malformed GitHub Actions secret. The complete five-value original artifact remains in the user's Library; no private value was added to this roadmap or committed to GitHub.
 
-**Remaining action:** replace only `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64` with the complete value from the recovery file, then manually rerun the existing verification workflow. The other four GitHub secrets need not be re-entered. Once the workflow succeeds, read back the run and close the development-key priority. No build or signing operation is authorised by this recovery or verification.
+**Historical remaining action at that time (superseded):** replace only `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64` with the complete value from the recovery file, then manually rerun the existing verification workflow. The other four GitHub secrets need not be re-entered. Once the workflow succeeds, read back the run and close the development-key priority. No build or signing operation is authorised by this recovery or verification.
 
 
 ---
