@@ -151,7 +151,7 @@ public final class BrowserUpdateInstaller {
         }
 
         String fileName = uri.getLastPathSegment();
-        if (fileName == null || !fileName.matches("syntax-update-[0-9]+-[0-9]+\\.apk")) {
+        if (fileName == null || !fileName.matches("syntax-update-[0-9]+-[A-Za-z0-9_-]+\\.apk")) {
             throw new GeneralSecurityException("Retained update filename is invalid.");
         }
         File directory = new File(context.getCacheDir(), "verified-updates").getCanonicalFile();
