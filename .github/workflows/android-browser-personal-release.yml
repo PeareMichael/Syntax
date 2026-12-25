@@ -1,0 +1,117 @@
+name: SYNTAX personal-use signed release APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - device1/personal-release-build
+
+permissions:
+  contents: read
+
+concurrency:
+  group: syntax-personal-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SYNTAX_DEV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 }}
+      SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD }}
+      SYNTAX_DEV_ANDROID_KEY_ALIAS: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_ALIAS }}
+      SYNTAX_DEV_ANDROID_KEY_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout exact source commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4.5.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+        with:
+          cache-read-only: false
+      - name: Install pinned Android SDK components
+        shell: bash
+        run: |
+          set +o pipefail
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
+          set -o pipefail
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+          echo "${ANDROID_HOME}/build-tools/36.0.0" >> "$GITHUB_PATH"
+          test -x "${ANDROID_HOME}/build-tools/36.0.0/apksigner"
+          test -x "${ANDROID_HOME}/build-tools/36.0.0/aapt"
+      - name: Verify Gradle Wrapper checksum
+        shell: bash
+        run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+      - name: Verify existing SYNTAX Android signing identity
+        shell: bash
+        env:
+          EXPECTED_CERT_SHA256: "03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC"
+        run: |
+          set -euo pipefail
+          test -n "$SYNTAX_DEV_ANDROID_KEYSTORE_BASE64"
+          test -n "$SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD"
+          test -n "$SYNTAX_DEV_ANDROID_KEY_ALIAS"
+          test -n "$SYNTAX_DEV_ANDROID_KEY_PASSWORD"
+          umask 077
+          KEYSTORE_PATH="$RUNNER_TEMP/syntax-dev-android.p12"
+          printf '%s' "$SYNTAX_DEV_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          KEY_INFO="$(keytool -list -v -keystore "$KEYSTORE_PATH" -storetype PKCS12 -storepass "$SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD" -alias "$SYNTAX_DEV_ANDROID_KEY_ALIAS")"
+          printf '%s\n' "$KEY_INFO" | grep -Fq "PrivateKeyEntry"
+          ACTUAL_CERT_SHA256="$(printf '%s\n' "$KEY_INFO" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
+          EXPECTED_CERT_COMPACT="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
+          test -n "$ACTUAL_CERT_SHA256"
+          test "$ACTUAL_CERT_SHA256" = "$EXPECTED_CERT_COMPACT"
+          echo "Verified existing private-key entry and expected certificate fingerprint."
+          echo "SYNTAX_ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+      - name: Run JVM tests and assemble signed release APK
+        shell: bash
+        run: ./gradlew --no-daemon clean testDebugUnitTest assembleRelease
+      - name: Verify release APK metadata, alignment, signature and digest
+        id: verify
+        shell: bash
+        env:
+          EXPECTED_CERT_SHA256: "03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC"
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          aapt dump badging "$APK" | grep -F "package: name='com.pearemichael.syntax' versionCode='1' versionName='0.1.0-foundation'"
+          zipalign -c -v 4 "$APK"
+          apksigner verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/syntax-apksigner-verification.txt"
+          grep -Fq "Verifies" "$RUNNER_TEMP/syntax-apksigner-verification.txt"
+          ACTUAL_CERT_SHA256="$(sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/syntax-apksigner-verification.txt" | head -n 1 | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED_CERT_COMPACT="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          test -n "$ACTUAL_CERT_SHA256"
+          test "$ACTUAL_CERT_SHA256" = "$EXPECTED_CERT_COMPACT"
+          APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          echo "sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
+          mkdir -p release-evidence
+          {
+            echo "SYNTAX personal-use signed release APK"
+            echo "Source commit: $GITHUB_SHA"
+            echo "Package: com.pearemichael.syntax"
+            echo "Version: 1 (0.1.0-foundation)"
+            echo "Signing certificate SHA-256: $EXPECTED_CERT_SHA256"
+            echo "APK SHA-256: $APK_SHA256"
+            echo "This is a personal-use validation artifact, not a GitHub Release."
+          } > release-evidence/release-evidence.txt
+          cat release-evidence/release-evidence.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload short-lived personal-use APK handoff
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: syntax-personal-use-signed-release-apk
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            release-evidence/release-evidence.txt
+          if-no-files-found: error
+          retention-days: 1
+      - name: Remove temporary signing keystore
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/syntax-dev-android.p12"
