@@ -49,14 +49,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APP_VERSION_CODE="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+).*/\\1/p' app/build.gradle | head -n 1)"
+          APP_VERSION_CODE="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+).*/\1/p' app/build.gradle | head -n 1)"
           APP_VERSION_NAME="$(sed -nE "s/^[[:space:]]*versionName[[:space:]]+'([^']+)'.*/\\1/p" app/build.gradle | head -n 1)"
           test -n "$APP_VERSION_CODE"
           test -n "$APP_VERSION_NAME"
           RELEASE_WORKFLOW=".github/workflows/android-browser-personal-release.yml"
           grep -Fq "versionCode='$APP_VERSION_CODE' versionName='$APP_VERSION_NAME'" "$RELEASE_WORKFLOW"
-          grep -Fq "VERSION_CODE=\\\"$APP_VERSION_CODE\\\"" "$RELEASE_WORKFLOW"
-          grep -Fq "VERSION_NAME=\\\"$APP_VERSION_NAME\\\"" "$RELEASE_WORKFLOW"
+          grep -Fq "VERSION_CODE=\\"$APP_VERSION_CODE\\"" "$RELEASE_WORKFLOW"
+          grep -Fq "VERSION_NAME=\\"$APP_VERSION_NAME\\"" "$RELEASE_WORKFLOW"
           grep -Fq "Version: $APP_VERSION_CODE ($APP_VERSION_NAME)" "$RELEASE_WORKFLOW"
           grep -Fq "release-evidence/syntax-$APP_VERSION_NAME.apk" "$RELEASE_WORKFLOW"
       - name: Run JVM unit tests only (no APK assembly or emulator)
