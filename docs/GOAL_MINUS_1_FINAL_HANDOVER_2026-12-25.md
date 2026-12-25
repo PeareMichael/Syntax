@@ -84,3 +84,11 @@ At the latest audited snapshot, branch `goal-minus-1/project-consolidation` was 
 The contract/reference workflow on that snapshot passed (run [51703882042](https://github.com/PeareMichael/Syntax/actions/runs/51703882042)). The JVM-only workflow failed before test execution because Maven Central returned HTTP 429 while Gradle resolved dependencies (run [51703882028](https://github.com/PeareMichael/Syntax/actions/runs/51703882028)); a retry was initiated. Do not describe the failed run as a test failure or as a pass.
 
 Remaining Goal -1 work: finish patch-level unique-contribution review across the remaining branch families, reconcile stale historical status wording, read back all final records and obtain owner acceptance. Goal -0.5 is accepted but not started. No APK build, signing, install, emulator/device run, merge, release, publication, deployment, branch deletion or history rewrite was performed.
+
+## 9. Latest recovery pointer — 25 December 2026
+
+The latest audited Goal -1 branch head is 774971e005e7ce7b8c8d6efb9800a5658ebbfa6c. PR #10 remains open/draft and unmerged (160 commits, 93 changed paths); all 22 branches and 10 PRs remain preserved.
+
+The latest successful JVM and contract/reference evidence is on code/test head ecaf9076ce32778605bd9424424ca2007a47142a: run 51704286763 and JUnit artifact 17815289095 confirm 34/34 JVM tests passed; run 51704286805 confirms contract/reference checks passed. The later current head contains only docs and .gitattributes changes; no workflow run is attached to that exact head. See the Goal -1 work order and verification checkpoint for the full scope and evidence.
+
+Goal -1 remains active until the remaining historical patch-level contribution review, status reconciliation and owner acceptance are complete. Goal -0.5 is accepted but not started. No APK build, signing, install, emulator/device run, merge, release, publication, deployment, branch deletion or history rewrite was performed.

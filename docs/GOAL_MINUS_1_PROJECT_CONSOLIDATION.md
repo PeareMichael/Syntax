@@ -361,3 +361,24 @@ No APK build, signing, installation, emulator/device run, merge, release, public
 The 28-path comparison against docs/consolidated-syntax-operating-contract is recorded in the browser/operating-contract reconciliation audit. Build inputs and wrapper files were compared; the current Goal -1 implementation is more complete than the source branch for browser code, tests, IDs and .gitignore. The source branch's .gitattributes was adopted to make line endings and binary classification explicit. The contract index now states that 0.2.0 is only the isolated candidate while main remains 0.1.0-draft.
 
 The PR file count increases from 92 to 93 (92 non-self paths plus the disposition matrix itself). The new file is included in the updated matrix. Goal -1 remains active; this does not authorize advancing to Goal -0.5.
+
+
+## 12. Latest verified repository checkpoint — 25 December 2026
+
+**Current Goal -1 branch head:** 774971e005e7ce7b8c8d6efb9800a5658ebbfa6c.  
+**PR #10:** open, draft, unmerged; 160 commits and 93 changed files.  
+**Preserved repository inventory:** 22 branches and 10 open pull requests.
+
+The latest exact code-and-documentation test checkpoint is commit ecaf9076ce32778605bd9424424ca2007a47142a:
+- JVM-only run [51704286763](https://github.com/PeareMichael/Syntax/actions/runs/51704286763) succeeded. JUnit artifact [17815289095](https://github.com/PeareMichael/Syntax/actions/runs/51704286763/artifacts/17815289095) was downloaded and inspected: 26 BrowserAddressResolver tests plus 8 BrowserNavigationPolicy tests = **34/34 passed**, zero failures, errors or skips.
+- Contract/reference run [51704286805](https://github.com/PeareMichael/Syntax/actions/runs/51704286805) succeeded; all Python, Ajv, hostile ZIP structural and package-stage reference steps passed.
+
+The current branch head 774971e005e7ce7b8c8d6efb9800a5658ebbfa6c is later than that tested checkpoint but contains only documentation and the adopted .gitattributes line-ending policy. No application source, test source, Gradle build file, workflow or contract schema/validator changed after ecaf9076ce32778605bd9424424ca2007a47142a. A fresh workflow-run lookup returned no runs attached to 774971e005e7ce7b8c8d6efb9800a5658ebbfa6c; therefore the evidence above is explicitly for ecaf9076, not a claimed exact-head run on 774971.
+
+The current .gitattributes policy matches the existing wrapper files: gradlew is LF, gradlew.bat is CRLF and the Gradle Wrapper JAR is treated as binary. The wrapper scripts and JAR were identical to the preserved source branch before adopting the attributes.
+
+The earlier JVM run 51703882028 initially hit Maven Central HTTP 429 before test execution; its retry artifact 17815359580 independently confirmed 34/34. The later fully successful JVM run 51704286763 supersedes that retry as the latest green workflow evidence.
+
+**Goal -1 remains active.** Remaining work is exhaustive commit-by-commit unique-contribution review across all remaining branch families, reconciliation of historical status records and final owner acceptance. Goal -0.5 is accepted but not active.
+
+No APK build, signing operation, install, emulator/device run, merge, release, publication, deployment, branch deletion, PR closure or history rewrite was performed.

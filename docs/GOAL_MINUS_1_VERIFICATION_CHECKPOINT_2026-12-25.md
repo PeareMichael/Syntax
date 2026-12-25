@@ -122,3 +122,18 @@ Goal -1 final deliverables include the 22-branch/10-PR inventory, preserved refs
 Remaining limitations are not hidden: API 35 instrumentation and physical-device acceptance remain unverified; the plugin contract and package/runtime work remain draft/reference material. These are explicit later implementation/acceptance work, not unresolved repository-recovery tasks.
 
 PR #10 remains open/draft and unmerged. No later goal is marked started by this checkpoint. Goal -0.5 now means Engineering Readiness & Development Roadmap, including code stabilisation, reproducible baseline, architecture, complete roadmap, two-device coordination and Goal 0 readiness.
+
+
+## Latest exact tested checkpoint — 25 December 2026
+
+**Code/test head:** ecaf9076ce32778605bd9424424ca2007a47142a.
+
+- JVM-only run [51704286763](https://github.com/PeareMichael/Syntax/actions/runs/51704286763) completed successfully. JUnit artifact [17815289095](https://github.com/PeareMichael/Syntax/actions/runs/51704286763/artifacts/17815289095) was downloaded and inspected:
+  - BrowserAddressResolverTest: 26 tests, 0 failures, 0 errors, 0 skipped.
+  - BrowserNavigationPolicyTest: 8 tests, 0 failures, 0 errors, 0 skipped.
+  - **34/34 passed.**
+- Contract/reference run [51704286805](https://github.com/PeareMichael/Syntax/actions/runs/51704286805) completed successfully. The Python semantic checks, independent Ajv schema/fixture checks, deterministic hostile ZIP generation, Commons Compress structural probe and deferred package/streaming reference checks all passed.
+
+**Current Goal -1 branch head:** 774971e005e7ce7b8c8d6efb9800a5658ebbfa6c. The commits after ecaf9076 are documentation and .gitattributes-only; application source, test source, Gradle build files, workflow definitions, contract schemas and validators are unchanged. A live workflow-run lookup returned no run associated with the current head, so do not relabel the ecaf9076 evidence as an exact-head run on 774971.
+
+No APK was assembled, signed, installed or published by either of the two latest successful workflows. The separate APK-producing workflow remains manually approval-gated.
