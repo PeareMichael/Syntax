@@ -55,7 +55,7 @@
 - [ ] Activity recreation, multi-tab lifecycle, WebView pause/resume and renderer-crash recovery verified at runtime (implementations are present in source).
 - [ ] Accessibility and minimum-supported-API review completed.
 
-Tests are not marked as passed until their actual result is inspected. Source-code changes and routine static review may continue autonomously. The current authoritative `docs/DEVELOPMENT_RULES.md` requires explicit approval for each APK build (including a debug build) and each signing operation; a general instruction to finish Goal 0 does not itself approve a particular build or signing action. Do not start a debug APK build unless the user specifically requests that exact build. Physical-device installation, production signing/publishing, merging to `main`, spending money and irreversible external actions still require explicit approval.
+Tests are not marked as passed until their actual result is inspected. Source-code changes and routine static review may continue autonomously. The current `docs/DEVELOPMENT_RULES.md` explicitly grants standing owner authorization for autonomous in-scope builds, tests and signing with the already-authorized existing key. This replaces older per-operation approval wording in this historical status record. Do not create or replace keys, change key custody, expose secrets, spend money, or bypass mandatory Android confirmation. Physical-device acceptance and public release distribution remain separate acceptance/security considerations.
 
 ## Remaining implementation
 
@@ -708,3 +708,40 @@ These are real completion dependencies, but none prevents continued source, work
 - The workflow's push trigger remains restricted to `implementation/android-browser-foundation`; it does not run on pushes to `main`. This makes the default-branch workflow definition available for the isolated branch's push event.
 - The next implementation-branch commit is intended to trigger the exact-source Android debug APK assembly and API 35 emulator instrumentation workflow. This is a CI validation artifact only, not a release APK or publication.
 - The dedicated browser-update RSA trust anchor remains a separate security dependency; no other signing identity will be substituted.
+
+
+## Verified execution update — 25 December 2026 (latest evidence)
+
+### Debug/API 35 validation — commit 728b188df3d92e939c3ee9eb18102f122993d95e
+
+- Workflow [51780176939](https://github.com/PeareMichael/Syntax/actions/runs/51780176939) completed with failure in the API 35 instrumentation step; workflow build itself successfully compiled/ran JVM tests, assembled the debug APK, and passed package metadata and debug-signature verification.
+- JVM JUnit reports: 47 address-resolver tests + 8 update-checker tests = **55 passed, 0 failures, 0 errors**.
+- API 35 instrumentation report: **9 tests, 8 passed, 1 failed**. Eight successful tests covered homepage preference persistence, download filename bounds, site permission cancellation scoped to owning tab, remembered/revoked site permission decisions, tab-session persistence, RSA manifest signature/tamper/digest behaviour, bookmarks and history.
+- One failed test was `appWebViewUsesRestrictedSettingsAndRendersLocalPage`: the test's ActivityMonitor did not observe `MainActivity` within its original 15-second timeout. The failure occurred at the Activity-launch assertion, before its WebView setting/render assertions. This is a test launch/timeout failure and does not establish that the WebView assertions passed.
+- Inspected artifact: [syntax-browser-debug-and-tests, artifact 17846849956](https://github.com/PeareMichael/Syntax/actions/runs/51780176939/artifacts/17846849956), 923,817 bytes; ZIP digest `f025645a1aad1a9c42fd4fee2503fefbbe0ebe6b00b247443ed2fd6a2321fd3c`. Artifact includes debug APK, both JUnit XML reports and API 35 HTML/XML instrumentation report. Emulator probe log was empty for this run.
+
+### Cold-start instrumentation correction
+
+- Commit `7e55153327751c0d6b8c04f3a4a559982d433715` changes both ActivityMonitor launches to start on the instrumentation main thread and extends the observation timeout to 60 seconds; adds launch timing diagnostics and AndroidRuntime/ActivityTaskManager emulator log capture.
+- Read-back verified test blob `34a985e18251ae6d7adf3e8ed68e1e9754b16a8f`; latest workflow blob `22a00def287feff1006e7fb117209072be890a90` on the implementation branch.
+- JVM workflow [51782515406](https://github.com/PeareMichael/Syntax/actions/runs/51782515406) passed on exact commit `7e55153327751c0d6b8c04f3a4a559982d433715`. This was explicitly JVM-only; it does not validate the emulator correction.
+- Full Android workflow [51782513666](https://github.com/PeareMichael/Syntax/actions/runs/51782513666) returned failure with zero jobs. It did not run tests. This is a workflow trigger/run-creation failure; it is not an application test result.
+
+### Personal-use release build and signing validation
+
+- Isolated validation branch `goal0-release-validation`; successful run [51781960359](https://github.com/PeareMichael/Syntax/actions/runs/51781960359), exact commit `3cf30f6340dac3c0ea77278056ad51fd6ddc0b71`.
+- Existing PKCS12 key/alias opened successfully; private-key entry was present; actual certificate SHA-256 matched the recorded SYNTAX public fingerprint `03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC`.
+- Release JVM tests, release APK assembly, package check (`com.pearemichael.syntax`, versionCode 1, versionName `0.1.0-foundation`), zipalign, apksigner signature verification and signer-certificate continuity checks passed. Temporary signing keystore was removed from the runner.
+- APK SHA-256: `d2b246580ddcc297dc60385d255bd60da3479c10726ef74602b77d6479055dc8`. This APK remained on the ephemeral validation runner. No public release or artifact upload occurred; no APK has been delivered or physically installed.
+
+### Current status and dependencies
+
+- Browser implementation remains active and Goal 0 **is not accepted complete**.
+- API 35 cold-start correction still needs a successful instrumentation run on the latest exact app/test commit. Do not count the failed zero-job run as a test.
+- First-release rendering engine recommendation/decision: Android System WebView, recorded with footprint/security trade-offs in `docs/ANDROID_BROWSER_ARCHITECTURE.md`. Minimum Android API support remains provisional; API 26 is not accepted without test evidence.
+- Browser update verifier deliberately fails closed: `browser_update_public_key` remains empty. A dedicated RSA update-manifest trust anchor, signed manifest and release source must be approved/provisioned; do not reuse APK or plugin keys.
+- Physical Galaxy A14 installation/operation, visual/accessibility acceptance and minimum-API review remain outstanding.
+- PR #1 remains draft and unmerged; use a reviewed clean integration branch rather than force-merging its stale/conflicting history.
+- Device 2 plugin-host work remains paused; Goal 1 has not started.
+
+**Next action:** rerun the API 35 validation only after confirming the workflow trigger configuration is eligible on the exact branch head; inspect all nine instrumentation results and retain the XML/HTML/log evidence.
