@@ -47,9 +47,11 @@ public final class MainActivity extends Activity {
  private static final int REQUEST_INSTALL_PERMISSION=7103;
  private Uri pendingUpdateUri;
  private android.webkit.PermissionRequest pendingMediaRequest;
+ private WebView pendingMediaWebView;
  private AlertDialog pendingMediaDialog;
  private boolean pendingMediaNeedsAudio,pendingMediaNeedsVideo,pendingMediaRuntimePermissionInFlight;
  private android.webkit.GeolocationPermissions.Callback pendingLocationCallback;
+ private WebView pendingLocationWebView;
  private AlertDialog pendingLocationDialog;
  private String pendingLocationOrigin;
  private boolean pendingLocationRuntimePermissionInFlight;
@@ -262,25 +264,25 @@ public final class MainActivity extends Activity {
     }
    }
    @Override public void onPermissionRequest(android.webkit.PermissionRequest request){
-    runOnUiThread(()->promptMediaPermission(request));
+    runOnUiThread(()->promptMediaPermission(target,request));
    }
    @Override public void onPermissionRequestCanceled(android.webkit.PermissionRequest request){
     if(pendingMediaRequest==request){
-     pendingMediaRequest=null;pendingMediaNeedsAudio=false;pendingMediaNeedsVideo=false;
+     pendingMediaRequest=null;pendingMediaWebView=null;pendingMediaNeedsAudio=false;pendingMediaNeedsVideo=false;
      if(pendingMediaDialog!=null){pendingMediaDialog.dismiss();pendingMediaDialog=null;}
     }
    }
    @Override public void onGeolocationPermissionsShowPrompt(String origin,
        android.webkit.GeolocationPermissions.Callback callback){
-    runOnUiThread(()->promptLocationPermission(origin,callback));
+    runOnUiThread(()->promptLocationPermission(target,origin,callback));
    }
    @Override public void onGeolocationPermissionsHidePrompt(){
-    if(pendingLocationCallback!=null){
+    if(pendingLocationWebView==target&&pendingLocationCallback!=null){
      android.webkit.GeolocationPermissions.Callback callback=pendingLocationCallback;
      callback.invoke(pendingLocationOrigin,false,false);
      clearPendingLocationCallback(callback);
+     if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
     }
-    if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
    }
   });
  }
@@ -290,7 +292,7 @@ public final class MainActivity extends Activity {
   return "https".equalsIgnoreCase(uri.getScheme())&&uri.getHost()!=null
       &&uri.getUserInfo()==null;
  }
- private void promptMediaPermission(android.webkit.PermissionRequest request){
+ private void promptMediaPermission(WebView owner,android.webkit.PermissionRequest request){
   if(pendingMediaRuntimePermissionInFlight){
    request.deny();return;
   }
@@ -298,7 +300,7 @@ public final class MainActivity extends Activity {
    pendingMediaRequest.deny();
    if(pendingMediaDialog!=null){pendingMediaDialog.dismiss();pendingMediaDialog=null;}
   }
-  pendingMediaRequest=request;
+  pendingMediaRequest=request;pendingMediaWebView=owner;
   String requestOrigin=request.getOrigin()==null?null:request.getOrigin().toString();
   if(!isSecurePermissionOrigin(requestOrigin)){
    request.deny();clearPendingMediaRequest(request);
@@ -357,7 +359,7 @@ public final class MainActivity extends Activity {
  }
  private void clearPendingMediaRequest(android.webkit.PermissionRequest request){
   if(pendingMediaRequest==request){
-   pendingMediaRequest=null;pendingMediaNeedsAudio=false;pendingMediaNeedsVideo=false;
+   pendingMediaRequest=null;pendingMediaWebView=null;pendingMediaNeedsAudio=false;pendingMediaNeedsVideo=false;
   }
  }
  private void requestMediaRuntimePermission(android.webkit.PermissionRequest request,
@@ -380,7 +382,7 @@ public final class MainActivity extends Activity {
    requestPermissions(required.toArray(new String[0]),REQUEST_SITE_MEDIA);
   }
  }
- private void promptLocationPermission(String origin,
+ private void promptLocationPermission(WebView owner,String origin,
      android.webkit.GeolocationPermissions.Callback callback){
   if(pendingLocationRuntimePermissionInFlight){
    callback.invoke(origin,false,false);return;
@@ -394,7 +396,7 @@ public final class MainActivity extends Activity {
    callback.invoke(origin,false,false);
    return;
   }
-  pendingLocationCallback=callback;pendingLocationOrigin=origin;
+  pendingLocationCallback=callback;pendingLocationOrigin=origin;pendingLocationWebView=owner;
   SitePermissionStore decisions=new SitePermissionStore(this);
   Boolean decision=decisions.getDecision(origin,SitePermissionStore.LOCATION);
   if(Boolean.FALSE.equals(decision)){
@@ -431,7 +433,7 @@ public final class MainActivity extends Activity {
  private void clearPendingLocationCallback(
      android.webkit.GeolocationPermissions.Callback callback){
   if(pendingLocationCallback==callback){
-   pendingLocationCallback=null;pendingLocationOrigin=null;
+   pendingLocationCallback=null;pendingLocationOrigin=null;pendingLocationWebView=null;
   }
  }
  private void requestLocationRuntimePermission(String origin,
@@ -1033,8 +1035,9 @@ public final class MainActivity extends Activity {
   pendingMediaRuntimePermissionInFlight=false;pendingLocationRuntimePermissionInFlight=false;
   if(pendingLocationCallback!=null){
    pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
-   pendingLocationCallback=null;pendingLocationOrigin=null;
+   pendingLocationCallback=null;pendingLocationOrigin=null;pendingLocationWebView=null;
   }
+  pendingMediaWebView=null;
   for(WebView view:tabs){
    view.stopLoading();view.setWebChromeClient(null);view.setWebViewClient(null);view.destroy();
   }
