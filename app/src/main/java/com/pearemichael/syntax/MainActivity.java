@@ -32,6 +32,12 @@ public final class MainActivity extends Activity {
  private Button back,forward;
  private ProgressBar progress;
  private WebView browser;
+ private final java.util.ArrayList<WebView> tabs=new java.util.ArrayList<>();
+ private final java.util.ArrayList<String> tabUrls=new java.util.ArrayList<>();
+ private final java.util.ArrayList<Boolean> tabLoaded=new java.util.ArrayList<>();
+ private int selectedTab=0;
+ private LinearLayout browserContainer;
+ private Button tabsButton;
 
  @Override protected void onCreate(Bundle state) {
   super.onCreate(state);
@@ -97,18 +103,25 @@ public final class MainActivity extends Activity {
   addNav(nav,addBookmark); addNav(nav,openBookmarks); addNav(nav,openHistory); addNav(nav,settings);
   root.addView(nav);
 
+  LinearLayout tabControls=new LinearLayout(this);
+  tabControls.setGravity(Gravity.CENTER_VERTICAL);
+  tabsButton=button("Tabs (1)",false);
+  Button newTab=button("+",false);
+  tabControls.addView(tabsButton,new LinearLayout.LayoutParams(0,dp(38),1f));
+  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(dp(52),dp(38));
+  newTabParams.leftMargin=dp(8);
+  tabControls.addView(newTab,newTabParams);
+  root.addView(tabControls);
+
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
   progress.setMax(100);
   progress.setProgressTintList(android.content.res.ColorStateList.valueOf(PURPLE));
   progress.setVisibility(View.GONE);
   root.addView(progress,new LinearLayout.LayoutParams(-1,dp(3)));
 
-  browser=new WebView(this);
-  browser.setId(R.id.browser_view);
-  browser.setBackgroundColor(BG);
-  browser.setOverScrollMode(View.OVER_SCROLL_NEVER);
-  configureBrowser();
-  root.addView(browser,new LinearLayout.LayoutParams(-1,0,1f));
+  browserContainer=new LinearLayout(this);
+  browserContainer.setOrientation(LinearLayout.VERTICAL);
+  root.addView(browserContainer,new LinearLayout.LayoutParams(-1,0,1f));
   setContentView(root);
 
   go.setOnClickListener(v->loadAddress());
@@ -126,13 +139,16 @@ public final class MainActivity extends Activity {
   addBookmark.setOnClickListener(v->addCurrentBookmark());
   openBookmarks.setOnClickListener(v->showBookmarks());
   openHistory.setOnClickListener(v->showHistory());
-  updateNavigation();
-  Bundle saved=state==null?null:state.getBundle("syntax.web_state");
-  if(saved==null||browser.restoreState(saved)==null) browser.loadUrl(BrowserPreferences.getHomePage(this));
+  tabsButton.setOnClickListener(v->showTabs());
+  newTab.setOnClickListener(v->createTab(BrowserPreferences.getHomePage(this),true));
+  BrowserTabSessionStore.Session session=new BrowserTabSessionStore(this)
+      .load(BrowserPreferences.getHomePage(this));
+  for(int i=0;i<session.urls.size();i++) createTab(session.urls.get(i),false);
+  switchTab(session.selectedIndex);
  }
 
- private void configureBrowser(){
-  WebSettings s=browser.getSettings();
+ private void configureBrowser(WebView target){
+  WebSettings s=target.getSettings();
   s.setJavaScriptEnabled(true);
   s.setDomStorageEnabled(true);
   s.setAllowFileAccess(false);
@@ -145,7 +161,7 @@ public final class MainActivity extends Activity {
   s.setSupportMultipleWindows(false);
   s.setSupportZoom(true);
   CookieManager.getInstance().setAcceptThirdPartyCookies(browser,false);
-  browser.setWebViewClient(new WebViewClient(){
+  target.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
     String scheme=request.getUrl().getScheme();
     if("https".equalsIgnoreCase(scheme)||"http".equalsIgnoreCase(scheme))return false;
@@ -153,22 +169,117 @@ public final class MainActivity extends Activity {
     return true;
    }
    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){
-    address.setText(url);progress.setVisibility(View.VISIBLE);progress.setProgress(0);updateNavigation();
+    int tabIndex=tabs.indexOf(view);
+    if(tabIndex>=0)tabUrls.set(tabIndex,url);
+    if(view==browser){
+     address.setText(url);progress.setVisibility(View.VISIBLE);progress.setProgress(0);updateNavigation();
+    }
+    saveTabSession();
    }
    @Override public void onPageFinished(WebView view,String url){
-    address.setText(url);progress.setProgress(100);progress.setVisibility(View.GONE);updateNavigation();
-   HistoryStore history=new HistoryStore(MainActivity.this);
-   try{history.recordVisit(view.getTitle(),url);}finally{history.close();}
+    int tabIndex=tabs.indexOf(view);
+    if(tabIndex>=0)tabUrls.set(tabIndex,url);
+    if(view==browser){
+     address.setText(url);progress.setProgress(100);progress.setVisibility(View.GONE);updateNavigation();
+    }
+    HistoryStore history=new HistoryStore(MainActivity.this);
+    try{history.recordVisit(view.getTitle(),url);}finally{history.close();}
+    saveTabSession();
    }
    @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
     if(request.isForMainFrame())Toast.makeText(MainActivity.this,"Page could not be loaded.",Toast.LENGTH_SHORT).show();
    }
   });
-  browser.setWebChromeClient(new WebChromeClient(){
+  target.setWebChromeClient(new WebChromeClient(){
    @Override public void onProgressChanged(WebView view,int value){
     progress.setProgress(value);progress.setVisibility(value>=100?View.GONE:View.VISIBLE);
    }
   });
+ }
+ private void createTab(String url,boolean activate){
+  String safeUrl=BrowserAddressResolver.resolveWebAddress(url);
+  if(safeUrl==null)safeUrl=BrowserPreferences.getHomePage(this);
+  if(tabs.size()>=BrowserTabSessionStore.MAX_TABS){
+   Toast.makeText(this,"Close a tab before opening another.",Toast.LENGTH_SHORT).show();
+   return;
+  }
+  WebView view=new WebView(this);
+  view.setId(tabs.isEmpty()?R.id.browser_view:View.generateViewId());
+  view.setBackgroundColor(BG);
+  view.setOverScrollMode(View.OVER_SCROLL_NEVER);
+  configureBrowser(view);
+  tabs.add(view);
+  tabUrls.add(safeUrl);
+  tabLoaded.add(false);
+  browserContainer.addView(view,new LinearLayout.LayoutParams(-1,-1));
+  if(activate||browser==null)switchTab(tabs.size()-1);
+  else view.setVisibility(View.GONE);
+  updateTabCount();
+ }
+ private void switchTab(int index){
+  if(index<0||index>=tabs.size())return;
+  selectedTab=index;
+  for(int i=0;i<tabs.size();i++)tabs.get(i).setVisibility(i==index?View.VISIBLE:View.GONE);
+  browser=tabs.get(index);
+  if(!tabLoaded.get(index)){
+   tabLoaded.set(index,true);
+   browser.loadUrl(tabUrls.get(index));
+  }else if(browser.getUrl()!=null){
+   address.setText(browser.getUrl());
+  }
+  updateNavigation();
+  updateTabCount();
+  saveTabSession();
+ }
+ private void updateTabCount(){
+  if(tabsButton!=null)tabsButton.setText("Tabs ("+tabs.size()+")");
+ }
+ private void saveTabSession(){
+  new BrowserTabSessionStore(this).save(tabUrls,selectedTab);
+ }
+ private void showTabs(){
+  if(tabs.isEmpty())return;
+  CharSequence[] labels=new CharSequence[tabs.size()];
+  for(int i=0;i<tabs.size();i++){
+   WebView view=tabs.get(i);
+   String title=view.getTitle();
+   labels[i]=(i==selectedTab?"● ":"")+((title==null||title.trim().isEmpty())?"New tab":title)
+       +"\\n"+tabUrls.get(i);
+  }
+  new AlertDialog.Builder(this).setTitle("Open tabs")
+      .setItems(labels,(dialog,which)->manageTab(which))
+      .setPositiveButton("New tab",(dialog,which)->createTab(
+          BrowserPreferences.getHomePage(this),true))
+      .setNegativeButton("Close",null).show();
+ }
+ private void manageTab(int index){
+  if(index<0||index>=tabs.size())return;
+  new AlertDialog.Builder(this).setTitle("Tab "+(index+1))
+      .setMessage(tabUrls.get(index))
+      .setPositiveButton("Switch",(dialog,which)->switchTab(index))
+      .setNeutralButton("Close tab",(dialog,which)->closeTab(index))
+      .setNegativeButton("Cancel",null).show();
+ }
+ private void closeTab(int index){
+  if(index<0||index>=tabs.size())return;
+  WebView removed=tabs.remove(index);
+  tabUrls.remove(index);
+  tabLoaded.remove(index);
+  removed.stopLoading();
+  removed.setWebChromeClient(null);
+  removed.setWebViewClient(null);
+  browserContainer.removeView(removed);
+  removed.destroy();
+  if(tabs.isEmpty()){
+   browser=null;
+   createTab(BrowserPreferences.getHomePage(this),true);
+  }else{
+   if(index<selectedTab)selectedTab--;
+   else if(index==selectedTab)selectedTab=Math.min(index,tabs.size()-1);
+   switchTab(selectedTab);
+  }
+  updateTabCount();
+  saveTabSession();
  }
  private void showSettings(){
   EditText homePage=new EditText(this);
@@ -326,12 +437,20 @@ public final class MainActivity extends Activity {
  @Override public void onBackPressed(){
   if(browser!=null&&browser.canGoBack())browser.goBack();else super.onBackPressed();
  }
+ @Override protected void onPause(){
+  saveTabSession();
+  super.onPause();
+ }
  @Override protected void onSaveInstanceState(Bundle out){
+  saveTabSession();
   if(browser!=null){Bundle b=new Bundle();browser.saveState(b);out.putBundle("syntax.web_state",b);}
   super.onSaveInstanceState(out);
  }
  @Override protected void onDestroy(){
-  if(browser!=null){browser.stopLoading();browser.setWebChromeClient(null);browser.setWebViewClient(null);browser.destroy();browser=null;}
+  for(WebView view:tabs){
+   view.stopLoading();view.setWebChromeClient(null);view.setWebViewClient(null);view.destroy();
+  }
+  tabs.clear();tabUrls.clear();tabLoaded.clear();browser=null;
   super.onDestroy();
  }
 }
