@@ -102,6 +102,11 @@ def catalogue_errors(catalogue, protocol_schema=None):
     if protocol_schema:
         protocol_methods=set(protocol_schema["$defs"]["request"]["properties"]["method"]["enum"])
         if set(methods)!=protocol_methods: errors.append("catalogue methods do not exactly match protocol request allowlist")
+        events=protocol_schema["$defs"]["event"]["oneOf"]
+        start_ids=set(events[0]["properties"]["params"]["properties"]["grantedCapabilities"]["items"]["properties"]["id"]["enum"])
+        changed_ids=set(events[2]["properties"]["params"]["properties"]["capabilityId"]["enum"])
+        if set(ids)!=start_ids: errors.append("catalogue capability IDs do not exactly match lifecycle.start grant allowlist")
+        if set(ids)!=changed_ids: errors.append("catalogue capability IDs do not exactly match lifecycle.permission_changed allowlist")
     return errors
 
 def publisher_binding_errors(manifest, statement):

@@ -394,7 +394,8 @@
                         "enum": [
                           "ui.panel.present",
                           "storage.private",
-                          "health.summary.read"
+                          "health.summary.read",
+                          "diagnostics.report.present"
                         ]
                       },
                       "version": {
@@ -489,7 +490,8 @@
                   "enum": [
                     "ui.panel.present",
                     "storage.private",
-                    "health.summary.read"
+                    "health.summary.read",
+                    "diagnostics.report.present"
                   ]
                 },
                 "version": {

@@ -20,7 +20,9 @@
     "contracts/fixtures/protocol.error-permission-denied.json",
     "contracts/fixtures/publisher-statement.shape-only.json",
     "contracts/fixtures/protocol.request-diagnostics-report.json",
-    "contracts/fixtures/protocol.response-diagnostics-report.json"
+    "contracts/fixtures/protocol.response-diagnostics-report.json",
+    "contracts/fixtures/protocol.event-lifecycle-start-diagnostics.json",
+    "contracts/fixtures/protocol.event-permission-changed-diagnostics.json"
   ],
   "negativeSchemaFixtures": [
     "contracts/fixtures/manifest.invalid-unknown-field.json",
