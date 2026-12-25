@@ -302,3 +302,38 @@ Fresh comparisons against `goal-minus-1/project-consolidation` and individual pa
 - `docs/architecture/BROWSER_UPDATE_SIGNING_AND_TRUST_DECISION.md` remains a proposal, not an accepted implementation contract. It does not create a production key or authorise signing, release or deployment.
 
 These branch-family patch reviews are complete for the listed source branches. They do not complete the separate `docs/consolidated-syntax-operating-contract` family (49 commits ahead and 28 changed paths versus Goal -1), nor do they prove every historical commit in all branch families has been reviewed. Those remain open Goal -1 provenance tasks.
+
+
+## 10. Canonical Work Menu and operating-contract branch provenance — 25 December 2026
+
+The `docs/consolidated-syntax-operating-contract` branch was compared with the browser recovery branch (9 commits ahead, 53 behind, five changed paths) and the Goal -1 consolidation branch (49 commits ahead, 170 behind, 28 changed paths). The source branch's paginated commit set contains eight Work Menu/operating-contract commits not present on the recovery branch, plus the shared browser checkpoint `2c7229ac8b6d1802db7e06fb096e19924181385d`.
+
+The eight control-specific commits were fetched and patch-inspected:
+- `47cf97e5ae854c2c0165e8d1e49790553172851c` — create the canonical operating contract.
+- `556d53e17bd5a74eeb742d5eff096fbb96ff47bb` — point the development rulebook to the canonical contract.
+- `f784c4889fa306523044c4b915ac61dec3d07abb` — reduce the legacy development-buttons guide to a compatibility index.
+- `fd44152628f3af5102b5d12bed815916c939de63` — link the canonical contract from README.
+- `80ba23f5b209dc58d28c49c464128b1321f267e4` — remove duplicated legacy AUTO SUGGEST rules.
+- `0c939d6f470b1a8cc5f3f59cdb9cb4d2f56b4d85` — clarify that CONTINUE must pursue a coherent chain of real project work, not stop after documentation or one administrative action.
+- `edd41403e5fbda2e9de0a5312673b7ff03aa67b1` — add the ninth permanent FIX INTERRUPTED ACTIONS control.
+- `f589ec68fd27dade0bdee7924b81bcdfdb86b593` — align AUTO SUGGEST wording with the nine-control menu.
+
+### Selected current operating source
+
+The Goal -1 branch's `docs/SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md` is the integrated canonical source (blob `0c00ae5dc68e55a625efe51429bac87e0234a7bd` at the audited snapshot), not the older source-branch copy. It preserves the nine controls in this exact order:
+
+1. CONTINUE SYNTAX
+2. RECOMMENDED NEXT STEP
+3. UPDATE
+4. REVIEW & IMPROVE
+5. IMPLEMENT RECOMMENDATIONS
+6. OPTIMISE & CLEAN
+7. RECOVER LAST CHAT
+8. PROGRESS
+9. FIX INTERRUPTED ACTIONS
+
+AUTO SUGGEST remains a separate recommendation-only helper, not a tenth permanent button. The current Goal -1 version also includes the 25 December priority overlay: Goal -1 is active, Goal 0 follows Goal -1, the initial Goal 0 engine is WebView behind a replaceable boundary, and no APK build may start without exact explicit approval. Each signing operation remains separately approval-gated.
+
+The current README links to the canonical operating contract; `DEVELOPMENT_RULES.md` and the legacy buttons document point back to it rather than maintaining duplicate button semantics. No Work Menu UI, labels or behaviour were changed by this audit.
+
+**Remaining:** the 49-commit / 28-path comparison against Goal -1 is not yet a complete patch-by-patch review of every shared browser/build/operating-contract change. Preserve the source branch and complete that broader path/commit disposition before Goal -1 acceptance.
