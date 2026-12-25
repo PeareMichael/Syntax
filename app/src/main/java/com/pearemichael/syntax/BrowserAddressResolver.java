@@ -20,7 +20,11 @@ public final class BrowserAddressResolver {
   if(containsWhitespace(value)) return null;
   String candidate=value;
   if(candidate.matches("(?i)^[a-z][a-z0-9+.-]*:.*")) {
-   if(!candidate.matches("(?i)^https?://.*")) return null;
+   if(candidate.matches("(?i)^https?://.*")) {
+    // Keep explicit HTTP(S) addresses unchanged.
+   } else if(isHostPortInput(candidate)) {
+    candidate="https://"+candidate;
+   } else return null;
   } else candidate="https://"+candidate;
   try {
    URI uri=new URI(candidate);
@@ -59,6 +63,28 @@ public final class BrowserAddressResolver {
        ?uri.toASCIIString():null;
   } catch(Exception ignored) { /* Invalid input is rejected. */ }
   return null;
+ }
+ private static boolean isHostPortInput(String value) {
+  int colon=value.indexOf(':');
+  if(colon<=0)return false;
+  String host=value.substring(0,colon).toLowerCase(java.util.Locale.ROOT);
+  if(host.equals("http")||host.equals("https")||host.equals("javascript")
+      ||host.equals("data")||host.equals("file")||host.equals("content")
+      ||host.equals("intent")||host.equals("mailto")||host.equals("tel")
+      ||host.equals("blob")||host.equals("about")||host.equals("ftp")
+      ||host.equals("ws")||host.equals("wss"))return false;
+  String remainder=value.substring(colon+1);
+  int end=remainder.length();
+  for(char delimiter:new char[]{'/','?','#'}){
+   int found=remainder.indexOf(delimiter);
+   if(found>=0)end=Math.min(end,found);
+  }
+  String portText=remainder.substring(0,end);
+  if(!portText.matches("[0-9]+"))return false;
+  try{
+   int port=Integer.parseInt(portText);
+   return port>=1&&port<=65535;
+  }catch(NumberFormatException ignored){return false;}
  }
  private static boolean containsWhitespace(String value) {
   for(int i=0;i<value.length();i++) if(Character.isWhitespace(value.charAt(i))) return true;
