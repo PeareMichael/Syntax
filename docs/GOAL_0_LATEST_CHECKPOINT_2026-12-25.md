@@ -145,3 +145,32 @@ Date: 25 December 2026
 - The exact-source companion unit workflow [51809044608](https://github.com/PeareMichael/Syntax/actions/runs/51809044608) was inspected from artifact [17856914112](https://github.com/PeareMichael/Syntax/actions/runs/51809044608/artifacts/17856914112): **74/74 JVM tests passed**, zero failures/errors/skips.
 - Added `docs/GOAL_0_PHYSICAL_DEVICE_ACCEPTANCE_CHECKLIST.md` for the Samsung Galaxy A14 Android 15 physical test path. It explicitly separates CI/source evidence from actual phone results and marks updater-specific checks blocked until the trust-anchor decision is authorized.
 
+## Latest exact-source verification and physical handoff — 25 December 2026
+
+### Exact source and CI
+- Source branch: `implementation/android-browser-foundation`.
+- Source commit used for the current validation build: `c1e3fc599782935001e2746dfa34be3be489a615`.
+- Unit workflow [51809350880](https://github.com/PeareMichael/Syntax/actions/runs/51809350880) completed successfully on that exact source commit. Its downloaded JUnit artifact [17858335411](https://github.com/PeareMichael/Syntax/actions/runs/51809350880/artifacts/17858335411) was inspected: BrowserAddressResolverTest 47/47, BrowserTabSelectionTest 6/6, BrowserUpdateCheckerTest 8/8, BrowserUpdateInstallResultTest 5/5, BrowserUpdateManifestTest 8/8 — **74/74 passed**, zero failures, errors or skips.
+- Android build workflow [51809350871](https://github.com/PeareMichael/Syntax/actions/runs/51809350871) completed successfully on the same exact source commit. It assembled the app and instrumentation APKs and uploaded the physical-device preparation bundle [17857631683](https://github.com/PeareMichael/Syntax/actions/runs/51809350871/artifacts/17857631683). This workflow did not execute Android instrumentation on an emulator or physical phone.
+- Personal-use signed release validation workflow [51809350924](https://github.com/PeareMichael/Syntax/actions/runs/51809350924) completed successfully on the same exact source commit. It reused the existing Android signing identity; no signing key was generated.
+
+### Downloaded signed validation APK
+- Artifact [17857377334](https://github.com/PeareMichael/Syntax/actions/runs/51809350924/artifacts/17857377334), `syntax-personal-use-signed-validation-apk`, was downloaded and extracted.
+- Local verified file: `/mnt/data/SYNTAX-personal-use-validation.apk` (approximately 1.7 MB).
+- Package/version: `com.pearemichael.syntax`, version code 1, version name `0.1.0-foundation`.
+- APK SHA-256: `a6c02c05ad4504784155cde34a2668c1ad6bfeea249adac30839a8c7db79fe8f`.
+- Signing certificate SHA-256: `03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC`.
+- The release workflow checked the existing signing certificate, APK metadata, alignment and signature. This is a **signed personal-use validation build for physical-device smoke checks only**. It is not Goal 0 acceptance or a final release. No physical-device installation is claimed.
+
+### Checklist correction and read-back
+- Updated `docs/GOAL_0_PHYSICAL_DEVICE_ACCEPTANCE_CHECKLIST.md` to point to source commit `c1e3fc599782935001e2746dfa34be3be489a615`, the exact validation APK SHA-256 and the verified signing-certificate fingerprint. Corrected the old candidate's mistyped certificate fingerprint.
+- Change commit: `2aecd54b4ca94be397170aa77bc27b4eee9c3070`.
+- Read-back verified the checklist blob SHA `dc186fb08ee40f561d2e96fb7a3a4c6c959901c2` and confirmed branch head `2aecd54b4ca94be397170aa77bc27b4eee9c3070`. This latest commit is documentation-only; the APK remains tied to source commit `c1e3fc599782935001e2746dfa34be3be489a615`.
+
+### Remaining blockers — unchanged
+- The publisher public-key resource `browser_update_public_key` remains empty. No dedicated updater publisher private key was generated or configured; explicit user approval is still required. Authenticated automatic update discovery and real signed-update acceptance remain blocked.
+- The corrected signed APK has not yet been installed or exercised on the Samsung Galaxy A14. Physical browser smoke checks, Android installer lifecycle checks, visual/accessibility review and device diagnostics remain NOT RUN.
+- The latest source commit has passing JVM and build/release CI, but no fresh API 35 instrumentation execution on that exact source commit. Earlier API 35 test failures must not be represented as passed.
+- Do not merge, publish publicly, or mark Goal 0 complete. Device 2 integration remains gated until Goal 0 acceptance.
+
+**Current decision:** continue safe source/security review and prepare the physical-device handoff. Do not create/configure the updater publisher key, claim physical acceptance, or call this validation APK the final Goal 0 release without the outstanding approvals and evidence.
