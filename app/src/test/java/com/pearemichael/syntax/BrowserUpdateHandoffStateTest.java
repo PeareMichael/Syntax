@@ -22,6 +22,14 @@ public class BrowserUpdateHandoffStateTest {
         assertFalse(BrowserUpdateHandoffState.shouldRestoreVerifiedUpdate(created, created - 1L));
     }
 
+    @Test public void incompleteVerifiedUpdateMetadataIsRejected() {
+        assertTrue(BrowserUpdateHandoffState.hasCompleteVerifiedUpdate("content://updates/1", 4L, "4.0", 100L));
+        assertFalse(BrowserUpdateHandoffState.hasCompleteVerifiedUpdate(null, 4L, "4.0", 100L));
+        assertFalse(BrowserUpdateHandoffState.hasCompleteVerifiedUpdate("content://updates/1", 0L, "4.0", 100L));
+        assertFalse(BrowserUpdateHandoffState.hasCompleteVerifiedUpdate("content://updates/1", 4L, " ", 100L));
+        assertFalse(BrowserUpdateHandoffState.hasCompleteVerifiedUpdate("content://updates/1", 4L, "4.0", 0L));
+    }
+
     @Test public void handoffGenerationAdvancesAndWrapsSafely() {
         assertEquals(8L, BrowserUpdateHandoffState.nextGeneration(7L));
         assertEquals(1L, BrowserUpdateHandoffState.nextGeneration(Long.MAX_VALUE));
