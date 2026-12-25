@@ -224,3 +224,14 @@ The updater publisher RSA identity is separate from Android APK signing and any 
 - This confirms the current secret value is still not parseable as an unencrypted PEM private key. Presence/header validation alone is insufficient.
 - Do not attempt manifest signing, create a release, or build another APK on the basis of this failed check. Do not generate a replacement key or change the pinned public key without explicit owner approval for key rotation.
 - Next action: owner must replace the secret value with the complete original `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY.pem` file contents, preserving the actual PEM body and matching END line. The illustrative placeholder text is not valid key material. Then rerun this preflight.
+
+
+## Updater publisher-key rotation — 25 December 2026
+
+- User explicitly approved replacing the unrecoverable updater publisher key pair.
+- Generated a fresh 3072-bit RSA key pair. The private key was not committed to the repository and was not written to workflow logs.
+- Replaced only the app-pinned updater public key resource `browser_update_public_key` in `app/src/main/res/values/strings.xml` on branch `syntax/goal0-tab-address-updater-prep`.
+- Rotation commit: `4975420052e3b3052cdf20603241b38b8fb774ad`.
+- Read-back verified the public-key resource at blob `f0f14eb51781292badda4f83aea99db0e39c5aa9`; local public-key derivation from the new private key matches the pinned value exactly.
+- Android app-signing identity and release configuration were not changed. No APK build, signing, release, or deployment was run.
+- Next: user sets the complete new unencrypted PKCS#8 PEM private key as GitHub Actions secret `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM`; then rerun the guarded publisher preflight. Continue only after the preflight passes.
