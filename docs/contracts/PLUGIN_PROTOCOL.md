@@ -1,7 +1,7 @@
 # SYNTAX Plugin Protocol
 
 **Protocol:** `syntax.plugin/1`  
-**Status:** Draft companion to `PLUGIN_HOST_CONTRACT.md` version `0.1.0-draft`.
+**Status:** Draft companion to `PLUGIN_HOST_CONTRACT.md` version `0.2.0-draft`.
 
 ## 1. Transport and framing
 
@@ -82,6 +82,7 @@ Host-to-plugin events:
 - `lifecycle.start`: includes host API version, plugin version, granted capability IDs/versions and a session-scoped opaque context.
 - `lifecycle.stop`: includes a bounded reason; plugin must stop timers/tasks and release resources.
 - `lifecycle.permission_changed`: reports grant/revocation changes; revoked methods are already blocked before delivery.
+- Both `lifecycle.start.grantedCapabilities` and `lifecycle.permission_changed.capabilityId` carry the closed capability ID set, including `diagnostics.report.present` v1. The schema and capability catalogue must remain exactly aligned.
 - `lifecycle.host_state_changed`: optional coarse state only; no browsing content.
 - `lifecycle.update_pending`: informs the plugin that it is being stopped for staged update; it does not authorise update.
 
