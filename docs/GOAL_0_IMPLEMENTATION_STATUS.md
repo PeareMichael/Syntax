@@ -413,3 +413,9 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Prevents a delayed system document-picker result from being delivered to a page that has since navigated away from the page that requested the file.
 - Read-back verified `MainActivity.java` blob `cd87d66f66c903e4706630b5ab4a576cbab88d3e`; confirmed the navigation hook and shared cancellation helper are present.
 - Android runtime validation remains pending.
+
+## File chooser type qualification — 25 December 2026
+
+- Fully qualified the nested `WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE` constant in the native file chooser implementation to remove reliance on inherited nested-type name resolution inside the anonymous WebChromeClient subclass.
+- Read-back verified `MainActivity.java` blob `9fe5dddc09214b83a0f3cb1a74a8b37b2cd7b727`.
+- This is a source-level clarity/compile-risk reduction, not a compile result.
