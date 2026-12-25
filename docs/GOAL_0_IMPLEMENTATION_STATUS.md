@@ -172,3 +172,17 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - The default-branch workflow dispatch limitation remains unchanged: `.github/workflows/android-browser-build.yml` is on the implementation branch, not `main`; connected GitHub tools still provide no workflow-dispatch action. Do not modify `main`, merge PR #1 or create a push-trigger workaround.
 - Remaining verification must include compilation/JVM tests for the permission changes, API 35 cancellation/supersession/runtime-dialog tests, complete browser instrumentation, and visual/accessibility review. The updater trust-anchor/release blocker remains unresolved.
 - Device 2 remains paused. No plugin implementation or integration was started.
+
+## Per-tab site-permission isolation — 25 December 2026
+
+- Continued the permission-flow audit and found that geolocation prompt state was stored globally on the Activity. A prompt-hide callback from one WebView tab could therefore cancel a different tab's pending geolocation request.
+- Bound pending media requests and geolocation callbacks to their originating WebView. Geolocation prompt-hide handling now delegates to an owner-scoped cancellation method; callbacks from unrelated tabs leave the pending request untouched.
+- Added cleanup when a tab closes or its renderer is replaced. Pending permissions belonging to that WebView are denied, dialogs dismissed and callback state cleared. Runtime OS permission in-flight guards remain active until their matching OS result returns, so a later tab cannot inherit an earlier permission result.
+- Moved HTTPS-origin validation before replacement of any existing geolocation prompt. An invalid/insecure origin is denied without being able to cancel another tab's valid pending prompt.
+- Added API 35 instrumentation source test `sitePermissionCancellationIsScopedToOwningTab`: it verifies that cancellation from another WebView leaves the callback pending, while cancellation from the owning WebView denies and clears it.
+- Source and test read-back verified:
+  - `MainActivity.java` blob `4fdb494d11435dd365666fd97a850dc534714de7`.
+  - `BrowserEngineSmokeTest.java` blob `9cf4a6ed37eabd52771cf00316c441b514278e17`.
+- Relevant implementation commits: `af3c93f9748388673544623fb3b57a414245ca61`, `3516ded82eb1d0024729cba483c9474c090daf78`, `b825bdef323ff28d8a161a53963948bd209dbe3b`, `98c5fb4452ccc017dcd7ca2d138c8d5056163e72`; instrumentation test commit `c967291355a3a873a52694143d144123f258d67f`.
+- This test has not been executed. The environment still has no Gradle executable, Android SDK or ADB; no compile/JVM/API 35 run was performed.
+- Device 2 remains paused. No Actions run, merge, default-branch change, physical-device installation or production release action was performed.
