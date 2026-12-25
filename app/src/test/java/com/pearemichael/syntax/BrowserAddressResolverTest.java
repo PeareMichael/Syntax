@@ -23,6 +23,8 @@ public class BrowserAddressResolverTest {
  @Test public void searchQueryReservedCharactersAreEncoded(){assertEquals("https://duckduckgo.com/?q=syntax+%26+browser%3F",BrowserAddressResolver.resolve("syntax & browser?"));}
  @Test public void portAboveMaximumBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A65536",BrowserAddressResolver.resolve("https://example.com:65536"));}
  @Test public void portZeroBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A0",BrowserAddressResolver.resolve("https://example.com:0"));}
+ @Test public void emptyExplicitPortBecomesSearch(){assertEquals("https://duckduckgo.com/?q=https%3A%2F%2Fexample.com%3A",BrowserAddressResolver.resolve("https://example.com:"));}
+ @Test public void homepageRejectsEmptyExplicitPort(){assertNull(BrowserAddressResolver.resolveWebAddress("https://example.com:"));}
  @Test public void maximumPortIsAccepted(){assertEquals("https://example.com:65535",BrowserAddressResolver.resolve("https://example.com:65535"));}
  @Test public void downloadUrlPreservesValidHttpAddress(){assertEquals("http://example.com/file.zip?token=abc",BrowserDownloadStore.normalizeDownloadUrl("http://example.com/file.zip?token=abc"));}
  @Test public void downloadUrlPreservesValidHttpsAddress(){assertEquals("https://example.com/file.zip",BrowserDownloadStore.normalizeDownloadUrl("https://example.com/file.zip"));}
