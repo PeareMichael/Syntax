@@ -286,8 +286,12 @@ public final class BrowserEngineSmokeTest {
                 null, store.getDecision("https://example.com:bad/another", SitePermissionStore.CAMERA));
             assertEquals("Port zero must not match a remembered default-port decision",
                 null, store.getDecision("https://example.com:0/another", SitePermissionStore.CAMERA));
+            assertEquals("An empty explicit port must not collapse onto the default origin",
+                null, store.getDecision("https://example.com:/another", SitePermissionStore.CAMERA));
             assertFalse("Malformed port origins must not receive remembered decisions",
                 store.setDecision("https://example.com:bad", SitePermissionStore.CAMERA, true));
+            assertFalse("An empty explicit port must not receive remembered decisions",
+                store.setDecision("https://example.com:", SitePermissionStore.CAMERA, true));
             assertEquals("Malformed origin text must not be converted into a search-provider permission",
                 null, store.getDecision("https://duckduckgo.com", SitePermissionStore.CAMERA));
             assertFalse("A search query is not a valid permission origin",
