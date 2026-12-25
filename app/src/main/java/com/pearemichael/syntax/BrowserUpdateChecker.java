@@ -105,40 +105,59 @@ public final class BrowserUpdateChecker {
 
     private static String readUrl(String address, int maximumBytes, boolean apiRequest)
             throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
-        connection.setConnectTimeout(10000);
-        connection.setReadTimeout(15000);
-        connection.setInstanceFollowRedirects(true);
-        connection.setRequestMethod("GET");
-        connection.setRequestProperty("User-Agent", "SYNTAX-Android-Browser");
-        connection.setRequestProperty("Accept",
-            apiRequest ? "application/vnd.github+json" : "application/json");
-        if (apiRequest) connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
-        try {
-            int status = connection.getResponseCode();
-            if (status == HttpURLConnection.HTTP_NOT_FOUND && apiRequest) {
-                throw new IOException("No published SYNTAX release was found.");
+        URL current = new URL(address);
+        for (int redirects = 0; redirects <= 5; redirects++) {
+            if (!isTrustedFinalUrl(current.toExternalForm(), apiRequest)) {
+                throw new IOException("GitHub update request uses an untrusted HTTPS endpoint.");
             }
-            if (status < 200 || status >= 300) {
-                throw new IOException("GitHub update request failed with HTTP " + status + ".");
-            }
-            if (!isTrustedFinalUrl(connection.getURL().toExternalForm(), apiRequest)) {
-                throw new IOException("GitHub update request redirected to an untrusted HTTPS endpoint.");
-            }
-            try (InputStream input = connection.getInputStream();
-                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[8192];
-                int count;
-                int total = 0;
-                while ((count = input.read(buffer)) != -1) {
-                    total += count;
-                    if (total > maximumBytes) throw new IOException("Update response is too large.");
-                    output.write(buffer, 0, count);
+            HttpURLConnection connection = (HttpURLConnection) current.openConnection();
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(15000);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestMethod("GET");
+            connection.setRequestProperty("User-Agent", "SYNTAX-Android-Browser");
+            connection.setRequestProperty("Accept",
+                apiRequest ? "application/vnd.github+json" : "application/json");
+            if (apiRequest) connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+            try {
+                int status = connection.getResponseCode();
+                if (status == HttpURLConnection.HTTP_MOVED_PERM
+                    || status == HttpURLConnection.HTTP_MOVED_TEMP
+                    || status == HttpURLConnection.HTTP_SEE_OTHER
+                    || status == 307 || status == 308) {
+                    String location = connection.getHeaderField("Location");
+                    if (location == null || redirects == 5) {
+                        throw new IOException("GitHub update redirect is missing or exceeds the redirect limit.");
+                    }
+                    URL next = new URL(current, location);
+                    if (!isTrustedFinalUrl(next.toExternalForm(), apiRequest)) {
+                        throw new IOException("GitHub update request redirected to an untrusted HTTPS endpoint.");
+                    }
+                    current = next;
+                    continue;
                 }
-                return output.toString(StandardCharsets.UTF_8.name());
+                if (status == HttpURLConnection.HTTP_NOT_FOUND && apiRequest) {
+                    throw new IOException("No published SYNTAX release was found.");
+                }
+                if (status < 200 || status >= 300) {
+                    throw new IOException("GitHub update request failed with HTTP " + status + ".");
+                }
+                try (InputStream input = connection.getInputStream();
+                     ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[8192];
+                    int count;
+                    int total = 0;
+                    while ((count = input.read(buffer)) != -1) {
+                        total += count;
+                        if (total > maximumBytes) throw new IOException("Update response is too large.");
+                        output.write(buffer, 0, count);
+                    }
+                    return output.toString(StandardCharsets.UTF_8.name());
+                }
+            } finally {
+                connection.disconnect();
             }
-        } finally {
-            connection.disconnect();
         }
+        throw new IOException("GitHub update redirect limit was exceeded.");
     }
 }
