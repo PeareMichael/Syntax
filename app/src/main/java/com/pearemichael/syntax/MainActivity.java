@@ -1001,18 +1001,26 @@ public final class MainActivity extends Activity {
   installer.setDataAndType(pendingUpdateUri,"application/vnd.android.package-archive");
   installer.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
   android.content.SharedPreferences state=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
-  state.edit().remove("installer_returned").remove("installer_result")
+  long generation=BrowserUpdateHandoffState.nextGeneration(state.getLong("handoff_generation",0L));
+  Uri handedOffUri=pendingUpdateUri;
+  state.edit().remove("installer_returned").remove("installer_result").remove("installer_result_generation")
       .putLong("expected_version_code",pendingUpdateVersionCode)
       .putString("expected_version_name",pendingUpdateVersionName)
       .putString("staged_download_uri",pendingUpdateUri.toString())
-      .putLong("handoff_time",System.currentTimeMillis()).apply();
-  try{startActivityForResult(installer,REQUEST_UPDATE_INSTALLER);pendingUpdateUri=null;}
-  catch(android.content.ActivityNotFoundException error){
+      .putLong("handoff_time",System.currentTimeMillis()).putLong("handoff_generation",generation)
+      .remove("verified_update_uri").remove("verified_update_version_code")
+      .remove("verified_update_version_name").remove("verified_update_created_at").apply();
+  pendingUpdateGeneration=generation;
+  try{
+   startActivityForResult(installer,REQUEST_UPDATE_INSTALLER);
+   pendingUpdateUri=null;pendingUpdateVersionCode=0L;pendingUpdateVersionName=null;
+  }catch(android.content.ActivityNotFoundException|SecurityException|IllegalArgumentException error){
    state.edit().remove("expected_version_code").remove("expected_version_name")
        .remove("staged_download_uri").remove("handoff_time")
-      .remove("installer_returned").remove("installer_result").apply();
+       .remove("installer_returned").remove("installer_result").remove("installer_result_generation").apply();
+   pendingUpdateUri=handedOffUri;
    clearPendingUpdate();
-   Toast.makeText(this,"Android package installer is unavailable.",Toast.LENGTH_LONG).show();
+   Toast.makeText(this,"Android package installer could not be opened. The verified download was cleaned up.",Toast.LENGTH_LONG).show();
   }
  }
  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
