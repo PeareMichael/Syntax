@@ -401,6 +401,34 @@ public final class InstallerActivityTest {
     }
 
     @Test
+    public void expiredCacheCleanupFailsClosedWhenPendingMetadataIsInvalid() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SharedPreferences preferences = context.getSharedPreferences(
+            "syntax.installer.panel", Context.MODE_PRIVATE);
+        Map<String, ?> originalPreferences = snapshotPreferences(preferences);
+        java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
+        assertTrue("Private verified-update cache should exist", directory.isDirectory() || directory.mkdirs());
+        java.io.File expired = new java.io.File(directory, "syntax-update-987658-invalid-metadata.apk");
+        long expiredAt = System.currentTimeMillis() - 8L * 24L * 60L * 60L * 1000L;
+        writeTestArchive(expired, new byte[] { 3, 1, 4, 1 });
+        expired.setLastModified(expiredAt);
+        try {
+            assertTrue("Invalid pending metadata should be stored",
+                preferences.edit().putString("pending.uri",
+                    "content://untrusted.example/" + expired.getName()).commit());
+
+            BrowserUpdateInstaller.removeExpiredVerifiedUpdates(context, directory);
+
+            assertTrue("Cleanup must preserve candidates when pending metadata exists but cannot be trusted",
+                expired.isFile());
+        } finally {
+            restorePreferences(preferences, originalPreferences);
+            //noinspection ResultOfMethodCallIgnored
+            expired.delete();
+        }
+    }
+
+    @Test
     public void expiredCacheCleanupPreservesCurrentPendingPackage() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         SharedPreferences preferences = context.getSharedPreferences(
