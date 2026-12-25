@@ -151,3 +151,13 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Source read-back verified: `app/src/main/java/com/pearemichael/syntax/MainActivity.java`, blob `2ceacfc51470d763e3733b422e6093c81f6c9572` (follow-up commit `2d832aef527f5401cd665cc064865877636cca73`; initial race hardening commit `a92cd55ea545bc512ea2e6d6eaae740927c39281`).
 - This is a static source correction only. No Gradle/JUnit, APK, emulator or physical-device test was run. The existing API 35 instrumentation suite still needs focused coverage/execution for media and location prompt cancellation, supersession, remembered denial and Activity destruction.
 - No workflow was dispatched; no Actions minutes were consumed. No change to `main`, PR merge, production signing, physical-device installation or Device 2 work occurred.
+
+## Runtime permission prompt serialization — 25 December 2026
+
+- Follow-up review identified a second-order race: even after a WebView permission request is cancelled, Android's OS-level runtime permission dialog can remain open. A new site request arriving before that dialog returns must not inherit the older dialog's result.
+- Added explicit in-flight guards for media and location runtime permission requests. While an Android runtime prompt is outstanding, a second WebView request of the same permission family is denied rather than replacing the callback that the pending OS result will resolve.
+- The in-flight flags are cleared when the matching Android permission result returns, including when the original WebView request has already been cancelled; the result is ignored if there is no active WebView callback. Activity destruction resets the guards.
+- MainActivity source read-back verified at blob `d11b46bc0eb14912ea3fbe3b95a7cd1e414d8946`; source commit `959747d46cad5008c5099863ab0088cec8d7da0a`.
+- The earlier dialog cancellation fixes are retained in the same source history. This remains static-review evidence only; no compile, JVM, API 35 emulator or device test has been executed for these changes.
+- Required follow-up runtime tests: cancel WebView media prompt before tapping Allow; cancel while Android runtime permission UI is active; issue a second request before the first runtime result; repeat the same cases for geolocation; verify navigation, Activity destruction and prompt dismissal all fail closed.
+- No Actions run or other paid workflow execution was started. Device 2 remains paused.
