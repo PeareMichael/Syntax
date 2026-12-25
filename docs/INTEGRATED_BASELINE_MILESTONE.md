@@ -2,8 +2,7 @@
 
 **Priority:** Highest active SYNTAX milestone  
 **Branch:** `integration/syntax-unified-baseline`  
-**Current integration HEAD:** `7f6b47e942f9337fd599dd14eac98c025483d6df`  
-**Latest successful CI commit:** `250b3340a18b210ab06af8c477fb0bd9b1db26e0`  
+**Latest tested integration commit:** `7d37b8b3a418deca875d694027e249859e0746f5`  
 **Baseline:** Device 1 `feature/installer-full-ui-milestone`  
 **PMS source:** Device 2 `work/plugin-management-device-2`
 
@@ -23,19 +22,19 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 - [x] Source-level theme review completed for browser, installer and PMS: black backgrounds, green/green-muted text and controls, dark-green separators/surfaces; app theme supplies matching accent, status/navigation bar and alert-dialog colours. Approved browser layout remains intact.
 - [x] PMS activity updated for Android 11+ edge-to-edge system-bar and display-cutout insets; Android 15+ status/navigation bars are transparent over the black app background, with contrast scrims disabled to match the browser and installer handling.
 - [x] Manifest/resource processing and production Java compilation succeeded in CI.
-- [x] Integrated JVM unit-test task succeeded in CI (85 tests in the latest inspected report before the additional direct PMS validator coverage).
+- [x] Integrated JVM unit-test task succeeded in CI; the latest inspected report contains 91 tests with no failures, errors or skips.
 - [x] Android instrumentation test source compilation succeeded in CI.
 - [x] Official Gradle Wrapper JAR checksum verification succeeded in CI.
 - [x] Workflow test-report artifact uploaded and available for inspection.
-- [x] Added six direct JVM tests for the PMS package descriptor validator (valid descriptor, missing descriptor/record, and plugin ID/package/version mismatches); execution is pending the next CI run.
+- [x] Added six direct JVM tests for the PMS package descriptor validator (valid descriptor, missing descriptor/record, and plugin ID/package/version mismatches); all six passed in CI.
 
 ## Latest CI evidence
 
 - **Latest integration workflow:** [run 51845583386](https://github.com/PeareMichael/Syntax/actions/runs/51845583386) — completed successfully for current integration HEAD `250b3340a18b210ab06af8c477fb0bd9b1db26e0`.
 - **Job:** `unit-tests` — all steps completed successfully, including Android SDK setup, official Gradle Wrapper JAR checksum verification, updater release-version consistency check, JVM unit tests, Android instrumentation test-source compilation and test-report upload.
-- **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully on the current integration HEAD.
-- Test report artifact: `syntax-browser-unit-test-reports`, artifact ID `17871766482`; downloaded and inspected successfully.
-- The latest downloaded JUnit XML artifact was inspected: **85 JVM tests passed, 0 failures, 0 errors and 0 skipped**. Suite breakdown: BrowserAddressResolverTest 47; BrowserTabSelectionTest 6; BrowserUpdateCheckerTest 8; BrowserUpdateInstallResultTest 5; BrowserUpdateManifestTest 9; PluginRepositoryTest 10.
+- **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully on the tested integration commit.
+- Test report artifact: `syntax-browser-unit-test-reports`, artifact ID `17871883328`; downloaded and inspected successfully.
+- The latest downloaded JUnit XML artifact was inspected: **91 JVM tests passed, 0 failures, 0 errors and 0 skipped**. Suite breakdown: BrowserAddressResolverTest 47; BrowserTabSelectionTest 6; BrowserUpdateCheckerTest 8; BrowserUpdateInstallResultTest 5; BrowserUpdateManifestTest 9; PluginPackageValidatorTest 6; PluginRepositoryTest 10.
 - A confirmed version mismatch in the manual signed-release workflow was corrected: its package/version assertions and generated APK/manifest naming now match `app/build.gradle` (`versionCode 4`, `versionName 0.2.2`). A safe CI check now prevents this configuration from silently drifting again.
 - This workflow does not assemble an APK, launch an emulator, or execute instrumentation tests.
 
