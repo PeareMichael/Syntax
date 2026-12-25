@@ -823,7 +823,7 @@ public final class MainActivity extends Activity {
       .setView(panel)
       .setNegativeButton("Close",null)
       .create();
-  String[] actions={"Back","Forward","Refresh","New Tab","Bookmarks","History","Downloads","Settings","Browser Privacy","Exit"};
+  String[] actions={"Back","Forward","Refresh","New Tab","Plugins","Bookmarks","History","Downloads","Settings","Browser Privacy","Exit"};
   for(String action:actions){
    Button item=button(action,false);
    item.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
@@ -845,7 +845,7 @@ public final class MainActivity extends Activity {
    return;
   }
   if("New Tab".equals(action)){createTab(BrowserPreferences.getHomePage(this),true);return;}
-  if("Bookmarks".equals(action)){showBookmarks();return;}
+  if("Plugins".equals(action)){startActivity(new Intent(this,PluginManagementActivity.class));return;}\n  if("Bookmarks".equals(action)){showBookmarks();return;}
   if("History".equals(action)){showHistory();return;}
   if("Downloads".equals(action)){showDownloads();return;}
   if("Settings".equals(action)){showSettings();return;}
