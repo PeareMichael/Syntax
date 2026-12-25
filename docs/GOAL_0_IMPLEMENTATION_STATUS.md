@@ -370,3 +370,11 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Added JVM regression cases for valid HTTP/HTTPS, search text, malformed URL, unsupported scheme, credentials, malformed/empty/zero/out-of-range ports and null input.
 - Read-back verified `BrowserDownloadStore.java` blob `7f851bac232c28e2734472285518d5ae15a25572` and `BrowserAddressResolverTest.java` blob `d02332d27ce5de1791f85f279bf4f0a80b866c7b`.
 - JVM tests have not yet been run.
+
+## Address-bar empty-port edge case — 25 December 2026
+
+- Static Java URI probing confirmed that `https://example.com:` reports a valid host and port `-1`, so it could be treated as if the port were omitted.
+- Updated `BrowserAddressResolver.resolveWebAddress` to reject authorities ending in an empty explicit port, consistent with the stricter download, site-permission and updater URL validators.
+- Added JVM regression tests for search fallback and homepage-address rejection.
+- Read-back verified `BrowserAddressResolver.java` blob `893f4cda09894728dca6d095dc889de2d001778a` and `BrowserAddressResolverTest.java` blob `a4981de097e70816ea2b46077424865385aaafeb`.
+- No Gradle/JUnit run has executed for this change.
