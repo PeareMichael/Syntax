@@ -213,6 +213,36 @@ public final class BrowserEngineSmokeTest {
     }
 
     @Test
+    public void sitePermissionStoreRemembersAndRevokesPerOriginDecisions() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SitePermissionStore store = new SitePermissionStore(context);
+        android.content.SharedPreferences preferences = context.getSharedPreferences(
+            "syntax_browser_preferences", Context.MODE_PRIVATE);
+        String original = preferences.getString("site_permission_decisions", null);
+        try {
+            assertTrue("Site decisions should be cleared before the test", store.clearAll());
+            assertTrue("Valid origin decision should be stored",
+                store.setDecision("https://EXAMPLE.com/page?private=1",
+                    SitePermissionStore.CAMERA, true));
+            assertEquals("Origin should be normalized without its path or query",
+                Boolean.TRUE, store.getDecision("https://example.com/another", SitePermissionStore.CAMERA));
+            assertEquals("Only one remembered decision should exist", 1, store.getAll().size());
+            assertTrue("A site decision should be revocable",
+                store.clearDecision("https://example.com", SitePermissionStore.CAMERA));
+            assertEquals("Forgotten decisions should return to ask-every-time",
+                null, store.getDecision("https://example.com", SitePermissionStore.CAMERA));
+            assertFalse("Unsupported schemes must not be remembered",
+                store.setDecision("file:///tmp/page", SitePermissionStore.LOCATION, true));
+        } finally {
+            store.clearAll();
+            android.content.SharedPreferences.Editor editor = preferences.edit();
+            if (original == null) editor.remove("site_permission_decisions");
+            else editor.putString("site_permission_decisions", original);
+            editor.commit();
+        }
+    }
+
+    @Test
     public void updateManifestRequiresTrustedSignatureAndVerifiesApkDigest() throws Exception {
         byte[] apkBytes = "SYNTAX test APK payload".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         StringBuilder digest = new StringBuilder();
