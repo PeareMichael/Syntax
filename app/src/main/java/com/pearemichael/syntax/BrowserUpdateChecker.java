@@ -50,6 +50,25 @@ public final class BrowserUpdateChecker {
         return manifest;
     }
 
+    static boolean isTrustedFinalUrl(String address, boolean apiRequest) {
+        try {
+            java.net.URI uri = new java.net.URI(address);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            int port = uri.getPort();
+            if (!"https".equalsIgnoreCase(scheme) || host == null
+                || uri.getUserInfo() != null || (port != -1 && port != 443)) {
+                return false;
+            }
+            if (apiRequest) return "api.github.com".equalsIgnoreCase(host);
+            return "github.com".equalsIgnoreCase(host)
+                || "release-assets.githubusercontent.com".equalsIgnoreCase(host)
+                || "objects.githubusercontent.com".equalsIgnoreCase(host);
+        } catch (java.net.URISyntaxException ignored) {
+            return false;
+        }
+    }
+
     private static long getInstalledVersionCode(Context context)
             throws org.json.JSONException {
         try {
@@ -96,14 +115,8 @@ public final class BrowserUpdateChecker {
             if (status < 200 || status >= 300) {
                 throw new IOException("GitHub update request failed with HTTP " + status + ".");
             }
-            String finalHost = connection.getURL().getHost();
-            if (apiRequest && !"api.github.com".equalsIgnoreCase(finalHost)) {
-                throw new IOException("GitHub API redirected to an unexpected host.");
-            }
-            if (!apiRequest && !"github.com".equalsIgnoreCase(finalHost)
-                && !"release-assets.githubusercontent.com".equalsIgnoreCase(finalHost)
-                && !"objects.githubusercontent.com".equalsIgnoreCase(finalHost)) {
-                throw new IOException("Update asset redirected to an unexpected host.");
+            if (!isTrustedFinalUrl(connection.getURL().toExternalForm(), apiRequest)) {
+                throw new IOException("GitHub update request redirected to an untrusted HTTPS endpoint.");
             }
             try (InputStream input = connection.getInputStream();
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
