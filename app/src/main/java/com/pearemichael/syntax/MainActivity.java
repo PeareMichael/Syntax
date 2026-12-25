@@ -376,7 +376,31 @@ public final class MainActivity extends Activity {
     }else{
      Toast.makeText(this,"Enter a valid HTTP or HTTPS address.",Toast.LENGTH_LONG).show();
     }
-   }).show();
+   })
+   .setNeutralButton("Clear browsing data",(dialog,which)->confirmClearBrowsingData())
+   .show();
+ }
+ private void confirmClearBrowsingData(){
+  new AlertDialog.Builder(this).setTitle("Clear browsing data?")
+      .setMessage("This clears browser history, cached files, cookies and website storage across SYNTAX tabs. Bookmarks and downloaded files are kept.")
+      .setNegativeButton("Cancel",null)
+      .setPositiveButton("Clear",(dialog,which)->{
+       for(WebView tab:tabs){
+        tab.clearCache(true);
+        tab.clearFormData();
+        tab.clearHistory();
+       }
+       HistoryStore history=new HistoryStore(this);
+       int removed;
+       try{removed=history.clearHistory();}finally{history.close();}
+       android.webkit.WebStorage.getInstance().deleteAllData();
+       CookieManager cookies=CookieManager.getInstance();
+       cookies.removeAllCookies(value->{
+        cookies.flush();
+        Toast.makeText(this,"Browsing data cleared. History records removed: "+removed,
+            Toast.LENGTH_LONG).show();
+       });
+      }).show();
  }
  private void addCurrentBookmark(){
   if(browser==null)return;
