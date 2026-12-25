@@ -142,3 +142,24 @@ Run **51682328730**, job `Verify development secret presence and formats`, job I
 ## 7. Safety and completeness
 
 This reconciliation was read-only. No workflow was dispatched, no APK was built, no signing occurred, no branch or PR was changed, and no source was deleted. The browser baseline remains undecided. This document does not close G-1.1 or Goal -1.
+
+
+## 8. Artifact and test-log inspection — failure root cause recovered
+
+The previously unknown failure in run **51682603387** has now been diagnosed from the actual workflow job log and the uploaded test-report artifact (artifact ID `17808665757`, SHA-256 `fe8472422af38a21fd368e00f3d2180f92b3ed4458842ba77b14e52f0f89e38c`).
+
+Exact evidence:
+- Unit test report: `BrowserAddressResolverTest` had **12 tests, 0 failures** on the older implementation-branch commit.
+- Instrumentation report: `BrowserEngineSmokeTest` had **1 test, 1 failure** on API 35 emulator `syntax-api35`.
+- Failure: `WebView.getSettings()` was called from the Android instrumentation runner thread rather than the WebView's main/UI thread.
+- Stack points to `BrowserEngineSmokeTest.java:58`; Android reports that all WebView methods must be called on the same thread.
+- The Gradle task `:app:connectedDebugAndroidTest` failed because of this test failure. The earlier Gradle unit-test and debug APK assembly steps succeeded.
+- The artifact's `syntax-engine-probe-logcat.txt` is empty; it adds no further diagnosis.
+
+**Correction already present in later source:** PR #5 and the separate API 35 fix branch move WebView/view/WindowInsets checks into `Instrumentation.runOnMainSync`. The cumulative `recovery/browser-p1-test-and-build-gates` source also contains the main-thread handling. This is a source correction only: no workflow run has yet proven the corrected recovery branch's exact head.
+
+**Important distinction:** the failed run was on `implementation/android-browser-foundation` at `2c7229ac8b6d1802db7e06fb096e19924181385d`, not on the later recovery branch head `84f4c7a4648696d03ff0ffdfdb138120ec57df48`. Do not report the older failure as a test failure on the recovery head.
+
+The earlier successful run **51665026405** predates the emulator instrumentation step; its job ran unit tests and debug APK assembly but did not execute `connectedDebugAndroidTest`. It is not emulator evidence.
+
+No new workflow was dispatched and no APK was built during this diagnosis.
