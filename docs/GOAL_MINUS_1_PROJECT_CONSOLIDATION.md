@@ -207,3 +207,17 @@ Goal -1 is complete only when:
 ## 8. Immediate next action
 
 Continue G-1.1: complete the branch/PR/commit/source/test/workflow inventory with exact head SHAs and file-level differences. Do not begin deleting, closing or merging anything. Produce the contribution matrix before selecting the canonical implementation baseline.
+
+
+## 9. Live Goal -1 evidence index — 25 December 2026
+
+The following records are the current working evidence set. They are initial snapshots and do not by themselves close G-1.1:
+
+- [Initial repository inventory](GOAL_MINUS_1_REPOSITORY_INVENTORY_2026-12-25.md) — 22 branches, 10 open draft PRs, exact branch heads, branch-to-main comparisons and initial workflow evidence.
+- [Browser branch and CI reconciliation](GOAL_MINUS_1_BROWSER_BRANCH_RECONCILIATION_2026-12-25.md) — browser branch lineage, unique follow-up changes, PR findings and exact job-step results.
+- [Android browser source audit](GOAL_MINUS_1_ANDROID_BROWSER_SOURCE_AUDIT_2026-12-25.md) — exact source blobs, tests, project configuration, implemented features and Goal 0 code gaps.
+- [Decision and documentation reconciliation](GOAL_MINUS_1_DECISION_RECONCILIATION_2026-12-25.md) — current resolutions for conflicting engine, platform, plugin ID, update, diagnostics, signing and validation records.
+- [Development signing status](DEVELOPMENT_SIGNING_AND_ACTIONS_SECRETS.md) — corrected read-only verification evidence; development secrets are already validated and must not be requested again.
+
+**Current execution checkpoint:** The first complete branch and PR list has been captured, all 21 non-main branch heads have been compared against main, the principal browser branches have been compared directly, three material branch trees have been inspected, and the Android source/CI evidence has been read back. Remaining G-1.1 work includes exhaustive PR reviews/comments, commit-history and file-level provenance mapping, complete workflow/run/artifact evidence, and full contract/architecture/documentation audit.
+
