@@ -163,3 +163,16 @@ This is a reconciliation record, not an authorization to create publisher keys, 
 - `SIGNING_AND_KEY_CUSTODY.md` and `PUBLISHER_TRUST_AND_UPDATE_SECURITY.md` describe production release signing and publisher trust/key lifecycle.
 
 **Working resolution:** Keep the identities and purposes distinct. The development Android key and development publisher key have passed read-only validation; they have not thereby been used to sign an APK or plugin. Production release-key custody, production publisher enrolment/trust, rotation/revocation and anti-rollback remain design/approval-gated work. Do not infer production readiness from development secret verification.
+
+
+## 6. Evidence-backed resolution of validation count and corpus status
+
+The successful contract workflow job log for run `51658834316`, job `159682779451`, was inspected directly:
+- Python semantic/reference validation emitted `RESULT: PASS (80 checks)`.
+- The same run generated **42 deterministic hostile ZIP vectors**, each generated twice and hash-compared.
+- Package-stage reference validation rejected 16 cases; streaming-stage reference validation rejected 2.
+- The workflow's overall job completed successfully.
+
+**Resolved count:** 80 checks is the result for the tested run/commit `d2542e10716155457e422857b5708d22e3871903`. The 48-check count in the earlier action-plan checkpoint and validation-report opening summary is an earlier/stale count. Update the validation report summary to 80 while preserving the historical 48-check checkpoint as superseded. This remains reference validation only; the log explicitly says signature verification is stubbed and no production ZIP parser, production trust, broker or Android runtime is proven.
+
+**Resolved corpus wording:** the 42-case binary corpus is generated transiently during CI, twice with matching hashes; it is not a committed persistent binary corpus. The old sentence "actual binary corpus has not yet been generated" is stale and must be replaced with this accurate status.
