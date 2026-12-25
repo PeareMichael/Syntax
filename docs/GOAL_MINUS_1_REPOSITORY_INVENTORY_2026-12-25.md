@@ -268,11 +268,78 @@ This supersedes run 51658834316 as the latest contract-validation evidence. It r
 
 ## 15. Current Goal -1 integration checkpoint — 25 December 2026
 
-The Goal -1 branch now contains a selective integration candidate combining the browser source and plugin-contract work. Current branch head at this checkpoint is `4731546cbc05bd9195de8e4f2ff3cddcc4c286a7`; PR #10 remains open/draft against `main`, with 79 changed files across 89 commits.
+The Goal -1 branch contains the selective integration candidate combining the Android browser foundation, contract/reference-validation work, decision records and project governance. Current verified branch head: `1cac5b4293c4fa66f3126ed4bb863402551449c8`. PR #10 remains open/draft against `main`; GitHub reports 79 changed files, 92 commits, +7,588/-133 lines. It has not been merged.
 
-Exact verification:
-- Contract workflow run [51696193081](https://github.com/PeareMichael/Syntax/actions/runs/51696193081): success; 82 Python checks; four schemas; 10 positive and 3 negative Ajv fixtures; 42 deterministic ZIP vectors; 26 structural rejections and 16 package-stage checks.
-- Android JVM unit-test run [51696414123](https://github.com/PeareMichael/Syntax/actions/runs/51696414123): success; 25 resolver tests + 8 navigation-policy tests = 33/33. JUnit XML artifact read-back confirmed zero failures, errors or skips.
-- The JVM workflow runs only `testDebugUnitTest`; no APK is assembled. API 35 instrumentation, emulator/device acceptance, APK build, signing and release remain unverified/not performed.
+Exact verification at that head:
+- Android JVM unit-test run [51696772098](https://github.com/PeareMichael/Syntax/actions/runs/51696772098), job `159808298866`: success. Downloaded JUnit XML artifact `17812249891` was inspected. Resolver: 25 tests, 0 failures, 0 errors, 0 skipped. Navigation policy: 8 tests, 0 failures, 0 errors, 0 skipped. Total **33/33**.
+- Contract-validation run [51696772120](https://github.com/PeareMichael/Syntax/actions/runs/51696772120): success. Runner output confirms 82 Python semantic/reference checks; four schemas; 10 positive and 3 negative Ajv fixtures; 42 deterministic hostile ZIP vectors; 26 structural rejections and 16 deferred package-stage checks.
+- Android JVM workflow runs only `testDebugUnitTest`; no APK is assembled. API 35 instrumentation, emulator/device acceptance, APK build, signing and release remain unverified/not performed.
 
-The full branch/commit/file disposition is still in progress. The Goal -1 candidate does not replace or delete any original branch or PR.
+The browser source is now present on the Goal -1 branch, with the reviewed manual-approval Android build workflow and the improved host:port resolver. This is source integration plus JVM validation, not a complete installable app. Persistent settings and the GitHub update/download/Android installer handoff remain unimplemented.
+
+The full branch and PR inventory below supersedes earlier partial counts. All original branches and PRs remain preserved.
+
+## 16. Complete branch and pull-request inventory — 25 December 2026
+
+GitHub returned **22 branches** (including `main`) and **10 pull requests**. All ten PRs were open and marked draft at the time of this read. No PR was merged or closed during this inventory. Branch comparison figures below are relative to `main`; “ahead/behind” counts are Git commit counts, while “files” is GitHub's comparison file count.
+
+| Branch | Ahead | Behind | Files |
+|---|---:|---:|---:|
+| `architecture/engine-evaluation` | 6 | 18 | 4 |
+| `architecture/readiness-decisions` | 5 | 18 | 2 |
+| `architecture/update-signing-trust` | 3 | 14 | 2 |
+| `contract/diagnostics-report-v1` | 98 | 18 | 33 |
+| `docs/consolidated-syntax-operating-contract` | 49 | 14 | 29 |
+| `docs/development-signing-scope-clarification` | 4 | 14 | 2 |
+| `fix/address-bar-host-port` | 43 | 14 | 28 |
+| `fix/android-kvm-permissions` | 42 | 14 | 28 |
+| `fix/api35-webview-main-thread-smoke-test` | 44 | 14 | 28 |
+| `fix/browser-session-restore-test-access` | 74 | 14 | 31 |
+| `fix/zip-probe-maven-invocation` | 98 | 18 | 33 |
+| `goal-minus-1/project-consolidation` | 92 | 0 | 79 |
+| `goals/syntax-core-foundation` | 2 | 0 | 2 |
+| `implementation/android-browser-foundation` | 41 | 14 | 28 |
+| `improvements/browser-p1-hardening` | 70 | 14 | 31 |
+| `improvements/readiness-and-contract-reconciliation` | 6 | 14 | 5 |
+| `recovery/browser-p1-test-and-build-gates` | 93 | 14 | 33 |
+| `recovery/development-identities-verified` | 1 | 0 | 1 |
+| `safety/manual-approval-for-apk-ci` | 42 | 14 | 28 |
+| `validation/api35-fix-manual-build-gate` | 45 | 14 | 28 |
+| `validation/draft-2020-12` | 15 | 18 | 6 |
+| `main` | 0 | 0 | baseline |
+
+### Pull-request disposition
+
+| PR | Title / purpose | Base ← head | State |
+|---:|---|---|---|
+| #1 | Initial Android browser foundation | `main` ← `implementation/android-browser-foundation` | Open, draft |
+| #2 | Enable KVM for Android emulator tests | `implementation/android-browser-foundation` ← `fix/android-kvm-permissions` | Open, draft |
+| #3 | Explicit approval before APK CI builds | `implementation/android-browser-foundation` ← `safety/manual-approval-for-apk-ci` | Open, draft |
+| #4 | SYNTAX Work Menu and operating rules | `implementation/android-browser-foundation` ← `docs/consolidated-syntax-operating-contract` | Open, draft |
+| #5 | API 35 WebView instrumentation thread fix | `implementation/android-browser-foundation` ← `fix/api35-webview-main-thread-smoke-test` | Open, draft |
+| #6 | Browser test recovery and signed development workflow | `improvements/browser-p1-hardening` ← `recovery/browser-p1-test-and-build-gates` | Open, draft |
+| #7 | API 35 fix behind manual APK-build gate | `implementation/android-browser-foundation` ← `validation/api35-fix-manual-build-gate` | Open, draft |
+| #8 | Verified development identities and roadmap | `main` ← `recovery/development-identities-verified` | Open, draft |
+| #9 | SYNTAX Core Foundation priority goal | `main` ← `goals/syntax-core-foundation` | Open, draft |
+| #10 | Goal -1 project consolidation and recovery | `main` ← `goal-minus-1/project-consolidation` | Open, draft |
+
+### Branch-family disposition
+
+- **Browser implementation:** retain the recovery branch's hardened resolver, navigation policy, native WebView UI, session restoration and instrumentation source. Preserve the manual-approval workflow from the API 35 validation branch. The Goal -1 branch has selectively integrated this candidate; original branches remain untouched.
+- **Contract and plugin validation:** retain the 0.2.0-draft schema/fixture/tooling snapshot and the corrected Goal -1 copy. The contract-validation run proves reference validation only; the production plugin parser, extractor, publisher trust and runtime remain future work.
+- **Architecture and governance:** retain engine evaluation, Android/WebView decision, update/signing/trust records, Work Menu/operating contract, readiness gates and development rules as source material for the decision reconciliation. Do not silently discard conflicting drafts; record the authoritative decision and provenance.
+- **Specialized fixes:** the host:port resolver change has been selectively ported to the Goal -1 browser source and covered by the passing JVM suite. KVM and API 35 source fixes are retained; instrumentation still requires a future explicitly approved device/emulator test run.
+- **Signing:** the verified development identity record is documentation-only; the successful secret-verification workflow did not sign or build an APK.
+
+### Remaining inventory coverage
+
+The inventory now covers all 22 branch heads and all 10 PRs, with base/head references and comparison counts. Still outstanding before G-1.1 can be closed:
+- Inline PR review comments, review-thread state and PR timeline events for all ten PRs.
+- Full workflow-run pagination beyond the first 100 runs, relevant artifacts and exact logs/annotations where available.
+- Unique commit provenance for every branch family and every material unmerged commit, not just branch-head comparisons.
+- Cross-branch file-content comparisons for competing versions of README, roadmap, browser source, workflows, schemas and architecture records.
+- Final contribution-by-contribution disposition for every material source, test, workflow, schema, fixture and document.
+- Reconciliation of package resource ceilings and directory/data-descriptor semantics between package specification, schema and parser profile.
+- Java ZIP probe review for broad exception handling, unused pinned path, root-size/gap checks and precise rejection-code assertions.
+
+No branch, PR, commit, source file, workflow, history or artifact was deleted or discarded by this inventory. PR #10 remains draft until the outstanding audit, reconciliation, preservation and verification items are complete.
