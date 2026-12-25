@@ -230,3 +230,9 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Declared camera and microphone hardware features optional so media capability does not become an installation requirement for devices that can still use the browser normally. Manifest read-back verified at blob `91c352f14edf839b4aeddd9569c46c86a4d4f06d`.
 - The source changes are committed on `implementation/android-browser-foundation`; PR #1 remains open/draft and unmerged.
 - No current-head tests or build were run. No Actions run was started. The manual-dispatch/default-branch limitation and lack of a local Android SDK/Gradle runner remain unresolved. Goal 0 remains incomplete and Device 2 remains paused.
+
+## Signed manifest JSON type enforcement — 25 December 2026
+
+- Tightened the version-code parser further: it now requires a JSON numeric value as well as a positive integer lexical representation. Numeric strings such as `"2"`, fractional numbers, exponent-form values, zero/negative values and out-of-range values are rejected before signature verification.
+- Added an instrumentation assertion that numeric strings are rejected.
+- Read-back verification is pending the final branch checkpoint below; no runtime test was run for this change.
