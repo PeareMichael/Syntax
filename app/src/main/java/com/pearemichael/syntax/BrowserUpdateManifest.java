@@ -102,22 +102,47 @@ public final class BrowserUpdateManifest {
         return versionCode > installedVersionCode;
     }
 
+    public interface CancellationCheck { boolean isCancelled(); }
+
     public boolean verifyApkDigest(InputStream input) throws GeneralSecurityException, IOException {
+        try {
+            return verifyApkDigest(input, null);
+        } catch (InterruptedException impossible) {
+            Thread.currentThread().interrupt();
+            throw new IOException("APK verification was interrupted.", impossible);
+        }
+    }
+
+    public boolean verifyApkDigest(InputStream input, CancellationCheck cancellation)
+            throws GeneralSecurityException, IOException, InterruptedException {
         if (input == null) return false;
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         byte[] buffer = new byte[32768];
         int count;
         long total = 0L;
-        while ((count = input.read(buffer)) != -1) {
+        while (true) {
+            checkCancellation(cancellation);
+            count = input.read(buffer);
+            if (count == -1) break;
+            checkCancellation(cancellation);
             total += count;
             if (!isWithinApkSizeLimit(total)) return false;
             digest.update(buffer, 0, count);
         }
         StringBuilder actual = new StringBuilder(64);
         for (byte value : digest.digest()) actual.append(String.format(Locale.US, "%02x", value & 0xff));
+        checkCancellation(cancellation);
         return MessageDigest.isEqual(
             sha256.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
             actual.toString().getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+    }
+
+    private static void checkCancellation(CancellationCheck cancellation)
+            throws InterruptedException {
+        if (Thread.currentThread().isInterrupted()
+                || (cancellation != null && cancellation.isCancelled())) {
+            throw new InterruptedException("Update verification was cancelled.");
+        }
     }
 
     static boolean isWithinApkSizeLimit(long bytes) {
