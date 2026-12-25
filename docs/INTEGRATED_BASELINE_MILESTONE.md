@@ -2,7 +2,7 @@
 
 **Priority:** Highest active SYNTAX milestone  
 **Branch:** `integration/syntax-unified-baseline`  
-**Latest tested integration commit:** `1483c3b6f3a4c68e4276e97de5e00df8bb5ee353`  
+**Latest tested integration commit:** `af98c5a4da4b7a46cf559851b12540ecf5940b81`  
 **Baseline:** Device 1 `feature/installer-full-ui-milestone`  
 **PMS source:** Device 2 `work/plugin-management-device-2`
 
@@ -22,7 +22,7 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 - [x] Source-level theme review completed for browser, installer and PMS: black backgrounds, green/green-muted text and controls, dark-green separators/surfaces; app theme supplies matching accent, status/navigation bar and alert-dialog colours. Approved browser layout remains intact.
 - [x] PMS activity updated for Android 11+ edge-to-edge system-bar and display-cutout insets; Android 15+ status/navigation bars are transparent over the black app background, with contrast scrims disabled to match the browser and installer handling.
 - [x] Manifest/resource processing and production Java compilation succeeded in CI.
-- [x] Integrated JVM unit-test task succeeded in CI; the latest inspected report contains 106 tests with no failures, errors or skips.
+- [x] Integrated JVM unit-test task succeeded in CI; the latest inspected report contains 112 tests with no failures, errors or skips.
 - [x] Android instrumentation test source compilation succeeded in CI, including the browser launch/address-bar/tab-controls smoke test, Installer dashboard test and PMS management screen test.
 - [x] Official Gradle Wrapper JAR checksum verification succeeded in CI.
 - [x] Workflow test-report artifact uploaded and available for inspection.
@@ -31,14 +31,16 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 - [x] Added six direct JVM tests for permission-store persistence, replacement, scoped removal, malformed/duplicate store rejection, immutable results and invalid lookup inputs. The tests exposed and drove a fix for missing lookup-key validation; all six now pass.
 - [x] Expanded signed-updater manifest rejection coverage for non-positive version codes, malformed digest values, credential-bearing release URLs and invalid signature encoding; all three additional tests pass.
 - [x] Added a MainActivity Android instrumentation smoke test for the approved purple symbol, address/search field, three-dot menu, tab switcher and new-tab control; its source compiles in CI (device/emulator execution remains pending).
+- [x] Added six JVM lifecycle regression tests for enable/disable transitions, missing records, metadata removal and permission-decision cleanup; all six pass in CI.
+- [x] Added Android instrumentation coverage for the real app-private PMS permission store: deny-by-default, explicit grant, explicit denial, revocation, persistence and rejection of undeclared capabilities. Source compilation passes in CI; runtime execution remains pending.
 
 ## Latest CI evidence
 
-- **Latest integration workflow:** [run 51847540924](https://github.com/PeareMichael/Syntax/actions/runs/51847540924) — completed successfully for tested integration commit `1483c3b6f3a4c68e4276e97de5e00df8bb5ee353`.
+- **Latest integration workflow:** [run 51848187456](https://github.com/PeareMichael/Syntax/actions/runs/51848187456) — completed successfully for tested integration commit `af98c5a4da4b7a46cf559851b12540ecf5940b81`.
 - **Job:** `unit-tests` — all steps completed successfully, including Android SDK setup, official Gradle Wrapper JAR checksum verification, updater release-version consistency check, JVM unit tests, Android instrumentation test-source compilation and test-report upload.
-- **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully on the tested integration commit `1483c3b6f3a4c68e4276e97de5e00df8bb5ee353`.
-- Test report artifact: `syntax-browser-unit-test-reports`, artifact ID `17872411800`; downloaded and inspected successfully.
-- The latest downloaded JUnit XML artifact was inspected: **106 JVM tests passed, 0 failures, 0 errors and 0 skipped**. Suite breakdown: BrowserAddressResolverTest 47; BrowserTabSelectionTest 6; BrowserUpdateCheckerTest 8; BrowserUpdateInstallResultTest 5; BrowserUpdateManifestTest 12; LocalPluginPermissionStoreTest 6; PluginInstallCoordinatorTest 6; PluginPackageValidatorTest 6; PluginRepositoryTest 10.
+- **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully on the tested integration commit `af98c5a4da4b7a46cf559851b12540ecf5940b81`.
+- Test report artifact: `syntax-browser-unit-test-reports`, artifact ID `17871719310`; downloaded and inspected successfully.
+- The latest downloaded JUnit XML artifact was inspected: **112 JVM tests passed, 0 failures, 0 errors and 0 skipped**. Suite breakdown: BrowserAddressResolverTest 47; BrowserTabSelectionTest 6; BrowserUpdateCheckerTest 8; BrowserUpdateInstallResultTest 5; BrowserUpdateManifestTest 12; LocalPluginPermissionStoreTest 6; PluginInstallCoordinatorTest 6; PluginLifecycleTest 6; PluginPackageValidatorTest 6; PluginRepositoryTest 10.
 - A confirmed version mismatch in the manual signed-release workflow was corrected: its package/version assertions and generated APK/manifest naming now match `app/build.gradle` (`versionCode 4`, `versionName 0.2.2`). A safe CI check now prevents this configuration from silently drifting again.
 - This workflow does not assemble an APK, launch an emulator, or execute instrumentation tests.
 
