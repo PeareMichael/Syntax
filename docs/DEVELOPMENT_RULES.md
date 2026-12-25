@@ -87,25 +87,24 @@ The user's priority is a proper, installable SYNTAX release APK. GitHub Actions 
 - **Pre-CI readiness:** Before consuming a GitHub Actions run, complete the source fixes and all practical local/static checks, inspect the workflow and its triggers, confirm the intended branch and exact commit, and check that the run is ready to provide meaningful evidence. Do not dispatch a build merely to discover avoidable source or workflow errors.
 - **Consolidated execution:** Where practical, prepare one deliberate CI run that performs the required release assembly, the explicitly approved signing operation, APK integrity/metadata/signature verification, and relevant automated tests. Avoid splitting these into avoidable trial builds or duplicate workflows.
 - **Failure recovery:** Preserve logs, artifacts and exact commit/run evidence from every failed attempt. Diagnose the root cause and make the necessary source or workflow correction before considering another run. Never repeat an unchanged failed build. A rerun is a new build action and requires the applicable explicit approval.
-- **Approval is specific:** Before any APK build, obtain explicit approval for the exact build being started. A prior approval for a debug validation run does not authorise a release build, another debug build, a rerun, production signing, publication, installation or deployment. Before signing, obtain explicit approval for the exact signing operation, in accordance with Section 8. A request to prepare for a release is not itself approval to build or sign it.
-- **No hidden release actions:** This policy does not authorise creating/changing signing keys, changing key custody, publishing or deploying an APK, or installing it on a device. Those remain separate approval gates.
+- **Standing owner authorisation:** The user has authorised autonomous execution of in-scope SYNTAX work without operation-by-operation approval, including builds, signing with the already-authorised existing key, tests, installation, merge and release steps. Do not interrupt for routine approvals. This does not authorise creating/replacing keys, changing key custody, spending money, exposing credentials, or bypassing Android/platform confirmation prompts.
+- **Resource discipline:** Prefer one consolidated, release-first validation/build run after source and workflow readiness checks. Do not consume Actions minutes on speculative or duplicate runs. Debug builds may be used only when they are the most efficient necessary validation route; never use them as trial runs.
+- **No hidden release actions:** Execute only within the existing SYNTAX scope and established release process. Keep signing material out of source, repository, logs and chat. Android installer confirmation remains under the user's control where the OS requires it.
 - **Truthful status:** Report actual workflow run, commit, individual step states, artifact and verification evidence. Never describe a planned or prepared build as running, completed, signed, installable or delivered until the corresponding evidence has been checked.
 
 ## 8. Autonomy and interruption policy
 
-Proceed autonomously with routine technical, architectural, sequencing, implementation, refactoring, testing, documentation and safe repository decisions inside the approved goals. Make the sensible choice and record the rationale; avoid routine progress interruptions.
+Proceed autonomously with all in-scope SYNTAX technical, architectural, sequencing, implementation, refactoring, testing, documentation, build, signing, installation, merge and release work. The user has expressly removed operation-by-operation approval requirements. Make sensible routine decisions, batch work, conserve resources and record the rationale; do not interrupt for routine permission.
 
-Pause and obtain explicit approval before:
-- Creating, replacing, exporting, restoring or changing signing keys or their custody arrangement.
-- Every individual signing operation.
-- Spending, paid commitments or purchases.
-- Credentials, sensitive account access or security-sensitive permission changes.
-- Destructive or materially irreversible repository/data actions.
-- Public production release, publication or deployment.
-- Material scope expansion or a significant security/privacy trade-off outside the approved design.
-- Any genuine blocker that cannot be resolved safely within the approved scope.
+Retain these safeguards:
+- Do not create, replace, export, restore or change signing keys or their custody arrangement without a separate explicit instruction.
+- Do not spend money, enter paid commitments or make purchases without a separate explicit instruction.
+- Do not expose credentials, private keys or other secrets; do not make security-sensitive account/permission changes beyond the existing authorised access.
+- Avoid destructive data/repository actions where a safe, reversible alternative exists; preserve backups and provenance.
+- Do not expand product scope or accept a material security/privacy trade-off outside the approved design without checking with the user.
+- Respect mandatory Android/platform confirmation prompts. Use the supported installer handoff; never promise silent installation.
 
-A plan, command, button or autonomous-work request does not override these boundaries. Android app updates must use the supported installer handoff and any required user confirmation; never promise silent installation. Keep secrets and signing material out of GitHub, source, logs and chat.
+These safeguards do not reinstate routine operation-by-operation approval gates. If a genuine technical or platform blocker cannot be resolved safely within the existing scope, report the exact blocker and the smallest required unblock. Keep secrets and signing material out of GitHub, source, logs and chat.
 
 ## 9. Repository integrity and truthful reporting
 
