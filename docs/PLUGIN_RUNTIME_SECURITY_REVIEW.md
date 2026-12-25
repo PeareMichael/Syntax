@@ -83,3 +83,8 @@ Added the next implementation layer:
 ### CI recheck
 
 Earlier run `51850390362` completed `testDebugUnitTest` successfully and compiled Android instrumentation sources successfully; GitHub marked the job cancelled during/after the instrumentation-source step, so the run conclusion is not a full green. New trust/provenance tests were added after that run and require a fresh CI result. No APK assembly, signing, emulator execution, physical-device test, merge, release or publication is claimed.
+
+
+## Verification note — 2026-12-25
+
+The pre-change run `51850390362` completed the JVM test task successfully and compiled the Android instrumentation test sources successfully, but GitHub cancelled the overall job during the later instrumentation-source stage. A subsequent run `51850668865` was cancelled during Gradle cache setup when newer commits arrived; it did not execute test tasks. The current publisher/provenance test additions therefore await a clean, non-cancelled run.
