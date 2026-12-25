@@ -117,3 +117,12 @@ The 49-commit/28-path operating-contract branch audit is complete. Remaining Goa
 All 98 unique commits on contract/diagnostics-report-v1 relative to Goal -1 were individually fetched and patch-inspected. All 33 changed paths were verified present in the Goal -1 tree, with current blob SHAs recorded in the contract provenance document. The 15 unique earlier validation commits and four sibling-exclusive contract commits were also inspected.
 
 The contract/validation branch family is closed for Goal -1 provenance. The 0.2.0 candidate remains unaccepted and the main baseline remains 0.1.0-draft. Remaining Goal -1 work is the browser/recovery historical patch review, any other remaining source-family reconciliation, final authoritative read-back and owner acceptance.
+
+
+## 13. Browser/recovery branch audit completion — 25 December 2026
+
+All 93 unique commits on recovery/browser-p1-test-and-build-gates relative to Goal -1 were individually patch-inspected (40 overlap with the completed operating-contract audit; 53 were newly inspected). The 33 changed paths were reconciled: 31 are present in Goal -1; the signed development release workflow and temporary-key working-release workflow remain preserved only on the original recovery branch by documented decision.
+
+The active Goal -1 branch keeps the manual approval-gated debug/API 35 workflow and JVM-only tests. The release-oriented workflow is reference-only and still requires a separate exact build/signing plan and approval; the temporary-key push-triggered workflow is not selected. No APK build or signing operation was started.
+
+All identified branch-family unique commit sets are now patch-inspected. Goal -1 remains active pending final historical-record reconciliation, exact authoritative read-back and owner acceptance. Goal -0.5 remains accepted but inactive.

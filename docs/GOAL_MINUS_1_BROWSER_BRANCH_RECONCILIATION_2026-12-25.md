@@ -385,3 +385,21 @@ The 49 commits fall into these dispositions:
 The 28-path file review confirmed that no older source-branch file should overwrite the more complete Goal -1 code. The current contract README now explicitly distinguishes the main 0.1.0-draft baseline from the unaccepted 0.2.0 candidate on the isolated Goal -1 branch.
 
 **Disposition:** all 49 commits and 28 changed paths are reviewed and accounted for. Keep the original source branch intact. This closes this branch-family audit only; it does not close Goal -1 overall.
+
+
+## 14. Full browser/recovery branch patch audit — 25 December 2026
+
+The recovery branch comparison against Goal -1 reports 93 commits ahead, 180 behind and 33 changed paths. The 93-commit unique set was reconciled against the operating-contract branch: 40 commits overlap with that branch and were already individually patch-inspected in §13; the remaining 53 commits were then individually fetched and patch-inspected. **All 93 unique commits are now reviewed.**
+
+The 33-path file comparison was reconciled against the current Goal -1 tree. Thirty-one assets are present in the Goal -1 tree with current, more complete or explicitly reconciled content. The two absent workflow files are intentionally excluded and remain preserved on the original recovery branch:
+
+- .github/workflows/android-release-only.yml: signed development release workflow using the persistent development keystore. It has workflow_dispatch and an exact approval input, but it is intentionally not copied into the active Goal -1 branch. The canonical signing record explicitly keeps release-oriented workflows on the recovery branch as reference material. Future use still requires the exact build/signing plan and separate explicit approval.
+- .github/workflows/android-working-release.yml: temporary-key working-release workflow with historical push-triggered behaviour. It is not selected for the consolidated branch and must not be restored or run.
+
+The active Goal -1 branch retains only the manual approval-gated debug/API 35 workflow plus the JVM-only test workflow. The debug workflow requires the explicit approval input; push events do not start an APK build. The signed development workflow is not present in the active branch, and no APK build or signing operation was initiated.
+
+The 53 newly inspected commits include historical Android SDK/AVD setup, emulator storage/boot diagnostics, KVM/TCG experiments, renderer and navigation hardening, address resolver/test updates, signing setup and workflow experiments. Current source files and dated implementation evidence are retained in Goal -1. Earlier push-triggered and temporary-key workflows are superseded by the current manual gate or intentionally preserved only on their original branch.
+
+The development Android and Ed25519 identities remain verified by read-only run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730); no secret values were read or changed. Do not ask the owner to recreate or re-enter them.
+
+**Disposition:** the complete 93-commit browser/recovery branch patch audit is closed. The two excluded workflows remain preserved on their original branch, with the signed workflow explicitly approval-gated and the temporary-key workflow unselected. This does not itself authorise a build or signing operation.

@@ -437,3 +437,12 @@ Remaining Goal -1 work: individually patch-review the 98 commits ahead on contra
 The contract/validation branch-family audit is now complete: all 98 unique commits on contract/diagnostics-report-v1 relative to Goal -1 were individually fetched and patch-inspected; all 33 changed paths were verified present in Goal -1 and their current blob SHAs recorded. The 15 unique commits on validation/draft-2020-12 and the four sibling-exclusive patches were also individually inspected. Requirements/schema/fixture/validator/evidence traceability is documented.
 
 This removes the contract/validation family from the remaining patch-review list. Goal -1 remains active because full historical browser/recovery contribution review, any remaining source-family disposition, historical status reconciliation and final owner acceptance are still open.
+
+
+## 17. Browser/recovery branch audit closed — 25 December 2026
+
+The full 93-commit unique history of recovery/browser-p1-test-and-build-gates relative to Goal -1 has now been individually patch-inspected: 40 commits were shared with the operating-contract branch and reviewed there; the remaining 53 were fetched and inspected in this continuation. All 33 changed paths were reconciled: 31 assets are present in Goal -1 with selected/current content; two workflow files remain intentionally preserved only on the original recovery branch.
+
+The signed development release workflow remains reference-only and separately approval-gated; the temporary-key push-triggered working-release workflow remains unselected. Goal -1 retains the manual approval-gated debug/API 35 workflow and JVM-only test workflow. No APK build or signing operation was started.
+
+This closes the browser/recovery branch family. Together with the completed contract/validation, operating-contract, architecture, signing, readiness, Goal 0, identity and safety branch reviews, all identified branch-family unique commit sets have now been patch-inspected. Remaining Goal -1 work is final historical-record reconciliation, authoritative read-back and owner acceptance.
