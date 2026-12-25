@@ -288,7 +288,7 @@ public final class MainActivity extends Activity {
       picker.putExtra(Intent.EXTRA_MIME_TYPES,mimeTypes.toArray(new String[0]));
      }
      picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,
-         params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
+         params.getMode()==WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE);
      startActivityForResult(picker,REQUEST_FILE_CHOOSER);
      return true;
     }catch(android.content.ActivityNotFoundException|SecurityException|IllegalArgumentException error){
