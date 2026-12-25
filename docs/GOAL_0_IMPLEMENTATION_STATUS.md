@@ -398,3 +398,11 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Added JVM regression tests for IDN download URL normalization and scheme-less input rejection.
 - Read-back verified `BrowserDownloadStore.java` blob `c417fc4927d3c79b14d61e6ffb5e2d698541ad5d` and `BrowserAddressResolverTest.java` blob `a2eb019ad9e2c951b12d788289c13a8d198a2fbd`.
 - No Gradle/JUnit run has executed for this change.
+
+## Release path and chooser follow-up — 25 December 2026
+
+- Narrowed official release asset paths further: only a single safe tag segment and a single safe filename segment are accepted, with literal raw path separators. Dot-only segments, encoded separators and additional segments are rejected.
+- Added JVM regression coverage for these malformed release paths.
+- File chooser failure now resolves its callback and reports the request handled.
+- Read-back verified latest source/test blobs: `BrowserUpdateManifest.java` `01e057ef69863a4e6ab49caf7c720e780c482cf8`; `BrowserUpdateChecker.java` `6b5a8c857b19afcd9d72669745742a73d4435c40`; `BrowserUpdateCheckerTest.java` `90ef677aa6fad4c6ae04edb380f74f9141483bc3`; `MainActivity.java` `8e64aa1a061b0493645848ff38d93ba503c992cc`.
+- These changes remain uncompiled and untested at runtime.
