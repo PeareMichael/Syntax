@@ -253,13 +253,23 @@ public final class BrowserUpdateInstaller {
         }
         long updateVersion = Build.VERSION.SDK_INT >= 28
             ? update.getLongVersionCode() : update.versionCode;
+        long installedVersion = Build.VERSION.SDK_INT >= 28
+            ? installed.getLongVersionCode() : installed.versionCode;
         if (updateVersion != manifest.versionCode
             || !manifest.versionName.equals(update.versionName)) {
             throw new GeneralSecurityException("Downloaded APK version does not match its manifest.");
         }
+        if (!isStrictUpgrade(updateVersion, installedVersion)) {
+            throw new GeneralSecurityException("Downloaded APK is not newer than the installed SYNTAX version.");
+        }
         if (!sameSigners(signerDigests(update), signerDigests(installed))) {
             throw new GeneralSecurityException("Downloaded APK signing certificate does not match the installed app.");
         }
+    }
+
+    static boolean isStrictUpgrade(long candidateVersion, long installedVersion) {
+        return candidateVersion > 0L && installedVersion >= 0L
+            && candidateVersion > installedVersion;
     }
 
     private static byte[][] signerDigests(PackageInfo info) throws GeneralSecurityException {
