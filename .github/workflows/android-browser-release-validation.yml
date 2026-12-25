@@ -95,17 +95,19 @@ jobs:
           EXPECTED_CERT_COMPACT="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
           test -n "$ACTUAL_CERT_SHA256"
           test "$ACTUAL_CERT_SHA256" = "$EXPECTED_CERT_COMPACT"
-          sha256sum "$APK"
+          APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          echo "APK SHA-256: $APK_SHA256"
+          {
+            echo "## SYNTAX personal-use release validation"
+            echo "- Source commit: $GITHUB_SHA"
+            echo "- Package: com.pearemichael.syntax"
+            echo "- Version: 1 (0.1.0-foundation)"
+            echo "- Signing certificate SHA-256: $EXPECTED_CERT_SHA256"
+            echo "- APK SHA-256: $APK_SHA256"
+            echo "- APK kept on the ephemeral runner; no public artifact or release was uploaded."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove temporary signing keystore
         if: always()
         shell: bash
         run: rm -f "$RUNNER_TEMP/syntax-dev-android.p12"
-
-      - name: Upload private personal-use release candidate (not a public release)
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: syntax-personal-release-candidate
-          path: app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-          retention-days: 7
