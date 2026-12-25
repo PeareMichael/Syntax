@@ -226,6 +226,118 @@ public final class InstallerActivityTest {
     }
 
     @Test
+    public void cancellationBeforePersistenceKeepsPreviousPendingUpdate() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
+        assertTrue("Private verified-update cache should exist", directory.isDirectory() || directory.mkdirs());
+        java.io.File previousArchive = new java.io.File(directory, "syntax-update-987650-previous.apk");
+        java.io.File newArchive = new java.io.File(directory, "syntax-update-987651-cancel.apk");
+        writeTestArchive(previousArchive, new byte[] { 1, 2, 3, 4 });
+        writeTestArchive(newArchive, new byte[] { 5, 6, 7, 8 });
+        android.content.SharedPreferences prefs =
+            context.getSharedPreferences("syntax.installer.panel", Context.MODE_PRIVATE);
+        String digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        android.net.Uri previousUri = androidx.core.content.FileProvider.getUriForFile(
+            context, context.getPackageName() + ".updates", previousArchive);
+        android.net.Uri newUri = androidx.core.content.FileProvider.getUriForFile(
+            context, context.getPackageName() + ".updates", newArchive);
+        CountDownLatch operationEntered = new CountDownLatch(1);
+        CountDownLatch allowOperationToReturn = new CountDownLatch(1);
+        try {
+            assertTrue("Previous pending state should be established",
+                prefs.edit().clear().commit()
+                    && InstallerActivity.persistPendingUpdate(context, previousUri, 987650L, "0.2.2", digest));
+            BrowserUpdateManifest manifest = new BrowserUpdateManifest(
+                BrowserUpdateManifest.EXPECTED_PACKAGE, 987651L, "0.2.3",
+                "https://github.com/PeareMichael/Syntax/releases/download/v0.2.3/syntax.apk", digest);
+            InstallerActivity.DownloadSession session = new InstallerActivity.DownloadSession(
+                context, manifest, (app, update, listener) -> {
+                    operationEntered.countDown();
+                    if (!allowOperationToReturn.await(10L, TimeUnit.SECONDS)) {
+                        throw new IOException("Timed out waiting to release cancellation test.");
+                    }
+                    return newUri;
+                });
+            session.start();
+            assertTrue("Synthetic verification should reach the pre-persistence gate",
+                operationEntered.await(10L, TimeUnit.SECONDS));
+
+            session.requestCancel();
+            allowOperationToReturn.countDown();
+            long deadline = System.currentTimeMillis() + 10000L;
+            while (!session.isFinished() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10L);
+            }
+
+            assertTrue("Cancelled worker should finish", session.isFinished());
+            assertTrue("Cancellation should win before persistence", session.getFailure() instanceof InterruptedException);
+            assertEquals("No new URI should be published", null, session.getVerifiedUri());
+            assertFalse("Newly retained package should be discarded", newArchive.exists());
+            assertTrue("Previous verified package must remain", previousArchive.isFile());
+            assertEquals("Previous URI must remain recoverable", previousUri.toString(),
+                prefs.getString("pending.uri", null));
+            assertEquals("Previous version code must remain", 987650L,
+                prefs.getLong("pending.versionCode", 0L));
+            assertEquals("Previous version name must remain", "0.2.2",
+                prefs.getString("pending.versionName", null));
+            assertEquals("Previous digest must remain", digest,
+                prefs.getString("pending.sha256", null));
+        } finally {
+            allowOperationToReturn.countDown();
+            prefs.edit().clear().commit();
+            //noinspection ResultOfMethodCallIgnored
+            previousArchive.delete();
+            //noinspection ResultOfMethodCallIgnored
+            newArchive.delete();
+        }
+    }
+
+    @Test
+    public void cancellationAfterPersistenceCommitIsRejected() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
+        assertTrue("Private verified-update cache should exist", directory.isDirectory() || directory.mkdirs());
+        java.io.File archive = new java.io.File(directory, "syntax-update-987652-committed.apk");
+        writeTestArchive(archive, new byte[] { 9, 8, 7, 6 });
+        android.content.SharedPreferences prefs =
+            context.getSharedPreferences("syntax.installer.panel", Context.MODE_PRIVATE);
+        String digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+            context, context.getPackageName() + ".updates", archive);
+        try {
+            assertTrue("Test preferences should reset", prefs.edit().clear().commit());
+            BrowserUpdateManifest manifest = new BrowserUpdateManifest(
+                BrowserUpdateManifest.EXPECTED_PACKAGE, 987652L, "0.2.4",
+                "https://github.com/PeareMichael/Syntax/releases/download/v0.2.4/syntax.apk", digest);
+            InstallerActivity.DownloadSession session = new InstallerActivity.DownloadSession(
+                context, manifest, (app, update, listener) -> uri);
+            session.start();
+            long deadline = System.currentTimeMillis() + 10000L;
+            while (!session.isFinished() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10L);
+            }
+            assertTrue("Verified worker should finish", session.isFinished());
+            assertEquals("Committed URI should be retained", uri, session.getVerifiedUri());
+            session.requestCancel();
+            assertFalse("A completed commit cannot be retroactively cancelled", session.isCancelRequested());
+            assertTrue("Committed package must remain", archive.isFile());
+            assertEquals("Committed metadata must remain recoverable", uri.toString(),
+                prefs.getString("pending.uri", null));
+        } finally {
+            prefs.edit().clear().commit();
+            //noinspection ResultOfMethodCallIgnored
+            archive.delete();
+        }
+    }
+
+    private static void writeTestArchive(java.io.File archive, byte[] bytes) throws IOException {
+        try (java.io.FileOutputStream output = new java.io.FileOutputStream(archive)) {
+            output.write(bytes);
+            output.getFD().sync();
+        }
+    }
+
+    @Test
     public void retainedPackageCleanupDeletesOnlyTheExactTrustedPrivateFile() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");

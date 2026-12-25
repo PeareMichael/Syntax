@@ -121,10 +121,18 @@ public final class InstallerActivity extends Activity {
             }
         }
 
+        private final Object stateLock = new Object();
+
         void requestCancel() {
-            cancelRequested = true;
-            status = "Cancelling download safely…";
-            publish();
+            boolean accepted;
+            synchronized (stateLock) {
+                accepted = !finished && !cancelRequested;
+                if (accepted) {
+                    cancelRequested = true;
+                    status = "Cancelling download safely…";
+                }
+            }
+            if (accepted) publish();
         }
 
         boolean isFinished() { return finished; }
@@ -151,27 +159,37 @@ public final class InstallerActivity extends Activity {
             Exception problem = null;
             try {
                 result = operation.execute(appContext, update, this);
-                // Close the cancellation window between verification and durable persistence.
-                if (cancelRequested) {
-                    BrowserUpdateInstaller.discardRetainedUpdate(appContext, result);
-                    result = null;
-                    throw new InterruptedException("Update verification cancelled.");
-                }
-                if (!persistPendingUpdate(appContext, result, update.versionCode,
-                        update.versionName, update.sha256)) {
-                    BrowserUpdateInstaller.discardRetainedUpdate(appContext, result);
-                    result = null;
-                    throw new java.io.IOException("Verified update could not be saved for recovery.");
-                }
             } catch (Exception error) {
                 problem = error;
             }
-            verifiedUri = result;
-            failure = problem;
-            finished = true;
-            if (problem instanceof InterruptedException) status = "Download cancelled safely.";
-            else if (problem != null) status = "Download or verification failed: " + safeFailureMessage(problem);
-            else status = "Update " + update.versionName + " verified and retained.";
+
+            // Cancellation and the durable preference commit share one lock. Exactly one
+            // transition wins: cancellation discards the new file, or persistence commits
+            // and marks the session finished before a later cancel request can be accepted.
+            synchronized (stateLock) {
+                if (cancelRequested) {
+                    if (result != null) {
+                        BrowserUpdateInstaller.discardRetainedUpdate(appContext, result);
+                    }
+                    result = null;
+                    problem = new InterruptedException("Update verification cancelled.");
+                } else if (problem == null
+                        && !persistPendingUpdate(appContext, result, update.versionCode,
+                                update.versionName, update.sha256)) {
+                    if (result != null) {
+                        BrowserUpdateInstaller.discardRetainedUpdate(appContext, result);
+                    }
+                    result = null;
+                    problem = new java.io.IOException("Verified update could not be saved for recovery.");
+                }
+
+                verifiedUri = result;
+                failure = problem;
+                finished = true;
+                if (problem instanceof InterruptedException) status = "Download cancelled safely.";
+                else if (problem != null) status = "Download or verification failed: " + safeFailureMessage(problem);
+                else status = "Update " + update.versionName + " verified and retained.";
+            }
             publish();
         }
 

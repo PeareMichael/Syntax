@@ -7,6 +7,7 @@ on:
     branches:
       - implementation/android-browser-foundation
       - feature/installer-full-ui-milestone
+      - fix/installer-retained-state-lifecycle
 
 permissions:
   contents: read
