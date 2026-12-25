@@ -90,7 +90,10 @@ public final class MainActivity extends Activity {
   Button reload=button("↻",false); reload.setContentDescription("Reload");
   Button home=button("⌂",false); home.setContentDescription("Home");
   Button settings=button("⚙",false); settings.setContentDescription("Settings");
-  addNav(nav,back); addNav(nav,forward); addNav(nav,reload); addNav(nav,home); addNav(nav,settings);
+  Button addBookmark=button("☆",false); addBookmark.setContentDescription("Add bookmark");
+  Button openBookmarks=button("★",false); openBookmarks.setContentDescription("Open bookmarks");
+  addNav(nav,back); addNav(nav,forward); addNav(nav,reload); addNav(nav,home);
+  addNav(nav,addBookmark); addNav(nav,openBookmarks); addNav(nav,settings);
   root.addView(nav);
 
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
@@ -119,6 +122,8 @@ public final class MainActivity extends Activity {
   reload.setOnClickListener(v->browser.reload());
   home.setOnClickListener(v->browser.loadUrl(BrowserPreferences.getHomePage(this)));
   settings.setOnClickListener(v->showSettings());
+  addBookmark.setOnClickListener(v->addCurrentBookmark());
+  openBookmarks.setOnClickListener(v->showBookmarks());
   updateNavigation();
   Bundle saved=state==null?null:state.getBundle("syntax.web_state");
   if(saved==null||browser.restoreState(saved)==null) browser.loadUrl(BrowserPreferences.getHomePage(this));
@@ -183,6 +188,35 @@ public final class MainActivity extends Activity {
      Toast.makeText(this,"Enter a valid HTTP or HTTPS address.",Toast.LENGTH_LONG).show();
     }
    }).show();
+ }
+ private void addCurrentBookmark(){
+  if(browser==null)return;
+  BookmarkStore store=new BookmarkStore(this);
+  try{
+   long id=store.addBookmark(browser.getTitle(),browser.getUrl());
+   Toast.makeText(this,id>0?"Bookmark saved.":"Bookmark already exists or page URL is invalid.",
+      Toast.LENGTH_SHORT).show();
+  }finally{store.close();}
+ }
+ private void showBookmarks(){
+  BookmarkStore store=new BookmarkStore(this);
+  java.util.List<BookmarkStore.Bookmark> bookmarks;
+  try{bookmarks=store.getBookmarks();}finally{store.close();}
+  if(bookmarks.isEmpty()){
+   new AlertDialog.Builder(this).setTitle("Bookmarks")
+      .setMessage("No bookmarks saved yet.")
+      .setPositiveButton("OK",null).show();
+   return;
+  }
+  CharSequence[] labels=new CharSequence[bookmarks.size()];
+  for(int i=0;i<bookmarks.size();i++){
+   BookmarkStore.Bookmark item=bookmarks.get(i);
+   labels[i]=item.title+"\\n"+item.url;
+  }
+  new AlertDialog.Builder(this).setTitle("Bookmarks")
+      .setItems(labels,(dialog,which)->{
+       if(browser!=null)browser.loadUrl(bookmarks.get(which).url);
+      }).setNegativeButton("Close",null).show();
  }
  private void loadAddress(){
   String url=BrowserAddressResolver.resolve(address.getText().toString());
