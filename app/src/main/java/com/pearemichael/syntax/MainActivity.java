@@ -42,7 +42,7 @@ public final class MainActivity extends Activity {
  private final java.util.HashSet<WebView> failedMainFrameLoads=new java.util.HashSet<>();
  private int selectedTab=0;
  private LinearLayout browserContainer;
- private Button tabsButton,downloadsButton,reloadButton;
+ private Button tabsButton,reloadButton;
  private final java.util.HashSet<WebView> loadingTabs=new java.util.HashSet<>();
  private static final int REQUEST_SITE_MEDIA=7101, REQUEST_SITE_LOCATION=7102;
  private static final int REQUEST_INSTALL_PERMISSION=7103;
@@ -93,11 +93,25 @@ public final class MainActivity extends Activity {
    return insets;
   });
 
-  LinearLayout addressRow=new LinearLayout(this);
-  addressRow.setGravity(Gravity.CENTER_VERTICAL);
+  // Chrome-inspired compact mobile toolbar: navigation, omnibox, tab switcher and menu.
+  LinearLayout toolbar=new LinearLayout(this);
+  toolbar.setGravity(Gravity.CENTER_VERTICAL);
+  toolbar.setOrientation(LinearLayout.HORIZONTAL);
+
+  back=button("‹",false);
+  back.setContentDescription("Back");
+  forward=button("›",false);
+  forward.setContentDescription("Forward");
+  LinearLayout.LayoutParams navButtonParams=new LinearLayout.LayoutParams(dp(38),dp(44));
+  navButtonParams.rightMargin=dp(3);
+  toolbar.addView(back,navButtonParams);
+  LinearLayout.LayoutParams forwardParams=new LinearLayout.LayoutParams(dp(38),dp(44));
+  forwardParams.rightMargin=dp(5);
+  toolbar.addView(forward,forwardParams);
+
   address=new EditText(this);
   address.setSingleLine(true);
-  address.setTextSize(15);
+  address.setTextSize(14);
   address.setTextColor(TEXT);
   address.setHintTextColor(Color.rgb(183,176,194));
   address.setHint(R.string.address_hint);
@@ -105,52 +119,30 @@ public final class MainActivity extends Activity {
   address.setImeOptions(EditorInfo.IME_ACTION_GO);
   address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
   address.setSelectAllOnFocus(true);
-  address.setPadding(dp(14),0,dp(10),0);
-  address.setBackground(rounded(SURFACE,dp(14)));
-  addressRow.addView(address,new LinearLayout.LayoutParams(0,dp(48),1f));
-  Button go=button("Go",true);
-  go.setContentDescription("Go to address");
-  LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(dp(58),dp(48));
-  gp.leftMargin=dp(8);
-  addressRow.addView(go,gp);
-  root.addView(addressRow);
+  address.setPadding(dp(13),0,dp(8),0);
+  address.setBackground(rounded(SURFACE,dp(24)));
+  toolbar.addView(address,new LinearLayout.LayoutParams(0,dp(44),1f));
 
-  LinearLayout nav=new LinearLayout(this);
-  nav.setGravity(Gravity.CENTER_VERTICAL);
-  nav.setPadding(0,dp(7),0,dp(7));
-  back=button("‹",false); back.setContentDescription("Back");
-  forward=button("›",false); forward.setContentDescription("Forward");
-  Button reload=button("↻",false); reload.setContentDescription("Reload"); reload.setId(R.id.browser_reload); reloadButton=reload;
-  Button home=button("⌂",false); home.setContentDescription("Home");
-  Button settings=button("⚙",false); settings.setContentDescription("Settings");
-  Button addBookmark=button("☆",false); addBookmark.setContentDescription("Add bookmark");
-  Button openBookmarks=button("★",false); openBookmarks.setContentDescription("Open bookmarks");
-  Button openHistory=button("◷",false); openHistory.setContentDescription("Open history");
-  addNav(nav,back); addNav(nav,forward); addNav(nav,reload); addNav(nav,home);
-  root.addView(nav);
+  reloadButton=button("↻",false);
+  reloadButton.setId(R.id.browser_reload);
+  reloadButton.setContentDescription("Reload");
+  LinearLayout.LayoutParams compactButton=new LinearLayout.LayoutParams(dp(40),dp(44));
+  compactButton.leftMargin=dp(4);
+  toolbar.addView(reloadButton,compactButton);
 
-  LinearLayout actions=new LinearLayout(this);
-  actions.setGravity(Gravity.CENTER_VERTICAL);
-  addNav(actions,addBookmark); addNav(actions,openBookmarks);
-  addNav(actions,openHistory); addNav(actions,settings);
-  root.addView(actions);
-
-  LinearLayout tabControls=new LinearLayout(this);
-  tabControls.setGravity(Gravity.CENTER_VERTICAL);
-  tabsButton=button("Tabs (1)",false);
+  tabsButton=button("▢ 1",false);
+  tabsButton.setTextSize(15);
   tabsButton.setContentDescription("Show open tabs");
-  downloadsButton=button("Downloads",false);
-  downloadsButton.setContentDescription("Show downloads");
-  Button newTab=button("+",false);
-  newTab.setContentDescription("Open a new tab");
-  tabControls.addView(tabsButton,new LinearLayout.LayoutParams(0,dp(48),1f));
-  LinearLayout.LayoutParams downloadsParams=new LinearLayout.LayoutParams(0,dp(44),1f);
-  downloadsParams.leftMargin=dp(6);
-  tabControls.addView(downloadsButton,downloadsParams);
-  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(dp(48),dp(48));
-  newTabParams.leftMargin=dp(6);
-  tabControls.addView(newTab,newTabParams);
-  root.addView(tabControls);
+  LinearLayout.LayoutParams tabsParams=new LinearLayout.LayoutParams(dp(43),dp(44));
+  tabsParams.leftMargin=dp(3);
+  toolbar.addView(tabsButton,tabsParams);
+
+  Button menuButton=button("⋮",false);
+  menuButton.setTextSize(22);
+  menuButton.setContentDescription("Browser menu");
+  LinearLayout.LayoutParams menuParams=new LinearLayout.LayoutParams(dp(36),dp(44));
+  toolbar.addView(menuButton,menuParams);
+  root.addView(toolbar);
 
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
   progress.setMax(100);
@@ -164,16 +156,15 @@ public final class MainActivity extends Activity {
   root.addView(browserContainer,new LinearLayout.LayoutParams(-1,0,1f));
   setContentView(root);
 
-  go.setOnClickListener(v->loadAddress());
   address.setOnEditorActionListener((v,id,event)->{
    boolean enter=event!=null&&event.getKeyCode()==KeyEvent.KEYCODE_ENTER
       &&event.getAction()==KeyEvent.ACTION_DOWN;
    if(id==EditorInfo.IME_ACTION_GO||enter){loadAddress();return true;}
    return false;
   });
-  back.setOnClickListener(v->{if(browser.canGoBack())browser.goBack();updateNavigation();});
-  forward.setOnClickListener(v->{if(browser.canGoForward())browser.goForward();updateNavigation();});
-  reload.setOnClickListener(v->{
+  back.setOnClickListener(v->{if(browser!=null&&browser.canGoBack())browser.goBack();updateNavigation();});
+  forward.setOnClickListener(v->{if(browser!=null&&browser.canGoForward())browser.goForward();updateNavigation();});
+  reloadButton.setOnClickListener(v->{
    if(browser==null)return;
    if(loadingTabs.remove(browser)){
     failedMainFrameLoads.add(browser);
@@ -182,14 +173,8 @@ public final class MainActivity extends Activity {
     updateReloadButton(false);
    }else browser.reload();
   });
-  home.setOnClickListener(v->browser.loadUrl(BrowserPreferences.getHomePage(this)));
-  settings.setOnClickListener(v->showSettings());
-  addBookmark.setOnClickListener(v->addCurrentBookmark());
-  openBookmarks.setOnClickListener(v->showBookmarks());
-  openHistory.setOnClickListener(v->showHistory());
   tabsButton.setOnClickListener(v->showTabs());
-  downloadsButton.setOnClickListener(v->showDownloads());
-  newTab.setOnClickListener(v->createTab(BrowserPreferences.getHomePage(this),true));
+  menuButton.setOnClickListener(v->showBrowserMenu(menuButton));
   BrowserTabSessionStore.Session session=new BrowserTabSessionStore(this)
       .load(BrowserPreferences.getHomePage(this));
   for(int i=0;i<session.urls.size();i++) createTab(session.urls.get(i),false);
@@ -686,12 +671,36 @@ public final class MainActivity extends Activity {
  }
  private void updateTabCount(){
   if(tabsButton!=null){
-   tabsButton.setText("Tabs ("+tabs.size()+")");
+   tabsButton.setText("▢ "+tabs.size());
    tabsButton.setContentDescription("Show "+tabs.size()+" open tabs");
   }
  }
  private void saveTabSession(){
   new BrowserTabSessionStore(this).save(tabUrls,selectedTab);
+ }
+ private void showBrowserMenu(View anchor){
+  android.widget.PopupMenu popup=new android.widget.PopupMenu(this,anchor);
+  popup.getMenu().add(0,1,0,"New tab");
+  popup.getMenu().add(0,2,1,"Home");
+  popup.getMenu().add(0,3,2,"Add bookmark");
+  popup.getMenu().add(0,4,3,"Bookmarks");
+  popup.getMenu().add(0,5,4,"History");
+  popup.getMenu().add(0,6,5,"Downloads");
+  popup.getMenu().add(0,7,6,"Settings");
+  popup.setOnMenuItemClickListener(item->{
+   if(browser==null)return false;
+   switch(item.getItemId()){
+    case 1:createTab(BrowserPreferences.getHomePage(this),true);return true;
+    case 2:browser.loadUrl(BrowserPreferences.getHomePage(this));return true;
+    case 3:addCurrentBookmark();return true;
+    case 4:showBookmarks();return true;
+    case 5:showHistory();return true;
+    case 6:showDownloads();return true;
+    case 7:showSettings();return true;
+    default:return false;
+   }
+  });
+  popup.show();
  }
  private void showDownloads(){
   BrowserDownloadStore store=new BrowserDownloadStore(this);
