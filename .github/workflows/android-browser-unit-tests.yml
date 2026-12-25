@@ -55,8 +55,8 @@ jobs:
           test -n "$APP_VERSION_NAME"
           RELEASE_WORKFLOW=".github/workflows/android-browser-personal-release.yml"
           grep -Fq "versionCode='$APP_VERSION_CODE' versionName='$APP_VERSION_NAME'" "$RELEASE_WORKFLOW"
-          grep -Fq "VERSION_CODE=\\"$APP_VERSION_CODE\\"" "$RELEASE_WORKFLOW"
-          grep -Fq "VERSION_NAME=\\"$APP_VERSION_NAME\\"" "$RELEASE_WORKFLOW"
+          grep -Fq "VERSION_CODE=\"$APP_VERSION_CODE\"" "$RELEASE_WORKFLOW"
+          grep -Fq "VERSION_NAME=\"$APP_VERSION_NAME\"" "$RELEASE_WORKFLOW"
           grep -Fq "Version: $APP_VERSION_CODE ($APP_VERSION_NAME)" "$RELEASE_WORKFLOW"
           grep -Fq "release-evidence/syntax-$APP_VERSION_NAME.apk" "$RELEASE_WORKFLOW"
       - name: Run JVM unit tests only (no APK assembly or emulator)
