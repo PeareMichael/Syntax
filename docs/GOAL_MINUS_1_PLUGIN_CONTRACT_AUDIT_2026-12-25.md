@@ -175,3 +175,22 @@ The reference-plugin document uses provisional IDs `com.pearemichael.syntax.univ
 ## 7. Safety and non-acceptance
 
 No plugin runtime, production package parser/extractor, publisher trust store, production key, plugin installer, plugin update system or diagnostics plugin was implemented by this audit. No private key was read. No signing, release, deployment, APK build, merge, branch deletion or history rewrite was performed.
+
+
+## 8. Correction progress — 25 December 2026
+
+The following findings have been corrected in the Goal -1 branch; the next contract-validation run is still required:
+
+- **C-01 lifecycle diagnostics capability parity — source corrected.** The protocol schema now includes `diagnostics.report.present` in both lifecycle grant/change enums. Two positive lifecycle event fixtures were added. The Python validator now compares catalogue capability IDs with both event allowlists. Fresh Python/Ajv CI evidence is pending.
+- **C-04 Unicode fixture wording — corrected.** The case now says the non-ASCII paths are rejected by the ASCII-only rule before NFC-collision processing; it no longer claims the NFC collision itself is exercised.
+- **C-05 trust-state fixture wording — corrected.** Unknown/revoked cases now explicitly describe the test verifier stub and placeholder signature, not a real valid signature.
+- **C-06 health summary — documentation corrected.** The v1 health summary is status-only and does not expose numeric quota or storage values.
+- **C-07 plugin IDs — reference architecture corrected.** The canonical planned IDs are now used in the reference-plugin document.
+
+Still unresolved:
+- **C-02 resource ceilings** between package specification, schema and candidate parser.
+- **C-03 directory entries/data descriptors** between package specification and strict parser profile.
+- Java probe broad exception catch, unused pinned path, absent root-size/gap checks and rejection-code assertions.
+- A fresh validation run for the diagnostics lifecycle changes and any subsequent contract-profile changes.
+
+Current Goal -1 branch head at this update: `1aa595a409d8dc9ae09599c133ca3f9bc1c6a803`. The draft PR #10 has 58 changed files across 54 commits and remains open/draft against `main`; it has not been merged.
