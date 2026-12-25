@@ -1,50 +1,58 @@
 # SYNTAX updater integration readiness
 
-**Status:** Partial updater integration is present, but the end-to-end updater is not release-ready. No APK build, signing operation, publisher-key generation/configuration, or release has been performed.
+**Status:** Updater source integration is improved and the current JVM regression workflow passes. The updater is **not end-to-end or release ready**. No APK was built, no signing operation was performed, and no publisher key was generated or configured.
 
-## Existing implementation
+## Implemented source behaviour
 
-- `BrowserUpdateChecker` discovers the latest official GitHub release, validates trusted HTTPS endpoints and verifies the signed manifest against the pinned publisher public-key resource.
-- `BrowserUpdateManifest` performs strict manifest parsing, RSA/SHA-256 signature verification, package/version checks and APK digest verification.
-- `BrowserUpdateInstaller` downloads with Android DownloadManager, reports progress through a listener, supports cooperative cancellation during polling, checks the APK digest/package/version/installed signing certificate, and returns a DownloadManager content URI for Android's installer.
-- The settings screen already exposes **Check for updates**. Discovery and download run on worker threads.
-- The download dialog now displays progress and offers cancellation. The worker is interrupted when the Activity is destroyed.
-- Before installer handoff, the Activity persists the expected version and staged URI. On resume/installer return it compares the installed version with the expected version and reports success or failure.
-- The public resource `browser_update_public_key` remains intentionally empty. The updater fails closed until the owner explicitly approves the publisher identity and public-key configuration.
+- `BrowserUpdateChecker` discovers the latest official GitHub release and validates trusted HTTPS endpoints and the signed manifest against the pinned publisher public-key resource.
+- `BrowserUpdateManifest` performs strict manifest parsing, RSA/SHA-256 signature verification, package/version checks and APK digest verification. Digest reads support cooperative cancellation.
+- `BrowserUpdateInstaller` downloads through Android DownloadManager, reports progress, supports cooperative cancellation during polling and staged-file copying, and checks APK digest, package/version and installed signing certificate before returning a content URI.
+- Before showing the verified-update confirmation, `MainActivity` persists the staged URI, version code/name and creation timestamp. Recovery accepts only complete metadata within a 30-minute window. Incomplete, invalid or expired state is cleared; a staged URI is discarded when it can be safely identified.
+- The unknown-source permission flow retains the verified update across Activity/process recreation and resumes when permission is granted. A settings-launch failure clears the pending verified update and reports the failure.
+- Before launching Android's package installer, the expected version, staged URI, handoff time and monotonically advancing handoff generation are synchronously persisted. A persistence failure prevents launch.
+- Installer launch failures (`ActivityNotFoundException`, `SecurityException` and `IllegalArgumentException`) are handled by clearing handoff state and cleaning the staged download.
+- Installer results and delayed verification carry a handoff generation. Verification ignores callbacks whose generation no longer matches the active handoff. Installed-version inspection, not the Activity result alone, determines success.
+- Terminal installer outcomes clear persisted handoff state and discard the staged download. The shared verified-state cleanup also removes the permission-wait flag.
 
-## Remaining work from source audit
+## Current JVM test evidence
 
-1. **Cancellation coverage (partially improved):** cancellation is now checked while copying the downloaded APK into the verification archive and throughout SHA-256 digest reads, in addition to DownloadManager polling. Package/signature inspection and all Android I/O cancellation edges still need device-level validation.
-2. **Installer-result semantics (partially improved):** expected version, staged URI, handoff time and installer return/result are persisted. The installed version takes precedence over the installer activity result; a successful installer activity return does not itself claim success. A cancellation result gets a short settling window for package replacement, and unresolved states remain pending until a later resume/recheck or timeout. Validate actual PackageInstaller behaviour on-device, including process death/relaunch and delayed package replacement.
-3. **Pre-installer lifecycle persistence (confirmed source gap):** the verified `pendingUpdateUri`, version code and version name are held only in Activity fields until installer handoff. If the Activity/process is recreated while the verified-update confirmation or unknown-source permission screen is open, that in-memory state is lost and the staged DownloadManager item may be orphaned. Persist a distinct pre-handoff state and restore/clean it safely, with lifecycle tests.
-4. **Installer handoff failure handling (confirmed source gap):** `launchUpdateInstaller()` catches `ActivityNotFoundException` only. Other expected launch failures such as `SecurityException` can escape while persisted handoff metadata remains. Harden the failure path and verify metadata/download cleanup without deleting a URI after Android has accepted the handoff.
-5. **Activity lifecycle and callback ordering:** the raw worker still captures the Activity for progress/completion callbacks. Destruction interrupts it, but rotation/recreation and duplicate update actions need explicit handling. The delayed post-installer verification also carries the old result code without a handoff-generation token; protect a newer handoff from a stale delayed callback.
-6. **Staged-download cleanup:** verify cleanup for every failure/cancel path, permission denial, installer cancellation, process death and stale pending state. Do not delete a staged APK while Android may still be consuming it.
-7. **Focused tests:** JVM coverage now includes cancellation before/during digest reads and installer state decisions. Still add coverage for progress, DownloadManager cleanup, permission denial/handoff, duplicate actions, lifecycle/process recreation and Android installer integration. JVM tests alone cannot establish Android installer behaviour.
-6. **Physical-device acceptance:** validate update discovery, signed-manifest rejection cases, download/cancel, Android's confirmation UI, app-data continuity, and actual installed-version verification on the phone. No Termux testing is part of this plan.
-7. Keep app-updater trust separate from the Android APK signing identity and future plugin-publisher trust.
+GitHub Actions workflow **#87** (run ID `51804656092`) completed successfully on branch `syntax/goal0-tab-address-updater-prep`, commit `3f838c31b792446a5d5f102791532a02b262475c`. Its JUnit XML artifact (artifact ID `17856375640`) was downloaded and inspected.
+
+**Exact result: 75 tests, 75 passed, 0 failures, 0 errors, 0 skipped.**
+
+| JUnit suite | Tests | Passed |
+|---|---:|---:|
+| `BrowserAddressResolverTest` | 50 | 50 |
+| `BrowserTabSelectionTest` | 2 | 2 |
+| `BrowserUpdateCheckerTest` | 9 | 9 |
+| `BrowserUpdateHandoffStateTest` | 5 | 5 |
+| `BrowserUpdateInstallStateTest` | 5 | 5 |
+| `BrowserUpdateManifestCancellationTest` | 4 | 4 |
+| **Total** | **75** | **75** |
+
+The handoff-state tests cover recovery-window boundaries, incomplete metadata rejection, generation advancement/wrap and stale callback fencing. These are JVM tests; they do not exercise Android Activity recreation, DownloadManager, Android's package installer or actual package replacement.
+
+## Remaining validation and acceptance work
+
+1. **Physical-phone lifecycle validation:** test verified-update recovery after Activity recreation/process death, permission settings return/denial, installer launch failure, installer cancellation and delayed package replacement on the Android device. No Termux or emulator testing is required for this acceptance path.
+2. **Android installer integration:** confirm Android's user-facing install confirmation, URI read access, package replacement behaviour, app-data continuity and post-install version verification. The JVM workflow is not a substitute for this.
+3. **Worker/lifecycle review:** the download worker and Activity-bound progress/completion handling still need real lifecycle validation for rotation, Activity destruction and rapid repeated actions. Confirm no callback touches a destroyed Activity and no staged download is removed while Android is consuming it.
+4. **Cleanup verification:** exercise cancellation, permission denial, process death, installer cancellation, timeout and all failure paths on-device; confirm DownloadManager records and staged files are not orphaned or removed prematurely.
+5. **Publisher trust setup:** the public resource `browser_update_public_key` remains intentionally empty. Signed update verification remains fail-closed until the owner explicitly approves the dedicated publisher identity and public-key configuration.
+6. **Signed personal-use release:** only after source review, owner approval of publisher-key setup, and successful device acceptance may a personal-use signed APK be built. Android's confirmation UI remains mandatory; silent installation is not intended.
 
 ## Security boundary
 
-The updater publisher RSA key is distinct from the Android APK signing key and any plugin publisher key. Do not generate, store, configure, rotate or expose a private publisher key without the owner's explicit approval. The updater remains fail-closed while the trusted public key is absent. A checksum without an authenticated manifest is not publisher authentication. Android's user-confirmed package installer remains mandatory; no silent-install or security bypass is intended.
+The updater publisher RSA identity is separate from Android APK signing and any future plugin-publisher identity. Do not generate, store, configure, rotate or expose a private publisher key without the owner's explicit approval. A checksum without an authenticated manifest is not publisher authentication. Do not bypass Android's installer confirmation.
 
-## Acceptance gate
+## Acceptance checklist
 
-- [ ] Owner explicitly approves creation/custody of a dedicated updater publisher identity.
-- [ ] Public-key fingerprint and encoded public key are reviewed and configured.
-- [ ] Signed release manifest is produced by a controlled process and independently verified.
-- [ ] Source audit and focused regression tests pass.
-- [ ] End-to-end tests cover discovery through installer handoff, cancellation and failure cleanup.
-- [ ] Physical-phone update test confirms Android confirmation and app-data continuity.
-- [ ] Post-install verification confirms the expected version is actually running.
-- [ ] Only after source review and test acceptance may the signed personal-use APK be built.
-
-## Verified test evidence
-
-- GitHub Actions workflow run **#68** (run ID `51802617361`) on commit `61dc981bd9d5d403f0096b793083745384005765` completed successfully. Its uploaded JUnit XML artifact (artifact ID `17854894488`) was downloaded and inspected: **70 tests, 70 passed, 0 failures, 0 errors, 0 skipped**. It validates the readiness-document commit and reruns the same five suites.
-- GitHub Actions workflow run **#67** (run ID `51802369218`) on commit `9f280947fbd42fcc30a4bb7c3abf30f3f933cf85` completed successfully.
-- The uploaded JUnit XML artifact (`syntax-browser-unit-test-reports`, artifact ID `17855541193`) was downloaded and inspected. Exact totals: **70 tests, 70 passed, 0 failures, 0 errors, 0 skipped**.
-- Suite breakdown: `BrowserAddressResolverTest` 50; `BrowserTabSelectionTest` 2; `BrowserUpdateCheckerTest` 9; `BrowserUpdateInstallStateTest` 5; `BrowserUpdateManifestCancellationTest` 4.
-- The new tests verify the pure-Java cancellation checks in digest verification and the pure-Java installer-state decision rules. They do not exercise Android DownloadManager, PackageInstaller, Activity lifecycle, or real APK installation.
-- This workflow runs JVM unit tests only. It does **not** build an APK, exercise Android's installer, validate a physical phone, or prove the updater works end to end.
-- The publisher public-key resource is still empty, so signed update verification is intentionally unavailable until the approval gate is completed.
+- [x] Pre-installer verified state is persisted and has bounded recovery.
+- [x] Installer handoff state is persisted before launch.
+- [x] Expected installer-launch failures clear pending state and staged downloads.
+- [x] Stale delayed callbacks are fenced by handoff generation.
+- [x] JVM workflow passes with inspected JUnit XML: 75/75.
+- [ ] Physical-phone Activity/process lifecycle and permission recovery verified.
+- [ ] Android installer confirmation, package replacement and app-data continuity verified.
+- [ ] Publisher identity/public key explicitly approved and configured.
+- [ ] Signed personal-use release reviewed, approved and built.
