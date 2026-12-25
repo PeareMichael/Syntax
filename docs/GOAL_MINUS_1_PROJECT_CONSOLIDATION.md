@@ -16,7 +16,7 @@ The outcome must be one coherent, traceable project baseline and one authoritati
 
 **Preserve first. Understand second. Reconcile third. Review and improve fourth. Remove only after proof.**
 
-Goal 0 remains the next product priority after Goal -1 exits. Goal -1 does not replace, reduce or silently redefine Goal 0.
+Goal -0.5 — Two-Device Parallel Development Plan — follows Goal -1 and must be completed before Goal 0 implementation begins. Goal -1 does not replace, reduce or silently redefine Goal 0.
 
 ## 2. What is in scope
 
@@ -130,6 +130,7 @@ Deliver:
 7. Reproducible test instructions and exact evidence from the consolidated commit.
 8. A list of remaining gaps, known limitations and the next Goal 0 tasks in priority order.
 9. A recovery note sufficient for a future chat/session to resume without repeating the audit.
+10. A hand-off into Goal -0.5 with the verified repository baseline, unresolved interface decisions and explicit boundary that the separate plugin repository remains untouched until Goal -1 is accepted.
 
 Read back every authoritative GitHub change and record exact branch, commit SHA, file path and blob SHA. No work is complete merely because a file was written or a workflow was configured.
 
