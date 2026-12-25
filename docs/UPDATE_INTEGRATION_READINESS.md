@@ -251,3 +251,13 @@ Preflight trigger commit: publisher-key rotation is installed and the owner has 
 
 
 Owner confirmed replacement secret updated after corrected 3072-bit key handoff. Trigger guarded updater signing preflight only; do not build or release APK.
+
+
+### Publisher key rotation — 25 December 2026 (verified locally)
+
+- Replaced the updater publisher RSA key pair after the prior GitHub Actions secret failed PEM parsing.
+- Generated a fresh 3072-bit RSA private key locally; OpenSSL `pkey -check` reported `Key is valid`.
+- Derived the public key from that private key and verified a SHA-256 signature round-trip locally (`Verified OK`).
+- Updated app-pinned `browser_update_public_key` on this branch; GitHub read-back exactly matches the locally derived public key (commit `d985145413a9876bc475fc8b1db8c9ffcc5bd89c`).
+- Android application signing identity unchanged. No APK build, release, or deployment performed.
+- Next gate: owner must replace GitHub Actions secret `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM` with the complete new PEM value, then rerun guarded preflight. Do not proceed to APK build until the preflight passes.
