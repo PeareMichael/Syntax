@@ -130,3 +130,15 @@ Automated verification:
 - An earlier run failed because the legacy-updater cleanup also removed the Clear Browsing Data method; that method was restored from the approved baseline, and the successful run above validates the corrected source.
 
 Still outstanding: execute the instrumentation UI test on an appropriate device, validate the installer/update lifecycle and complete themed screens on the Galaxy A14, finish the full-app visual consistency review, and conduct the Device 2 PMS integration/joint review after Device 1 acceptance. No APK was built or signed, no release was published, and no branch was merged.
+
+## Latest UI and Android 15 layout checkpoint — 25 December 2026
+
+Latest source head: `2a6c7d9871ad01e2f6c07a482322da03d98cc9b7` on `feature/installer-full-ui-milestone` (draft PR [#17](https://github.com/PeareMichael/Syntax/pull/17)).
+
+- Extended the shared black/green theme with muted green control states, activated controls, subtle interaction highlights and matching hint colours across the app and alert dialogs.
+- Added Android 11+ edge-to-edge system-bar and display-cutout inset handling to the Installer & Updates screen. This is important for the Android 15 / API 35 target device and keeps the header, scroll area and bottom controls clear of system UI.
+- Preserved the approved browser layout and shared browser navigation/dialog behaviours.
+
+Latest validation: [workflow run 51842395759](https://github.com/PeareMichael/Syntax/actions/runs/51842395759) completed successfully on this exact source head. The downloaded XML reports confirm **75 JVM tests passed, 0 failures, 0 errors, 0 skipped**. Android instrumentation test sources compiled successfully. The workflow does not assemble an APK or execute instrumentation tests. No APK build/sign/release, publication, merge or physical-phone test occurred.
+
+The remaining acceptance work is full visual inspection on the Galaxy A14, physical installer/update lifecycle testing (including Android's install permission and confirmation, cancel/retry, retained package recovery), execution of the installer instrumentation test on a device, and the final Device 2 PMS integration/joint review after this milestone is accepted.
