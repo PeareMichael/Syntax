@@ -82,7 +82,7 @@ Additional installer interface behaviour: a Cancel download control is shown onl
 
 ## Device 2 coordination checkpoint — 25 December 2026
 
-Device 2 has completed its assigned PMS 0.1–0.6 implementation and stopped for owner review on independent branch `work/plugin-management-device-2`, head `2c4652cd094d20b27883c9dc9d94df4a2ef6148b`.
+The legacy same-repository copy `work/plugin-management-device-2` is not the canonical Device 2 workstream. The canonical Device 2 SDK/contract work is in `PeareMichael/Syntax-plugin-foundation`, branch `device-2/v0.7-host-integration-prep`; its current head and immutable contract pin are recorded in the later PMS provenance/reconciliation section.
 
 Verified evidence:
 - PMS closeout: `docs/PLUGIN_MANAGEMENT_CLOSEOUT_2026-12-25.md`.
@@ -91,7 +91,7 @@ Verified evidence:
 - Instrumented PMS UI test and physical-phone validation remain outstanding.
 - PMS 0.5 is a fake/test adapter contract only; it is not a production plugin package installer. Plugin execution/runtime and marketplace are out of scope.
 
-Integration sequencing: keep Device 2 independent while Device 1 completes this installer/full-app-theme milestone. After Device 1 milestone acceptance, bring the Device 2 PMS changes into a controlled integration review, inspect compatibility and conflicts, run combined regression checks, and conduct the planned owner review. No merge or cross-branch integration is authorised by this checkpoint.
+Integration sequencing: keep Device 2 independent. Its current host-integration handoff explicitly remains blocked pending a real Device 1 runtime, broker, trust/admission implementation and approved host test-install route. A future integration decision requires a separate explicit owner review and a new immutable contract pin; completion of this installer milestone alone does not authorize importing Device 2 changes.
 
 
 ## Device 1 follow-on implementation checkpoint — 25 December 2026
@@ -109,7 +109,7 @@ Verification:
 - Expanded test run [51840818980](https://github.com/PeareMichael/Syntax/actions/runs/51840818980) was running against `b0ce08c47cb688fdf084e71648c90cc97174368e` at the time of this checkpoint. It includes the instrumentation-source compile step. The later cancellation-message correction is a source change after that run began; a fresh run is required before recording final CI status.
 - No APK was assembled or signed, no release was published, and no phone validation was performed by these CI runs.
 
-Remaining milestone work: complete CI on the latest source head, continue full-app visual consistency and lifecycle/security review, and obtain physical Galaxy A14 validation of the installer and themed screens. Device 2 PMS remains independent and will be integrated only after this milestone is accepted, followed by a joint review.
+Remaining milestone work: complete CI on the latest source head, continue full-app visual consistency and lifecycle/security review, and retain physical Galaxy A14 validation as owner-run testing after an explicitly approved APK build. Device 2 PMS remains an independent workstream; host integration is separately blocked and is not implied by this milestone.
 
 ## Device 1 audit and verification checkpoint — 25 December 2026
 
@@ -129,7 +129,7 @@ Automated verification:
 - This workflow does not assemble an APK, execute Android instrumentation tests, run an emulator, or validate on a physical device.
 - An earlier run failed because the legacy-updater cleanup also removed the Clear Browsing Data method; that method was restored from the approved baseline, and the successful run above validates the corrected source.
 
-Still outstanding: execute the instrumentation UI test on an appropriate device, validate the installer/update lifecycle and complete themed screens on the Galaxy A14, finish the full-app visual consistency review, and conduct the Device 2 PMS integration/joint review after Device 1 acceptance. No APK was built or signed, no release was published, and no branch was merged.
+Still outstanding: instrumented UI/runtime acceptance and full visual inspection remain unverified. Emulator testing is skipped by owner instruction; the owner will test a future APK personally after explicitly approving its build. PMS host integration remains separately blocked pending an actual host runtime and owner-approved compatibility decision. No approved deliverable APK or release has been produced in this current work.
 
 ## Latest UI and Android 15 layout checkpoint — 25 December 2026
 
@@ -141,7 +141,7 @@ Latest source head: `2a6c7d9871ad01e2f6c07a482322da03d98cc9b7` on `feature/insta
 
 Latest validation: [workflow run 51842395759](https://github.com/PeareMichael/Syntax/actions/runs/51842395759) completed successfully on this exact source head. The downloaded XML reports confirm **75 JVM tests passed, 0 failures, 0 errors, 0 skipped**. Android instrumentation test sources compiled successfully. The workflow does not assemble an APK or execute instrumentation tests. No APK build/sign/release, publication, merge or physical-phone test occurred.
 
-The remaining acceptance work is full visual inspection on the Galaxy A14, physical installer/update lifecycle testing (including Android's install permission and confirmation, cancel/retry, retained package recovery), execution of the installer instrumentation test on a device, and the final Device 2 PMS integration/joint review after this milestone is accepted.
+The remaining acceptance work is owner-run visual and installer/update lifecycle testing on the Galaxy A14 after an explicitly approved APK build. Emulator instrumentation is intentionally not part of the acceptance plan. PMS host integration requires its own future host-readiness and explicit owner review; it is not automatically sequenced after this milestone.
 
 
 ## Installer lifecycle execution checkpoint — 25 December 2026
@@ -163,7 +163,7 @@ The remaining acceptance work is full visual inspection on the Galaxy A14, physi
 - Installer instrumentation test blob: `958e1df5e9e1dcec0a6e08af2e51773ade71ee16`.
 - JVM policy coverage includes official HTTPS endpoints and redirect policy, signed-manifest parsing and tamper rejection, digest checks, strict version upgrades, package/version policy and installer outcome reconciliation.
 - Instrumentation tests currently cover dashboard panels, persisted metadata/reopen recovery, in-flight worker continuity across Activity recreation, and exact trusted-file cleanup. They do not yet exercise the complete real DownloadManager network-failure/cancellation matrix on device.
-- Android 15 emulator run [#51856670491](https://github.com/PeareMichael/Syntax/actions/runs/51856670491) is active on the exact latest head. JVM tests, debug/instrumentation APK assembly, APK metadata/signature checks and artifact upload passed; the emulator instrumentation step is still in progress. Do not count it as passed until its test step completes successfully.
+- Historical Android 15 emulator run [#51856670491](https://github.com/PeareMichael/Syntax/actions/runs/51856670491) did not provide an executed instrumentation pass; its emulator step was cancelled during workflow cleanup. Emulator runs are now intentionally skipped under the owner's instruction.
 - Physical Samsung Galaxy A14 / Android 15 validation remains outstanding. The retained non-configuration session is scoped to Activity configuration recreation; process-death continuity of an in-flight transfer is not claimed.
 
 ### Current estimated progress (not acceptance sign-off)
@@ -205,9 +205,9 @@ The approved browser and Installer & Updates layouts remain locked. No merge, pr
 ### Unrequested prior workflow run — transparent record
 
 - Before the manual-only safeguard was in place on the PR target workflow definition, PR #19 triggered full workflow run [51858397154](https://github.com/PeareMichael/Syntax/actions/runs/51858397154).
-- Its Android debug job completed APK assembly, debug-signature checks and artifact upload. Its Android 15 emulator job remained in progress at last observation.
+- Its Android debug job completed APK assembly, debug-signature checks and artifact upload. Its Android 15 emulator job later failed because `adb` could not find `emulator-5554` and timed out waiting for the emulator to boot. The debug APK artifact from this unintended CI run is not an approved user deliverable.
 - This was an unintended automatic workflow consequence, not an owner-approved build request. The resulting artifact is not being distributed or treated as the requested user-test APK. No release or publication occurred.
-- The connected GitHub action set exposed no workflow-cancel operation. The owner can cancel the still-running emulator job from the run page if it remains active.
+- The run is now completed with an overall failure due to the unavailable emulator. The current build and signed-release workflows have since been made manual-dispatch-only; no further build workflow was dispatched.
 - The workflow trigger has since been made manual-only on both PR branch and target branch. No future build workflow is to be manually dispatched by the assistant without explicit operation-specific approval.
 
 ### Acceptance boundary
@@ -294,7 +294,7 @@ The approved browser and Installer & Updates layouts remain locked. No merge, pr
 - Emulator tests remain intentionally skipped by owner instruction.
 - The assistant does not test on the owner's Galaxy A14. The owner will test a future APK personally after explicitly approving its build.
 - APK build/assembly, signing, release, publication, deployment and merge remain approval-gated. Build and signed-release workflows remain manual-dispatch-only.
-- The older unintended run [51858397154](https://github.com/PeareMichael/Syntax/actions/runs/51858397154) was still reported in progress at the latest check; its debug artifact is not an approved deliverable. Do not claim its emulator job was cancelled.
+- Superseded status: unintended run [51858397154](https://github.com/PeareMichael/Syntax/actions/runs/51858397154) completed with failure. The debug job did assemble and upload an unapproved debug artifact; the emulator job failed because `emulator-5554` was unavailable. This artifact is not an approved deliverable and must not be represented as the owner's test APK.
 - Installer runtime lifecycle acceptance, full visual/theme acceptance, browser regression acceptance and final PMS integration/contract reconciliation remain outstanding. Source presence and compile-only checks do not close those items.
 
 
@@ -371,3 +371,35 @@ The current installer branch remains at contract `0.1.0-draft` / host API `1.0.0
 - Full visual/theme acceptance: source-reviewed; rendered acceptance outstanding.
 - PMS contract reconciliation: provenance and version mismatch documented; host adoption/integration not approved and not implemented.
 - Emulator tests remain skipped. The owner will test a future APK personally after explicitly approving its build.
+
+
+## Final checkpoint after source review — 25 December 2026
+
+### Current source branch validation
+
+- [Run 51859852286](https://github.com/PeareMichael/Syntax/actions/runs/51859852286), attempt 1, completed successfully on exact source head `bf6f1b15178d20aa3fb042e66cd69471a349edf1`.
+- The single `unit-tests` job succeeded. Its log shows `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed with `BUILD SUCCESSFUL`; report upload and cleanup completed.
+- This workflow is deliberately no-emulator and no-APK-assembly. It validates JVM tests and instrumentation source compilation only.
+
+### PMS immutable contract source validation
+
+- The exact immutable Device 2 host source pin `PeareMichael/Syntax@293baa3555d3292b93427fbc203b01d3415c805f` has a successful schema/fixture validation run: [SYNTAX run 51708715008](https://github.com/PeareMichael/Syntax/actions/runs/51708715008), exact SHA `293baa3555d3292b93427fbc203b01d3415c805f`.
+- Its `schema-and-fixtures` job succeeded. Logs show the pinned contract/reference checks passed, including schema/fixture checks, transient hostile ZIP corpus generation, ZIP structural reference checks and package-shape/reference rejection checks.
+- The workflow explicitly labels the checks as reference-only: it does not execute a production parser, extract/install a package, verify a real publisher signature, execute plugin code or prove Android runtime integration.
+- Device 2's separate SDK branch run [51838186623](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/51838186623) is a successful independent workstream run on SHA `af3503a0c4f1ade525f3635d0ae0ac1fb0a50890`; its own closeout evidence remains SDK/fake-transport-side, not real host integration.
+
+### Unintended historical build run — final status
+
+- Run [51858397154](https://github.com/PeareMichael/Syntax/actions/runs/51858397154), triggered before the manual-only workflow safeguard, is now completed with overall failure.
+- The debug job did assemble APKs, run debug metadata/signature checks and upload an artifact. This was unintended and is not an approved APK deliverable.
+- The emulator job failed because ADB repeatedly reported `emulator-5554` not found and timed out waiting for emulator boot. No instrumentation pass is claimed.
+- Current build and signed-release workflow definitions remain manual-dispatch-only. No workflow dispatch was performed in this work.
+
+### Review outcome and boundaries
+
+- Installer source review: no additional confirmed defect was found in this read-only pass. The six focused installer instrumentation cases cover dashboard rendering, metadata persistence, Activity recreation, cancellation-before/after persistence and exact private-file cleanup; they compile but have not been executed.
+- Browser source review: no additional confirmed defect was found. The browser instrumentation cases cover WebView settings/render/resume, homepage validation, bookmarks, site permissions, signed update manifest/digest, downloads, tabs and history; they compile but have not been executed.
+- Theme source review confirms the black/dark-green/green palette is consistently applied in browser resources and source. Actual rendered visual acceptance remains open.
+- PMS contract/reference validation passes on the immutable 0.2.0 draft pin, but the current host branch remains on 0.1.0 draft and has no production plugin host. Do not silently adopt the newer pin or claim integration.
+- No code defect was sufficiently confirmed to justify a speculative source change in this review. Existing approved browser and installer layouts remain unchanged.
+- Emulator tests remain skipped. The owner will test the APK personally after explicitly approving its build. No new APK build, signing, release, publication, deployment or merge is authorised.
