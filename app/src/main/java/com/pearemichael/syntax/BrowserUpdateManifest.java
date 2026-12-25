@@ -1,6 +1,7 @@
 package com.pearemichael.syntax;
 
-import android.net.Uri;
+import java.net.URI;
+import java.net.URISyntaxException;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -122,18 +123,24 @@ public final class BrowserUpdateManifest {
     }
 
     private static void validateReleaseUrl(String input) throws GeneralSecurityException {
-        Uri uri = Uri.parse(input);
-        String path = uri.getPath();
-        if (!"https".equalsIgnoreCase(uri.getScheme())
-            || !"github.com".equalsIgnoreCase(uri.getHost())
-            || (uri.getPort() != -1 && uri.getPort() != 443)
-            || uri.getUserInfo() != null
-            || uri.getQuery() != null
-            || uri.getFragment() != null
-            || path == null
-            || !path.startsWith(RELEASE_PATH)
-            || !path.toLowerCase(Locale.US).endsWith(".apk")) {
-            throw new GeneralSecurityException("APK URL must be an official HTTPS SYNTAX release asset.");
+        try {
+            URI uri = new URI(input);
+            String path = uri.getPath();
+            int port = uri.getPort();
+            if (!"https".equalsIgnoreCase(uri.getScheme())
+                || !"github.com".equalsIgnoreCase(uri.getHost())
+                || (port != -1 && port != 443)
+                || uri.getUserInfo() != null
+                || uri.getQuery() != null
+                || uri.getFragment() != null
+                || path == null
+                || !path.startsWith(RELEASE_PATH)
+                || !path.toLowerCase(Locale.US).endsWith(".apk")) {
+                throw new GeneralSecurityException(
+                    "APK URL must be an official HTTPS SYNTAX release asset.");
+            }
+        } catch (URISyntaxException error) {
+            throw new GeneralSecurityException("APK release URL is malformed.", error);
         }
     }
 }
