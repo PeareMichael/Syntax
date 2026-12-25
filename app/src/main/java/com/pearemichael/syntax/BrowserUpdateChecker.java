@@ -57,6 +57,7 @@ public final class BrowserUpdateChecker {
             String host = uri.getHost();
             int port = uri.getPort();
             if (!"https".equalsIgnoreCase(scheme) || host == null
+                || uri.getRawAuthority() == null || uri.getRawAuthority().endsWith(":")
                 || uri.getUserInfo() != null || (port != -1 && port != 443)) {
                 return false;
             }
@@ -87,6 +88,7 @@ public final class BrowserUpdateChecker {
             int port = uri.getPort();
             if (!"https".equalsIgnoreCase(uri.getScheme())
                 || !"github.com".equalsIgnoreCase(uri.getHost())
+                || uri.getRawAuthority() == null || uri.getRawAuthority().endsWith(":")
                 || (port != -1 && port != 443)
                 || uri.getUserInfo() != null
                 || uri.getQuery() != null
