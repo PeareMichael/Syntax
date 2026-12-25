@@ -81,6 +81,23 @@ public final class BookmarkStore extends SQLiteOpenHelper {
         return Collections.unmodifiableList(bookmarks);
     }
 
+    /** Updates a bookmark without changing its creation timestamp. Returns false for invalid input or a duplicate URL. */
+    public boolean updateBookmark(long id, String title, String inputUrl) {
+        if (id <= 0L) return false;
+        String normalizedUrl = BrowserAddressResolver.resolveWebAddress(inputUrl);
+        if (normalizedUrl == null) return false;
+
+        String safeTitle = title == null ? "" : title.trim();
+        if (safeTitle.isEmpty()) safeTitle = normalizedUrl;
+
+        ContentValues values = new ContentValues();
+        values.put("title", safeTitle);
+        values.put("url", normalizedUrl);
+        return getWritableDatabase().updateWithOnConflict(
+            TABLE_BOOKMARKS, values, "_id = ?", new String[]{Long.toString(id)},
+            SQLiteDatabase.CONFLICT_IGNORE) == 1;
+    }
+
     public boolean deleteBookmark(long id) {
         return getWritableDatabase().delete(
             TABLE_BOOKMARKS, "_id = ?", new String[]{Long.toString(id)}) == 1;
