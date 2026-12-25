@@ -80,7 +80,7 @@ public final class PluginManagementActivity extends Activity {
             }
             for (PluginRecord record : records) {
                 Button item = button(record.displayName + "  ·  " + record.version
-                    + "\\n" + record.state.name().replace('_', ' '));
+                    + "\n" + record.state.name().replace('_', ' '));
                 item.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
                 item.setOnClickListener(view -> showDetails(record));
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(68));
@@ -98,25 +98,25 @@ public final class PluginManagementActivity extends Activity {
     private void showDetails(PluginRecord record) {
         List<String> actions = new java.util.ArrayList<>();
         if (!record.declaredCapabilities.isEmpty()) actions.add("Manage permissions");
-        if (record.state == PluginRecord.State.INSTALLED_DISABLED) actions.add("Enable");
-        else if (record.state == PluginRecord.State.ENABLED) actions.add("Disable");
+        if (record.state == PluginRecord.State.INSTALLED_DISABLED) actions.add("Mark enabled");
+        else if (record.state == PluginRecord.State.ENABLED) actions.add("Mark disabled");
         if (record.state != PluginRecord.State.INSTALL_PENDING) actions.add("Remove record");
         actions.add("Close");
 
         String message = "Package: " + record.packageName
-            + "\\nVersion: " + record.version
-            + "\\nState: " + record.state.name()
-            + "\\nCompatibility: " + (record.compatibility.isEmpty() ? "Not specified" : record.compatibility)
-            + "\\nDescription: " + (record.description.isEmpty() ? "Not specified" : record.description)
-            + "\\nDeclared capabilities: " + (record.declaredCapabilities.isEmpty()
+            + "\nVersion: " + record.version
+            + "\nState: " + record.state.name()
+            + "\nCompatibility: " + (record.compatibility.isEmpty() ? "Not specified" : record.compatibility)
+            + "\nDescription: " + (record.description.isEmpty() ? "Not specified" : record.description)
+            + "\nDeclared capabilities: " + (record.declaredCapabilities.isEmpty()
                 ? "None" : android.text.TextUtils.join(", ", record.declaredCapabilities))
-            + "\\n\\nCapabilities are denied until you explicitly grant them. Plugin code is not executed here.";
+            + "\n\nCapabilities are denied until explicitly granted. Mark enabled/disabled only changes the PMS metadata flag; no plugin code is started or stopped by this screen.";
         new AlertDialog.Builder(this).setTitle(record.displayName).setMessage(message)
             .setItems(actions.toArray(new String[0]), (dialog, which) -> {
                 String action = actions.get(which);
                 if ("Manage permissions".equals(action)) showPermissionManager(record);
-                else if ("Enable".equals(action)) updateLifecycle(record, true);
-                else if ("Disable".equals(action)) updateLifecycle(record, false);
+                else if ("Mark enabled".equals(action)) updateLifecycle(record, true);
+                else if ("Mark disabled".equals(action)) updateLifecycle(record, false);
                 else if ("Remove record".equals(action)) confirmRemoveRecord(record);
             }).setNegativeButton("Close", null).show();
     }
@@ -131,8 +131,9 @@ public final class PluginManagementActivity extends Activity {
                     new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir())
                         .get(record.id, capability);
                 String state = decision == null ? "Denied by default"
-                    : (decision.granted ? "Allowed by user" : "Denied by user");
-                Button item = button(capability + "\\n" + state);
+                    : (decision.granted ? "Allowed by user" : "Denied by user")
+                        + " · recorded " + decision.decidedAt;
+                Button item = button(capability + "\n" + state);
                 item.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
                 item.setOnClickListener(view -> showPermissionChoice(record, capability));
                 panel.addView(item, new LinearLayout.LayoutParams(-1, dp(58)));
