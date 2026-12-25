@@ -3,7 +3,7 @@
 **Goal:** Native Android browser core  
 **Repository:** `PeareMichael/Syntax`  
 **Working branch:** `implementation/android-browser-foundation`  
-**Latest verified source change:** `68b6300390ca2c2609f0e2f574e98b6116c6519d`  
+**Latest verified browser source commits:** `e84700d09dad6d6dbfec1781a74300b9bf381efd` (IDN normalization) and `390ddd843519339c3283f0131505e9df08391cc3` (resolver tests)  
 **Latest coordination record:** `14f5cba344b514df368c6687e6a5fdea72b879c5` (Device 2 V0.7 host handoff response; documentation only)  
 **Status:** Active implementation; not accepted as complete.
 
@@ -11,6 +11,7 @@
 
 - [x] Native Android Activity and Android System WebView browser shell.
 - [x] HTTP(S) address/search resolution, home, back, forward and reload.
+- [x] Internationalized domain names are normalized to ASCII/Punycode before navigation; invalid IDN hostnames remain rejected. Source and focused unit tests saved in commits `e84700d09dad6d6dbfec1781a74300b9bf381efd` and `390ddd843519339c3283f0131505e9df08391cc3`; execution of these new tests is pending.
 - [x] Persisted homepage preference and validation.
 - [x] Bookmark persistence, save/list/open/edit/delete.
 - [x] History recording, listing and clear-all.
@@ -31,15 +32,16 @@
 - [x] Instrumentation coverage added for homepage persistence/validation, bookmark CRUD/edit, history, tab-session persistence, download filename sanitisation and site permission remember/revoke.
 - [x] Instrumentation assertion added to reject remembered permission grants for insecure HTTP origins; execution remains pending with the API 35 suite.
 - [x] Instrumentation test source added for RSA-signed manifest verification, manifest tampering rejection and APK digest mismatch rejection.
-- [x] JVM unit tests pass on the latest source snapshot: unit-test workflow run #11 passed on implementation commit `db37f2acfb0d391c80dff958e3241815b5324322`; run #12 also passed on the subsequent documentation/policy-only commit `16e933d222aa1045802c1c1c9a1789dbd524b2f6` (source unchanged).
+- [x] JVM unit tests passed on earlier source snapshot: unit-test workflow run #11 passed on implementation commit `db37f2acfb0d391c80dff958e3241815b5324322`; run #12 also passed on the subsequent documentation/policy-only commit `16e933d222aa1045802c1c1c9a1789dbd524b2f6` (source unchanged). The later IDN normalization and test additions have not yet been executed.
 - [x] Earlier unit-test-only run exposed an incorrect download callback override in `MainActivity`; corrected by moving download handling to `WebView.setDownloadListener` (commit `018705dea3e3a3778b554ca56e85e2a8e85cb51c`). The corrected source subsequently passed unit-test workflows #11 and #12.
+- [ ] Current JVM unit-test suite executed successfully after the IDN changes.
 - [ ] Instrumentation tests executed successfully on API 35.
 - [x] Previous API 35 run #60 built and signed the debug APK successfully, then executed 4 instrumentation tests: 3 passed (homepage preferences, bookmark store, history store); 1 failed because `Instrumentation.startActivitySync` timed out waiting for the app main thread to become idle while launching `MainActivity`. This is a launch/idle timeout, not a failed WebView rendering assertion. Artifact report inspected; run was on older commit `afb61d05705dce22b9c99e5fd3767ae7c08b1ca0`, not current branch tip.
 - [x] Updated the WebView smoke test to launch through an `ActivityMonitor` instead of `startActivitySync`, avoiding the unnecessary global main-thread-idle wait; change is saved and read-back verified in commit `cfa3067df6322d34cc82a4b315d49fa64301e88c`.
 - [x] Further corrected the smoke test so Activity view lookup, WebView settings inspection and WebView client/load operations run on the Android UI thread; the launched Activity is captured as a final reference for the instrumentation callback. Saved and read-back verified in commit `4d74b5d5ac72c56d1bb350e21220c12fc9f050ef` and follow-up compile-safety correction `a3b78795f142251b80d4ed098cfd0f8f95f9a3c0`. These are test-source changes only; no emulator pass is claimed.
 - [x] Corrected stale tab-session source documentation to describe the actual `MAX_TABS` limit (8), saved and read-back verified in commit `06454c4242c70422aaf2deaf3fcb0c151763fa81`.
 - [x] Corrected browser history recording so failed main-frame navigations and subframe URLs are not recorded as successful top-level visits; per-WebView failure markers are cleared when navigation completes or a tab is destroyed. Saved in commit `830310d59571c32f0ec826e6461ccb0fe029ef6e` and lifecycle cleanup in `a364bf16dc64470f4527b10d7a729dc9fbafb7cf`; both source changes read-back verified.
-- [ ] Re-run the API 35 build/emulator workflow against the updated current branch and inspect the test report. The workflow is manual-dispatch only; no workflow-dispatch action is available through the connected GitHub tools in this session.
+- [ ] Run the JVM unit-test workflow once against the current source to validate IDN normalization and all existing resolver tests; then run the API 35 build/emulator workflow against the current branch when meaningful. Both workflows are manual-dispatch only; no workflow-dispatch action is available through the connected GitHub tools in this session. The workflow is manual-dispatch only; no workflow-dispatch action is available through the connected GitHub tools in this session.
 - [ ] Browser flows visually and functionally checked on emulator.
 - [ ] Physical Android installation and operation verified.
 - [ ] Activity recreation, multi-tab lifecycle and renderer-crash recovery verified at runtime (recovery implementation is present in source).
@@ -66,7 +68,7 @@ A production update verifier fails closed until the official publisher public ke
 - The Android browser workflow remains manual-dispatch only; pushes must not automatically trigger APK builds or emulator tests.
 - The JVM unit-test workflow is also manual-dispatch only to conserve Actions minutes; its latest recorded runs #11 and #12 passed. Do not trigger duplicate runs for documentation-only changes.
 - Minimise GitHub Actions consumption: perform inexpensive/local checks first, batch related changes, inspect existing runs before dispatching, and use one targeted workflow run only when it provides meaningful new evidence. Avoid rerunning successful jobs or repeating equivalent runs. Prefer local execution where available; do not assume Actions minutes are unlimited or free.
-- The latest implementation commit was checked for push-triggered workflow runs; none were returned. The latest test-harness change also has no workflow run yet because both workflows are manual-dispatch only.
+- The latest implementation commits were checked for push-triggered workflow runs; none were returned. Both workflows remain manual-dispatch only.
 - Source changes are read back from GitHub after writes. Read-back proves repository persistence, not compilation or runtime correctness.
 
 ## Completion rule
