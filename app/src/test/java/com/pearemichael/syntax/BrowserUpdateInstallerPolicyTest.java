@@ -14,6 +14,15 @@ public final class BrowserUpdateInstallerPolicyTest {
     }
 
     @Test
+    public void onlyAcceptsStrictlyNewerVersionCodes() {
+        assertTrue(BrowserUpdateInstaller.isStrictUpgrade(43L, 42L));
+        assertFalse(BrowserUpdateInstaller.isStrictUpgrade(42L, 42L));
+        assertFalse(BrowserUpdateInstaller.isStrictUpgrade(41L, 42L));
+        assertFalse(BrowserUpdateInstaller.isStrictUpgrade(0L, 0L));
+        assertFalse(BrowserUpdateInstaller.isStrictUpgrade(-1L, 0L));
+    }
+
+    @Test
     public void acceptsOnlyCompleteOfficialReleaseManifestMetadataBeforeDownload() throws Exception {
         BrowserUpdateManifest valid = new BrowserUpdateManifest(
             BrowserUpdateManifest.EXPECTED_PACKAGE, 42L, "0.2.3",
