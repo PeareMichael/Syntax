@@ -654,7 +654,8 @@ public final class MainActivity extends Activity {
   updateTabCount();
  }
  private void switchTab(int index){
-  if(index<0||index>=tabs.size())return;
+  index=BrowserTabSelection.normalize(index,tabs.size());
+  if(index<0)return;
   selectedTab=index;
   for(int i=0;i<tabs.size();i++)tabs.get(i).setVisibility(i==index?View.VISIBLE:View.GONE);
   browser=tabs.get(index);
