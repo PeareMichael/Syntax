@@ -256,3 +256,11 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Rechecked the default branch workflow directory through GitHub: it still contains only `verify-development-secrets.yml`; the Android build workflow remains branch-only. The connected GitHub toolset exposes workflow-run reads and reruns, but no workflow-dispatch operation.
 - Rechecked the local execution environment: Java 21 is present; Gradle, ADB, `ANDROID_HOME`, and `ANDROID_SDK_ROOT` are absent, and there is no project checkout or Gradle wrapper in the runtime.
 - Therefore no safe exact-head JVM/APK/emulator run can be started from the available environment without changing the protected default branch or consuming an unapproved workaround. No Actions run was initiated.
+
+## Site-permission origin parsing hardening — 25 December 2026
+
+- Static review found the permission store used Android `Uri.getPort()` without distinguishing an absent port from malformed explicit port text. A malformed origin such as `https://example.com:bad` could therefore risk normalizing to the same stored origin as `https://example.com`.
+- Updated `SitePermissionStore.normalizeOrigin` to pass input through the strict HTTP(S) address resolver before deriving the HTTPS origin. Invalid ports, credentials, invalid IDNs and ambiguous authorities now fail closed; explicit default port 443 still normalizes to the ordinary HTTPS origin.
+- Added API 35 instrumentation assertions for default-port equivalence, malformed ports, port zero and rejection of a malformed stored decision.
+- Read-back verified: `SitePermissionStore.java` blob `8be336478a75230846749f975403d39a9070604d`; `BrowserEngineSmokeTest.java` blob `77fe749c4355c5ffaf1de6f2012035f787c7a558`.
+- No runtime test or APK build was executed; these assertions remain unrun.
