@@ -75,3 +75,13 @@ The updater publisher RSA identity is separate from Android APK signing and any 
 - The repository has no published GitHub releases at this checkpoint.
 - Earlier isolated release validation documented in the Goal 0 checkpoint used the existing authorised Android signing identity and verified signer continuity. That is distinct from the updater's dedicated RSA manifest-signing identity. Preserve the existing Android signing identity; do not generate or configure the updater private key without explicit owner approval.
 - No APK was built or published as part of this checkpoint. Physical-phone acceptance remains outstanding; do not substitute JVM success for device evidence.
+
+## Personal-use release pipeline preparation — 25 December 2026
+
+- Current active branch now restores the fail-closed Android release signing configuration in app/build.gradle. It accepts only the existing authorised PKCS12 keystore path injected at build time; missing signing inputs point to a deliberately nonexistent keystore, so the release build cannot silently fall back to an unsigned or debug identity.
+- Added .github/workflows/android-personal-release.yml, manual-dispatch only. It verifies the existing keystore's private-key entry and recorded SHA-256 certificate fingerprint before Gradle can sign; runs JVM tests and assembleRelease; checks package/version metadata, zip alignment, APK signature and signer fingerprint; calculates SHA-256; uploads only the verified APK as a short-retention personal-use artifact; and removes the temporary keystore.
+- Workflow permissions are read-only for repository contents. It does not create a GitHub Release, publish a public asset, create or configure an updater publisher key, or include signing material in the artifact.
+- Exact branch head after these changes: 37be565f36b840d497f4fd25507646b48eba27d9. Read-back verified app/build.gradle blob 2ea7dbe180da655fa3109ab2c66f447063ded085 and workflow blob 5f5b42236e6391d27640961fdebefc0b281643ab.
+- The new release workflow has not been dispatched. No current-branch signed APK has been built or delivered. This preserves the earlier instruction not to build an APK yet while source review and release readiness are being completed.
+- The previous successful signed release validation remains historical evidence only: it ran on older commit 3cf30f6340dac3c0ea77278056ad51fd6ddc0b71; it does not validate this current source tree.
+- Remaining gates before a current-branch signed APK: complete source/release workflow review; ensure the four existing GitHub Actions signing secrets are available without exposing them; then run the one deliberate manual release workflow. Physical-phone installation and Goal 0 acceptance remain separate and outstanding.
