@@ -42,6 +42,14 @@ public final class BrowserUpdateInstallerPolicyTest {
             throw new AssertionError("Non-official download URL must be rejected.");
         } catch (java.security.GeneralSecurityException expected) { }
 
+        BrowserUpdateManifest missingUrl = new BrowserUpdateManifest(
+            BrowserUpdateManifest.EXPECTED_PACKAGE, 42L, "0.2.3", null,
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+        try {
+            BrowserUpdateInstaller.validateDownloadManifest(missingUrl);
+            throw new AssertionError("Missing asset URL must be rejected.");
+        } catch (java.security.GeneralSecurityException expected) { }
+
         BrowserUpdateManifest malformedDigest = new BrowserUpdateManifest(
             BrowserUpdateManifest.EXPECTED_PACKAGE, 42L, "0.2.3",
             "https://github.com/PeareMichael/Syntax/releases/download/v0.2.3/syntax.apk",
