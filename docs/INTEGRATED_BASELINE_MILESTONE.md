@@ -2,6 +2,7 @@
 
 **Priority:** Highest active SYNTAX milestone  
 **Branch:** `integration/syntax-unified-baseline`  
+**Verified commit:** `e9bf32a9731e2c63fa914239c585e47f1302a15f`  
 **Baseline:** Device 1 `feature/installer-full-ui-milestone`  
 **PMS source:** Device 2 `work/plugin-management-device-2`
 
@@ -9,34 +10,47 @@
 
 Deliver one cohesive SYNTAX Android app preserving the approved browser and secure Installer & Updates experience, while integrating the built-in Plugin Management System (PMS) and the approved black/green visual theme.
 
-## Integration completed in this checkpoint
+## Integrated repository checklist
 
-- Created this integration branch from the Device 1 installer/browser baseline. Original workstream branches remain separate.
-- Ported the PMS activity, model, repository, lifecycle, permission store/manager, package descriptor/validator, adapter contract, fake adapter, coordinator, JVM tests and Android instrumentation test source from Device 2.
-- Added a private `PluginManagementActivity` declaration to the Device 1 manifest.
-- Added a Plugin Management entry to the existing browser overflow menu. The existing Installer & Updates entry and browser menu actions remain in place.
-- Preserved the existing FileProvider declaration and install permission; no duplicate provider was introduced.
-- Added this branch to the existing no-APK JVM/instrumentation-source-compile workflow trigger.
+- [x] Integration branch created from Device 1 installer/browser baseline; original workstream branches remain separate.
+- [x] PMS activity, model, repository, lifecycle, permission store/manager, package descriptor/validator, adapter contract, fake adapter, coordinator, JVM tests and Android instrumentation test source ported from Device 2.
+- [x] Private `PluginManagementActivity` registered in the Android manifest.
+- [x] Plugin Management entry added to the existing browser overflow menu; Installer & Updates entry and existing browser actions retained.
+- [x] Existing FileProvider declaration and host-app install permission preserved; no duplicate provider introduced.
+- [x] Integration branch added to the safe JVM/instrumentation-source-compile workflow.
+- [x] Test-only package-flow simulation is explicitly labelled and disclosed; instrumentation smoke-test source asserts that the control is present.
+- [x] Source-level theme review completed for browser, installer and PMS: black backgrounds, green/green-muted text and controls, dark-green separators/surfaces; app theme supplies matching accent, status/navigation bar and alert-dialog colours. Approved browser layout remains intact.
+- [x] Manifest/resource processing and production Java compilation succeeded in CI.
+- [x] Integrated JVM unit-test task succeeded in CI.
+- [x] Android instrumentation test source compilation succeeded in CI.
+- [x] Official Gradle Wrapper JAR checksum verification succeeded in CI.
+- [x] Workflow test-report artifact uploaded and available for inspection.
+
+## Latest CI evidence
+
+- **Workflow:** [SYNTAX Android browser unit tests](https://github.com/PeareMichael/Syntax/actions/runs/51844360579)
+- **Run:** `51844360579` — completed successfully.
+- **Commit tested:** `e9bf32a9731e2c63fa914239c585e47f1302a15f`.
+- **Job:** `unit-tests` — successful.
+- **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully.
+- **Artifact:** `syntax-browser-unit-test-reports`, artifact ID `17870673028`.
+- Exact aggregate test count is not stated in the job log; it is intentionally not inferred from the separate Device 1 or Device 2 test totals.
+- This workflow does not assemble an APK, launch an emulator, or execute instrumentation tests.
 
 ## Explicit PMS limitations
 
 The plugin package adapter remains fake/test-only. The package descriptor validates metadata shape; it does not hash or inspect actual package bytes. The app does not download, extract or install plugin packages, execute plugin code, or provide a marketplace/runtime. Enable/disable controls represent metadata lifecycle only. Capability decisions are local consent records, not OS-enforced sandbox permissions.
 
-## Validation status
+## Remaining acceptance checklist
 
-- GitHub read-back verified the integrated PMS source, tests, manifest registration, browser overflow navigation and workflow branch trigger on this branch.
-- Device 1 baseline previously recorded 75 JVM tests passing and Android instrumentation sources compiling on its source head; that is not a test result for this integrated branch.
-- Device 2 PMS previously recorded 85 JVM tests passing and instrumentation sources compiling on its own source head; that is not a test result for this integrated branch.
-- No workflow run was returned for the current integration head at checkpoint time. Integrated JVM tests and instrumentation-source compilation are therefore **not yet verified**.
-- No instrumentation UI test has been executed and no physical Galaxy A14 validation has been performed.
+- [ ] Render and inspect all screens, dialogs, overflow menus and progress states on Android; source inspection is not a substitute for visual runtime validation.
+- [ ] Execute the browser, installer and PMS instrumentation UI tests on an Android device/emulator.
+- [ ] Install and validate the integrated app on the physical Samsung Galaxy A14 (Android 15), including browser navigation, tabs, overflow entries, updater permission/confirmation flow, PMS record/permission controls and edge-to-edge insets.
+- [ ] Record physical-device results and repair any confirmed issues.
+- [ ] Final integrated-baseline acceptance sign-off.
 
-## Remaining work
-
-1. Obtain and inspect CI evidence for this integration branch; fix any confirmed integration failures.
-2. Complete a full visual consistency pass for browser, installer, PMS, settings, dialogs and progress states against the approved black/green SYNTAX theme while preserving the browser layout.
-3. Verify navigation and manifest/resource compatibility, then perform physical Galaxy A14 validation.
-4. Keep host APK updating separate from plugin package management.
+These remaining items require an Android runtime and, for the final device check, the owner's physical phone. They cannot be truthfully marked complete from GitHub source/CI alone.
 
 ## Approval boundaries
 
-No merge, APK assembly/build, signing, release, publication, deployment, signing-key change, or physical installation was performed. Those actions remain subject to explicit owner approval. The integration branch is not merged.
+No APK assembly/build, signing, release, publication, deployment, signing-key change, physical installation or merge was performed. Those actions remain subject to explicit owner approval. The integration branch remains unmerged.
