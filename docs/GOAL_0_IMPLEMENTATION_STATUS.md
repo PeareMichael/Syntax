@@ -288,3 +288,10 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Added regression assertions proving malformed origin text is rejected and cannot be stored as a DuckDuckGo permission.
 - Read-back verified: `SitePermissionStore.java` blob `2d1039a6c2772f4cff26f3b5237b39a73236ff52`; `BrowserEngineSmokeTest.java` blob `ea9d297812dd9d7890e3152caefeb2561aa2dc45`.
 - Runtime tests have not been executed. This change is source- and test-readback verified only.
+
+## Download redirect credential isolation — 25 December 2026
+
+- Static security review identified that forwarding the WebView's Cookie header to Android DownloadManager leaves redirect handling outside SYNTAX's control. A cross-origin redirect could potentially receive session credentials.
+- Removed automatic WebView cookie forwarding from DownloadManager requests. Downloads that require browser-session cookies may not work until a redirect-aware downloader can enforce same-origin credential forwarding. Public downloads remain supported through DownloadManager.
+- Source read-back verified: `BrowserDownloadStore.java` blob `14f3cc7b48b41b59e1410b4ce3c63a02e6fb555e`.
+- No runtime test was run for this security change.
