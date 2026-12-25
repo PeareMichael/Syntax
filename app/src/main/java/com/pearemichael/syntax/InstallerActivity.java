@@ -363,7 +363,9 @@ public final class InstallerActivity extends Activity {
                 setBusy(false, null);
                 if (isFinishing() || isDestroyed()) return;
                 if (problem instanceof InterruptedException) {
-                    lastStatus = "Download cancelled. No update package was retained.";
+                    lastStatus = pendingUri == null
+                        ? "Download cancelled. No new package was retained."
+                        : "Download cancelled. Your previously verified package remains available.";
                 } else if (problem != null) {
                     lastStatus = "Download or verification failed: " + safeMessage(problem);
                 } else {
