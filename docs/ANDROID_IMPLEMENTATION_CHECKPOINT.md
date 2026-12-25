@@ -536,3 +536,17 @@ Development Android and Ed25519 identities were successfully validated read-only
 Goal 0 is the minimum core foundation: WebView-backed browser engine behind a replaceable boundary, basic interface, address/search and navigation, persistent basic settings, and GitHub update discovery/download/verification/Android installer handoff with user confirmation. The complete browser feature set and plugin platform remain later goals.
 
 No APK build, signing operation, merge, release, publication, deployment, branch deletion or history rewrite was performed during this addendum.
+
+
+## Goal -1 source integration update — 25 December 2026
+
+The browser source has now been selectively copied from `recovery/browser-p1-test-and-build-gates` into `goal-minus-1/project-consolidation`. The copy includes the Android Gradle project, wrapper, Activity, WebView engine, hardened resolver/navigation policy, unit tests, and API 35 instrumentation test. The copied files were read-back checked against the recovery branch blobs.
+
+Additional reviewed changes:
+- Bare host:port recognition and four tests were transplanted from `fix/address-bar-host-port` without replacing the hardened resolver.
+- `.github/workflows/android-browser-build.yml` uses the explicit approval gate from `validation/api35-fix-manual-build-gate`; push events skip the build job.
+- `.github/workflows/android-unit-tests.yml` runs only `testDebugUnitTest`, without APK assembly or signing.
+
+The exact JVM-only test run [51696048479](https://github.com/PeareMichael/Syntax/actions/runs/51696048479) was queued on earlier integration commit `17e407063453f72c13b9e8c4a8f738c6f192862c`; a later source-audit update also queued a fresh run on the current branch. Read back the latest run before claiming the unit tests passed. The contract validation workflow also runs on pushes to the Goal -1 branch.
+
+No APK build, signing, emulator install, release, publication or deployment was performed.
