@@ -905,6 +905,30 @@ public final class MainActivity extends Activity {
    }
   }
  }
+ private void confirmClearBrowsingData(){
+  new AlertDialog.Builder(this).setTitle("Clear browsing data?")
+      .setMessage("This clears browser history, cached files, cookies, website storage and remembered per-site permission decisions. Bookmarks and downloaded files are kept; Android app-level permissions are unchanged.")
+      .setNegativeButton("Cancel",null)
+      .setPositiveButton("Clear",(dialog,which)->{
+       for(WebView tab:tabs){
+        tab.clearCache(true);
+        tab.clearFormData();
+        tab.clearHistory();
+       }
+       HistoryStore history=new HistoryStore(this);
+       int removed;
+       try{removed=history.clearHistory();}finally{history.close();}
+       new SitePermissionStore(this).clearAll();
+       android.webkit.WebStorage.getInstance().deleteAllData();
+       CookieManager cookies=CookieManager.getInstance();
+       cookies.removeAllCookies(value->{
+        cookies.flush();
+        Toast.makeText(this,"Browsing data cleared. History records removed: "+removed,
+            Toast.LENGTH_LONG).show();
+       });
+      }).show();
+ }
+
  private void addCurrentBookmark(){
   if(browser==null)return;
   BookmarkStore store=new BookmarkStore(this);
