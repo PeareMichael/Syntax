@@ -13,6 +13,7 @@ import java.security.MessageDigest;
 import java.security.PublicKey;
 import java.security.Signature;
 import java.security.spec.X509EncodedKeySpec;
+import java.security.interfaces.RSAPublicKey;
 import java.util.Base64;
 import java.util.Locale;
 
@@ -52,7 +53,7 @@ public final class BrowserUpdateManifest {
         if (!EXPECTED_PACKAGE.equals(packageName)) {
             throw new GeneralSecurityException("Manifest package does not match SYNTAX.");
         }
-        if (versionCode <= 0L || versionName.trim().isEmpty() || versionName.length() > 64) {
+        if (versionCode <= 0L || !versionName.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")) {
             throw new GeneralSecurityException("Manifest version is invalid.");
         }
         if (!sha256.matches("[0-9a-f]{64}")) {
@@ -70,6 +71,10 @@ public final class BrowserUpdateManifest {
         }
         PublicKey publicKey = KeyFactory.getInstance("RSA")
             .generatePublic(new X509EncodedKeySpec(encodedKey));
+        if (!(publicKey instanceof RSAPublicKey)
+            || ((RSAPublicKey) publicKey).getModulus().bitLength() < 2048) {
+            throw new GeneralSecurityException("Publisher RSA key must be at least 2048 bits.");
+        }
         Signature verifier = Signature.getInstance("SHA256withRSA");
         verifier.initVerify(publicKey);
         verifier.update(canonicalPayload(packageName, versionCode, versionName, apkUrl, sha256)
