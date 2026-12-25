@@ -613,6 +613,8 @@ The key-provisioning priority remains open until a successful workflow run is in
 
 ## Development secret verification rerun — 24 December 2026
 
+**Historical status at the time of this entry; superseded by the successful read-only verification and status correction below (25 December 2026).**
+
 The user reran the corrected manual verification workflow. GitHub Actions run 51680988211 (run number 2, branch main, head commit f4611b0683317b87c6db9ee7fe7001ab031de83e) was read back and completed its validation step with failure.
 
 Verified, redacted diagnostic:
