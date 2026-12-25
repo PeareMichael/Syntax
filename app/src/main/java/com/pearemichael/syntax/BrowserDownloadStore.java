@@ -5,7 +5,6 @@ import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Environment;
-import android.webkit.CookieManager;
 import android.webkit.URLUtil;
 
 import org.json.JSONArray;
@@ -74,8 +73,9 @@ public final class BrowserDownloadStore {
         if (userAgent != null && !userAgent.trim().isEmpty()) {
             request.addRequestHeader("User-Agent", userAgent);
         }
-        String cookie = CookieManager.getInstance().getCookie(url);
-        if (cookie != null && !cookie.isEmpty()) request.addRequestHeader("Cookie", cookie);
+        // Do not forward WebView session cookies through DownloadManager redirects.
+        // DownloadManager does not expose per-redirect origin checks; forwarding a
+        // Cookie header here could disclose credentials to a different redirect host.
 
         try {
             long id = manager.enqueue(request);
