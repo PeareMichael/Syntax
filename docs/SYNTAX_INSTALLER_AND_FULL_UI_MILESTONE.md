@@ -110,3 +110,23 @@ Verification:
 - No APK was assembled or signed, no release was published, and no phone validation was performed by these CI runs.
 
 Remaining milestone work: complete CI on the latest source head, continue full-app visual consistency and lifecycle/security review, and obtain physical Galaxy A14 validation of the installer and themed screens. Device 2 PMS remains independent and will be integrated only after this milestone is accepted, followed by a joint review.
+
+## Device 1 audit and verification checkpoint — 25 December 2026
+
+Latest source head: `649258c620ef3f76ec870d0007a8a94cd69510b5` on `feature/installer-full-ui-milestone` (draft PR [#17](https://github.com/PeareMichael/Syntax/pull/17)).
+
+Changes after the previous checkpoint:
+- Removed the unreachable duplicate updater dialog/download/install flow from `MainActivity`. The dedicated `InstallerActivity` is now the single host-update UI and orchestration path. Browser settings, browser privacy, tabs, bookmarks, history, downloads and file chooser result handling remain in `MainActivity`.
+- Preserved and restored the existing Clear Browsing Data action during the cleanup; method-signature comparison against the approved baseline confirms that the only removed methods are the six legacy updater methods now superseded by the dedicated installer.
+- Pending installer recovery now validates the persisted FileProvider URI authority, SHA-256 format, pending version against the currently installed app, and the existence/readability of the retained private-cache APK. An update already installed (or superseded by a newer installed version) is cleared from the pending state rather than offered for reinstall.
+- Progress callbacks now avoid updating destroyed installer activities, and the retained package filename is constrained to the generated update filename format.
+- Installer instrumentation test sources exercise Overview, Package and Security panel navigation and key panel content.
+
+Automated verification:
+- Workflow [51842099334](https://github.com/PeareMichael/Syntax/actions/runs/51842099334) completed successfully on head `649258c620ef3f76ec870d0007a8a94cd69510b5`.
+- The uploaded JVM XML reports were downloaded and inspected: **75 tests passed; 0 failures, 0 errors, 0 skipped** (47 address resolver, 6 tab selection, 8 update checker, 5 install-result classification, 9 signed-manifest tests).
+- `compileDebugAndroidTestJavaWithJavac` also completed successfully, compiling the installer instrumentation test sources.
+- This workflow does not assemble an APK, execute Android instrumentation tests, run an emulator, or validate on a physical device.
+- An earlier run failed because the legacy-updater cleanup also removed the Clear Browsing Data method; that method was restored from the approved baseline, and the successful run above validates the corrected source.
+
+Still outstanding: execute the instrumentation UI test on an appropriate device, validate the installer/update lifecycle and complete themed screens on the Galaxy A14, finish the full-app visual consistency review, and conduct the Device 2 PMS integration/joint review after Device 1 acceptance. No APK was built or signed, no release was published, and no branch was merged.
