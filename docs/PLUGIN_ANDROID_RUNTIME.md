@@ -32,3 +32,12 @@ That branch also adds `PluginRuntimeLifecycleController` and `PluginRuntimeHost`
 ## CI verification for the isolation branch
 
 GitHub Actions run [51847610625](https://github.com/PeareMichael/Syntax/actions/runs/51847610625) completed successfully on commit `175e92276a28376d257c3574aa46d1a4cacfda55`. The JVM unit-test task passed and the Android instrumentation test sources compiled successfully. The workflow explicitly does not assemble an APK or run an emulator. An earlier run exposed an incorrectly escaped semantic-version regex in the runtime manager; that was corrected and the full workflow passed on rerun. This is source/compile evidence only, not a runtime-device result.
+
+
+## ZIP admission implementation checkpoint
+
+`PluginZipAdmissionVerifier` now provides a standalone, fail-closed ZIP admission primitive. It checks the archive descriptor digest, strict signed manifest envelope, metadata and capability binding, publisher signature callback, explicit-consent callback, exact archive inventory, bounded extraction, file digests, path traversal, duplicate entries, and staging-directory promotion. Default publisher and consent callbacks reject all packages.
+
+This is not yet connected to `PluginInstallCoordinator`: the existing `FakePluginInstallAdapter` remains metadata-only and does not handle archive bytes. There is no production publisher trust store, key revocation/rotation, user-facing consent flow, or durable verified-artifact record. Therefore package installation and activation remain unavailable for untrusted packages. The existing runtime composition root's default admission verifier continues to reject activation.
+
+See `docs/PLUGIN_RUNTIME_SECURITY_REVIEW.md` for required follow-up gates and limitations.
