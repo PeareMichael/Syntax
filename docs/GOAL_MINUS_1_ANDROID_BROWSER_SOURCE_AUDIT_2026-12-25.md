@@ -194,4 +194,9 @@ The hardened recovery resolver correctly handles HTTPS defaults, HTTP-to-HTTPS u
 - The manifest requests only INTERNET, disables backup and cleartext traffic, and does not request storage or package-install permissions.
 
 ### Exact source/test status
-The recovery branch has 21 resolver test methods, 7 navigation-policy test methods and one instrumentation test method in source. Those source counts are not successful execution evidence. Run 51682603387 failed on the older implementation commit; the recovery-head test has not yet been executed in a successful exact-head CI run.
+The original recovery branch had 21 resolver and 8 navigation-policy test methods. Goal -1 added four bare-host:port resolver tests, giving 25 resolver + 8 navigation-policy = 33 JVM tests, plus one API 35 instrumentation test method in source. Those source counts are not successful execution evidence. Run 51682603387 failed on the older implementation commit; the recovery-head test has not yet been executed in a successful exact-head CI run.
+
+
+### Exact JVM test evidence
+
+Run [51696414123](https://github.com/PeareMichael/Syntax/actions/runs/51696414123), job `159807045287`, passed on Goal -1 integration commit `8110f55ca69a75270aed0fdc530072ac7c2e2e85`. The JUnit artifact reports 25 resolver tests and 8 navigation-policy tests, all with zero failures/errors/skips. This was a JVM unit-test-only run, not an APK build or emulator test.
