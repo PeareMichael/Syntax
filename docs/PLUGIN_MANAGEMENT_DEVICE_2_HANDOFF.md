@@ -4,7 +4,8 @@
 **Owner:** Device 2  
 **Working branch:** `work/plugin-management-device-2`  
 **Milestone record:** [PLUGIN_MANAGEMENT_MILESTONE.md](./PLUGIN_MANAGEMENT_MILESTONE.md)  
-**Revision:** Explicit separation from Device 1; Device 2 must be able to complete PMS without Device 1 deliverables.
+**Revision:** Explicit separation from Device 1; Device 2 must complete PMS without Device 1 deliverables.
+**Implementation status:** PMS 0.1–0.6 source work recorded; final JVM rerun pending. See [PMS closeout](./PLUGIN_MANAGEMENT_CLOSEOUT_2026-12-25.md).
 
 ## 1. Mission and ownership
 
@@ -130,3 +131,12 @@ After the closeout report, **stop and wait for owner review**. The next assignme
 ## 7. Definition of success
 
 Device 2 independently delivers a tested, modular, built-in Plugin Management System with its own plugin lifecycle and installation boundary. Device 1 can independently deliver the secure SYNTAX host-app updater. Neither workstream blocks, duplicates, or modifies the other. Any future integration is deliberate, minimal and owner-approved.
+
+
+## Device 2 completion record
+
+PMS 0.1–0.6 has been implemented on `work/plugin-management-device-2`. The closeout report records changed files, commit SHAs, exact Device 1 comparison, tests and limitations. The latest completed JVM run before the last UI/adapter validation refinements passed 84 tests with no failures at `0c731db9a042e6e496143e00d822c77e94d4dc11`. A final run on the completed branch is required.
+
+The built-in UI manages records and consent decisions; it does not run plugin code. The package adapter is a fake/test boundary, not a real installer. Device 1's host APK updater remains separate. No Device 1 files or release/signing settings were changed.
+
+After final verification, stop for owner review. Do not begin individual plugin development until that review is accepted.
