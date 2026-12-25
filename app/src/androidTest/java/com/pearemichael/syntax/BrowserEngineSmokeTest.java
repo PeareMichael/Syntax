@@ -198,6 +198,15 @@ public final class BrowserEngineSmokeTest {
     }
 
     @Test
+    public void downloadFileNamesAreSanitizedAndBounded() {
+        assertEquals("report_.pdf", BrowserDownloadStore.sanitizeFileName("../report?.pdf"));
+        assertEquals("folder_file.txt", BrowserDownloadStore.sanitizeFileName("folder\\\\file.txt"));
+        assertEquals("download", BrowserDownloadStore.sanitizeFileName("..."));
+        assertEquals(120, BrowserDownloadStore.sanitizeFileName(
+            new String(new char[140]).replace('\\0', 'a')).length());
+    }
+
+    @Test
     public void tabSessionStorePersistsValidUrlsAndSelectedTab() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         BrowserTabSessionStore store = new BrowserTabSessionStore(context);
