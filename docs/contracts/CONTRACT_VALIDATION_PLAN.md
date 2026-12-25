@@ -62,7 +62,7 @@ Each layer must fail closed and produce a bounded, non-sensitive diagnostic code
 
 - Request IDs are unique while outstanding and scoped to one authenticated runtime session.
 - Pending request state binds request ID to method, session and deadline. A response must match all three.
-- Successful result shape must match the originating method: panel result, storage get/put/delete result or health summary.
+- Successful result shape must match the originating method: panel result, storage get/put/delete result, health summary or diagnostics-report presentation.
 - Every privileged method checks current capability grant at dispatch time. Revocation blocks calls before notification delivery.
 - Reject unknown methods, fields, events, error codes, duplicate keys, late replies, cross-session messages, duplicate responses and invalid lifecycle ordering.
 - Lifecycle start context is a non-authorizing correlation nonce, never a bearer token.
@@ -144,3 +144,14 @@ CI must validate schema files themselves, positive/negative fixtures, capability
 - Storage, health summary, panel and response semantics match the protocol schema exactly.
 - Browser and plugin repositories consume the same immutable contract/fixture snapshot and record the same fixture-set SHA.
 - Owner explicitly accepts the contract version; target-device, trust and archive evidence gates remain separate.
+
+
+## Diagnostics capability lifecycle parity — added 25 December 2026
+
+The capability catalogue contains `diagnostics.report.present` v1. The protocol schema must expose that same closed capability ID in both:
+- `lifecycle.start.params.grantedCapabilities[].id`
+- `lifecycle.permission_changed.params.capabilityId`
+
+The schema and two positive event fixtures now cover these lifecycle forms. The Python semantic validator also compares both lifecycle ID allowlists exactly with the catalogue capability IDs, in addition to checking the method allowlist. The v1 health summary is status-only; it does not expose numeric plugin storage quota or storage values.
+
+This is a draft-contract correction. It must pass the next exact validation run before being treated as verified.
