@@ -35,7 +35,7 @@
 - [ ] Activity recreation, multi-tab lifecycle and renderer-crash recovery verified at runtime (recovery implementation is present in source).
 - [ ] Accessibility and minimum-supported-API review completed.
 
-Tests are not marked as passed until a run is authorised and its actual result is inspected. No APK build, emulator test, physical installation, signing, release, merge or deployment is authorised by this status record.
+Tests are not marked as passed until their actual result is inspected. The user has authorised autonomous source changes, compilation checks, APK builds, unit tests and emulator tests for Goal 0; do not ask for separate approval for each run. Physical-device installation, production signing/publishing, merging to `main`, spending money and irreversible external actions still require explicit approval.
 
 ## Remaining implementation
 
@@ -53,7 +53,8 @@ A production update verifier fails closed until the official publisher public ke
 ## Workflow and branch boundaries
 
 - Implementation remains on `implementation/android-browser-foundation`; no merge to `main` is implied.
-- The Android browser workflow is configured for manual dispatch only. A push to this branch must not trigger an APK build or emulator tests.
+- The Android browser workflow remains manual-dispatch only; pushes must not automatically trigger APK builds or emulator tests.
+- Minimise GitHub Actions consumption: perform inexpensive/local checks first, batch related changes, inspect existing runs before dispatching, and use one targeted workflow run only when it provides meaningful new evidence. Avoid rerunning successful jobs or repeating equivalent runs. Prefer local execution where available; do not assume Actions minutes are unlimited or free.
 - The latest implementation commit was checked for push-triggered workflow runs; none were returned.
 - Source changes are read back from GitHub after writes. Read-back proves repository persistence, not compilation or runtime correctness.
 
