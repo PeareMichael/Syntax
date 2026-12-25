@@ -461,6 +461,7 @@ public final class InstallerActivity extends Activity {
 
         activityProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         activityProgress.setMax(100);
+        activityProgress.setContentDescription("Update download progress");
         activityProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));
         activityProgress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(GREEN));
         activityProgress.setIndeterminate(busy && progressPercent < 0);
@@ -469,6 +470,7 @@ public final class InstallerActivity extends Activity {
         root.addView(activityProgress, new LinearLayout.LayoutParams(-1, dp(4)));
         progressText = text(busy ? lastStatus : "", 10, MUTED, false);
         progressText.setPadding(dp(2), dp(5), dp(2), 0);
+        progressText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         progressText.setVisibility(busy ? View.VISIBLE : View.GONE);
         root.addView(progressText);
         cancelButton = button("Cancel download", false);
@@ -486,8 +488,11 @@ public final class InstallerActivity extends Activity {
     }
 
     private void addTab(LinearLayout row, String name) {
-        Button tab = button(name, activePanel.equals(name));
+        boolean selected = activePanel.equals(name);
+        Button tab = button(name, selected);
         tab.setTextSize(12);
+        tab.setSelected(selected);
+        tab.setContentDescription(name + " tab, " + (selected ? "selected" : "not selected"));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(42), 1f);
         params.rightMargin = dp(5);
         row.addView(tab, params);
