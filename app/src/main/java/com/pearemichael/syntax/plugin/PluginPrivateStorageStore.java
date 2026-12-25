@@ -14,6 +14,9 @@ import java.security.NoSuchAlgorithmException;
 
 /** App-private per-plugin JSON storage, with an authenticated plugin namespace and atomic writes. */
 public final class PluginPrivateStorageStore {
+    public static final class StorageQuotaExceededException extends IOException {
+        public StorageQuotaExceededException(String message){super(message);}
+    }
     public static final int MAX_VALUE_BYTES=16*1024;
     public static final int MAX_PLUGIN_BYTES=256*1024;
     public static final int MAX_KEYS=512;
@@ -35,10 +38,10 @@ public final class PluginPrivateStorageStore {
         if(value.toString().getBytes(StandardCharsets.UTF_8).length>MAX_VALUE_BYTES)throw new IllegalArgumentException("Plugin value exceeds 16 KiB");
         synchronized(LOCK){
             JSONObject values=read(pluginId);
-            if(!values.has(key)&&values.length()>=MAX_KEYS)throw new IOException("Plugin key quota exceeded");
+            if(!values.has(key)&&values.length()>=MAX_KEYS)throw new StorageQuotaExceededException("Plugin key quota exceeded");
             values.put(key,value);
             byte[] encoded=values.toString().getBytes(StandardCharsets.UTF_8);
-            if(encoded.length>MAX_PLUGIN_BYTES)throw new IOException("Plugin storage quota exceeded");
+            if(encoded.length>MAX_PLUGIN_BYTES)throw new StorageQuotaExceededException("Plugin storage quota exceeded");
             write(pluginId,encoded);return new JSONObject().put("stored",true);
         }
     }

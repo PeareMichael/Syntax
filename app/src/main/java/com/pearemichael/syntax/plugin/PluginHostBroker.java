@@ -94,6 +94,7 @@ public final class PluginHostBroker {
             return new JSONObject().put("protocol",PROTOCOL).put("type","response").put("id",id)
                 .put("ok",true).put("result",result).toString();
         }catch(SecurityException denied){return error(id,"PERMISSION_DENIED","The required capability is not granted.");}
+        catch(PluginHostServices.StorageQuotaExceededException quota){return error(id,"STORAGE_QUOTA_EXCEEDED","Plugin storage quota exceeded.");}
         catch(JSONException invalid){return error(id,"INVALID_PARAMS","Method parameters or host result are invalid.");}
         catch(Exception failure){return error(id,"INTERNAL_ERROR","Host operation failed.");}
     }

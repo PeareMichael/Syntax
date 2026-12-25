@@ -32,7 +32,9 @@ public final class DefaultPluginHostServices implements PluginHostServices {
         try{return storage.get(pluginId,key);}catch(IOException|IllegalArgumentException e){throw new JSONException("Storage unavailable");}
     }
     @Override public JSONObject storagePut(String pluginId,String key,Object value)throws JSONException {
-        try{return storage.put(pluginId,key,value);}catch(IOException|IllegalArgumentException e){throw new JSONException("Storage unavailable");}
+        try{return storage.put(pluginId,key,value);}
+        catch(PluginPrivateStorageStore.StorageQuotaExceededException quota){throw new StorageQuotaExceededException();}
+        catch(IOException|IllegalArgumentException e){throw new JSONException("Storage unavailable");}
     }
     @Override public JSONObject storageDelete(String pluginId,String key)throws JSONException {
         try{return storage.delete(pluginId,key);}catch(IOException|IllegalArgumentException e){throw new JSONException("Storage unavailable");}

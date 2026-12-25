@@ -3,7 +3,7 @@ package com.pearemichael.syntax.plugin;
 import android.content.Context;
 import android.os.Build;
 import android.os.Looper;
-import android.util.Base64;
+import org.json.JSONObject;
 import androidx.javascriptengine.IsolateStartupParameters;
 import androidx.javascriptengine.JavaScriptIsolate;
 import androidx.javascriptengine.JavaScriptSandbox;
@@ -69,14 +69,14 @@ public final class AndroidXPluginRuntimeEngine implements PluginRuntimeEngine {
             });
             portRef[0]=port;
             String nonce=UUID.randomUUID().toString().replace("-","");
-            String source=Base64.encodeToString(artifact.entrypoint.getBytes(StandardCharsets.UTF_8),Base64.NO_WRAP);
+            String sourceLiteral=JSONObject.quote(artifact.entrypoint);
             String script="(async()=>{const p=await android.getNamedPort('"+portName+"');"
                 +"let started=false;let eventHandler=null;"
                 +"globalThis.syntaxHost=Object.freeze({request:(m)=>{if(started&&typeof m==='string')p.postMessage(m);},"
                 +"onEvent:(fn)=>{if(typeof fn==='function')eventHandler=fn;}});"
                 +"p.onmessage=(e)=>{if(typeof e.data!=='string')return;let v;try{v=JSON.parse(e.data)}catch(_){return;}"
                 +"if(!started){if(v&&v.type==='event'&&v.event==='lifecycle.start'){started=true;"
-                +"try{(new Function(atob('"+source+"')))()}catch(_){}}return;}"
+                +"try{(new Function("+sourceLiteral+"))()}catch(_){}}return;}"
                 +"if(eventHandler){try{eventHandler(v)}catch(_){}}};return '__SYNTAX_READY_"+nonce+"__';})()";
             if(script.getBytes(StandardCharsets.UTF_8).length>VerifiedPluginArtifact.MAX_ENTRYPOINT_BYTES*2)
                 throw new IllegalArgumentException("Plugin bootstrap exceeds size limit");

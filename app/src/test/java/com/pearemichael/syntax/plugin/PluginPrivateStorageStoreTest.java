@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 import org.json.JSONObject;
 import org.junit.Test;
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 
 public final class PluginPrivateStorageStoreTest {
@@ -30,7 +31,7 @@ public final class PluginPrivateStorageStoreTest {
             try{store.put("plugin.one","../escape","x");fail("unsafe key accepted");}
             catch(IllegalArgumentException expected){}
             try{store.put("plugin.one","large","x".repeat(PluginPrivateStorageStore.MAX_VALUE_BYTES+1));fail("oversized value accepted");}
-            catch(IllegalArgumentException expected){}
+            catch(IOException expected){}
         }finally{Files.deleteIfExists(root.toPath());}
     }
 }
