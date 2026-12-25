@@ -14,7 +14,7 @@ import java.util.Collections;
 
 public final class PluginHostRuntimeTest {
     private File dir,packageRoot;
-    private LocalPluginRepository repository;
+    private PluginRepository repository;
     private LocalPluginPermissionStore store;
     private PluginPermissionManager permissions;
     private PluginHostBroker broker;
@@ -23,7 +23,7 @@ public final class PluginHostRuntimeTest {
     @Before public void setUp()throws Exception{
         dir=Files.createTempDirectory("syntax-runtime").toFile();
         packageRoot=new File(dir,"packages");assertTrue(packageRoot.mkdirs());
-        repository=new LocalPluginRepository(dir);store=new LocalPluginPermissionStore(dir);
+        repository=new MemoryRepository();store=new LocalPluginPermissionStore(dir);
         permissions=new PluginPermissionManager(repository,store);
         repository.put(new PluginRecord(ID,"com.example.diagnostics","Diagnostics","1.0.0","", "",
             Arrays.asList("ui.panel.present","health.summary.read","storage.private"),PluginRecord.State.ENABLED));
@@ -128,5 +128,13 @@ public final class PluginHostRuntimeTest {
         assertThrows(org.json.JSONException.class,()->StrictJsonParser.parseObject(tooDeep,4096));
         assertThrows(org.json.JSONException.class,()->StrictJsonParser.parseObject("{\"ok\":true} trailing",1024));
         assertTrue(StrictJsonParser.parseObject("{\"ok\":true}",1024).getBoolean("ok"));
+    }
+
+    private static final class MemoryRepository implements PluginRepository {
+        private final java.util.Map<String,PluginRecord> records=new java.util.HashMap<>();
+        public void put(PluginRecord record){records.put(record.id,record);}
+        public PluginRecord get(String id){return records.get(id);}
+        public java.util.List<PluginRecord> list(){return java.util.Collections.unmodifiableList(new java.util.ArrayList<>(records.values()));}
+        public boolean remove(String id){return records.remove(id)!=null;}
     }
 }
