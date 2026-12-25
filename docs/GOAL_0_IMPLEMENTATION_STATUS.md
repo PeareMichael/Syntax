@@ -700,3 +700,11 @@ These are real completion dependencies, but none prevents continued source, work
 - PR #1 remains open and draft, base `main`, head `ff682d0339826e48a28721f1762f783d9e0e8a78`; no merge has occurred.
 - Goal 0 remains incomplete. Current-source Android APK assembly and API 35 instrumentation are still outstanding; the separate updater RSA trust anchor remains unconfigured. Device 2 remains paused.
 - Verified read-back: `docs/GOAL_0_LATEST_CHECKPOINT_2026-12-25.md`, blob `128ca7a8e54f1ee87e9bec156cb77279402a3b15`, commit `ff682d0339826e48a28721f1762f783d9e0e8a78`.
+
+
+## Android validation workflow bootstrap — 25 December 2026
+
+- The full Android browser build workflow was registered on the default branch through bootstrap PR #12, merged as commit `a8911fc7ed0401618fc8613c4f5b1b125baf5640`. Its workflow content is identical to the reviewed implementation-branch workflow (blob `d661064b9ac712d05fd1f554eacf22ee12820302`).
+- The workflow's push trigger remains restricted to `implementation/android-browser-foundation`; it does not run on pushes to `main`. This makes the default-branch workflow definition available for the isolated branch's push event.
+- The next implementation-branch commit is intended to trigger the exact-source Android debug APK assembly and API 35 emulator instrumentation workflow. This is a CI validation artifact only, not a release APK or publication.
+- The dedicated browser-update RSA trust anchor remains a separate security dependency; no other signing identity will be substituted.
