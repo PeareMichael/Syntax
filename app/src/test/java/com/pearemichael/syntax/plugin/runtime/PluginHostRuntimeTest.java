@@ -49,7 +49,7 @@ public final class PluginHostRuntimeTest {
         assertEquals("ok",response.getJSONObject("result").getString("overallStatus"));
         assertFalse(broker.dispatch(session,request("r-000001","health.summary.read",new JSONObject())).getBoolean("ok"));
         broker.closeSession(session);
-        assertEquals("PERMISSION_DENIED",broker.dispatch(session,request("r-000002","health.summary.read",new JSONObject())).getJSONObject("error").getString("code"));
+        assertEquals("SESSION_CLOSED",broker.dispatch(session,request("r-000002","health.summary.read",new JSONObject())).getJSONObject("error").getString("code"));
     }
     @Test public void brokerDeniesMissingUndeclaredAndRevokedCapabilities()throws Exception{
         PluginHostBroker.Session session=broker.openSession(ID);
@@ -77,7 +77,7 @@ public final class PluginHostRuntimeTest {
         assertThrows(java.io.IOException.class,()->storage.put(ID,"large",new String(large)));
     }
     @Test public void runtimeManagerStartsOneEnabledPluginAndStopsIt()throws Exception{
-        File pkg=new File(packageRoot,ID);assertTrue(pkg.mkdirs());
+        File pkg=new File(packageRoot,ID);assertTrue(pkg.mkdirs());Files.write(new File(pkg,"entry.js").toPath(),"globalThis.__syntaxOnLifecycleEvent = function(e) {};".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         final PluginRuntimeEngine[] engineRef=new PluginRuntimeEngine[1];
         PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new File(path,"entry.js"),(id,path,entry)->{
             assertEquals(ID,id);assertEquals(pkg.getCanonicalFile(),path);

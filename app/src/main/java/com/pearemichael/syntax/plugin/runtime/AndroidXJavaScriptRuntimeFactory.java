@@ -100,7 +100,7 @@ public final class AndroidXJavaScriptRuntimeFactory implements PluginRuntimeMana
             try{return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();}
             catch(CharacterCodingException invalid){throw new SecurityException("Entry point is not strict UTF-8",invalid);}
         }
-        private static void await(com.google.common.util.concurrent.ListenableFuture<String> future,long timeoutMs)throws Exception{
+        private static void await(java.util.concurrent.Future<String> future,long timeoutMs)throws Exception{
             future.get(timeoutMs,TimeUnit.MILLISECONDS);
         }
     }
