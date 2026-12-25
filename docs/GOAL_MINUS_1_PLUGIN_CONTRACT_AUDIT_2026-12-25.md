@@ -193,7 +193,7 @@ Still unresolved:
 - Java probe broad exception catch, unused pinned path, absent root-size/gap checks and rejection-code assertions.
 - A fresh validation run for the diagnostics lifecycle changes and any subsequent contract-profile changes.
 
-Current Goal -1 branch head at this update: `1aa595a409d8dc9ae09599c133ca3f9bc1c6a803`. The draft PR #10 has 58 changed files across 54 commits and remains open/draft against `main`; it has not been merged.
+Historical checkpoint at the time of this audit addendum: `1aa595a409d8dc9ae09599c133ca3f9bc1c6a803`. The current Goal -1 branch head and PR statistics are recorded in `GOAL_MINUS_1_PROJECT_CONSOLIDATION.md`; PR #10 remains open/draft and unmerged.
 
 
 ## 9. Latest contract validation — 25 December 2026
