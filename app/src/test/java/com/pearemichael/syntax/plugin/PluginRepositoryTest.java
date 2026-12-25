@@ -108,7 +108,7 @@ public final class PluginRepositoryTest {
         PluginRecord pending = record("pending.reader", PluginRecord.State.INSTALL_PENDING);
         repository.put(installed);
         repository.put(pending);
-        PluginLifecycle lifecycle = new PluginLifecycle(repository);
+        PluginLifecycle lifecycle = new PluginLifecycle(repository, new LocalPluginPermissionStore(directory));
 
         assertTrue(lifecycle.enable(installed.id));
         assertEquals(PluginRecord.State.ENABLED, repository.get(installed.id).state);
