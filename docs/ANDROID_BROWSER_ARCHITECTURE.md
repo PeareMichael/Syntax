@@ -71,7 +71,7 @@ These are configuration facts, not proof of complete browser security or process
 - Persist up to 20 validated tab URLs and the selected index; restore tabs lazily. This does not restore each WebView's complete back/forward stack or renderer state.
 - Stop loading, detach clients and destroy every WebView before Activity teardown.
 - Keep progress UI tied to the active tab; background tabs must not overwrite active navigation state.
-- A renderer crash, provider absence, low-memory event and process recreation still need explicit tests before claiming resilient recovery.
+- WebView renderer termination now replaces the affected tab's WebView and reloads its last URL; provider absence, low-memory behaviour and process recreation still need explicit tests before claiming resilient recovery.
 - Tabs currently share the Android WebView profile/cookie store; do not promise per-tab isolation.
 - Back navigation should first consume active WebView history; otherwise delegate to Android navigation.
 
