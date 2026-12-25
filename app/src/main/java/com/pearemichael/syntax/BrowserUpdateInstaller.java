@@ -138,6 +138,47 @@ public final class BrowserUpdateInstaller {
         }
     }
 
+    /** Revalidates a retained private package immediately before installer hand-off. */
+    public static void verifyRetainedUpdate(Context context, Uri uri, long versionCode,
+                                            String versionName, String expectedSha256)
+            throws IOException, GeneralSecurityException {
+        String authority = context.getPackageName() + ".updates";
+        if (uri == null || !"content".equals(uri.getScheme())
+                || !authority.equals(uri.getAuthority())
+                || versionCode <= 0L || versionName == null
+                || expectedSha256 == null || !expectedSha256.matches("(?i)[0-9a-f]{64}")) {
+            throw new GeneralSecurityException("Retained update metadata is invalid.");
+        }
+
+        String fileName = uri.getLastPathSegment();
+        if (fileName == null || !fileName.matches("syntax-update-[0-9]+-[0-9]+\\.apk")) {
+            throw new GeneralSecurityException("Retained update filename is invalid.");
+        }
+        File directory = new File(context.getCacheDir(), "verified-updates").getCanonicalFile();
+        File archive = new File(directory, fileName).getCanonicalFile();
+        if (!directory.equals(archive.getParentFile()) || !archive.isFile()
+                || !archive.canRead() || !BrowserUpdateManifest.isWithinApkSizeLimit(archive.length())
+                || archive.length() <= 0L) {
+            throw new IOException("Retained update is missing, unreadable, or outside the private cache.");
+        }
+        Uri expectedUri = FileProvider.getUriForFile(context, authority, archive);
+        if (!expectedUri.equals(uri)) {
+            throw new GeneralSecurityException("Retained update URI does not identify the expected private cache file.");
+        }
+
+        String digest = expectedSha256.toLowerCase(java.util.Locale.US);
+        BrowserUpdateManifest retained = new BrowserUpdateManifest(
+                BrowserUpdateManifest.EXPECTED_PACKAGE, versionCode, versionName,
+                "https://github.com/PeareMichael/Syntax/releases/download/retained/retained.apk",
+                digest);
+        try (InputStream input = new FileInputStream(archive)) {
+            if (!retained.verifyApkDigest(input)) {
+                throw new GeneralSecurityException("Retained update SHA-256 no longer matches the verified manifest.");
+            }
+        }
+        verifyPackageAndSigner(context, archive, retained);
+    }
+
     private static void removeExpiredVerifiedUpdates(File directory) {
         File[] files = directory.listFiles();
         if (files == null) return;
