@@ -152,3 +152,55 @@ public final class PluginRepositoryTest {
         assertFalse("Revocation returns to deny-by-default", permissions.isGranted(plugin.id, "tabs.read"));
         assertFalse(permissions.revoke(plugin.id, "tabs.read"));
     }
+
+    @Test public void packageDescriptorAndFakeAdapterCoverInstallOutcomes() throws Exception {
+        PluginRecord available = record("package.reader", PluginRecord.State.AVAILABLE);
+        repository.put(available);
+        String digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor(
+            available.id, available.packageName, available.version, digest, 1024L);
+        assertTrue(PluginPackageValidator.validate(descriptor, available).valid);
+        assertFalse(PluginPackageValidator.validate(
+            new PluginPackageDescriptor(available.id, "com.other.package",
+                available.version, digest, 1024L), available).valid);
+        assertThrows(IllegalArgumentException.class, () -> new PluginPackageDescriptor(
+            available.id, available.packageName, available.version, "not-a-digest", 1024L));
+
+        FakePluginInstallAdapter adapter = new FakePluginInstallAdapter();
+        PluginInstallCoordinator coordinator = new PluginInstallCoordinator(repository, adapter);
+
+        adapter.setNextResult(PluginInstallAdapter.Status.PENDING, "");
+        PluginInstallCoordinator.Outcome pending = coordinator.install(descriptor);
+        assertEquals(PluginInstallAdapter.Status.PENDING, pending.status);
+        assertEquals(PluginRecord.State.INSTALL_PENDING, repository.get(available.id).state);
+        assertTrue(coordinator.cancel(available.id, pending.requestId));
+        assertEquals(PluginRecord.State.AVAILABLE, repository.get(available.id).state);
+
+        adapter.setNextResult(PluginInstallAdapter.Status.SUCCEEDED, "");
+        assertEquals(PluginInstallAdapter.Status.SUCCEEDED, coordinator.install(descriptor).status);
+        assertEquals(PluginRecord.State.INSTALLED_DISABLED, repository.get(available.id).state);
+
+        assertTrue("Installed plugins must not be reinstalled by this metadata coordinator",
+            !coordinator.install(descriptor).status.equals(PluginInstallAdapter.Status.SUCCEEDED));
+    }
+
+    @Test public void packageAdapterFailureAndCancellationReturnSafeMetadataStates() throws Exception {
+        PluginRecord available = record("package.notes", PluginRecord.State.AVAILABLE);
+        repository.put(available);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor(available.id,
+            available.packageName, available.version,
+            "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", 2048L);
+        FakePluginInstallAdapter adapter = new FakePluginInstallAdapter();
+        PluginInstallCoordinator coordinator = new PluginInstallCoordinator(repository, adapter);
+
+        adapter.setNextResult(PluginInstallAdapter.Status.FAILED, "package-rejected");
+        PluginInstallCoordinator.Outcome failed = coordinator.install(descriptor);
+        assertEquals(PluginInstallAdapter.Status.FAILED, failed.status);
+        assertEquals("package-rejected", failed.errorCode);
+        assertEquals(PluginRecord.State.INSTALL_FAILED, repository.get(available.id).state);
+
+        adapter.setNextResult(PluginInstallAdapter.Status.CANCELLED, "");
+        PluginInstallCoordinator.Outcome cancelled = coordinator.install(descriptor);
+        assertEquals(PluginInstallAdapter.Status.CANCELLED, cancelled.status);
+        assertEquals(PluginRecord.State.AVAILABLE, repository.get(available.id).state);
+    }
