@@ -112,7 +112,13 @@ public final class BrowserUpdateManifest {
     }
 
     public boolean verifyApkDigest(InputStream input) throws GeneralSecurityException, IOException {
-        if (input == null) return false;
+        return verifyApkDigest(input, sha256);
+    }
+
+    static boolean verifyApkDigest(InputStream input, String expectedSha256)
+            throws GeneralSecurityException, IOException {
+        if (input == null || expectedSha256 == null
+                || !expectedSha256.matches("(?i)[0-9a-f]{64}")) return false;
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         byte[] buffer = new byte[32768];
         int count;
@@ -122,10 +128,11 @@ public final class BrowserUpdateManifest {
             if (!isWithinApkSizeLimit(total)) return false;
             digest.update(buffer, 0, count);
         }
+        byte[] expected = expectedSha256.toLowerCase(Locale.US)
+            .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         StringBuilder actual = new StringBuilder(64);
         for (byte value : digest.digest()) actual.append(String.format(Locale.US, "%02x", value & 0xff));
-        return MessageDigest.isEqual(
-            sha256.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+        return MessageDigest.isEqual(expected,
             actual.toString().getBytes(java.nio.charset.StandardCharsets.US_ASCII));
     }
 
