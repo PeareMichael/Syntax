@@ -13,7 +13,7 @@
 - [x] HTTP(S) address/search resolution, home, back, forward, reload and stop-loading action. The reload control changes to an accessible Stop loading action while a page is loading, then returns to Reload on completion/error. Android cleartext policy explicitly permits user-requested HTTP pages; WebView mixed content remains blocked and sensitive site permissions remain HTTPS-only (manifest commit `c828dffc9ad6277d867fc8e9d14016bfa6e72b31`; stop control commits `db0eb531ab7f88648cf9016a7663b95fc0de1994` and `4dad6c2d420c1941c7006f14a5c97f3708e5dad5`).
 - [x] Address bar distinguishes bare host-and-port inputs such as `example.com:8080` and `localhost:3000/path` from unsupported URI schemes; invalid ports and known non-web schemes remain rejected (resolver commit `3f2eeafe130b79d078c02be15899a49108ba0cd0`).
 - [x] Internationalized domain names are normalized to ASCII/Punycode before navigation; invalid IDN hostnames remain rejected. Source and focused unit tests saved in commits `e84700d09dad6d6dbfec1781a74300b9bf381efd` and `390ddd843519339c3283f0131505e9df08391cc3`; execution of these new tests is pending.
-- [x] Resolver regression tests added for domain/localhost ports, invalid bare ports and non-web schemes with numeric suffixes; the JVM test file now contains 28 tests (test commit `7f316cfb29a1ee6144e31595915b8a55006c1855`).
+- [x] Resolver regression tests added for domain/localhost ports, invalid bare ports and non-web schemes with numeric suffixes; the JVM resolver test file now contains 47 tests (test commit `7f316cfb29a1ee6144e31595915b8a55006c1855`).
 - [x] Persisted homepage preference and validation.
 - [x] Bookmark persistence, save/list/open/edit/delete.
 - [x] History recording, listing and clear-all.
@@ -475,3 +475,14 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - No Gradle/JUnit, compile, APK build, API 35 emulator, live updater or visual/accessibility test has been executed. Goal 0 remains incomplete; Device 2 remains paused.
 
 - Follow-up review preserved DownloadManager's documented unknown-total sentinel (`-1`) while still enforcing the hard cap on received bytes and on any known total. Latest installer read-back: `cb126441a305bd1cddc9ac52f8cf56d1be5a96f4`; current branch head: `5f317ecf13b16125a264646f5995a5740d53b532`.
+
+
+## Current-head reconciliation — 25 December 2026
+
+- Latest branch commit read from GitHub: `cd61159e6be327cc491532b9df70ae63afd8e36d` (documentation-only checkpoint; its changed file is this status record). The latest implementation/source checkpoint remains `e01de28fd3cac2c0b7109c3367b1f32b9ba05a5d`; the draft PR #1 remains open and unmerged.
+- Recounted the current `BrowserAddressResolverTest.java` source directly: **47 JUnit test methods**, not the previously documented 28. The update-checker JVM test source and API 35 instrumentation source also contain the newer strict URL, manifest, lifecycle, permission-origin and download-name cases.
+- Read-back confirmed the latest source blobs include `MainActivity.java` `9fe5dddc09214b83a0f3cb1a74a8b37b2cd7b727`, `BrowserDownloadStore.java` `c417fc4927d3c79b14d61e6ffb5e2d698541ad5d`, `BrowserUpdateChecker.java` `235839588eab88b03c04cc6224394f3b9da6775b`, `BrowserUpdateManifest.java` `00bf1fc40f08f03b9c4754a1933c77b6c4121b96`, `SitePermissionStore.java` `b33c6d7a4e244897b0a0edfa8527c0541f30cf8c`, and API 35 instrumentation source `fc596772df38186bb1da69260ee61cc769b2cd29`.
+- Current implementation-head `workflow_dispatch` run count: zero; push-triggered run count for the latest documentation checkpoint: zero. No new Actions run was started.
+- Static review reconfirmed that the updater rejects untrusted redirect hops, limits redirects to five, enforces a 250 MiB APK download ceiling, verifies the signed manifest digest, package/version and installed signer set, and hands the DownloadManager URI to Android's user-confirmed installer. The publisher RSA public key remains intentionally unset, so update checks fail closed.
+- The current runtime still has no Gradle executable, Android SDK/ADB or local project checkout. The connected GitHub interface still has no workflow-dispatch operation, and the manual-only build workflow is not on the default branch. No compile, JUnit, APK, emulator, physical-device, visual or accessibility pass is claimed.
+- Goal 0 remains incomplete. Do not start APK build/signing without the specific approval required by `docs/DEVELOPMENT_RULES.md`; do not merge to `main`, install on a physical device, publish a release or provision/change the publisher trust anchor without the applicable approval. Device 2 remains paused.
