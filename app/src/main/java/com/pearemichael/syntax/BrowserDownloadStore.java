@@ -64,7 +64,7 @@ public final class BrowserDownloadStore {
         if (url == null || manager == null) return -1L;
 
         String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
-        fileName = sanitizeFileName(fileName);
+        fileName = uniqueFileName(fileName, java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8));
         DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
         request.setTitle(fileName);
         request.setDescription("Downloading with SYNTAX");
@@ -133,6 +133,27 @@ public final class BrowserDownloadStore {
         if (safe.length() == 0) safe.append("download");
         if (safe.length() > 120) safe.setLength(120);
         return safe.toString();
+    }
+
+    static String uniqueFileName(String input, String token) {
+        String safeName = sanitizeFileName(input);
+        String safeToken = token == null ? "" : token.replaceAll("[^A-Za-z0-9]", "");
+        if (safeToken.isEmpty()) safeToken = "download";
+        if (safeToken.length() > 12) safeToken = safeToken.substring(0, 12);
+        String suffix = "-" + safeToken;
+        int extensionStart = safeName.lastIndexOf('.');
+        if (extensionStart <= 0) extensionStart = safeName.length();
+        String base = safeName.substring(0, extensionStart);
+        String extension = safeName.substring(extensionStart);
+        int maximumBaseLength = 120 - suffix.length() - extension.length();
+        if (maximumBaseLength < 1) {
+            extension = "";
+            maximumBaseLength = 120 - suffix.length();
+        }
+        if (base.length() > maximumBaseLength) {
+            base = base.substring(0, maximumBaseLength);
+        }
+        return base + suffix + extension;
     }
 
     private void remember(long id) {
