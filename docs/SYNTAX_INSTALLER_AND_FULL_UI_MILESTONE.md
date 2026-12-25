@@ -92,3 +92,21 @@ Verified evidence:
 - PMS 0.5 is a fake/test adapter contract only; it is not a production plugin package installer. Plugin execution/runtime and marketplace are out of scope.
 
 Integration sequencing: keep Device 2 independent while Device 1 completes this installer/full-app-theme milestone. After Device 1 milestone acceptance, bring the Device 2 PMS changes into a controlled integration review, inspect compatibility and conflicts, run combined regression checks, and conduct the planned owner review. No merge or cross-branch integration is authorised by this checkpoint.
+
+
+## Device 1 follow-on implementation checkpoint — 25 December 2026
+
+Further changes after the initial dashboard:
+- Download cancellation remains visible at the installer-screen level while switching between Overview, Package and Security.
+- Cancellation is handled by the engine during DownloadManager polling and private-cache copying; the active DownloadManager request and partial verified-cache file are removed.
+- Cancellation status distinguishes a first-time download from cancellation when a previously verified package is already retained.
+- Package and Security subpanels now show state-aware release, retained package, digest, publisher verification and Android install-permission information instead of presenting every check as already passed.
+- Instrumentation smoke test now exercises navigation into Package and Security and checks their panel content.
+- JVM workflow is configured to compile Android instrumentation test sources without emulator use or APK assembly.
+
+Verification:
+- Prior source checkpoint `78db67f5a4439758fa692ae435a62686582b048a` passed the JVM unit-test workflow (run [51840581811](https://github.com/PeareMichael/Syntax/actions/runs/51840581811)).
+- Expanded test run [51840818980](https://github.com/PeareMichael/Syntax/actions/runs/51840818980) was running against `b0ce08c47cb688fdf084e71648c90cc97174368e` at the time of this checkpoint. It includes the instrumentation-source compile step. The later cancellation-message correction is a source change after that run began; a fresh run is required before recording final CI status.
+- No APK was assembled or signed, no release was published, and no phone validation was performed by these CI runs.
+
+Remaining milestone work: complete CI on the latest source head, continue full-app visual consistency and lifecycle/security review, and obtain physical Galaxy A14 validation of the installer and themed screens. Device 2 PMS remains independent and will be integrated only after this milestone is accepted, followed by a joint review.
