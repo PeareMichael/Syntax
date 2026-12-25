@@ -26,48 +26,58 @@ public final class LocalPluginPermissionStore implements PluginPermissionStore {
         dataFile = new File(privateDirectory, FILE_NAME);
     }
 
-    @Override public synchronized Decision get(String pluginId, String capability) throws IOException {
-        for (Decision item : readAll()) {
-            if (item.pluginId.equals(pluginId) && item.capability.equals(capability)) return item;
+    @Override public Decision get(String pluginId, String capability) throws IOException {
+        synchronized (LOCK) {
+            for (Decision item : readAll()) {
+                if (item.pluginId.equals(pluginId) && item.capability.equals(capability)) return item;
+            }
+            return null;
         }
-        return null;
     }
 
-    @Override public synchronized void put(Decision decision) throws IOException {
-        if (decision == null || !validId(decision.pluginId) || !validCapability(decision.capability)
-                || decision.decidedAt <= 0L) throw new IllegalArgumentException("Invalid permission decision");
-        List<Decision> all = readAll();
-        all.removeIf(item -> item.pluginId.equals(decision.pluginId)
-            && item.capability.equals(decision.capability));
-        if (all.size() >= MAX_DECISIONS) throw new IOException("Plugin permission decision limit reached");
-        all.add(decision);
-        writeAll(all);
-    }
-
-    @Override public synchronized boolean remove(String pluginId, String capability) throws IOException {
-        if (!validId(pluginId) || !validCapability(capability)) {
-            throw new IllegalArgumentException("Invalid permission key");
+    @Override public void put(Decision decision) throws IOException {
+        synchronized (LOCK) {
+            if (decision == null || !validId(decision.pluginId) || !validCapability(decision.capability)
+                    || decision.decidedAt <= 0L) throw new IllegalArgumentException("Invalid permission decision");
+            List<Decision> all = readAll();
+            all.removeIf(item -> item.pluginId.equals(decision.pluginId)
+                && item.capability.equals(decision.capability));
+            if (all.size() >= MAX_DECISIONS) throw new IOException("Plugin permission decision limit reached");
+            all.add(decision);
+            writeAll(all);
         }
-        List<Decision> all = readAll();
-        boolean removed = all.removeIf(item -> item.pluginId.equals(pluginId)
-            && item.capability.equals(capability));
-        if (removed) writeAll(all);
-        return removed;
     }
 
-    @Override public synchronized List<Decision> list(String pluginId) throws IOException {
-        if (!validId(pluginId)) throw new IllegalArgumentException("Invalid plugin ID");
-        List<Decision> selected = new ArrayList<>();
-        for (Decision item : readAll()) if (item.pluginId.equals(pluginId)) selected.add(item);
-        return Collections.unmodifiableList(selected);
+    @Override public boolean remove(String pluginId, String capability) throws IOException {
+        synchronized (LOCK) {
+            if (!validId(pluginId) || !validCapability(capability)) {
+                throw new IllegalArgumentException("Invalid permission key");
+            }
+            List<Decision> all = readAll();
+            boolean removed = all.removeIf(item -> item.pluginId.equals(pluginId)
+                && item.capability.equals(capability));
+            if (removed) writeAll(all);
+            return removed;
+        }
     }
 
-    @Override public synchronized boolean removeAll(String pluginId) throws IOException {
-        if (!validId(pluginId)) throw new IllegalArgumentException("Invalid plugin ID");
-        List<Decision> all = readAll();
-        boolean removed = all.removeIf(item -> item.pluginId.equals(pluginId));
-        if (removed) writeAll(all);
-        return removed;
+    @Override public List<Decision> list(String pluginId) throws IOException {
+        synchronized (LOCK) {
+            if (!validId(pluginId)) throw new IllegalArgumentException("Invalid plugin ID");
+            List<Decision> selected = new ArrayList<>();
+            for (Decision item : readAll()) if (item.pluginId.equals(pluginId)) selected.add(item);
+            return Collections.unmodifiableList(selected);
+        }
+    }
+
+    @Override public boolean removeAll(String pluginId) throws IOException {
+        synchronized (LOCK) {
+            if (!validId(pluginId)) throw new IllegalArgumentException("Invalid plugin ID");
+            List<Decision> all = readAll();
+            boolean removed = all.removeIf(item -> item.pluginId.equals(pluginId));
+            if (removed) writeAll(all);
+            return removed;
+        }
     }
 
     private List<Decision> readAll() throws IOException {
