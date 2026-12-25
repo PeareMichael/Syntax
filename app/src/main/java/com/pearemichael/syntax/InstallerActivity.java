@@ -293,7 +293,7 @@ public final class InstallerActivity extends Activity {
         card("VERIFIED SHA-256", pendingDigest == null ? "Not available until a package is verified." : pendingDigest);
         card("PACKAGE LOCATION", pendingUri == null ? "No retained package" : "Private app update cache via FileProvider");
         card("DOWNLOAD / VERIFICATION", downloadInProgress ? lastStatus
-            : pendingUri != null ? "Package checks passed. Ready for Android confirmation."
+            : pendingUri != null ? "Previously verified. Digest and signer are rechecked before Android receives the package."
             : "Waiting for a signed update to be selected.");
         Button install = button("Continue to Android installer", true);
         addAction(install);
@@ -311,11 +311,11 @@ public final class InstallerActivity extends Activity {
             ? "VERIFIED — the selected release manifest signature matches the public key pinned in this app."
             : "NOT YET VERIFIED — check for updates to validate the official release manifest.");
         card("APK INTEGRITY", pendingUri != null
-            ? "VERIFIED — the retained APK SHA-256 matches the signed manifest."
+            ? "RETAINED — the SHA-256 digest is rechecked immediately before Android receives the package."
             : "PENDING — the APK digest is checked after download, before installation is offered.");
         card("PACKAGE IDENTITY", "The APK package name and version must match the signed SYNTAX manifest.");
         card("SIGNING IDENTITY", pendingUri != null
-            ? "VERIFIED — the APK signer matches the currently installed SYNTAX signing certificate."
+            ? "RETAINED — the APK signer is rechecked against the installed app immediately before hand-off."
             : "PENDING — the downloaded APK signer is compared with the installed app before hand-off.");
         card("INSTALL PERMISSION", installPermission
             ? "AVAILABLE — Android allows SYNTAX to request package installation. System confirmation is still required."
