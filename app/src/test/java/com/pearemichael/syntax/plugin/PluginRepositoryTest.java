@@ -103,3 +103,24 @@ public final class PluginRepositoryTest {
         assertNotNull(repository.get("plugin.0"));
     }
 }
+
+    @Test public void lifecycleEnablesDisablesAndRemovesOnlyMetadata() throws Exception {
+        PluginRecord installed = record("installed.reader", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord pending = record("pending.reader", PluginRecord.State.INSTALL_PENDING);
+        repository.put(installed);
+        repository.put(pending);
+        PluginLifecycle lifecycle = new PluginLifecycle(repository);
+
+        assertTrue(lifecycle.enable(installed.id));
+        assertEquals(PluginRecord.State.ENABLED, repository.get(installed.id).state);
+        assertFalse(lifecycle.enable(installed.id));
+        assertTrue(lifecycle.disable(installed.id));
+        assertEquals(PluginRecord.State.INSTALLED_DISABLED, repository.get(installed.id).state);
+        assertFalse(lifecycle.disable(installed.id));
+
+        assertFalse("An in-flight install record must not be removed", lifecycle.removeRecord(pending.id));
+        assertNotNull(repository.get(pending.id));
+        assertTrue("Removal affects the record only", lifecycle.removeRecord(installed.id));
+        assertNull(repository.get(installed.id));
+        assertNotNull("No package path is owned or deleted by this repository", repository.get(pending.id));
+    }
