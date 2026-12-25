@@ -419,3 +419,10 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Fully qualified the nested `WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE` constant in the native file chooser implementation to remove reliance on inherited nested-type name resolution inside the anonymous WebChromeClient subclass.
 - Read-back verified `MainActivity.java` blob `9fe5dddc09214b83a0f3cb1a74a8b37b2cd7b727`.
 - This is a source-level clarity/compile-risk reduction, not a compile result.
+
+## Update redirect-chain enforcement — 25 December 2026
+
+- Replaced automatic `HttpURLConnection` redirect following with explicit bounded redirect handling (maximum five redirects).
+- Every redirect destination is resolved and checked against the HTTPS GitHub host allowlist before a request is made to it. Downgrades, untrusted intermediate hosts, missing redirect locations and excessive redirect chains fail closed.
+- Read-back verified `BrowserUpdateChecker.java` blob `235839588eab88b03c04cc6224394f3b9da6775b`.
+- This network path has not been exercised against live GitHub or a redirect test server; no runtime test or build has run.
