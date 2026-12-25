@@ -40,3 +40,10 @@ The comparison record is `docs/architecture/BROWSER_ENGINE_AND_ANDROID_SUPPORT_E
 The reviewed Android project/source/test files from `recovery/browser-p1-test-and-build-gates` have been copied into `goal-minus-1/project-consolidation`. The source remains unmerged into `main`. The hardened resolver also includes the selective bare-host:port correction from `fix/address-bar-host-port`. The browser build workflow now has an explicit manual approval input, and a separate JVM unit-test-only workflow runs without APK assembly.
 
 No APK has been built from the Goal -1 integration branch. Exact unit-test and later emulator evidence must be read back before accepting the source as the canonical baseline.
+
+
+## Goal -1 verification update — 25 December 2026
+
+The integrated Goal -1 source passed 33/33 JVM tests on code/test checkpoint `cef3817dbdc9b6cdc5765494569c23ffc013fec4`: 25 resolver tests and 8 navigation-policy tests. JUnit artifact `17813697021` from run [51698080689](https://github.com/PeareMichael/Syntax/actions/runs/51698080689) was downloaded and inspected. No APK was assembled by this JVM-only workflow.
+
+The latest historical APK build [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387) assembled and verified a debug APK but failed the API 35 instrumentation smoke test on the earlier implementation branch. The corrected instrumentation source is integrated into Goal -1, but it has not been executed on an emulator/device at the consolidated head. No APK has been built from the Goal -1 branch.

@@ -110,3 +110,10 @@ The exact workflow/branch/commit and signing plan must still be explicitly appro
 The read-only verification closes the development-identity provisioning priority. It did not build or sign an APK, upload a build artifact, publish a release, deploy or merge anything. Do not ask the owner to recreate or re-enter these already verified development secrets. No secret values are recorded in this document.
 
 The production/release signing identity and production plugin publisher trust remain separate from the development identities and are governed by their own explicit approval requirements.
+
+
+## Goal -1 integration disposition — 25 December 2026
+
+The release-oriented workflows described in this document (`android-release-only.yml` and `android-working-release.yml`) remain preserved on the original recovery branch as reference material. They were not copied into the active Goal -1 branch. Goal -1 currently carries one explicitly gated debug/API 35 build workflow plus a separate JVM-only test workflow. No release APK was built from Goal -1 and no signing operation was initiated during consolidation.
+
+Development identity verification remains read-only evidence from run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730). The owner does not need to recreate or re-enter the configured secrets. Any future signed development APK still requires the exact build/signing plan and separate explicit approval; this document does not authorise dispatch or signing.

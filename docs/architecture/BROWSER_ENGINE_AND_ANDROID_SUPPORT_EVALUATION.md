@@ -257,3 +257,18 @@ Goal 0 is not the complete everyday browser. Its accepted engine direction is An
 The WebView/GeckoView comparison remains useful for the later complete-browser goal. The measured dependency footprint and provider differences must still be considered before final full-browser scope is frozen. The current prototype's `minSdk 26` is not a support guarantee; Goal 0's minimum support claim must be based on actual dependency/build/device evidence.
 
 Plugin runtime evaluation remains separate from browser rendering. AndroidX JavaScriptSandbox availability is provider-dependent; do not implement plugin execution or assume it is supported merely because WebView is present.
+
+
+## 8. Repeatable dependency-metadata probe retained in Goal -1
+
+The read-only probe from `architecture/engine-evaluation` is preserved as:
+- `tools/engine-dependency-probe.py`
+- `.github/workflows/engine-dependency-probe.yml`
+
+The workflow is manual-dispatch only in the Goal -1 branch; it does not run on every push. It reads Maven artifact Content-Length metadata and POM dependency declarations only. It does not resolve or add dependencies, download/assemble an APK, scan a final runtime graph or test on device.
+
+Historical successful metadata-only runs:
+- [51659471053](https://github.com/PeareMichael/Syntax/actions/runs/51659471053), runner commit `9dfb492e91b19a10cecc6cee1d1af31b840a970f`.
+- [51659565205](https://github.com/PeareMichael/Syntax/actions/runs/51659565205), branch head `2ea7b01f44a5c857d94e496cc696b9e034609be5`.
+
+The observed GeckoView AAR sizes and Guava dependency concern above remain evaluation evidence, not a final engine selection. No GeckoView, AndroidX WebKit or JavaScriptEngine dependency was added to the Android app by this probe. Goal 0 continues with the existing WebView prototype behind a replaceable boundary; the full-browser engine decision remains open pending the documented comparative/device tests.

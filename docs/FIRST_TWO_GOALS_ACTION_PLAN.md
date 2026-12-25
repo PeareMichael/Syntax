@@ -1392,13 +1392,33 @@ No new workflow was dispatched for this documentation update.
 
 ## Latest contract validation — 25 December 2026
 
-Run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/51695506772), job `159804077345`, tested runner commit `2761df407b6421a30122c534b452e9158e804b03` against pinned contract snapshot `e92f3f44001f524fb1ce3f40ef75e1f4d90d0784` and completed successfully.
+Run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), job `159812586015`, tested runner commit `cef3817dbdc9b6cdc5765494569c23ffc013fec4` against pinned contract snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d` and completed successfully.
 
 - **82 Python semantic/reference checks passed.**
 - Four Draft 2020-12 schemas passed.
 - Ajv passed 10 positive and 3 negative fixtures, including the diagnostics lifecycle grant/change events.
-- 42 hostile ZIP vectors were generated twice with matching hashes.
-- Structural probe: 26 early rejections; 16 deferred to package-stage reference checks.
+- 44 hostile ZIP vectors were generated twice with matching hashes.
+- Structural probe: 28 early rejections with exact diagnostic-code assertions; 16 deferred to package-stage reference checks.
 - Package-stage reference checks passed; signature verification remains stubbed.
 
-The earlier 80-check run 51658834316 remains historical evidence; run 51695506772 is the latest verified result. Neither run proves a production plugin parser, extractor, publisher trust system, broker/runtime or Android device implementation.
+The earlier 80-check run 51658834316 and 82-check run 51695506772 remain historical evidence; run 51698080704 is the latest verified result. Neither run proves a production plugin parser, extractor, publisher trust system, broker/runtime or Android device implementation.
+
+
+---
+
+## 36. Maven ZIP-probe workflow repair verified — 24 December 2026
+
+**Workflow:** Contract validation (Draft 2020-12)  
+**GitHub Actions run:** [51665029678 — success](https://github.com/PeareMichael/Syntax/actions/runs/51665029678)  
+**Workflow-fix commit:** `ee9b883222d68df38ed39dedd1d263a45fd3893f`  
+**Changed file:** `.github/workflows/contract-validation.yml`
+
+The Maven exec-plugin prefix invocation was replaced with the explicit pinned goal `org.codehaus.mojo:exec-maven-plugin:3.5.1:java`. The exact fix commit completed the full workflow successfully: Python Draft 2020-12/semantic validation, independent Ajv validation, deterministic hostile ZIP generation, Commons Compress structural probing, and deferred package/streaming reference validation.
+
+This closes the CI invocation blocker at that historical commit. It does **not** establish production package admission, real publisher signature verification, a production extractor, Android integration, plugin runtime isolation or device acceptance. The workflow fix remains on the preserved contract branch; Goal -1 now has the newer reconciled pinned workflow and 44-case evidence.
+
+## 37. Latest 44-case and browser JVM evidence — 25 December 2026
+
+- Contract run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704): 82 Python checks; four schemas; 10 positive/3 negative Ajv fixtures; 44 deterministic ZIP vectors; 28 exact-code structural rejections; 16 deferred package-stage rejects.
+- Browser JVM run [51698080689](https://github.com/PeareMichael/Syntax/actions/runs/51698080689): 25 address-resolver and 8 navigation-policy tests passed, 33/33 total; JUnit XML artifact `17813697021` was downloaded and inspected.
+- Neither workflow assembled an APK or ran Android instrumentation. The historical APK build and API 35 instrumentation failure are recorded separately in the Goal -1 workflow-history audit.

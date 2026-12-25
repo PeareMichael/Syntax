@@ -226,3 +226,23 @@ The current consolidated `.github/workflows/android-browser-build.yml` blob is `
 The older KVM branch workflow change remains an experiment: the selected consolidated workflow uses runtime detection and a TCG fallback when `/dev/kvm` is unavailable rather than requiring a udev/device-node mutation. The manual approval gate is retained in the consolidated build workflow.
 
 **Coverage limitation:** These pairwise comparisons cover the listed browser-family refs and the selected file deltas. They do not complete every commit's patch-level review or all cross-family provenance. Preserve the original branches and PRs until the full Goal -1 disposition register is complete.
+
+
+## 7. Pairwise branch-family provenance and final source selection — 25 December 2026
+
+| Comparison | Ahead / behind | Unique changed files | Decision |
+|---|---:|---:|---|
+| `implementation/android-browser-foundation` → `recovery/browser-p1-test-and-build-gates` | 53 / 1 | 12 | Use recovery as cumulative browser source. |
+| `improvements/browser-p1-hardening` → recovery | 23 / 0 | 6 | Recovery is a strict descendant. |
+| implementation → `fix/address-bar-host-port` | 3 / 1 | 3 | Port only host:port handling and focused tests. |
+| implementation → `fix/api35-webview-main-thread-smoke-test` | 3 / 0 | 2 | Recovery instrumentation includes the main-thread fix plus session/UI coverage. |
+| recovery → `fix/browser-session-restore-test-access` | 0 / 19 | 0 | Session-restore branch is an ancestor. |
+| implementation → `fix/android-kvm-permissions` | 1 / 0 | 1 | Do not adopt its hard KVM requirement; selected workflow uses KVM detection and software fallback. |
+| `safety/manual-approval-for-apk-ci` → `validation/api35-fix-manual-build-gate` | 4 / 1 | 3 | Select explicit approval gate and retain cumulative recovery instrumentation. |
+| `fix/zip-probe-maven-invocation` → `contract/diagnostics-report-v1` | 2 / 2 | 2 | Preserve unique Maven invocation record in the first-two-goals action plan. |
+| `architecture/readiness-decisions` → `improvements/readiness-and-contract-reconciliation` | 10 / 5 | 5 | Both readiness gate and development-button/quality rules are retained. |
+| `architecture/update-signing-trust` → `docs/development-signing-scope-clarification` | 2 / 1 | 2 | Preserve later signing-scope clarifications. |
+
+The original unguarded push-triggered debug workflow was not selected. The Goal -1 branch carries the manual approval gate from the API 35 validation branch; the two release-oriented workflows on the recovery branch remain reference-only. The KVM hard-requirement workflow is not selected. The older address resolver was not copied wholesale.
+
+Exact Goal -1 JVM run [51698080689](https://github.com/PeareMichael/Syntax/actions/runs/51698080689), checkpoint `cef3817dbdc9b6cdc5765494569c23ffc013fec4`, passed 33/33 tests; JUnit artifact `17813697021` was inspected. Historical APK run [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387) assembled and verified a debug APK but failed API 35 instrumentation. The corrected instrumentation source has not been run on an emulator/device at the integrated head.

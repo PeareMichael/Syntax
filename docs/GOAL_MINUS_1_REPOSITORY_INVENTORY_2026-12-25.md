@@ -367,3 +367,25 @@ Key verified results:
 - Latest Goal -1 contract run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704), runner commit `cef3817dbdc9b6cdc5765494569c23ffc013fec4`, pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`: 82 Python checks, four schemas, 10 positive/3 negative fixtures, 44 ZIP vectors, 28 exact-code structural rejections and 16 package-stage rejects.
 
 The current APK build-progress figure is the historical latest build's **100% APK assembly/verification**, with a failed API 35 smoke test. No new APK build has been initiated during Goal -1.
+
+
+## 19. Pairwise branch-family comparison and selective retention — 25 December 2026
+
+| Comparison | Ahead / behind | Unique changed files | Decision |
+|---|---:|---:|---|
+| `implementation/android-browser-foundation` → `recovery/browser-p1-test-and-build-gates` | 53 / 1 | 12 | Recovery is the cumulative browser source. |
+| `improvements/browser-p1-hardening` → recovery | 23 / 0 | 6 | Recovery is a strict descendant. |
+| implementation → `fix/address-bar-host-port` | 3 / 1 | 3 | Port only host:port handling and focused tests. |
+| implementation → `fix/api35-webview-main-thread-smoke-test` | 3 / 0 | 2 | Recovery instrumentation includes the main-thread correction plus session/UI checks. |
+| recovery → `fix/browser-session-restore-test-access` | 0 / 19 | 0 | Session-restore branch is an ancestor. |
+| implementation → `fix/android-kvm-permissions` | 1 / 0 | 1 | Do not adopt hard KVM requirement; use KVM detection and software fallback. |
+| `safety/manual-approval-for-apk-ci` → `validation/api35-fix-manual-build-gate` | 4 / 1 | 3 | Select explicit approval gate and cumulative recovery instrumentation. |
+| `fix/zip-probe-maven-invocation` → `contract/diagnostics-report-v1` | 2 / 2 | 2 | Preserve unique Maven invocation verification record. |
+| `architecture/readiness-decisions` → `improvements/readiness-and-contract-reconciliation` | 10 / 5 | 5 | Both readiness gate and development-button/quality rules are retained. |
+| `architecture/update-signing-trust` → `docs/development-signing-scope-clarification` | 2 / 1 | 2 | Preserve later signing-scope clarifications. |
+
+The `architecture/engine-evaluation` branch's read-only Maven metadata probe is now preserved at `tools/engine-dependency-probe.py`, with a manual-dispatch-only workflow at `.github/workflows/engine-dependency-probe.yml`. It adds no app dependency and performs no APK build.
+
+The original recovery branch's release-oriented workflows remain reference-only; the unguarded push-triggered debug workflow and hard-KVM-only workflow are not selected. The older address resolver was not copied wholesale. All original branches and PRs remain preserved.
+
+Latest exact Goal -1 JVM run [51698080689](https://github.com/PeareMichael/Syntax/actions/runs/51698080689): 33/33 tests passed, JUnit artifact `17813697021` inspected. Latest contract run [51698080704](https://github.com/PeareMichael/Syntax/actions/runs/51698080704): 82 checks, 44 ZIP vectors, 28 exact-code structural rejections and 16 package-stage rejects. Historical APK run [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387) achieved 100% APK assembly/verification but failed API 35 instrumentation; no Goal -1 APK build was initiated.
