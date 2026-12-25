@@ -967,11 +967,12 @@ public final class MainActivity extends Activity {
   android.content.SharedPreferences state=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
   state.edit().putLong("expected_version_code",pendingUpdateVersionCode)
       .putString("expected_version_name",pendingUpdateVersionName)
-      .putString("staged_download_uri",pendingUpdateUri.toString()).apply();
+      .putString("staged_download_uri",pendingUpdateUri.toString())
+      .putLong("handoff_time",System.currentTimeMillis()).apply();
   try{startActivityForResult(installer,REQUEST_UPDATE_INSTALLER);pendingUpdateUri=null;}
   catch(android.content.ActivityNotFoundException error){
    state.edit().remove("expected_version_code").remove("expected_version_name")
-       .remove("staged_download_uri").apply();
+       .remove("staged_download_uri").remove("handoff_time").apply();
    clearPendingUpdate();
    Toast.makeText(this,"Android package installer is unavailable.",Toast.LENGTH_LONG).show();
   }
@@ -990,7 +991,7 @@ public final class MainActivity extends Activity {
    return;
   }
   if(requestCode==REQUEST_UPDATE_INSTALLER){
-   verifyPendingUpdateResult(true);
+   verifyPendingUpdateResult(true,resultCode);
    return;
   }
   if(requestCode==REQUEST_INSTALL_PERMISSION&&pendingUpdateUri!=null){
@@ -1165,15 +1166,16 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onResume(){
   super.onResume();
-  verifyPendingUpdateResult(false);
+  verifyPendingUpdateResult(false,RESULT_CANCELED);
   for(WebView view:tabs)view.onResume();
  }
- private void verifyPendingUpdateResult(boolean installerReturned){
+ private void verifyPendingUpdateResult(boolean installerReturned,int installerResult){
   android.content.SharedPreferences state=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
   long expected=state.getLong("expected_version_code",-1L);
   if(expected<=0L)return;
   String expectedName=state.getString("expected_version_name","");
   String stagedUri=state.getString("staged_download_uri",null);
+  long handoffTime=state.getLong("handoff_time",0L);
   long installed;
   try{
    android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);
@@ -1181,14 +1183,19 @@ public final class MainActivity extends Activity {
   }catch(android.content.pm.PackageManager.NameNotFoundException error){
    return;
   }
-  if(installed<expected&&!installerReturned)return;
+  BrowserUpdateInstallState.Outcome outcome=BrowserUpdateInstallState.evaluate(
+      expected,installed,installerReturned,installerResult,handoffTime,System.currentTimeMillis());
+  if(outcome==BrowserUpdateInstallState.Outcome.WAITING)return;
   state.edit().remove("expected_version_code").remove("expected_version_name")
-      .remove("staged_download_uri").apply();
+      .remove("staged_download_uri").remove("handoff_time").apply();
   if(stagedUri!=null){
    BrowserUpdateInstaller.discardDownloadedUpdate(this,Uri.parse(stagedUri));
   }
-  if(installed>=expected){
+  if(outcome==BrowserUpdateInstallState.Outcome.INSTALLED){
    Toast.makeText(this,"SYNTAX updated successfully to "+expectedName+".",Toast.LENGTH_LONG).show();
+  }else if(outcome==BrowserUpdateInstallState.Outcome.CANCELLED){
+   Toast.makeText(this,"Update installation was cancelled. Your existing SYNTAX version and data remain in place.",
+       Toast.LENGTH_LONG).show();
   }else{
    Toast.makeText(this,"The update was not installed. Your existing SYNTAX version and data remain in place.",
        Toast.LENGTH_LONG).show();
