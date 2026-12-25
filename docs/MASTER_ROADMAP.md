@@ -39,7 +39,7 @@ Turn the consolidated Goal -1 repository into a reliable engineering starting po
 
 The two workstreams must have independent working copies, CI/test evidence and artifact identity, with controlled contract versioning and combined compatibility acceptance. Actual device capabilities must be inventoried before device-specific setup is prescribed.
 
-The detailed work order and acceptance checklist are in [Goal -0.5 — Engineering Readiness & Development Roadmap](GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md). The complete dependency-sequenced forward programme is in [the Goal -0.5 Forward Development Roadmap](GOAL_MINUS_0_5_FORWARD_DEVELOPMENT_ROADMAP.md).
+The detailed work order and acceptance checklist are in [Goal -0.5 — Engineering Readiness & Development Roadmap](GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md). The complete dependency-sequenced forward programme is in [the Goal -0.5 Forward Development Roadmap](GOAL_MINUS_0_5_FORWARD_DEVELOPMENT_ROADMAP.md). The method-level interface inventory is in [the Goal -0.5 Interface Inventory](GOAL_MINUS_0_5_INTERFACE_INVENTORY_2026-12-25.md), and current closure evidence and outstanding gates are recorded in [the Goal -0.5 Final Readiness and Handoff](GOAL_MINUS_0_5_FINAL_READINESS_AND_HANDOFF_2026-12-25.md).
 
 **No feature implementation, APK build, signing, installation, merge, release, publication, deployment or destructive repository operation is authorised by Goal -0.5 itself.** Existing explicit approval boundaries remain in force.
 
