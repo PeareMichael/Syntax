@@ -1245,7 +1245,8 @@ public final class MainActivity extends Activity {
   if(outcome==BrowserUpdateInstallState.Outcome.WAITING)return;
   state.edit().remove("expected_version_code").remove("expected_version_name")
       .remove("staged_download_uri").remove("handoff_time")
-      .remove("installer_returned").remove("installer_result").apply();
+      .remove("installer_returned").remove("installer_result")
+      .remove("installer_result_generation").apply();
   if(stagedUri!=null){
    BrowserUpdateInstaller.discardDownloadedUpdate(this,Uri.parse(stagedUri));
   }
@@ -1260,12 +1261,16 @@ public final class MainActivity extends Activity {
   }
  }
  private void clearPendingUpdate(){
-  if(pendingUpdateUri!=null){
-   BrowserUpdateInstaller.discardDownloadedUpdate(this,pendingUpdateUri);
-  }
+  if(pendingUpdateUri!=null)BrowserUpdateInstaller.discardDownloadedUpdate(this,pendingUpdateUri);
+  clearVerifiedUpdateState();
   pendingUpdateUri=null;
   pendingUpdateVersionCode=0L;
   pendingUpdateVersionName=null;
+ }
+ private void clearVerifiedUpdateState(){
+  getSharedPreferences("syntax_update_state",MODE_PRIVATE).edit()
+      .remove("verified_update_uri").remove("verified_update_version_code")
+      .remove("verified_update_version_name").remove("verified_update_created_at").apply();
  }
  @Override protected void onSaveInstanceState(Bundle out){
   saveTabSession();
