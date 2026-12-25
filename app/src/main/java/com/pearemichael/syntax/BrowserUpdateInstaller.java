@@ -100,6 +100,11 @@ public final class BrowserUpdateInstaller {
             throw new IOException("Update download timed out.");
         }
 
+        if (Thread.currentThread().isInterrupted()
+                || (listener != null && listener.isCancelled())) {
+            manager.remove(id);
+            throw new InterruptedException("Update download was cancelled.");
+        }
         Uri downloadedUri = manager.getUriForDownloadedFile(id);
         if (downloadedUri == null) {
             manager.remove(id);
@@ -115,9 +120,17 @@ public final class BrowserUpdateInstaller {
                 }
             }
             copyToFile(context, downloadedUri, archive);
+            if (Thread.currentThread().isInterrupted()
+                    || (listener != null && listener.isCancelled())) {
+                throw new InterruptedException("Update verification was cancelled.");
+            }
             verifyPackageAndSigner(context, archive, manifest);
+            if (Thread.currentThread().isInterrupted()
+                    || (listener != null && listener.isCancelled())) {
+                throw new InterruptedException("Update verification was cancelled.");
+            }
             return downloadedUri;
-        } catch (IOException | GeneralSecurityException error) {
+        } catch (IOException | GeneralSecurityException | InterruptedException error) {
             manager.remove(id);
             throw error;
         } finally {
@@ -129,7 +142,8 @@ public final class BrowserUpdateInstaller {
         }
     }
 
-    private static void copyToFile(Context context, Uri source, File destination) throws IOException {
+    private static void copyToFile(Context context, Uri source, File destination)
+            throws IOException, InterruptedException {
         try (InputStream input = context.getContentResolver().openInputStream(source);
              FileOutputStream output = new FileOutputStream(destination)) {
             if (input == null) throw new IOException("Cannot read downloaded update.");
@@ -137,6 +151,9 @@ public final class BrowserUpdateInstaller {
             int count;
             long total = 0L;
             while ((count = input.read(buffer)) != -1) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedException("Update verification was cancelled.");
+                }
                 total += count;
                 if (!BrowserUpdateManifest.isWithinApkSizeLimit(total)) {
                     throw new IOException("Update APK exceeds the permitted download size.");
