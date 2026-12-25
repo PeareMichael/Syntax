@@ -28,7 +28,7 @@ public final class BrowserUpdateManifest {
     public final String apkUrl;
     public final String sha256;
 
-    private BrowserUpdateManifest(String packageName, long versionCode, String versionName,
+    BrowserUpdateManifest(String packageName, long versionCode, String versionName,
                                   String apkUrl, String sha256) {
         this.packageName = packageName;
         this.versionCode = versionCode;
