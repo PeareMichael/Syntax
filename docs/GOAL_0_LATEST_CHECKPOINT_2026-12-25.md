@@ -37,3 +37,17 @@ Date: 25 December 2026
 - Goal 0 remains incomplete. API 35 acceptance is not passed; minimum-API evidence, physical Galaxy A14 operation, visual/accessibility/lifecycle acceptance and dedicated updater RSA trust-anchor/signed-update validation remain outstanding. PR #1 remains draft/unmerged. Device 2 remains paused; Goal 1 has not started.
 
 **Next action:** apply the bounded insets-dispatch wait in the instrumentation test only, run the existing JVM/API 35 validation once on the exact resulting commit, and inspect the full reports before claiming acceptance.
+
+## Physical-device preparation build — workflow 51790885720 — 25 December 2026
+
+- Exact branch/commit: `implementation/android-browser-foundation` / `41f4f453995ec29eb435684b754217d920aac857`.
+- Workflow [51790885720](https://github.com/PeareMichael/Syntax/actions/runs/51790885720), run #82, completed successfully. Its single `android-debug` job passed all steps, including JVM test execution, both APK assemblies, APK metadata/debug-signature verification, and artifact upload.
+- Downloaded and inspected artifact [syntax-browser-physical-device-test-bundle, ID 17850187762](https://github.com/PeareMichael/Syntax/actions/runs/51790885720/artifacts/17850187762). It contains `app-debug.apk` (925,450 bytes), `app-debug-androidTest.apk` (939,207 bytes), and the two JVM JUnit XML reports. Artifact SHA-256: `6bd298aa403ab8af42055c2c8e540deb07b1cdf61c8fe8a6ae616382b0ef850a`; expires 1 January 2027.
+- Inspected JUnit XML directly: `BrowserAddressResolverTest` 47/47 passed; `BrowserUpdateCheckerTest` 8/8 passed; total **55/55 JVM tests passed**, zero failures/errors/skips.
+- APK SHA-256: app `314b0e2e5536437a4b889f6d4823916687b1b5a9babc19bd63bb792e38cd49df`; instrumentation `6a050e78b96d8171a420b98c133f837a0fd4217e02f9a8bc23761c6a2cd1fe99`.
+- The artifact contains a **debug** app APK and an instrumentation APK, not the personal-use signed release APK. The successful job's signature checks are debug-signature verification only.
+- This workflow did not run Android instrumentation tests on an emulator or physical device. No phone installation, interaction, accessibility review, or diagnostics evidence is claimed.
+- Physical-device acceptance remains outstanding. Keep the personal-use signed release APK requirement and existing Android signing identity separate from this debug test bundle. Do not treat this artifact as a release candidate.
+- Device 2 remains paused; its plugin is not a prerequisite for this Device 1 checkpoint.
+
+**Next:** prepare the approved personal-use signed release build using the existing SYNTAX Android signing identity, while preserving the current debug APK bundle as test evidence; then complete actual Galaxy A14 installation and browser acceptance checks with recorded results. No release publication or PR merge is implied.
