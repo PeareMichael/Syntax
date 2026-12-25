@@ -100,6 +100,36 @@ public final class InstallerActivityTest {
                 prefs.getString("pending.versionName", null));
             assertEquals("Digest should be immediately recoverable", digest,
                 prefs.getString("pending.sha256", null));
+
+            android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+            Intent launchIntent = new Intent(context, InstallerActivity.class).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            android.app.Instrumentation.ActivityMonitor monitor =
+                instrumentation.addMonitor(InstallerActivity.class.getName(), null, false);
+            Activity restored = null;
+            try {
+                instrumentation.runOnMainSync(() -> context.startActivity(launchIntent));
+                restored = monitor.waitForActivityWithTimeout(30000L);
+                assertNotNull("Installer should reopen with the retained update", restored);
+                Activity restoredActivity = restored;
+                instrumentation.runOnMainSync(() -> {
+                    TextView packageTab = findText(
+                        restoredActivity.findViewById(android.R.id.content), "Package");
+                    assertNotNull("Package tab should be available after reopening", packageTab);
+                    packageTab.performClick();
+                });
+                Set<String> restoredText = new HashSet<>();
+                instrumentation.runOnMainSync(() -> collectText(
+                    restoredActivity.findViewById(android.R.id.content), restoredText));
+                assertTrue("Retained version should survive Activity recreation",
+                    restoredText.contains("0.2.3 (version code 987654)"));
+                assertTrue("Retained digest should survive Activity recreation",
+                    restoredText.contains(digest));
+            } finally {
+                if (restored != null) instrumentation.runOnMainSync(restored::finish);
+                instrumentation.removeMonitor(monitor);
+            }
+
             assertFalse("Invalid version must not overwrite recoverable state",
                 InstallerActivity.persistPendingUpdate(context, uri, 0L, "0.2.3", digest));
             android.net.Uri untrustedUri = new android.net.Uri.Builder()
