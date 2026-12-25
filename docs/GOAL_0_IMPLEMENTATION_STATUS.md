@@ -295,3 +295,11 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Removed automatic WebView cookie forwarding from DownloadManager requests. Downloads that require browser-session cookies may not work until a redirect-aware downloader can enforce same-origin credential forwarding. Public downloads remain supported through DownloadManager.
 - Source read-back verified: `BrowserDownloadStore.java` blob `14f3cc7b48b41b59e1410b4ce3c63a02e6fb555e`.
 - No runtime test was run for this security change.
+
+## Browser file upload support — 25 December 2026
+
+- Added WebView file chooser support using Android's system `ACTION_OPEN_DOCUMENT` picker and `CATEGORY_OPENABLE`.
+- Honors accepted MIME types and WebView single/multiple selection mode; routes picker results back through `FileChooserParams.parseResult`.
+- Cancels any superseded chooser callback and returns cancellation on Activity destruction. Does not request broad storage access or enable WebView file/content URL access.
+- Source read-back verified: `MainActivity.java` blob `a069dbfd55ea89996ba0c882f970601b05eea58a`.
+- File selection has not yet been exercised on an Android device/emulator; runtime validation remains required.
