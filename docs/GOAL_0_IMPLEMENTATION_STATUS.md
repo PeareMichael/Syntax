@@ -690,3 +690,13 @@ These are real completion dependencies, but none prevents continued source, work
 - The connected GitHub integration exposes no workflow-dispatch action, and this execution environment has no local Android SDK/ADB. Therefore API 35 instrumentation and APK assembly have not been executed from this session.
 - No separate RSA browser-update trust anchor exists in the project configuration. Creating a new cryptographic identity or changing key custody is outside the existing authorisation; do not reuse the APK signing key or plugin publisher key as a substitute.
 - Goal 0 remains open. No APK build, emulator pass, release signature, physical install, or updater end-to-end acceptance is claimed.
+
+
+## UPDATE — verified run #15 and current branch head — 25 December 2026
+
+- Rechecked Actions run #15 (`51778822456`): completed successfully; job `160073188476` completed with success. All eight main job steps passed, including Gradle Wrapper checksum verification and the JVM unit-test task.
+- Exact tested source commit: `628e8c3fe379ff2b348735d979a246249b21c70b`. The test job was explicitly JVM-only; its step name confirms no APK assembly or emulator.
+- Current implementation branch head is now `ff682d0339826e48a28721f1762f783d9e0e8a78`, a documentation-only commit adding `docs/GOAL_0_LATEST_CHECKPOINT_2026-12-25.md`. Therefore run #15 tested the immediately preceding source commit, not the current documentation-only head.
+- PR #1 remains open and draft, base `main`, head `ff682d0339826e48a28721f1762f783d9e0e8a78`; no merge has occurred.
+- Goal 0 remains incomplete. Current-source Android APK assembly and API 35 instrumentation are still outstanding; the separate updater RSA trust anchor remains unconfigured. Device 2 remains paused.
+- Verified read-back: `docs/GOAL_0_LATEST_CHECKPOINT_2026-12-25.md`, blob `128ca7a8e54f1ee87e9bec156cb77279402a3b15`, commit `ff682d0339826e48a28721f1762f783d9e0e8a78`.
