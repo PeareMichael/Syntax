@@ -265,7 +265,7 @@ public final class MainActivity extends Activity {
   CharSequence[] labels=new CharSequence[downloads.size()];
   for(int i=0;i<downloads.size();i++){
    BrowserDownloadStore.Download item=downloads.get(i);
-   labels[i]=item.title+"\\n"+downloadStatus(item);
+   labels[i]=item.title+"\n"+downloadStatus(item);
   }
   new AlertDialog.Builder(this).setTitle("Downloads")
       .setItems(labels,(dialog,which)->manageDownload(downloads.get(which)))
@@ -318,7 +318,7 @@ public final class MainActivity extends Activity {
    WebView view=tabs.get(i);
    String title=view.getTitle();
    labels[i]=(i==selectedTab?"● ":"")+((title==null||title.trim().isEmpty())?"New tab":title)
-       +"\\n"+tabUrls.get(i);
+       +"\n"+tabUrls.get(i);
   }
   new AlertDialog.Builder(this).setTitle("Open tabs")
       .setItems(labels,(dialog,which)->manageTab(which))
@@ -463,7 +463,7 @@ public final class MainActivity extends Activity {
   CharSequence[] labels=new CharSequence[visits.size()];
   for(int i=0;i<visits.size();i++){
    HistoryStore.Visit visit=visits.get(i);
-   labels[i]=visit.title+"\\n"+visit.url;
+   labels[i]=visit.title+"\n"+visit.url;
   }
   new AlertDialog.Builder(this).setTitle("History")
       .setItems(labels,(dialog,which)->{
