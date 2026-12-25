@@ -73,6 +73,9 @@ public final class BrowserEngineSmokeTest {
                     }
                     WebView webView = launchedActivity.findViewById(R.id.browser_view);
                     assertNotNull("Browser WebView must be present", webView);
+                    assertTrue("A general-purpose browser must permit explicit HTTP pages",
+                        (launchedActivity.getApplicationInfo().flags
+                            & android.content.pm.ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC) != 0);
                     WebSettings settings = webView.getSettings();
                     assertTrue("JavaScript is enabled for normal websites", settings.getJavaScriptEnabled());
                     assertTrue("DOM storage is enabled for normal websites", settings.getDomStorageEnabled());
