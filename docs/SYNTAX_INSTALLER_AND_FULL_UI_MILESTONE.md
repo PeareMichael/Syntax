@@ -218,3 +218,11 @@ The approved browser and Installer & Updates layouts remain locked. No merge, pr
 - The cancellation regression tests remain unexecuted runtime tests. Their source compilation is not equivalent to test execution.
 - Browser and Installer & Updates layouts remain locked. This checkpoint does not constitute installer/UI milestone acceptance or overall SYNTAX completion.
 
+## Retained-package status wording correction — 25 December 2026
+
+- Source review found the Security and Package panels could describe a retained package as currently verified immediately after app restart, even though the installer correctly performs a fresh digest/package/signer verification immediately before Android hand-off.
+- Updated the existing panel copy to distinguish **previously verified** retained state from the mandatory final recheck before installation. No layout, navigation, controls or verification policy changed.
+- Updated the installer dashboard instrumentation source to assert the new Package and Security explanatory copy.
+- Source commit: `6833802923cf060168f443dc57b9494b42dc3129`; test commit: `1591aaf831e8b69c46c2b5ae9a8932f97e12ff5d`.
+- These UI/test source changes have not yet been executed. The owner-approved no-emulator boundary remains in force; compile-only validation is permitted, but no APK build or device/emulator test is authorised.
+
