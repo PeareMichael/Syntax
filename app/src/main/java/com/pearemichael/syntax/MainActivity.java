@@ -275,8 +275,9 @@ public final class MainActivity extends Activity {
    }
    @Override public void onGeolocationPermissionsHidePrompt(){
     if(pendingLocationCallback!=null){
-     pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
-     pendingLocationCallback=null;pendingLocationOrigin=null;
+     android.webkit.GeolocationPermissions.Callback callback=pendingLocationCallback;
+     callback.invoke(pendingLocationOrigin,false,false);
+     clearPendingLocationCallback(callback);
     }
     if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
    }
@@ -289,7 +290,10 @@ public final class MainActivity extends Activity {
       &&uri.getUserInfo()==null;
  }
  private void promptMediaPermission(android.webkit.PermissionRequest request){
-  if(pendingMediaRequest!=null&&pendingMediaRequest!=request)pendingMediaRequest.deny();
+  if(pendingMediaRequest!=null&&pendingMediaRequest!=request){
+   pendingMediaRequest.deny();
+   if(pendingMediaDialog!=null){pendingMediaDialog.dismiss();pendingMediaDialog=null;}
+  }
   pendingMediaRequest=request;
   String requestOrigin=request.getOrigin()==null?null:request.getOrigin().toString();
   if(!isSecurePermissionOrigin(requestOrigin)){
@@ -373,16 +377,21 @@ public final class MainActivity extends Activity {
  }
  private void promptLocationPermission(String origin,
      android.webkit.GeolocationPermissions.Callback callback){
+  if(pendingLocationCallback!=null&&pendingLocationCallback!=callback){
+   pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
+   clearPendingLocationCallback(pendingLocationCallback);
+   if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
+  }
   if(!isSecurePermissionOrigin(origin)){
    callback.invoke(origin,false,false);
    return;
   }
-  if(pendingLocationCallback!=null&&pendingLocationCallback!=callback)
-   pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
   pendingLocationCallback=callback;pendingLocationOrigin=origin;
   SitePermissionStore decisions=new SitePermissionStore(this);
   Boolean decision=decisions.getDecision(origin,SitePermissionStore.LOCATION);
-  if(Boolean.FALSE.equals(decision)){callback.invoke(origin,false,false);return;}
+  if(Boolean.FALSE.equals(decision)){
+   callback.invoke(origin,false,false);clearPendingLocationCallback(callback);return;
+  }
   if(Boolean.TRUE.equals(decision)){
    requestLocationRuntimePermission(origin,callback);return;
   }
@@ -419,8 +428,11 @@ public final class MainActivity extends Activity {
  }
  private void requestLocationRuntimePermission(String origin,
      android.webkit.GeolocationPermissions.Callback callback){
-  if(pendingLocationCallback!=null&&pendingLocationCallback!=callback)
+  if(pendingLocationCallback!=null&&pendingLocationCallback!=callback){
    pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
+   clearPendingLocationCallback(pendingLocationCallback);
+   if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
+  }
   pendingLocationCallback=callback;pendingLocationOrigin=origin;
   boolean alreadyGranted=checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
       ==android.content.pm.PackageManager.PERMISSION_GRANTED
