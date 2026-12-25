@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: syntax-personal-release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   release-validation:
@@ -91,8 +91,8 @@ jobs:
           zipalign -c -v 4 "$APK"
           apksigner verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/syntax-apksigner-verification.txt"
           grep -Fq "Verifies" "$RUNNER_TEMP/syntax-apksigner-verification.txt"
-          ACTUAL_CERT_SHA256="$(sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/syntax-apksigner-verification.txt" | head -n 1 | tr -d '[:space:]:' | tr '[:lower:]' 'upper')"
-          EXPECTED_CERT_COMPACT="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:lower:]' 'upper')"
+          ACTUAL_CERT_SHA256="$(sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/syntax-apksigner-verification.txt" | head -n 1 | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED_CERT_COMPACT="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
           test -n "$ACTUAL_CERT_SHA256"
           test "$ACTUAL_CERT_SHA256" = "$EXPECTED_CERT_COMPACT"
           sha256sum "$APK"
