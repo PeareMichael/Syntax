@@ -43,6 +43,10 @@ public class BrowserUpdateCheckerTest {
             "https://user@api.github.com/repos/PeareMichael/Syntax/releases/latest", true));
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
             "https://api.github.com:444/repos/PeareMichael/Syntax/releases/latest", true));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://api.github.com:/repos/PeareMichael/Syntax/releases/latest", true));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://release-assets.githubusercontent.com:/asset", false));
     }
 
     @Test
