@@ -42,6 +42,8 @@ public final class MainActivity extends Activity {
  private LinearLayout browserContainer;
  private Button tabsButton,downloadsButton;
  private static final int REQUEST_SITE_MEDIA=7101, REQUEST_SITE_LOCATION=7102;
+ private static final int REQUEST_INSTALL_PERMISSION=7103;
+ private Uri pendingUpdateUri;
  private android.webkit.PermissionRequest pendingMediaRequest;
  private boolean pendingMediaNeedsAudio,pendingMediaNeedsVideo;
  private android.webkit.GeolocationPermissions.Callback pendingLocationCallback;
@@ -474,6 +476,10 @@ public final class MainActivity extends Activity {
   permissions.setTextSize(13);
   permissions.setOnClickListener(v->openSitePermissionSettings());
   container.addView(permissions,new LinearLayout.LayoutParams(-1,dp(42)));
+  Button updates=button("Check for updates",false);
+  updates.setTextSize(13);
+  updates.setOnClickListener(v->checkForUpdates());
+  container.addView(updates,new LinearLayout.LayoutParams(-1,dp(42)));
   new AlertDialog.Builder(this)
    .setTitle("Browser settings")
    .setMessage("Home page")
@@ -488,6 +494,107 @@ public final class MainActivity extends Activity {
    })
    .setNeutralButton("Clear browsing data",(dialog,which)->confirmClearBrowsingData())
    .show();
+ }
+ private void checkForUpdates(){
+  AlertDialog waiting=new AlertDialog.Builder(this).setTitle("Checking for updates")
+      .setMessage("Checking the official SYNTAX GitHub release and verifying its publisher signature.")
+      .setCancelable(false).create();
+  waiting.show();
+  new Thread(()->{
+   BrowserUpdateManifest update=null;
+   Exception failure=null;
+   try{update=BrowserUpdateChecker.checkForUpdate(getApplicationContext());}
+   catch(Exception error){failure=error;}
+   final BrowserUpdateManifest result=update;
+   final Exception problem=failure;
+   runOnUiThread(()->{
+    if(waiting.isShowing())waiting.dismiss();
+    if(isFinishing()||isDestroyed())return;
+    if(problem!=null){
+     new AlertDialog.Builder(this).setTitle("Update check unavailable")
+         .setMessage(problem.getMessage()==null?"The update could not be verified.":problem.getMessage())
+         .setPositiveButton("OK",null).show();
+    }else if(result==null){
+     new AlertDialog.Builder(this).setTitle("SYNTAX is up to date")
+         .setMessage("No newer signed release is available.")
+         .setPositiveButton("OK",null).show();
+    }else{
+     showUpdateAvailable(result);
+    }
+   });
+  },"syntax-update-check").start();
+ }
+ private void showUpdateAvailable(BrowserUpdateManifest update){
+  new AlertDialog.Builder(this).setTitle("SYNTAX update available")
+      .setMessage("Version "+update.versionName+" is available. The APK will be downloaded, checked against its signed SHA-256 digest and signing certificate, then handed to Android for your confirmation.")
+      .setNegativeButton("Later",null)
+      .setPositiveButton("Download and verify",(dialog,which)->downloadAndVerifyUpdate(update))
+      .show();
+ }
+ private void downloadAndVerifyUpdate(BrowserUpdateManifest update){
+  AlertDialog waiting=new AlertDialog.Builder(this).setTitle("Downloading update")
+      .setMessage("Android DownloadManager is downloading the APK. SYNTAX will verify it before opening the installer.")
+      .setCancelable(false).create();
+  waiting.show();
+  new Thread(()->{
+   Uri verified=null;
+   Exception failure=null;
+   try{verified=BrowserUpdateInstaller.downloadAndVerify(getApplicationContext(),update);}
+   catch(Exception error){failure=error;}
+   final Uri result=verified;
+   final Exception problem=failure;
+   runOnUiThread(()->{
+    if(waiting.isShowing())waiting.dismiss();
+    if(isFinishing()||isDestroyed())return;
+    if(problem!=null){
+     new AlertDialog.Builder(this).setTitle("Update verification failed")
+         .setMessage(problem.getMessage()==null?"The downloaded APK was rejected.":problem.getMessage())
+         .setPositiveButton("OK",null).show();
+    }else{
+     pendingUpdateUri=result;
+     new AlertDialog.Builder(this).setTitle("Update verified")
+         .setMessage("The release signature, APK digest, package version and installed signing certificate match. Continue to Android's installer?")
+         .setNegativeButton("Cancel",null)
+         .setPositiveButton("Continue",(d,w)->prepareUpdateInstall())
+         .show();
+    }
+   });
+  },"syntax-update-download").start();
+ }
+ private void prepareUpdateInstall(){
+  if(pendingUpdateUri==null)return;
+  if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
+   new AlertDialog.Builder(this).setTitle("Allow update installation")
+       .setMessage("Android requires you to allow SYNTAX to request installation of updates. You can change this permission in system settings.")
+       .setNegativeButton("Cancel",null)
+       .setPositiveButton("Open settings",(dialog,which)->{
+        Intent settings=new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:"+getPackageName()));
+        startActivityForResult(settings,REQUEST_INSTALL_PERMISSION);
+       }).show();
+   return;
+  }
+  launchUpdateInstaller();
+ }
+ private void launchUpdateInstaller(){
+  if(pendingUpdateUri==null)return;
+  Intent installer=new Intent(Intent.ACTION_VIEW);
+  installer.setDataAndType(pendingUpdateUri,"application/vnd.android.package-archive");
+  installer.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+  try{startActivity(installer);pendingUpdateUri=null;}
+  catch(android.content.ActivityNotFoundException error){
+   Toast.makeText(this,"Android package installer is unavailable.",Toast.LENGTH_LONG).show();
+  }
+ }
+ @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+  super.onActivityResult(requestCode,resultCode,data);
+  if(requestCode==REQUEST_INSTALL_PERMISSION&&pendingUpdateUri!=null){
+   if(Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls()){
+    prepareUpdateInstall();
+   }else{
+    Toast.makeText(this,"Update installation permission was not enabled.",Toast.LENGTH_SHORT).show();
+   }
+  }
  }
  private void confirmClearBrowsingData(){
   new AlertDialog.Builder(this).setTitle("Clear browsing data?")
