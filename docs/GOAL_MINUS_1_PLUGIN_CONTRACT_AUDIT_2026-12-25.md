@@ -115,27 +115,12 @@ Limitations and quality findings:
 The capability catalogue includes `diagnostics.report.present` v1. The protocol schema's `lifecycle.start.grantedCapabilities[].id` and `lifecycle.permission_changed.capabilityId` enums include only `ui.panel.present`, `storage.private` and `health.summary.read`. The contract says the protocol schema repeats the closed capability ID set where lifecycle grant events need it, but the validator does not compare these lists. Add the diagnostics capability to both enums and add parity tests before the contract is accepted.
 
 ### C-02 — Resource ceilings disagree
-The draft package specification currently proposes:
-- 25 MiB compressed package;
-- 200 payload files;
-- 5 MiB per file;
-- 50 MiB total expanded payload;
-- 100:1 ratio;
-- 64 KiB manifest and 16 KiB publisher statement.
+The first package-spec draft allowed 200 payload files, 50 MiB total expanded payload, a 64 KiB manifest and a 16 KiB publisher statement. The structural probe and Python package-stage reference instead use 64 total ZIP entries (including three fixed root files), 25 MiB total streamed payload, a 1 MiB manifest, a 64 KiB publisher statement, a 1 MiB central directory and 240-byte paths.
 
-The parser candidate/structural probe currently uses:
-- 25 MiB compressed archive;
-- 64 total ZIP entries (including 3 root entries);
-- 5 MiB per file;
-- 25 MiB total streamed payload;
-- 100:1 ratio;
-- 1 MiB manifest and 64 KiB publisher read limits in the Python probe;
-- 1 MiB central directory and 240-byte ASCII paths.
-
-The manifest schema currently allows 200 payload files. These values cannot all describe one normative v1 profile. The package contract, schema, Java probe and Python reference must be reconciled before acceptance. Do not claim the limits are production-enforced.
+**Working reconciliation:** retain the stricter existing probe/reference profile: 25 MiB compressed archive; 64 total entries including the three required root files (maximum 61 payload files); 5 MiB per payload file; 25 MiB aggregate payload; 100:1 per-entry expansion ratio; 1 MiB manifest; 64 KiB publisher statement; 64-byte detached signature; 1 MiB central directory; and 240-byte ASCII paths. The manifest schema is reduced to 61 files. These remain draft candidate limits and are not production-enforced until a real Android host enforces and tests them.
 
 ### C-03 — Directory entries and data descriptors disagree
-The strict parser profile and Java probe reject directory entries and reject unsupported general-purpose flags, including data-descriptor flag bit 3. The package specification's later ZIP profile says directory entries may be present and data descriptors may be accepted if sizes/CRC agree. Select one profile and align docs, code and fixtures. The current executable probe implements the stricter "no directory entries / no data descriptors" profile.
+The strict parser profile and Java probe reject directory entries and unsupported general-purpose flags, including data-descriptor flag bit 3. The package specification now adopts the same candidate profile: no directory entries and no data descriptors. Only the three required root files and declared regular payload files are permitted.
 
 ### C-04 — Unicode path claim versus ASCII-only rule
 The schemas, semantic validator and Java probe require ASCII payload paths. Therefore Unicode normalization collision detection is unreachable for an accepted path. The current Unicode vector proves rejection of non-ASCII names, not a collision after normalization. Make the fixture description accurately state the early ASCII rejection.
@@ -154,7 +139,7 @@ The reference-plugin document uses provisional IDs `com.pearemichael.syntax.univ
 1. Keep the plugin contract, schemas and tools as draft reference assets; do not represent them as a production plugin system.
 2. Retain Commons Compress 1.28.0 as a parser candidate/probe dependency only; do not add it to the Android app until a separate Android compatibility/dependency proof.
 3. Keep the current ASCII-only package path policy.
-4. Use the currently implemented strict structural probe behaviour (no directory entries, no data descriptors) as the candidate profile pending one consistent resource-limit decision.
+4. Use the currently implemented strict structural probe behaviour (no directory entries, no data descriptors) and the reconciled conservative limits as the draft v1 candidate profile.
 5. Add lifecycle diagnostics capability parity and test it.
 6. Correct fixture descriptions so test stubs and ASCII rejection are explicit.
 7. Use canonical planned plugin IDs from the current product defaults.
@@ -164,7 +149,7 @@ The reference-plugin document uses provisional IDs `com.pearemichael.syntax.univ
 
 ## 6. Next actions
 
-- Compare package-spec resource limits with the candidate probe and choose one v1 draft profile before contract acceptance.
+- Re-run contract validation against the reconciled resource-limit schema and package specification; then continue production-host and Android proof as separate future work.
 - Update the protocol schema lifecycle enums and Python/JS cross-field checks for diagnostics capability parity.
 - Correct ZIP fixture descriptions and expected rejection-code coverage.
 - Narrow Java exception handling and make pinned checkout verification explicit.

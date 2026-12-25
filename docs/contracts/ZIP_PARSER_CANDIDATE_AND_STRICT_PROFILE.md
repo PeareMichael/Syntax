@@ -33,8 +33,11 @@ The parser must be wrapped by a SYNTAX-owned preflight and bounded reader. Do no
 ### Raw archive preflight before library allocation
 
 - Maximum compressed archive size: 25 MiB.
-- Maximum entry count: 64.
+- Maximum total entry count: 64, including the three required root files; therefore at most 61 payload files.
 - Maximum central-directory bytes: 1 MiB.
+- Maximum manifest size: 1 MiB.
+- Maximum publisher statement size: 64 KiB.
+- Detached signature size: exactly 64 bytes.
 - Maximum path length: 240 ASCII bytes.
 - No archive comment, entry comment, ZIP64 EOCD/locator, multi-disk or trailing polyglot data.
 - EOCD must be present, complete and end exactly at the archive end.
@@ -45,7 +48,7 @@ The parser must be wrapped by a SYNTAX-owned preflight and bounded reader. Do no
 
 For every entry:
 - Compare raw central-directory name bytes with local-header name bytes.
-- Require local/central flags, method, CRC and sizes to agree; reject data descriptors in v1.
+- Require local/central flags, method, CRC and sizes to agree; reject data descriptors in the v1 candidate profile.
 - Reject duplicate canonical names, case-fold collisions, Unicode normalization collisions and duplicate local-header offsets.
 - Calculate local-header plus data ranges and reject overlaps with other entries or the central directory.
 - Reject unknown/unparseable extra fields; reject ZIP64 extras in v1.
@@ -55,7 +58,7 @@ For every entry:
 
 - Only STORED and DEFLATED methods.
 - No encryption.
-- No symlink, directory entry, device, FIFO or other special file.
+- No directory entry, symlink, device, FIFO or other special file.
 - Entry paths are ASCII, relative, forward-slash separated, under `plugin/`, with no empty, dot, dot-dot, drive, NUL, backslash, reserved device, trailing dot or trailing space segment.
 - No file/directory collisions.
 - No path normalization or rewriting; reject ambiguous names.
@@ -66,6 +69,7 @@ Only after all structural preflight checks pass:
 - Stream each entry to private staging storage, never to an archive-controlled filesystem path.
 - Per-file uncompressed limit: 5 MiB.
 - Total uncompressed payload limit: 25 MiB.
+- Root metadata limits: manifest 1 MiB, publisher statement 64 KiB and detached signature exactly 64 bytes.
 - Maximum compression ratio: 100:1.
 - Enforce limits on actual streamed bytes, not only declared ZIP sizes.
 - Compute SHA-256 and CRC-32 while streaming; compare exact sizes and declared hashes.

@@ -61,12 +61,15 @@ Extraction occurs only in a newly created private staging directory. Resolve and
 | Limit | Draft ceiling |
 |---|---:|
 | Compressed package | 25 MiB |
-| Payload file count | 200 |
-| Individual expanded file | 5 MiB |
-| Total expanded payload | 50 MiB |
+| Total ZIP entries | 64 (including the three required root files) |
+| Payload files | 61 maximum |
+| Individual expanded payload file | 5 MiB |
+| Total expanded payload | 25 MiB |
 | Expansion ratio per entry | 100:1 |
-| Manifest | 64 KiB |
-| Publisher statement | 16 KiB |
+| Manifest | 1 MiB |
+| Publisher statement | 64 KiB |
+| Central directory | 1 MiB |
+| ZIP entry path | 240 ASCII bytes maximum |
 | Protocol message | 64 KiB |
 | Host-rendered panel text | 8 KiB |
 | Outstanding requests per plugin | 16 |
@@ -106,7 +109,7 @@ For the proposed profile, `publisher.sig` is exactly 64 raw bytes containing the
 
 ### 10.1 Accepted ZIP subset
 
-The v1 profile accepts only single-disk, non-encrypted ZIP archives using Stored or Deflate compression. ZIP64, split archives, unsupported general-purpose flags, encrypted entries, symlinks and special-file modes are rejected. Directory entries are optional and ignored only when they are safe, non-colliding directory markers; they never count as payload files. Data descriptors may be present only when local/central metadata and CRC/size values agree after streaming verification.
+The v1 candidate profile accepts only single-disk, non-encrypted ZIP archives using Stored or Deflate compression. ZIP64, split archives, unsupported general-purpose flags (including data-descriptor bit 3), encrypted entries, directory entries, symlinks and special-file modes are rejected. The archive contains only the three required root files and declared regular payload files; directory entries are not permitted. Local and central CRC/size metadata must agree without data descriptors.
 
 The parser must validate EOCD, central-directory bounds, every local header, filename bytes/encoding, compression method, flags, CRC-32, compressed/uncompressed sizes and data offsets. Reject overlapping entry data ranges, duplicate local-header offsets, central/local name or metadata disagreement, multi-disk fields, truncated structures, trailing polyglot payloads and ambiguous filename encodings. Enforce compressed, expanded, count and ratio limits from the first byte streamed; ZIP metadata is untrusted.
 
