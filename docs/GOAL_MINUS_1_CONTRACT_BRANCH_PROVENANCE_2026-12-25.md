@@ -33,15 +33,9 @@ The later Goal -1 docs-only commits update evidence indexes and audit records; t
 - Keep the plugin package format, capability catalogue, protocol and diagnostics contract labelled draft.
 - Do not infer production archive admission, publisher identity verification, cryptographic signature verification, sandbox isolation, plugin installation or runtime execution from these test harnesses.
 
-## 4. Remaining Goal -1 work
+## 4. Goal -1 completion boundary
 
-- Complete unique commit and file-level provenance across the full contract family, including all earlier commits not represented by the short pairwise comparison.
-- Finish unique commit and file-level provenance across the contract family, including earlier commits not represented by the short pairwise comparison.
-- Complete requirements-to-schema-to-validator-to-evidence traceability and the final owner-acceptance review.
-- Complete requirements-to-schema-to-validator-to-evidence traceability.
-- Preserve all original branches and PRs until the full disposition register and Goal -1 handover are complete.
-
-**No later SYNTAX goal was advanced by this audit.**
+The earlier remaining-work bullets in this checkpoint were duplicated and are superseded by the completed provenance and traceability addendum below. The technical audit work recorded here is evidence of consolidation, not owner acceptance of the draft plugin contract or permission to advance to Goal -0.5/Goal 0. Preserve all original branches and PRs.
 
 
 ## 5. Latest strict-profile verification — 25 December 2026
@@ -56,3 +50,60 @@ Run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/5170171589
 - All 16 package-stage cases rejected, including two streaming-stage cases.
 
 The earlier resource-ceiling, directory/data-descriptor, broad-exception, unused-pinned-path, missing-gap and missing-rejection-code findings are resolved at the draft/reference level. No production parser/extractor, real signature verification, publisher trust store, runtime isolation or Android device admission is established.
+
+
+## 6. Full contract-family commit and file provenance — 25 December 2026
+
+### 6.1 Complete paginated commit-set comparison
+
+The GitHub commits endpoint was read page-by-page for both branch refs (100 entries on page 1 and 77 on page 2 for each):
+
+- `contract/diagnostics-report-v1`: 177 commit entries.
+- `fix/zip-probe-maven-invocation`: 177 commit entries.
+- Shared exact commit SHAs: 175.
+- Contract-branch-only commits: 2.
+- ZIP-probe-fix-branch-only commits: 2.
+
+The four branch-exclusive commits were fetched individually and their changed-file patches inspected:
+
+| Branch | Exact commit | Commit purpose | Changed path | Disposition |
+|---|---|---|---|---|
+| `contract/diagnostics-report-v1` | `ee9b883222d68df38ed39dedd1d263a45fd3893f` | Invoke the pinned Maven exec-plugin goal explicitly | `.github/workflows/contract-validation.yml` | Preserve the explicit pinned invocation; integrated in the consolidated workflow. |
+| `contract/diagnostics-report-v1` | `dd4ce2fcf0653f252877c851a413a2057de51377` | Record successful workflow repair and evidence | `docs/FIRST_TWO_GOALS_ACTION_PLAN.md` | Preserve as historical evidence; the consolidated evidence index carries the current verification record. |
+| `fix/zip-probe-maven-invocation` | `c6c53dcba45c3daa6a857e67a3b64d7b75ffbaed` | Apply the same explicit pinned Maven exec-plugin invocation | `.github/workflows/contract-validation.yml` | Same functional fix as the contract branch's workflow commit; preserve original commit lineage. |
+| `fix/zip-probe-maven-invocation` | `876ddd560b8ce5bd9b0139c8e763a3b8047b7c68` | Enable validation pushes on the isolated ZIP-probe branch | `.github/workflows/contract-validation.yml` | Branch-specific trigger only; superseded by the consolidated workflow's explicit branch filters. |
+
+The merge base is `279d571e084d4ee4a0b5f43b9bdf76338b724296`. The fresh compare reports two changed paths between the two branch tips: `.github/workflows/contract-validation.yml` and `docs/FIRST_TWO_GOALS_ACTION_PLAN.md`. This corrects the earlier one-path summary. The two workflow histories contain equivalent pinned Maven-goal fixes, while the ZIP-probe branch adds its own push filter and the contract branch adds the successful-run evidence note.
+
+### 6.2 File-level comparison against the Goal -1 consolidation branch
+
+Fresh compares were run from `goal-minus-1/project-consolidation` to each source branch. Both source branches report the same 33 changed paths and the same compare shape (98 commits ahead, 170 behind). This means the contract family is a divergent historical line, not a commit-for-commit descendant of the consolidation branch. The consolidated branch retains the selected current assets; the original source refs remain the provenance record.
+
+The 33 compared paths are:
+
+- **Workflow:** `.github/workflows/contract-validation.yml`.
+- **Machine-readable contracts and fixtures:** `contracts/fixtures/README.md`, `contracts/fixtures/fixture-set.json`, `contracts/fixtures/hostile-zip-corpus/README.md`, `contracts/fixtures/jcs-cross-language-vector.json`, `contracts/fixtures/jcs-number-serialization-vectors.json`, `contracts/fixtures/jcs-reference-vectors.json`, `contracts/fixtures/protocol.request-diagnostics-report.json`, `contracts/fixtures/protocol.response-diagnostics-report.json`, `contracts/host-contract.json`, `contracts/plugin-capabilities.json`.
+- **Architecture and contract documentation:** `docs/FIRST_TWO_GOALS_ACTION_PLAN.md`, `docs/architecture/BROWSER_AND_PLUGIN_UPDATE_FLOW.md`, `docs/architecture/BROWSER_PRODUCT_DEFAULTS.md`, `docs/architecture/REFERENCE_PLUGINS_AND_MASTER_TEMPLATE.md`, `docs/contracts/CONTRACT_VALIDATION_PLAN.md`, `docs/contracts/DIAGNOSTICS_REPORT_SPECIFICATION.md`, `docs/contracts/PLUGIN_CAPABILITY_CATALOGUE.md`, `docs/contracts/PLUGIN_HOST_CONTRACT.md`, `docs/contracts/PLUGIN_PACKAGE_SPECIFICATION.md`, `docs/contracts/PLUGIN_PROTOCOL.md`, `docs/contracts/PUBLISHER_TRUST_AND_UPDATE_SECURITY.md`, `docs/contracts/README.md`, `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md`, `docs/contracts/ZIP_PARSER_CANDIDATE_AND_STRICT_PROFILE.md`.
+- **Schemas:** `schemas/plugin-capability-catalogue.schema.json`, `schemas/plugin-protocol.schema.json`.
+- **Reference validation implementation:** `tools/generate_hostile_zip_corpus.py`, `tools/validate_contracts-ajv.mjs`, `tools/validate_contracts.py`, `tools/validate_generated_packages.py`, `tools/zip-parser-probe/pom.xml`, `tools/zip-parser-probe/src/main/java/org/syntax/probe/ZipStructureProbe.java`.
+
+These are compare-path differences, not 33 missing files: the Goal -1 branch contains the selected paths with later reconciled content and a separately pinned immutable validation snapshot. See the file-disposition matrix and plugin contract audit for the selected source-family decisions.
+
+### 6.3 Requirements → schema → validator → evidence traceability
+
+| Requirement area | Authoritative draft source | Machine-readable / fixture coverage | Validator and evidence | Boundary |
+|---|---|---|---|---|
+| Contract identity and compatibility | `contracts/host-contract.json`; `docs/contracts/PLUGIN_HOST_CONTRACT.md` | Descriptor pins protocol, manifest, package, capability catalogue, fixture-set and acceptance gates | Python validator checks pinned snapshot and semantic relations; independent workflow validates schema/fixtures | Descriptor and contract remain draft; version strings alone do not establish runtime compatibility. |
+| Plugin manifest and inventory | `docs/contracts/PLUGIN_PACKAGE_SPECIFICATION.md`; `docs/contracts/CONTRACT_VALIDATION_PLAN.md` | `schemas/plugin-manifest.schema.json`; valid/invalid manifest fixtures; fixture index | Python strict parser and semantic checks; Ajv schema checks; package-stage reference vectors | No production archive extraction, atomic staging or activation. |
+| Protocol and capability mapping | `contracts/plugin-capabilities.json`; `schemas/plugin-capability-catalogue.schema.json`; `schemas/plugin-protocol.schema.json` | Request, response, error and diagnostics lifecycle fixtures; positive/negative method cases | Python cross-field checks plus independent Ajv meta-schema/fixture validation | Session binding, broker enforcement, grants/revocation and runtime isolation are not implemented. |
+| Publisher statement and digest binding | `schemas/publisher-statement.schema.json`; publisher trust specification | Shape-only positive fixture and invalid non-UTC fixture; JCS cross-language/reference vectors | Python digest/binding checks; Node canonicalization cross-check; Ajv schema validation | Signature fixture is shape-only/test-stub material; no real publisher key, signature trust or revocation system is proven. |
+| Hostile archive structure | `contracts/fixtures/package.rejection-cases.json`; strict ZIP profile | 44 indexed vectors generated ephemerally by `tools/generate_hostile_zip_corpus.py` | Java Commons Compress structural probe; Python package-stage checks; exact diagnostic-code assertions | Reference harness only; it does not extract to disk or install packages. |
+| Runtime, permissions, quotas and device behaviour | Validation plan §§1, 2.5 and 7; host/runtime design docs | No production runtime/device acceptance fixture set exists | Explicitly deferred to Android host/runtime and device acceptance | Not implemented or validated; must not be inferred from schema/probe success. |
+
+### 6.4 Exact successful and current verification evidence
+
+- Contract/reference run [51701715893](https://github.com/PeareMichael/Syntax/actions/runs/51701715893) succeeded on runner commit `97cb3b4c86028097bead6dfc16b08e2dff4d7f81`, validating the pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`: 82 Python checks, four Draft 2020-12 schemas, 10 positive/3 negative Ajv fixtures, 44 generated ZIP vectors, 28 exact-code structural rejections and 16 package-stage checks.
+- Fresh contract/reference run [51703683354](https://github.com/PeareMichael/Syntax/actions/runs/51703683354) succeeded on Goal -1 head `b6427f5e1b42024b488d9e136eebaf41564f56d7); all substantive steps completed, including Python, Ajv, deterministic corpus generation, Commons Compress structural probe and deferred package/streaming checks.
+- Fresh JVM-only run [51703683238](https://github.com/PeareMichael/Syntax/actions/runs/51703683238) is still in progress at this addendum's preparation; the JVM test task has completed successfully and JUnit report upload is running. Its final run conclusion must be read back before this evidence is marked complete.
+
+The latest run above is test/reference-only. No APK assembly, signing, emulator launch, install, merge, release, publication, deployment, branch deletion or history rewrite was performed.
