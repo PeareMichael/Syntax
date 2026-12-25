@@ -280,6 +280,14 @@ public final class BrowserEngineSmokeTest {
                     SitePermissionStore.CAMERA, true));
             assertEquals("Origin should be normalized without its path or query",
                 Boolean.TRUE, store.getDecision("https://example.com/another", SitePermissionStore.CAMERA));
+            assertEquals("The default HTTPS port should map to the same origin",
+                Boolean.TRUE, store.getDecision("https://example.com:443/another", SitePermissionStore.CAMERA));
+            assertEquals("Malformed ports must not collapse onto the valid host origin",
+                null, store.getDecision("https://example.com:bad/another", SitePermissionStore.CAMERA));
+            assertEquals("Port zero must not match a remembered default-port decision",
+                null, store.getDecision("https://example.com:0/another", SitePermissionStore.CAMERA));
+            assertFalse("Malformed port origins must not receive remembered decisions",
+                store.setDecision("https://example.com:bad", SitePermissionStore.CAMERA, true));
             assertEquals("Only one remembered decision should exist", 1, store.getAll().size());
             assertTrue("A site decision should be revocable",
                 store.clearDecision("https://example.com", SitePermissionStore.CAMERA));
