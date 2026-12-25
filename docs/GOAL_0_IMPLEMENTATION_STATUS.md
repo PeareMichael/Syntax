@@ -250,3 +250,9 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 
 - Expanded the API 35 manifest verification test to cover numeric strings, fractional values, decimal-form whole numbers, zero, negative values and an integer beyond the signed 64-bit range.
 - Instrumentation test source read-back verified at blob `48690d5eed2ece5d43dc2b68d70b9421aecbe0cb`. These cases have not been executed because current-head emulator validation remains unavailable.
+
+## Validation-route recheck — 25 December 2026
+
+- Rechecked the default branch workflow directory through GitHub: it still contains only `verify-development-secrets.yml`; the Android build workflow remains branch-only. The connected GitHub toolset exposes workflow-run reads and reruns, but no workflow-dispatch operation.
+- Rechecked the local execution environment: Java 21 is present; Gradle, ADB, `ANDROID_HOME`, and `ANDROID_SDK_ROOT` are absent, and there is no project checkout or Gradle wrapper in the runtime.
+- Therefore no safe exact-head JVM/APK/emulator run can be started from the available environment without changing the protected default branch or consuming an unapproved workaround. No Actions run was initiated.
