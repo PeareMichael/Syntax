@@ -447,7 +447,7 @@ This correction supersedes the earlier source-review statement that no further c
 ### Exact branch and CI read-back
 
 - Active branch: `fix/installer-retained-state-lifecycle`.
-- Prior verified checkpoint: `64fbf9595fe5a8c80c9a060daab0de7b03b4b5f9`; subsequent source fix/test commits are `e747952f4bb47259b5cdc6f02171eaa081ed9b89` and `3e5d3f2d4a62187431106d9e99affab641457a18`. Current documentation HEAD at this read-back: `2433354d676ec4c961c96b62ad91195ac59e23a9`.
+- Prior verified checkpoint: `64fbf9595fe5a8c80c9a060daab0de7b03b4b5f9`; subsequent source fix/test commits are `e747952f4bb47259b5cdc6f02171eaa081ed9b89` and `3e5d3f2d4a62187431106d9e99affab641457a18`. The latest documentation-only read-back follows those source commits.
 - PR #19: open, draft, unmerged; head SHA matches the branch.
 - Latest validation: [run 51860601847](https://github.com/PeareMichael/Syntax/actions/runs/51860601847), completed successfully on exact SHA `08a1cb6c7895fcf8c421a67d30b4ff8cae128acc`.
 - Its only job, `unit-tests`, completed successfully. Read-back job steps and logs confirm:
@@ -479,7 +479,7 @@ The six installer instrumentation cases cover dashboard panels, retained metadat
 
 The current host branch and Device 2's immutable contract snapshot are different draft baselines and must not be silently combined.
 
-**Current SYNTAX host branch** (`fix/installer-retained-state-lifecycle`, HEAD `2433354d676ec4c961c96b62ad91195ac59e23a9`):
+**Current SYNTAX host branch** (`fix/installer-retained-state-lifecycle`; contract files re-read on the active branch):
 - Descriptor: `syntax.plugin-host 0.1.0-draft`, host API `1.0.0`, catalogue `1.0.0-draft`, fixture set `0.1.0-draft`.
 - Read-back blobs: descriptor `7bd84c02b187a9d630e8c868b68c4be8d67f4e85`; catalogue `801743cb9babc85a8eec833cae999f2653a77db6`; fixture index `840aae923e803414c646d816b297f389c0cb13a6`.
 - Catalogue has three default-deny capabilities: `ui.panel.present`, `storage.private`, `health.summary.read`.
