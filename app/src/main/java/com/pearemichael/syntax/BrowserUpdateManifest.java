@@ -129,6 +129,7 @@ public final class BrowserUpdateManifest {
             int port = uri.getPort();
             if (!"https".equalsIgnoreCase(uri.getScheme())
                 || !"github.com".equalsIgnoreCase(uri.getHost())
+                || uri.getRawAuthority() == null || uri.getRawAuthority().endsWith(":")
                 || (port != -1 && port != 443)
                 || uri.getUserInfo() != null
                 || uri.getQuery() != null
