@@ -128,11 +128,11 @@ public final class MainActivity extends Activity {
   downloadsButton.setContentDescription("Show downloads");
   Button newTab=button("+",false);
   newTab.setContentDescription("Open a new tab");
-  tabControls.addView(tabsButton,new LinearLayout.LayoutParams(0,dp(44),1f));
+  tabControls.addView(tabsButton,new LinearLayout.LayoutParams(0,dp(48),1f));
   LinearLayout.LayoutParams downloadsParams=new LinearLayout.LayoutParams(0,dp(44),1f);
   downloadsParams.leftMargin=dp(6);
   tabControls.addView(downloadsButton,downloadsParams);
-  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(dp(48),dp(44));
+  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(dp(48),dp(48));
   newTabParams.leftMargin=dp(6);
   tabControls.addView(newTab,newTabParams);
   root.addView(tabControls);
@@ -610,7 +610,7 @@ public final class MainActivity extends Activity {
   Button permissions=button("Manage app permissions",false);
   permissions.setTextSize(13);
   permissions.setOnClickListener(v->openSitePermissionSettings());
-  container.addView(permissions,new LinearLayout.LayoutParams(-1,dp(42)));
+  container.addView(permissions,new LinearLayout.LayoutParams(-1,dp(48)));
   Button sitePermissions=button("Manage site permissions",false);
   sitePermissions.setTextSize(13);
   sitePermissions.setOnClickListener(v->showSitePermissions());
@@ -882,7 +882,7 @@ public final class MainActivity extends Activity {
   return b;
  }
  private void addNav(LinearLayout row,Button b){
-  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(46),1f);p.rightMargin=dp(6);row.addView(b,p);
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1f);p.rightMargin=dp(6);row.addView(b,p);
  }
  private GradientDrawable rounded(int color,int radius){
   GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
