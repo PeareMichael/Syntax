@@ -141,3 +141,7 @@ Date: 25 December 2026
 - Personal-use artifact [17857441821](https://github.com/PeareMichael/Syntax/actions/runs/51809044602/artifacts/17857441821) was downloaded and inspected. It contains the signed `app-release.apk` (1,741,871 bytes) and release evidence. APK SHA-256: `2b059100126731638323ff50dcb5d50528a4800714567f4c085db7da45fcfe2f`. Artifact ZIP SHA-256: `a718e9cc176cc6a347427655aaa79e2d595ef5cecbf613d6957b401dee913d11`.
 - The APK is a **personal-use signed validation build**, not a public release and not Goal 0 acceptance. It can validate the browser shell on the Galaxy A14, but the updater will fail closed until the dedicated publisher trust anchor is explicitly authorized and configured.
 - No physical-device install or interaction is claimed. No publisher key was created/configured. Goal 0 remains incomplete pending authenticated updater enablement, actual Galaxy A14 validation, and final acceptance/integration.
+
+- The exact-source companion unit workflow [51809044608](https://github.com/PeareMichael/Syntax/actions/runs/51809044608) was inspected from artifact [17856914112](https://github.com/PeareMichael/Syntax/actions/runs/51809044608/artifacts/17856914112): **74/74 JVM tests passed**, zero failures/errors/skips.
+- Added `docs/GOAL_0_PHYSICAL_DEVICE_ACCEPTANCE_CHECKLIST.md` for the Samsung Galaxy A14 Android 15 physical test path. It explicitly separates CI/source evidence from actual phone results and marks updater-specific checks blocked until the trust-anchor decision is authorized.
+
