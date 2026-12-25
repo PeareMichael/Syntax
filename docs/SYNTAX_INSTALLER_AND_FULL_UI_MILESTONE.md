@@ -311,3 +311,63 @@ Read-only comparison of the current installer branch and the independent Device 
 - Independent schema/fixture validation, hostile ZIP binary corpus generation, real package admission, publisher trust, isolated runtime, host broker enforcement and host-backed Device 2 installation tests remain unimplemented or unverified. No production PMS claim is made.
 
 This is a source/documentation comparison only. No Device 2 files or branch were modified.
+
+
+## Latest validation and acceptance source review — 25 December 2026
+
+### Validation checkpoint
+
+- Run [51859631524](https://github.com/PeareMichael/Syntax/actions/runs/51859631524), attempt 1, completed **successfully** on exact head `1a1a93c761c36e0ef94314a5edd0415f0123c326`.
+- Exact job `unit-tests` completed successfully. Job log confirms `testDebugUnitTest` returned `BUILD SUCCESSFUL` and `compileDebugAndroidTestJavaWithJavac` returned `BUILD SUCCESSFUL`; the JVM test report upload and cleanup steps also completed successfully.
+- This run does not report instrumentation test execution, emulator use or APK assembly.
+
+### Browser regression source review
+
+Read-back reviewed:
+- `MainActivity.java` blob `e62a6ed70d4ce99d997ecb6902c65ea913b69aa6`.
+- `BrowserEngineSmokeTest.java` blob `eef0d1814207c0e00cfb3326fec3292bd20900b4`.
+- `BrowserPreferences`, address resolver, tab/session, bookmark, history, download and site-permission source/test surfaces from the branch tree.
+
+The instrumentation source contains focused cases for:
+- restricted WebView settings, local rendering and Activity resume;
+- home-page preference persistence and unsafe-scheme rejection;
+- bookmark create/list/edit/duplicate rejection/delete;
+- per-origin site permission remember/revoke;
+- signed update manifest and APK digest verification;
+- download filename sanitization;
+- tab-session persistence and selected-tab handling;
+- history recording, listing, unsafe URL rejection and clearing;
+- cancellation scoped to the owning tab.
+
+These are authored instrumentation tests and compile successfully, but have not been executed. This is not browser runtime acceptance. No source defect was confirmed during this read-only pass; no speculative code change was made.
+
+### Full UI/theme source review
+
+- Browser source uses a black background, dark green surfaces, green controls and light-green text. The Android theme resources use the same black/green palette and theme dialogs consistently.
+- Browser toolbar, tab controls, progress indicator, overflow menu and settings actions remain in the existing implementation.
+- The existing installer and updates screen source remains the approved implementation; no layout or control changes were made during this review.
+- Static source inspection cannot establish actual rendered appearance, touch targets, clipping, contrast, keyboard behaviour, scrolling or dialog layout on the target device. Full visual/UI acceptance remains open pending the owner's own later APK testing and any safe, non-emulator evidence route.
+
+### PMS contract provenance correction and exact pin
+
+The canonical Device 2 contract handoff is in the separate repository `PeareMichael/Syntax-plugin-foundation`, not the legacy same-repository branch copy:
+
+- Device 2 work branch at review: `device-2/v0.7-host-integration-prep`.
+- Current Device 2 branch head: `e62ae74d0068b0590676a0afb86e681fe7c97a49`.
+- Immutable SYNTAX host source pin: `PeareMichael/Syntax@293baa3555d3292b93427fbc203b01d3415c805f`.
+- Device 2 pinned descriptor: `syntax.plugin-host 0.2.0-draft`, host API `1.1.0`, capability catalogue `1.1.0-draft`, fixture set `0.2.0-draft`.
+- Device 2's descriptor adds default-deny `diagnostics.report.present` v1; its protocol defines a host-generated report whose report data is not returned to plugin code.
+- Device 2's latest branch descriptor blob: `c51570073d5c203ca487093b20516d99e6742e97`; capability catalogue blob: `e19afc4901904523f428f039ab697fdc62e4c095`; fixture index blob: `6cd090451842b570551f11acedbfa0e1605712de`.
+- The Device 2 handoff explicitly identifies real-host integration as blocked pending Device 1 host runtime, broker, installer, trust store and test-install route. Its fake transport and local package tools are not host integration evidence.
+
+The current installer branch remains at contract `0.1.0-draft` / host API `1.0.0` / catalogue `1.0.0-draft` / fixture set `0.1.0-draft`, and does not implement a production plugin host. The legacy same-repository Device 2 branch `work/plugin-management-device-2` is a historical copy and must not be mistaken for the canonical external Device 2 source branch.
+
+**Reconciliation decision:** retain both immutable baselines. Do not copy Device 2's draft descriptor, diagnostics capability, protocol or schemas into the host branch without an explicit compatibility review and a new immutable host pin. No cross-repository files or branches were modified. No runtime, dependency, package installer, publisher trust or plugin execution was added.
+
+### Current acceptance boundaries
+
+- Browser regression instrumentation: authored and source-compiled; execution outstanding.
+- Installer instrumentation: authored and source-compiled; execution outstanding.
+- Full visual/theme acceptance: source-reviewed; rendered acceptance outstanding.
+- PMS contract reconciliation: provenance and version mismatch documented; host adoption/integration not approved and not implemented.
+- Emulator tests remain skipped. The owner will test a future APK personally after explicitly approving its build.
