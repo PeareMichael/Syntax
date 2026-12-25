@@ -433,3 +433,10 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Corrected the traversal test's expected value after manually tracing the sanitizer's leading-dot removal.
 - Read-back verified `BrowserAddressResolverTest.java` blob `e1f5c7715825544d05881192fc7f9136998d63e3`.
 - Tests have not been executed; source assertions are not represented as passing runtime tests.
+
+## Latest read-back reconciliation — 25 December 2026
+
+- Current branch head at this read-back: `d9bdad0ac34140d7e62fa48b47e2a268121703ef`.
+- The current `MainActivity.java` read-back blob is `9fe5dddc09214b83a0f3cb1a74a8b37b2cd7b727`; it contains the file chooser failure completion, originating-WebView ownership, a single combined Activity-result override and both file-picker and update-installer result handling.
+- The current `BrowserUpdateManifest.java` blob is `00bf1fc40f08f03b9c4754a1933c77b6c4121b96`; `BrowserUpdateChecker.java` is `235839588eab88b03c04cc6224394f3b9da6775b`; `BrowserUpdateCheckerTest.java` is `90ef677aa6fad4c6ae04edb380f74f9141483bc3`.
+- The current-head manual workflow-dispatch run count remains zero. No compilation, JVM suite, APK build, API 35 emulator run or visual/accessibility validation has been performed at this head. Goal 0 remains incomplete; Device 2 remains paused.
