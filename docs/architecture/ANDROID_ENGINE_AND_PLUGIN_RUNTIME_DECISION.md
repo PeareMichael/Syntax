@@ -13,7 +13,7 @@
 4. **Plugin runtime support:** check `JavaScriptSandbox.isSupported()` and every required feature at runtime. If unavailable, fail closed and disable plugin execution; never fall back to website WebView, GeckoView, in-process JavaScript or native plugin code.
 5. **No alpha runtime APIs for production:** do not adopt `1.2.0-alpha01` concurrent-sandbox APIs for production v1. It may be evaluated in a disposable research spike only if needed, without shipping alpha APIs.
 
-This corrects the earlier premature GeckoView selection: the user's accepted master decision explicitly delegates engine selection to comparative evaluation and device testing. No engine or minimum Android API is finally selected by this record.
+This corrects the earlier premature GeckoView selection: the accepted master decision delegates the full-browser engine to comparative evaluation and device testing. Goal 0 uses WebView initially behind a replaceable boundary; the final full-browser engine and minimum Android API remain open.
 
 ## Browser engine comparison
 

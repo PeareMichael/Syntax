@@ -278,3 +278,27 @@ The compare from Goal -1 to the recovery branch reports 93 commits ahead, 169 be
 JVM retry run [51703882028](https://github.com/PeareMichael/Syntax/actions/runs/51703882028), on code head `542ca15c40cde1d85e84ba5d616200a7a4049ea4`, produced JUnit artifact [17815359580](https://github.com/PeareMichael/Syntax/actions/runs/51703882028/artifacts/17815359580): 26 resolver + 8 navigation-policy tests = **34/34**, zero failures/errors/skips. The first attempt failed before test execution due Maven Central HTTP 429 rate limiting; the retry passed.
 
 **Still open:** full historical patch-by-patch review across the browser lineage and final Goal -1 owner acceptance. API 35 emulator/physical-device acceptance is a separate unverified gate. No APK build, signing, installation, emulator launch, merge, release, deployment, branch deletion or history rewrite was performed by this audit.
+
+
+## 9. Architecture, readiness, signing and Goal 0 branch-family provenance — 25 December 2026
+
+Fresh comparisons against `goal-minus-1/project-consolidation` and individual patch reads establish the following:
+
+| Source branch | Ahead / behind vs Goal -1 | Changed paths | Reviewed contribution and disposition |
+|---|---:|---|---|
+| `architecture/engine-evaluation` | 6 / 174 | Engine evaluation doc, read-only dependency probe, manual probe workflow, action plan | Six distinct commits reviewed. Preserve the comparative research, size/CVE evidence and read-only probe. The consolidated workflow is manual-dispatch-only; the source branch's push trigger was removed. No engine dependency is added to the Android app. |
+| `architecture/readiness-decisions` | 5 / 174 | Action plan, engine/runtime decision | Five commits reviewed. The history contains an early GeckoView/API-26 selection proposal followed by corrections to the accepted user decision. The current consolidated record correctly uses WebView for Goal 0 initially and leaves the later full-browser engine/minimum API open. |
+| `architecture/update-signing-trust` | 3 / 170 | Browser update trust proposal, development signing key guide | Three commits reviewed. Preserve the update-verification proposal as unaccepted technical design; retain the development signing guide only as a pointer to the current canonical secret record. |
+| `docs/development-signing-scope-clarification` | 4 / 170 | Browser update trust proposal, development signing key guide | Four branch commits reviewed; two are shared with the update-signing branch. Preserve the explicit separation of development identities from production/personal-use release identity and the independent approval gates. |
+| `improvements/readiness-and-contract-reconciliation` | 6 / 170 | Development controls, rules, action plan, readiness gate, contract index | Six commits reviewed. Preserve the readiness gate and development quality controls; the old buttons document is now a compatibility pointer to the canonical operating contract. |
+| `goals/syntax-core-foundation` | 2 / 156 | Action plan, master roadmap | Two commits reviewed. The accepted Goal 0 scope is retained in the current action plan and roadmap; Goal -1 remains the active prerequisite and Goal 0 is not being started here. |
+
+### Read-back and decision consistency
+
+- `docs/USER_DECISIONS/MASTER_DECISIONS_2026-12-24.md` records the accepted direction: WebView behind a replaceable boundary for the smallest Goal 0 app; evaluate the final full-browser engine later; do not implement dual engines prematurely.
+- The current engine evaluation doc, engine/runtime decision, Goal 0 action plan and Master Roadmap preserve that distinction. Two stale sentences that said no WebView/GeckoView choice had been made at all have been corrected: the initial Goal 0 engine is WebView, while the later full-browser engine and final Android minimum remain open.
+- `tools/engine-dependency-probe.py` is a read-only metadata/size probe. It performs HTTP HEAD/GET requests and parses POM metadata; it does not write app dependencies or build an APK. The consolidated `.github/workflows/engine-dependency-probe.yml` has `workflow_dispatch` only and `contents: read`; no probe run was initiated during this audit.
+- `docs/DEVELOPMENT_SIGNING_AND_ACTIONS_SECRETS.md` is the canonical current status record: development Android and Ed25519 identities were already created and read-only validated. The owner must not be asked to recreate/re-enter them. Production/personal-use release identity, custody and signing remain separate and approval-gated.
+- `docs/architecture/BROWSER_UPDATE_SIGNING_AND_TRUST_DECISION.md` remains a proposal, not an accepted implementation contract. It does not create a production key or authorise signing, release or deployment.
+
+These branch-family patch reviews are complete for the listed source branches. They do not complete the separate `docs/consolidated-syntax-operating-contract` family (49 commits ahead and 28 changed paths versus Goal -1), nor do they prove every historical commit in all branch families has been reviewed. Those remain open Goal -1 provenance tasks.

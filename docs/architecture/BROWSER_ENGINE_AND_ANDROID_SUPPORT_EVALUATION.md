@@ -209,7 +209,7 @@ Sources:
 5. Compare GeckoView with selected Android Components modules, not just raw GeckoView. Record license and transitive dependency footprint.
 6. Keep the JavaScriptSandbox plugin runtime separate from whichever browser engine is selected.
 
-**Current status:** Research has narrowed the full-feature baseline to API 26 if both goals are co-supported. It has not selected GeckoView or WebView. No dependency has been added to the app and no APK has been built or signed.
+**Current status:** Goal 0 uses Android System WebView behind a replaceable boundary. The final full-browser engine and minimum Android API remain open; API 26 is a candidate evaluation point, not a support guarantee. No GeckoView dependency has been added to the app and no APK has been built or signed.
 
 
 ---
