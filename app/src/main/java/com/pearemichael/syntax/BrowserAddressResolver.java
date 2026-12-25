@@ -25,11 +25,14 @@ public final class BrowserAddressResolver {
 
         String candidate = value;
         if (candidate.matches("(?i)^[a-z][a-z0-9+.-]*:.*")) {
-            if (!candidate.matches("(?i)^https?://.*")) {
-                return search(value);
-            }
             if (candidate.regionMatches(true, 0, "http://", 0, 7)) {
                 candidate = "https://" + candidate.substring(7);
+            } else if (!candidate.matches("(?i)^https://.*")) {
+                if (isBareHostWithPort(candidate)) {
+                    candidate = "https://" + candidate;
+                } else {
+                    return search(value);
+                }
             }
         } else {
             candidate = "https://" + candidate;
@@ -48,6 +51,19 @@ public final class BrowserAddressResolver {
             // Invalid input becomes a search query.
         }
         return search(value);
+    }
+
+    private static boolean isBareHostWithPort(String value) {
+        try {
+            URI uri = new URI("https://" + value);
+            return uri.getHost() != null
+                    && uri.getUserInfo() == null
+                    && uri.getPort() >= 1
+                    && uri.getPort() <= 65535
+                    && !hasExplicitEmptyPort(uri);
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     /**
