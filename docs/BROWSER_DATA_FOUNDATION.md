@@ -101,7 +101,7 @@ WebView's own cookies, cache and web storage remain provider-managed; browser re
 - Homepage preferences remain in SharedPreferences with expanded regression coverage; execution is pending an approved Android instrumentation run.
 - Bookmarks use `BookmarkStore` in `syntax_browser_data.db` (schema version 1), with normalized unique URLs, insert/list/delete operations and native open/delete controls.
 - History uses `HistoryStore` in a separate `syntax_browser_history.db` (schema version 1), records successful top-level HTTP(S) page finishes, suppresses duplicate callbacks within three seconds, lists the latest 100 visits and provides a clear-all action. The separate database avoids conflicting first-creation callbacks between independent SQLiteOpenHelper classes.
-- Bookmark and history instrumentation tests have been added but have not been executed. No APK build or emulator test was started during this continuation.
+- Bookmark, history and tab-session instrumentation tests have been added but have not been executed. No APK build or emulator test was intentionally started during this continuation.
 
 ## 7. Implementation order
 
