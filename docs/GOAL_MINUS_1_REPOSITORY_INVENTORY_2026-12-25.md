@@ -264,3 +264,15 @@ Run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/5169550677
 - Python package-stage reference checks passed, including streaming checks.
 
 This supersedes run 51658834316 as the latest contract-validation evidence. It remains reference validation only; production parser/extraction, real signature verification, production trust, plugin runtime and Android device behaviour remain unproven.
+
+
+## 15. Current Goal -1 integration checkpoint — 25 December 2026
+
+The Goal -1 branch now contains a selective integration candidate combining the browser source and plugin-contract work. Current branch head at this checkpoint is `b97d5e2ea83f184ee7fa06626c93bea301d1502f`; PR #10 remains open/draft against `main`, with 79 changed files across 82 commits.
+
+Exact verification:
+- Contract workflow run [51696193081](https://github.com/PeareMichael/Syntax/actions/runs/51696193081): success; 82 Python checks; four schemas; 10 positive and 3 negative Ajv fixtures; 42 deterministic ZIP vectors; 26 structural rejections and 16 package-stage checks.
+- Android JVM unit-test run [51696414123](https://github.com/PeareMichael/Syntax/actions/runs/51696414123): success; 25 resolver tests + 8 navigation-policy tests = 33/33. JUnit XML artifact read-back confirmed zero failures, errors or skips.
+- The JVM workflow runs only `testDebugUnitTest`; no APK is assembled. API 35 instrumentation, emulator/device acceptance, APK build, signing and release remain unverified/not performed.
+
+The full branch/commit/file disposition is still in progress. The Goal -1 candidate does not replace or delete any original branch or PR.
