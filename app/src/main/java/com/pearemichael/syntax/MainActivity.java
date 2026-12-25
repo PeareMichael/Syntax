@@ -41,7 +41,8 @@ public final class MainActivity extends Activity {
  private final java.util.HashSet<WebView> failedMainFrameLoads=new java.util.HashSet<>();
  private int selectedTab=0;
  private LinearLayout browserContainer;
- private Button tabsButton,downloadsButton;
+ private Button tabsButton,downloadsButton,reloadButton;
+ private final java.util.HashSet<WebView> loadingTabs=new java.util.HashSet<>();
  private static final int REQUEST_SITE_MEDIA=7101, REQUEST_SITE_LOCATION=7102;
  private static final int REQUEST_INSTALL_PERMISSION=7103;
  private Uri pendingUpdateUri;
@@ -106,7 +107,7 @@ public final class MainActivity extends Activity {
   nav.setPadding(0,dp(7),0,dp(7));
   back=button("‹",false); back.setContentDescription("Back");
   forward=button("›",false); forward.setContentDescription("Forward");
-  Button reload=button("↻",false); reload.setContentDescription("Reload");
+  Button reload=button("↻",false); reload.setContentDescription("Reload"); reload.setId(R.id.browser_reload); reloadButton=reload;
   Button home=button("⌂",false); home.setContentDescription("Home");
   Button settings=button("⚙",false); settings.setContentDescription("Settings");
   Button addBookmark=button("☆",false); addBookmark.setContentDescription("Add bookmark");
@@ -159,7 +160,15 @@ public final class MainActivity extends Activity {
   });
   back.setOnClickListener(v->{if(browser.canGoBack())browser.goBack();updateNavigation();});
   forward.setOnClickListener(v->{if(browser.canGoForward())browser.goForward();updateNavigation();});
-  reload.setOnClickListener(v->browser.reload());
+  reload.setOnClickListener(v->{
+   if(browser==null)return;
+   if(loadingTabs.remove(browser)){
+    failedMainFrameLoads.add(browser);
+    browser.stopLoading();
+    progress.setVisibility(View.GONE);
+    updateReloadButton(false);
+   }else browser.reload();
+  });
   home.setOnClickListener(v->browser.loadUrl(BrowserPreferences.getHomePage(this)));
   settings.setOnClickListener(v->showSettings());
   addBookmark.setOnClickListener(v->addCurrentBookmark());
@@ -197,6 +206,8 @@ public final class MainActivity extends Activity {
    }
    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){
     failedMainFrameLoads.remove(view);
+    loadingTabs.add(view);
+    if(view==browser)updateReloadButton(true);
     int tabIndex=tabs.indexOf(view);
     if(tabIndex>=0)tabUrls.set(tabIndex,url);
     if(view==browser){
@@ -206,9 +217,10 @@ public final class MainActivity extends Activity {
    }
    @Override public void onPageFinished(WebView view,String url){
     int tabIndex=tabs.indexOf(view);
+    loadingTabs.remove(view);
     if(tabIndex>=0)tabUrls.set(tabIndex,url);
     if(view==browser){
-     address.setText(url);progress.setProgress(100);progress.setVisibility(View.GONE);updateNavigation();
+     address.setText(url);progress.setProgress(100);progress.setVisibility(View.GONE);updateNavigation();updateReloadButton(false);
     }
     if(url!=null&&url.equals(view.getUrl())&&!failedMainFrameLoads.contains(view)){
      HistoryStore history=new HistoryStore(MainActivity.this);
@@ -220,7 +232,11 @@ public final class MainActivity extends Activity {
    @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
     if(request.isForMainFrame()){
      failedMainFrameLoads.add(view);
-     if(view==browser)Toast.makeText(MainActivity.this,"Page could not be loaded.",Toast.LENGTH_SHORT).show();
+     loadingTabs.remove(view);
+     if(view==browser){
+      progress.setVisibility(View.GONE);updateReloadButton(false);
+      Toast.makeText(MainActivity.this,"Page could not be loaded.",Toast.LENGTH_SHORT).show();
+     }
     }
    }
    @Override public boolean onRenderProcessGone(WebView view,
@@ -239,6 +255,7 @@ public final class MainActivity extends Activity {
    @Override public void onProgressChanged(WebView view,int value){
     if(view==browser){
      progress.setProgress(value);progress.setVisibility(value>=100?View.GONE:View.VISIBLE);
+     if(value>=100)updateReloadButton(false);
     }
    }
    @Override public void onPermissionRequest(android.webkit.PermissionRequest request){
@@ -453,6 +470,7 @@ public final class MainActivity extends Activity {
   boolean wasActive=index==selectedTab;
   int oldId=crashed.getId();
   failedMainFrameLoads.remove(crashed);
+  loadingTabs.remove(crashed);
   browserContainer.removeView(crashed);
   crashed.stopLoading();
   crashed.setWebChromeClient(null);
@@ -501,6 +519,7 @@ public final class MainActivity extends Activity {
   selectedTab=index;
   for(int i=0;i<tabs.size();i++)tabs.get(i).setVisibility(i==index?View.VISIBLE:View.GONE);
   browser=tabs.get(index);
+  updateReloadButton(loadingTabs.contains(browser));
   if(!tabLoaded.get(index)){
    tabLoaded.set(index,true);
    address.setText(tabUrls.get(index));
@@ -514,6 +533,11 @@ public final class MainActivity extends Activity {
   updateNavigation();
   updateTabCount();
   saveTabSession();
+ }
+ private void updateReloadButton(boolean loading){
+  if(reloadButton==null)return;
+  reloadButton.setText(loading?"×":"↻");
+  reloadButton.setContentDescription(loading?"Stop loading":"Reload");
  }
  private void updateTabCount(){
   if(tabsButton!=null){
@@ -611,6 +635,7 @@ public final class MainActivity extends Activity {
   tabUrls.remove(index);
   tabLoaded.remove(index);
   failedMainFrameLoads.remove(removed);
+  loadingTabs.remove(removed);
   removed.stopLoading();
   removed.setWebChromeClient(null);
   removed.setWebViewClient(null);
@@ -944,7 +969,7 @@ public final class MainActivity extends Activity {
   for(WebView view:tabs){
    view.stopLoading();view.setWebChromeClient(null);view.setWebViewClient(null);view.destroy();
   }
-  tabs.clear();tabUrls.clear();tabLoaded.clear();failedMainFrameLoads.clear();browser=null;
+  tabs.clear();tabUrls.clear();tabLoaded.clear();failedMainFrameLoads.clear();loadingTabs.clear();browser=null;
   super.onDestroy();
  }
 }
