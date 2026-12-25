@@ -949,11 +949,15 @@ public final class MainActivity extends Activity {
  }
  private void persistVerifiedUpdate(){
   if(pendingUpdateUri==null||pendingUpdateVersionCode<=0L||pendingUpdateVersionName==null)return;
-  getSharedPreferences("syntax_update_state",MODE_PRIVATE).edit()
+  boolean saved=getSharedPreferences("syntax_update_state",MODE_PRIVATE).edit()
       .putString("verified_update_uri",pendingUpdateUri.toString())
       .putLong("verified_update_version_code",pendingUpdateVersionCode)
       .putString("verified_update_version_name",pendingUpdateVersionName)
-      .putLong("verified_update_created_at",System.currentTimeMillis()).apply();
+      .putLong("verified_update_created_at",System.currentTimeMillis()).commit();
+  if(!saved){
+   clearPendingUpdate();
+   Toast.makeText(this,"The verified update could not be saved for recovery.",Toast.LENGTH_LONG).show();
+  }
  }
  private void restoreVerifiedUpdate(){
   android.content.SharedPreferences state=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
@@ -1021,13 +1025,18 @@ public final class MainActivity extends Activity {
   android.content.SharedPreferences state=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
   long generation=BrowserUpdateHandoffState.nextGeneration(state.getLong("handoff_generation",0L));
   Uri handedOffUri=pendingUpdateUri;
-  state.edit().remove("installer_returned").remove("installer_result").remove("installer_result_generation")
+  boolean handoffSaved=state.edit().remove("installer_returned").remove("installer_result").remove("installer_result_generation")
       .putLong("expected_version_code",pendingUpdateVersionCode)
       .putString("expected_version_name",pendingUpdateVersionName)
       .putString("staged_download_uri",pendingUpdateUri.toString())
       .putLong("handoff_time",System.currentTimeMillis()).putLong("handoff_generation",generation)
       .remove("verified_update_uri").remove("verified_update_version_code")
-      .remove("verified_update_version_name").remove("verified_update_created_at").apply();
+      .remove("verified_update_version_name").remove("verified_update_created_at").commit();
+  if(!handoffSaved){
+   clearPendingUpdate();
+   Toast.makeText(this,"The installer handoff could not be saved safely.",Toast.LENGTH_LONG).show();
+   return;
+  }
   try{
    startActivityForResult(installer,REQUEST_UPDATE_INSTALLER);
    pendingUpdateUri=null;pendingUpdateVersionCode=0L;pendingUpdateVersionName=null;
