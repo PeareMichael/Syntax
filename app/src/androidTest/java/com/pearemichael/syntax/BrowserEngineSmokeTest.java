@@ -375,6 +375,15 @@ public final class BrowserEngineSmokeTest {
         assertThrows("Out-of-range release versions must not overflow",
             java.security.GeneralSecurityException.class,
             () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
+        json.put("versionCode", 2L);
+        json.put("apkUrl", "https://github.com:bad/PeareMichael/Syntax/releases/download/v0.2.0/syntax.apk");
+        assertThrows("Malformed explicit ports must be rejected in signed APK URLs",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
+        json.put("apkUrl", "https://github.com:444/PeareMichael/Syntax/releases/download/v0.2.0/syntax.apk");
+        assertThrows("Non-default ports must be rejected in signed APK URLs",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
     }
 
     @Test
