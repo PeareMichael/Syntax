@@ -3,6 +3,7 @@ name: SYNTAX Android browser unit tests
 # Includes direct PMS package-descriptor validation coverage.
 # Includes direct PMS install-coordinator failure and cancellation coverage.
 # Re-runs the same safe JVM and instrumentation-source compile gates after test repair.
+# Compile the new MainActivity browser-chrome instrumentation smoke test source.
 
 on:
   workflow_dispatch:
