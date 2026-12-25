@@ -24,7 +24,7 @@ jobs:
       - name: Checkout immutable contract snapshot
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 47d6e4c8c52047107eab6080935334ca4919c317
+          ref: d2ad1276fc4633f06011c1a1e254c1870d80bc8d
           fetch-depth: 1
           path: pinned
       - name: Set up Python
