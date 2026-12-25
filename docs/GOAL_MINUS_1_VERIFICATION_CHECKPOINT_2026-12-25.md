@@ -106,3 +106,19 @@ No APK was built from the Goal -1 branch. The latest historical APK build run [5
 - Complete final file-level review and reconcile any remaining duplicate or stale documentation.
 - Verify the final README, roadmap, work order, evidence indexes and PR description at one exact final head.
 - Keep PR #10 draft; no merge or destructive cleanup without the relevant approval.
+
+
+## 6. Final closeout superseding the open-audit checkpoint — 25 December 2026
+
+This document's original open-audit list is a historical checkpoint, not the current status. Goal -1 was subsequently completed on the isolated consolidation branch and its final handover is recorded in `docs/GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md`.
+
+At exact documentation checkpoint `ff6ac9d4ad342d0770ff3d2b45dce8c0a5638fda`:
+- JVM-only run [51703280777](https://github.com/PeareMichael/Syntax/actions/runs/51703280777), job `159829698104`, succeeded. The workflow's test task was `testDebugUnitTest` only; all reported job steps completed.
+- Contract/reference run [51703280849](https://github.com/PeareMichael/Syntax/actions/runs/51703280849), job `159829573280`, succeeded. All reported job steps completed.
+- Both workflows ran on the exact same commit and did not assemble an APK.
+
+Goal -1 final deliverables include the 22-branch/10-PR inventory, preserved refs, branch-family and contribution provenance, file-level disposition, PR review/comment history, workflow/artifact history, reconciled decisions/evidence, source/test/workflow review and final recovery handover.
+
+Remaining limitations are not hidden: API 35 instrumentation and physical-device acceptance remain unverified; the plugin contract and package/runtime work remain draft/reference material. These are explicit later implementation/acceptance work, not unresolved repository-recovery tasks.
+
+PR #10 remains open/draft and unmerged. No later goal is marked started by this checkpoint. Goal -0.5 now means Engineering Readiness & Development Roadmap, including code stabilisation, reproducible baseline, architecture, complete roadmap, two-device coordination and Goal 0 readiness.
