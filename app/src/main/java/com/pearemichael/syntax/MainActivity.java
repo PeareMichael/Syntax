@@ -46,6 +46,8 @@ public final class MainActivity extends Activity {
  private static final int REQUEST_SITE_MEDIA=7101, REQUEST_SITE_LOCATION=7102;
  private static final int REQUEST_INSTALL_PERMISSION=7103;
  private Uri pendingUpdateUri;
+ private android.webkit.ValueCallback<Uri[]> pendingFileChooserCallback;
+ private static final int REQUEST_FILE_CHOOSER=7104;
  private android.webkit.PermissionRequest pendingMediaRequest;
  private WebView pendingMediaWebView;
  private AlertDialog pendingMediaDialog;
@@ -257,6 +259,42 @@ public final class MainActivity extends Activity {
        Toast.LENGTH_SHORT).show();
   });
   target.setWebChromeClient(new WebChromeClient(){
+   @Override public boolean onShowFileChooser(WebView view,
+       android.webkit.ValueCallback<Uri[]> callback,FileChooserParams params){
+    if(pendingFileChooserCallback!=null){
+     pendingFileChooserCallback.onReceiveValue(null);
+     pendingFileChooserCallback=null;
+    }
+    pendingFileChooserCallback=callback;
+    try{
+     Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+     picker.addCategory(Intent.CATEGORY_OPENABLE);
+     String[] accepted=params.getAcceptTypes();
+     java.util.ArrayList<String> mimeTypes=new java.util.ArrayList<>();
+     if(accepted!=null){
+      for(String type:accepted){
+       if(type!=null&&!type.trim().isEmpty()&&!mimeTypes.contains(type.trim()))
+        mimeTypes.add(type.trim());
+      }
+     }
+     if(mimeTypes.isEmpty())picker.setType("*/*");
+     else if(mimeTypes.size()==1)picker.setType(mimeTypes.get(0));
+     else{
+      picker.setType("*/*");
+      picker.putExtra(Intent.EXTRA_MIME_TYPES,mimeTypes.toArray(new String[0]));
+     }
+     picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,
+         params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
+     startActivityForResult(picker,REQUEST_FILE_CHOOSER);
+     return true;
+    }catch(android.content.ActivityNotFoundException|SecurityException error){
+     pendingFileChooserCallback=null;
+     callback.onReceiveValue(null);
+     Toast.makeText(MainActivity.this,"No compatible file picker is available.",
+         Toast.LENGTH_SHORT).show();
+     return false;
+    }
+   }
    @Override public void onProgressChanged(WebView view,int value){
     if(view==browser){
      progress.setProgress(value);progress.setVisibility(value>=100?View.GONE:View.VISIBLE);
@@ -1026,6 +1064,19 @@ public final class MainActivity extends Activity {
   GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
  }
  private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+ @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+  if(requestCode==REQUEST_FILE_CHOOSER){
+   android.webkit.ValueCallback<Uri[]> callback=pendingFileChooserCallback;
+   pendingFileChooserCallback=null;
+   if(callback!=null){
+    Uri[] results=resultCode==RESULT_OK
+        ?WebChromeClient.FileChooserParams.parseResult(resultCode,data):null;
+    callback.onReceiveValue(results);
+   }
+   return;
+  }
+  super.onActivityResult(requestCode,resultCode,data);
+ }
  @Override public void onBackPressed(){
   if(browser!=null&&browser.canGoBack())browser.goBack();else super.onBackPressed();
  }
@@ -1043,6 +1094,10 @@ public final class MainActivity extends Activity {
   super.onSaveInstanceState(out);
  }
  @Override protected void onDestroy(){
+  if(pendingFileChooserCallback!=null){
+   pendingFileChooserCallback.onReceiveValue(null);
+   pendingFileChooserCallback=null;
+  }
   if(pendingMediaDialog!=null){pendingMediaDialog.dismiss();pendingMediaDialog=null;}
   if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
   if(pendingMediaRequest!=null){pendingMediaRequest.deny();pendingMediaRequest=null;}
