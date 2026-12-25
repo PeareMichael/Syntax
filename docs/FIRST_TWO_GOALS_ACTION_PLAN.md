@@ -1386,3 +1386,19 @@ Run [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/5168260338
 That main-thread test correction exists in the later API 35 fix branch and in the cumulative `recovery/browser-p1-test-and-build-gates` source. The corrected recovery branch head has not yet been validated by a new workflow run. The earlier successful run [51665026405](https://github.com/PeareMichael/Syntax/actions/runs/51665026405) did not execute emulator instrumentation and is not device/emulator acceptance evidence.
 
 No new workflow was dispatched for this documentation update.
+
+
+---
+
+## Latest contract validation — 25 December 2026
+
+Run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/51695506772), job `159804077345`, tested runner commit `2761df407b6421a30122c534b452e9158e804b03` against pinned contract snapshot `e92f3f44001f524fb1ce3f40ef75e1f4d90d0784` and completed successfully.
+
+- **82 Python semantic/reference checks passed.**
+- Four Draft 2020-12 schemas passed.
+- Ajv passed 10 positive and 3 negative fixtures, including the diagnostics lifecycle grant/change events.
+- 42 hostile ZIP vectors were generated twice with matching hashes.
+- Structural probe: 26 early rejections; 16 deferred to package-stage reference checks.
+- Package-stage reference checks passed; signature verification remains stubbed.
+
+The earlier 80-check run 51658834316 remains historical evidence; run 51695506772 is the latest verified result. Neither run proves a production plugin parser, extractor, publisher trust system, broker/runtime or Android device implementation.
