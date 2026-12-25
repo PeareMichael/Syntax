@@ -187,7 +187,7 @@ The hardened recovery resolver correctly handles HTTPS defaults, HTTP-to-HTTPS u
 - Keep the recovery-head instrumentation test blob `8f1b3c2efafaaf611ccde059524bdc529f7bcf94`, not the older test blob from the manual-gate branch. The recovery version includes the main-thread fix plus session-restore and UI assertions.
 
 ### UI and packaging gaps
-- The reload and home controls do not set explicit content descriptions; add accessible labels when the browser UI is next changed.
+- **Correction after integrated-source read-back:** all four navigation controls explicitly set content descriptions (`Back`, `Forward`, `Reload`, `Home`). The earlier note that reload/home lacked descriptions was incorrect and is withdrawn.
 - No custom launcher icon resources are present in the inspected app tree.
 - The address field uses URI-oriented input configuration while the resolver supports multiword search; verify keyboard usability for spaces on a real device.
 - The home control currently opens DuckDuckGo. The local SYNTAX home page in broader product defaults is an assistant-selected later default, not a Goal 0 acceptance requirement.
@@ -200,3 +200,27 @@ The original recovery branch had 21 resolver and 8 navigation-policy test method
 ### Exact JVM test evidence
 
 Run [51696414123](https://github.com/PeareMichael/Syntax/actions/runs/51696414123), job `159807045287`, passed on Goal -1 integration commit `8110f55ca69a75270aed0fdc530072ac7c2e2e85`. The JUnit artifact reports 25 resolver tests and 8 navigation-policy tests, all with zero failures/errors/skips. This was a JVM unit-test-only run, not an APK build or emulator test.
+
+
+## 12. Integrated-source read-back and JVM verification — 25 December 2026
+
+The Goal -1 branch contains the selected recovery-branch versions of `MainActivity.java`, `BrowserAddressResolver.java`, `BrowserNavigationPolicy.java`, the two JVM test classes, the API 35 instrumentation test and the explicit-approval build workflow. The 19 Android project/source files copied from the recovery branch were compared by blob SHA and matched exactly before the narrow host:port resolver/test change was applied.
+
+The host:port enhancement preserves the hardened recovery resolver's HTTP-to-HTTPS upgrade, IDN/raw path/query/fragment handling, credentials rejection and invalid-port rejection. It adds recognition of bare DNS/localhost/IPv4 host:port input. Four regression tests cover DNS, localhost, IPv4 and an out-of-range port.
+
+Exact JVM validation:
+- Run [51696772098](https://github.com/PeareMichael/Syntax/actions/runs/51696772098), exact tested commit `1cac5b4293c4fa66f3126ed4bb863402551449c8`.
+- JUnit artifact `17812249891` was downloaded and inspected.
+- Resolver: 25 tests, 0 failures/errors/skips.
+- Navigation policy: 8 tests, 0 failures/errors/skips.
+- Total: **33/33 passed**.
+
+Source-backed boundaries:
+- All four navigation buttons have explicit content descriptions.
+- WebView session save/restore uses Activity instance state only; it does not provide guaranteed durable session persistence across force-stop/restart.
+- No persistent settings store, tabs, bookmarks, history UI, downloads UI, private-session controls, custom launcher icon or GitHub updater/installer exists in the inspected source.
+- The address field uses URI input configuration; keyboard behaviour for multiword search still needs physical-device verification.
+- Home currently opens DuckDuckGo; no custom SYNTAX home page is implemented.
+- JavaScript and DOM storage are enabled for normal websites; file/content access is disabled, mixed content is blocked, third-party cookies are disabled, Safe Browsing is enabled, and SSL errors are cancelled.
+
+The JVM run proves source-level Android unit tests only. It does not execute WebView on an emulator/device or prove Android instrumentation, installability, APK build, update delivery or plugin capability.
