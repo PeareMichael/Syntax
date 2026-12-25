@@ -58,3 +58,20 @@ The updater publisher RSA identity is separate from Android APK signing and any 
 - [ ] Android installer confirmation, package replacement and app-data continuity verified.
 - [ ] Publisher identity/public key explicitly approved and configured.
 - [ ] Signed personal-use release reviewed, approved and built.
+
+
+## Latest verification on the Chrome-inspired layout commit — 25 December 2026
+
+- Exact branch/commit: `syntax/goal0-tab-address-updater-prep` / `abd7294b96ded2e4a6b406a6c3e3c0ebab8aa38a`.
+- GitHub Actions workflow run [51816981993](https://github.com/PeareMichael/Syntax/actions/runs/51816981993), run #122, completed with conclusion **success**.
+- Job log confirms `./gradlew --no-daemon --stacktrace testDebugUnitTest` completed with `BUILD SUCCESSFUL`. This workflow is JVM unit tests only; it did not assemble an APK, run instrumentation, install on a phone, or validate the updater end-to-end.
+- The dedicated App updates menu/screen and Chrome-inspired toolbar are present in the source read-back for this commit.
+- This evidence supersedes the earlier workflow reference as the latest successful JVM workflow for the active branch. The prior inspected 81/81 JUnit breakdown remains the last explicitly counted report; the latest run's success log was checked, but its JUnit XML was not separately downloaded and recounted here.
+
+## Release-readiness review notes — 25 December 2026
+
+- The active branch's Android build workflow `.github/workflows/android-browser-build.yml` is currently configured to push-trigger only on `implementation/android-browser-foundation`; it also supports manual dispatch. Its documented artifact is a **debug** APK plus instrumentation APK and test reports, not a signed personal-use release.
+- `app/build.gradle` still identifies version `0.1.0-foundation` (versionCode 1). The app resource `browser_update_public_key` remains empty, so signed in-app update verification intentionally fails closed.
+- The repository has no published GitHub releases at this checkpoint.
+- Earlier isolated release validation documented in the Goal 0 checkpoint used the existing authorised Android signing identity and verified signer continuity. That is distinct from the updater's dedicated RSA manifest-signing identity. Preserve the existing Android signing identity; do not generate or configure the updater private key without explicit owner approval.
+- No APK was built or published as part of this checkpoint. Physical-phone acceptance remains outstanding; do not substitute JVM success for device evidence.
