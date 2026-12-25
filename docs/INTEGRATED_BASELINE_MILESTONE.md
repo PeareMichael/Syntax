@@ -2,8 +2,8 @@
 
 **Priority:** Highest active SYNTAX milestone  
 **Branch:** `integration/syntax-unified-baseline`  
-**Current integration HEAD:** `250b3340a18b210ab06af8c477fb0bd9b1db26e0`  
-**Latest code and workflow commit covered by CI:** `250b3340a18b210ab06af8c477fb0bd9b1db26e0`  
+**Current integration HEAD:** `7f6b47e942f9337fd599dd14eac98c025483d6df`  
+**Latest successful CI commit:** `250b3340a18b210ab06af8c477fb0bd9b1db26e0`  
 **Baseline:** Device 1 `feature/installer-full-ui-milestone`  
 **PMS source:** Device 2 `work/plugin-management-device-2`
 
@@ -23,10 +23,11 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 - [x] Source-level theme review completed for browser, installer and PMS: black backgrounds, green/green-muted text and controls, dark-green separators/surfaces; app theme supplies matching accent, status/navigation bar and alert-dialog colours. Approved browser layout remains intact.
 - [x] PMS activity updated for Android 11+ edge-to-edge system-bar and display-cutout insets; Android 15+ status/navigation bars are transparent over the black app background, with contrast scrims disabled to match the browser and installer handling.
 - [x] Manifest/resource processing and production Java compilation succeeded in CI.
-- [x] Integrated JVM unit-test task succeeded in CI.
+- [x] Integrated JVM unit-test task succeeded in CI (85 tests in the latest inspected report before the additional direct PMS validator coverage).
 - [x] Android instrumentation test source compilation succeeded in CI.
 - [x] Official Gradle Wrapper JAR checksum verification succeeded in CI.
 - [x] Workflow test-report artifact uploaded and available for inspection.
+- [x] Added six direct JVM tests for the PMS package descriptor validator (valid descriptor, missing descriptor/record, and plugin ID/package/version mismatches); execution is pending the next CI run.
 
 ## Latest CI evidence
 
