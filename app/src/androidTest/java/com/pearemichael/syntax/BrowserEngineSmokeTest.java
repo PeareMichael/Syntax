@@ -351,6 +351,22 @@ public final class BrowserEngineSmokeTest {
         assertThrows("Version codes must be JSON numbers, not numeric strings",
             java.security.GeneralSecurityException.class,
             () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
+        json.put("versionCode", 0);
+        assertThrows("Zero is not a valid release version code",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
+        json.put("versionCode", -1);
+        assertThrows("Negative release version codes must be rejected",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
+        json.put("versionCode", 2.0d);
+        assertThrows("Decimal-form whole numbers must be rejected as non-integer JSON values",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
+        json.put("versionCode", 9223372036854775807L);
+        assertThrows("Out-of-range release versions must not overflow",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
     }
 
     @Test
