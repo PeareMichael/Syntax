@@ -965,10 +965,12 @@ public final class MainActivity extends Activity {
   installer.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
   android.content.SharedPreferences state=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
   state.edit().putLong("expected_version_code",pendingUpdateVersionCode)
-      .putString("expected_version_name",pendingUpdateVersionName).apply();
+      .putString("expected_version_name",pendingUpdateVersionName)
+      .putString("staged_download_uri",pendingUpdateUri.toString()).apply();
   try{startActivity(installer);pendingUpdateUri=null;}
   catch(android.content.ActivityNotFoundException error){
-   state.edit().remove("expected_version_code").remove("expected_version_name").apply();
+   state.edit().remove("expected_version_code").remove("expected_version_name")
+       .remove("staged_download_uri").apply();
    clearPendingUpdate();
    Toast.makeText(this,"Android package installer is unavailable.",Toast.LENGTH_LONG).show();
   }
@@ -1166,6 +1168,7 @@ public final class MainActivity extends Activity {
   long expected=state.getLong("expected_version_code",-1L);
   if(expected<=0L)return;
   String expectedName=state.getString("expected_version_name","");
+  String stagedUri=state.getString("staged_download_uri",null);
   long installed;
   try{
    android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);
@@ -1173,7 +1176,11 @@ public final class MainActivity extends Activity {
   }catch(android.content.pm.PackageManager.NameNotFoundException error){
    return;
   }
-  state.edit().remove("expected_version_code").remove("expected_version_name").apply();
+  state.edit().remove("expected_version_code").remove("expected_version_name")
+      .remove("staged_download_uri").apply();
+  if(stagedUri!=null){
+   BrowserUpdateInstaller.discardDownloadedUpdate(this,Uri.parse(stagedUri));
+  }
   if(installed>=expected){
    Toast.makeText(this,"SYNTAX updated successfully to "+expectedName+".",Toast.LENGTH_LONG).show();
   }else{
@@ -1182,6 +1189,9 @@ public final class MainActivity extends Activity {
   }
  }
  private void clearPendingUpdate(){
+  if(pendingUpdateUri!=null){
+   BrowserUpdateInstaller.discardDownloadedUpdate(this,pendingUpdateUri);
+  }
   pendingUpdateUri=null;
   pendingUpdateVersionCode=0L;
   pendingUpdateVersionName=null;
