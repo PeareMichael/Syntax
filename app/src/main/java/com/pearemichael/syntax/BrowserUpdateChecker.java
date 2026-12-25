@@ -39,7 +39,7 @@ public final class BrowserUpdateChecker {
                 break;
             }
         }
-        if (manifestUrl == null) return null;
+        if (manifestUrl == null) throw new IOException("Latest SYNTAX release does not contain a signed update manifest.");
         validateManifestAssetUrl(manifestUrl);
 
         String json = readUrl(manifestUrl, MAX_MANIFEST_BYTES, false);
