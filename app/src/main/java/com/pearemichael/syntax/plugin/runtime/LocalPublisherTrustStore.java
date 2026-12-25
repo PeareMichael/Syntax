@@ -1,6 +1,6 @@
 package com.pearemichael.syntax.plugin.runtime;
 
-import android.util.Base64;
+
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -61,7 +61,7 @@ public final class LocalPublisherTrustStore implements PluginZipAdmissionVerifie
             }
             if(entries.length()>=MAX_KEYS) throw new IOException("Publisher trust store is full");
             entries.put(new JSONObject().put("publisherId",publisherId).put("keyId",keyId)
-                .put("algorithm","SHA256withRSA").put("publicKey",Base64.encodeToString(x509PublicKey,Base64.NO_WRAP))
+                .put("algorithm","SHA256withRSA").put("publicKey",java.util.Base64.getEncoder().encodeToString(x509PublicKey))
                 .put("revoked",false).put("createdAt",System.currentTimeMillis()).put("revokedAt",0));
             write(entries);
             record(publisherId,keyId,"key_pinned");
@@ -95,7 +95,7 @@ public final class LocalPublisherTrustStore implements PluginZipAdmissionVerifie
                 JSONObject item=entries.getJSONObject(i);
                 if(!publisherId.equals(item.getString("publisherId"))||!keyId.equals(item.getString("keyId"))) continue;
                 if(item.getBoolean("revoked")||!"SHA256withRSA".equals(item.getString("algorithm"))) return false;
-                byte[] encoded=Base64.decode(item.getString("publicKey"),Base64.DEFAULT);
+                byte[] encoded=java.util.Base64.getDecoder().decode(item.getString("publicKey"));
                 PublicKey key=KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(encoded));
                 Signature verifier=Signature.getInstance("SHA256withRSA");
                 verifier.initVerify(key); verifier.update(payload);
