@@ -2,6 +2,9 @@ name: SYNTAX personal-use signed release APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - syntax/goal0-tab-address-updater-prep
 
 permissions:
   contents: read
@@ -12,6 +15,7 @@ concurrency:
 
 jobs:
   signed-release:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[SYNTAX_PERSONAL_RELEASE]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
