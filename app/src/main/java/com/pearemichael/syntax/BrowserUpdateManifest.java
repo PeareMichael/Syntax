@@ -44,7 +44,11 @@ public final class BrowserUpdateManifest {
         }
         JSONObject object = new JSONObject(json);
         String packageName = object.getString("packageName");
-        String versionCodeText = object.get("versionCode").toString();
+        Object versionCodeValue = object.get("versionCode");
+        if (!(versionCodeValue instanceof Number)) {
+            throw new GeneralSecurityException("Manifest version code must be a JSON integer.");
+        }
+        String versionCodeText = versionCodeValue.toString();
         if (!versionCodeText.matches("[1-9][0-9]{0,18}")) {
             throw new GeneralSecurityException("Manifest version code must be a positive integer.");
         }
