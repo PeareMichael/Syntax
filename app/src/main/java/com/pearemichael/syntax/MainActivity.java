@@ -924,6 +924,11 @@ public final class MainActivity extends Activity {
  @Override protected void onPause(){
   saveTabSession();
   super.onPause();
+  for(WebView view:tabs)view.onPause();
+ }
+ @Override protected void onResume(){
+  super.onResume();
+  for(WebView view:tabs)view.onResume();
  }
  @Override protected void onSaveInstanceState(Bundle out){
   saveTabSession();
