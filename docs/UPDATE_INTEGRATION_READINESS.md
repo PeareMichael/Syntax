@@ -207,3 +207,11 @@ The updater publisher RSA identity is separate from Android APK signing and any 
 - First preflight run [51821464792](https://github.com/PeareMichael/Syntax/actions/runs/51821464792) confirmed the secret is non-empty but OpenSSL could not parse its value as a PEM private key. The secret value was not printed or exposed in logs.
 - Updated the preflight to normalize common pasted PEM line endings/BOM and literal newline separators, while rejecting non-PEM values with a safe instruction that does not display the secret.
 - The preflight must pass both the private/public key byte comparison and RSA/SHA-256 sign/verify check before the publisher identity is accepted. A new run is required on the latest commit.
+
+
+## Latest preflight and regression checkpoint — 25 December 2026
+
+- JVM unit-test workflow [51821543708](https://github.com/PeareMichael/Syntax/actions/runs/51821543708) completed successfully on exact commit `e6021d9d99c3ac972d49dc77364a24c71de1b1c9`; the JUnit report artifact was uploaded. This was JVM-only and did not assemble or install an APK.
+- Updater publisher preflight [51821543662](https://github.com/PeareMichael/Syntax/actions/runs/51821543662) failed safely: the repository secret exists but its value does not contain a complete PEM private key. The workflow did not print the value and cleaned its temporary key file.
+- **Current blocker:** replace the value of `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM` with the complete unencrypted private-key PEM contents, including the matching PRIVATE KEY BEGIN/END lines. The filename, public key, or a redacted placeholder is not a valid value. Then rerun the guarded preflight.
+- Do not generate a new publisher identity or change the pinned public key unless the original private key is genuinely unavailable and the owner explicitly confirms a key rotation.
