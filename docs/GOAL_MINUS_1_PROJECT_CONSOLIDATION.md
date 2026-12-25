@@ -16,7 +16,7 @@ The outcome must be one coherent, traceable project baseline and one authoritati
 
 **Preserve first. Understand second. Reconcile third. Review and improve fourth. Remove only after proof.**
 
-Goal -0.5 — Two-Device Parallel Development Plan — follows Goal -1 and must be completed before Goal 0 implementation begins. Goal -1 does not replace, reduce or silently redefine Goal 0.
+Goal -0.5 — Engineering Readiness & Development Roadmap — follows Goal -1 and must be completed before Goal 0 implementation begins. It includes codebase stabilisation, a reproducible technical baseline, architecture assessment, a complete dependency-aware roadmap and coordinated two-device workstreams. Goal -1 does not replace, reduce or silently redefine Goal 0.
 
 ## 2. What is in scope
 
@@ -316,3 +316,16 @@ Goal -1 is complete on `goal-minus-1/project-consolidation`. The consolidated ba
 Final reviewed content checkpoint: `96caadf6a1f1dccd239851e23a89865b757dbb98`. PR #10: 139 commits and 91 changed paths; 22 branches and 10 PRs preserved. Latest exact-head Actions runs: JVM-only run `51702265743` succeeded; contract validation run `51702265659` succeeded. No Goal -1 APK build, signing, merge, release, publication, deployment, branch deletion or history rewrite occurred.
 
 The final handover states the remaining product/runtime limitations and the exact Goal -0.5 next phase. Goal -0.5 remains planning-only and must be completed before Goal 0 implementation. The isolated consolidation branch is the handover baseline; no merge to `main` is implied or authorised by this closeout.
+
+
+## 9. Final Goal -1 closeout addendum — 25 December 2026
+
+The final branch/PR reconciliation and handover supersede the earlier open-audit wording in sections 7–8. Goal -1 is complete on the isolated consolidation branch; PR #10 remains open/draft and unmerged.
+
+- All 22 branches and 10 pull requests were inventoried and preserved.
+- Pairwise branch-family comparisons, unique contribution/provenance analysis, file-level disposition, PR review/comment checks, workflow history and evidence reconciliation were recorded in the linked Goal -1 audit documents and final handover.
+- The selected branch retains the Android browser source/tests, guarded CI workflows, draft contract/reference assets, architecture decisions and operating/governance records.
+- At checkpoint `ff6ac9d4ad342d0770ff3d2b45dce8c0a5638fda`, exact-head JVM-only and contract/reference workflows both succeeded (runs [51703280777](https://github.com/PeareMichael/Syntax/actions/runs/51703280777) and [51703280849](https://github.com/PeareMichael/Syntax/actions/runs/51703280849)). The JVM workflow runs `testDebugUnitTest` only; neither workflow assembles an APK.
+- The final handover is `docs/GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md`. It explicitly records remaining Android instrumentation/physical-device acceptance and draft plugin-runtime limitations.
+
+No merge, APK build, signing, installation, release, publication, deployment, branch deletion or history rewrite is authorised by this closeout. Goal -0.5 is the next phase, with its expanded scope defined in `docs/GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md`.
