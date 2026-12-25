@@ -303,3 +303,9 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Cancels any superseded chooser callback and returns cancellation on Activity destruction. Does not request broad storage access or enable WebView file/content URL access.
 - Source read-back verified: `MainActivity.java` blob `a069dbfd55ea89996ba0c882f970601b05eea58a`.
 - File selection has not yet been exercised on an Android device/emulator; runtime validation remains required.
+
+## File picker failure-path hardening — 25 December 2026
+
+- Expanded the file chooser launch failure handling to include invalid picker arguments, ensuring the pending WebView callback is completed with cancellation rather than left waiting.
+- Read-back verified latest `MainActivity.java` blob `fb0ba81a28519b04704934c85da035edb8ac2b63`.
+- No Android runtime or instrumentation test has yet exercised the file picker.
