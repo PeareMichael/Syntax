@@ -5,6 +5,7 @@ name: SYNTAX Android browser unit tests
 # Re-runs the same safe JVM and instrumentation-source compile gates after test repair.
 # Compile the new MainActivity browser-chrome instrumentation smoke test source.
 # Includes direct PMS permission-store persistence and corrupt-store fail-closed tests.
+# Includes PMS lifecycle transition and permission-cleanup regression tests.
 
 on:
   workflow_dispatch:
