@@ -64,7 +64,7 @@ jobs:
           version_name = "0.2.0-signing-preflight"
           apk_url = "https://github.com/PeareMichael/Syntax/releases/download/v0.2.0-signing-preflight/syntax-release.apk"
           digest = hashlib.sha256(b"SYNTAX updater signing preflight fixture").hexdigest()
-          canonical = "\\n".join((package, str(version_code), version_name, apk_url, digest))
+          canonical = chr(10).join((package, str(version_code), version_name, apk_url, digest))
           (temp / "syntax-update-canonical-payload.txt").write_text(canonical, encoding="utf-8")
           manifest = {
               "packageName": package,
@@ -73,7 +73,7 @@ jobs:
               "apkUrl": apk_url,
               "sha256": digest
           }
-          temp / "syntax-update-unsigned-manifest.json".write_text(
+          (temp / "syntax-update-unsigned-manifest.json").write_text(
               json.dumps(manifest, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
           PY
           openssl dgst -sha256 -sign "$PRIVATE_KEY" -out "$SIGNATURE" "$PAYLOAD"
