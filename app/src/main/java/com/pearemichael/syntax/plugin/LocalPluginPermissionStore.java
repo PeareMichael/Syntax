@@ -93,12 +93,33 @@ public final class LocalPluginPermissionStore implements PluginPermissionStore {
             for (int i = 0; i < array.length(); i++) {
                 JSONObject item = array.optJSONObject(i);
                 if (item == null) throw new IOException("Invalid permission decision entry");
+                java.util.Iterator<String> fields = item.keys();
+                while (fields.hasNext()) {
+                    String field = fields.next();
+                    if (!"pluginId".equals(field) && !"capability".equals(field)
+                            && !"granted".equals(field) && !"decidedAt".equals(field)) {
+                        throw new IOException("Permission decision contains an unsupported field");
+                    }
+                }
                 String id = item.getString("pluginId");
                 String capability = item.getString("capability");
                 Object grantedValue = item.get("granted");
-                long decidedAt = item.getLong("decidedAt");
+                Object decidedAtValue = item.get("decidedAt");
+                if (!(decidedAtValue instanceof Number)) {
+                    throw new IOException("Permission decision timestamp must be a JSON integer");
+                }
+                String timestampText = decidedAtValue.toString();
+                if (!timestampText.matches("[1-9][0-9]{0,18}")) {
+                    throw new IOException("Permission decision timestamp is invalid");
+                }
+                final long decidedAt;
+                try {
+                    decidedAt = Long.parseLong(timestampText);
+                } catch (NumberFormatException error) {
+                    throw new IOException("Permission decision timestamp is out of range", error);
+                }
                 if (!validId(id) || !validCapability(capability)
-                        || !(grantedValue instanceof Boolean) || decidedAt <= 0L) {
+                        || !(grantedValue instanceof Boolean)) {
                     throw new IOException("Invalid permission decision entry");
                 }
                 for (Decision existing : result) {
