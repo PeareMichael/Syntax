@@ -804,7 +804,6 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onSaveInstanceState(Bundle out){
   saveTabSession();
-  if(browser!=null){Bundle b=new Bundle();browser.saveState(b);out.putBundle("syntax.web_state",b);}
   super.onSaveInstanceState(out);
  }
  @Override protected void onDestroy(){
