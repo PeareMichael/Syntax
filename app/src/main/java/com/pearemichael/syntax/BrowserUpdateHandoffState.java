@@ -11,6 +11,12 @@ final class BrowserUpdateHandoffState {
         return nowMillis - createdAtMillis <= VERIFIED_UPDATE_MAX_AGE_MS;
     }
 
+    static boolean hasCompleteVerifiedUpdate(String uri, long versionCode,
+            String versionName, long createdAtMillis) {
+        return uri != null && !uri.trim().isEmpty() && versionCode > 0L
+            && versionName != null && !versionName.trim().isEmpty() && createdAtMillis > 0L;
+    }
+
     static long nextGeneration(long current) {
         return current == Long.MAX_VALUE ? 1L : Math.max(0L, current) + 1L;
     }
