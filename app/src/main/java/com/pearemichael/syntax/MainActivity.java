@@ -989,7 +989,11 @@ public final class MainActivity extends Activity {
        .setPositiveButton("Open settings",(dialog,which)->{
         Intent settings=new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
             Uri.parse("package:"+getPackageName()));
-        startActivityForResult(settings,REQUEST_INSTALL_PERMISSION);
+        try{startActivityForResult(settings,REQUEST_INSTALL_PERMISSION);}
+        catch(android.content.ActivityNotFoundException|SecurityException|IllegalArgumentException error){
+         clearPendingUpdate();
+         Toast.makeText(this,"Android install-permission settings are unavailable.",Toast.LENGTH_LONG).show();
+        }
        }).show();
    return;
   }
