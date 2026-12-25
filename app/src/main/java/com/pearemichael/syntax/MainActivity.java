@@ -892,7 +892,20 @@ public final class MainActivity extends Activity {
    .setNeutralButton("Clear browsing data",(dialog,which)->confirmClearBrowsingData())
    .show();
  }
-  private void addCurrentBookmark(){
+  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+  super.onActivityResult(requestCode,resultCode,data);
+  if(requestCode==REQUEST_FILE_CHOOSER){
+   android.webkit.ValueCallback<Uri[]> callback=pendingFileChooserCallback;
+   pendingFileChooserCallback=null;
+   pendingFileChooserWebView=null;
+   if(callback!=null){
+    Uri[] results=resultCode==RESULT_OK
+        ?WebChromeClient.FileChooserParams.parseResult(resultCode,data):null;
+    callback.onReceiveValue(results);
+   }
+  }
+ }
+ private void addCurrentBookmark(){
   if(browser==null)return;
   BookmarkStore store=new BookmarkStore(this);
   try{
