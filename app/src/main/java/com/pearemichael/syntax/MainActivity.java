@@ -687,6 +687,7 @@ public final class MainActivity extends Activity {
   popup.getMenu().add(0,5,4,"History");
   popup.getMenu().add(0,6,5,"Downloads");
   popup.getMenu().add(0,7,6,"Settings");
+  popup.getMenu().add(0,8,7,"App updates");
   popup.setOnMenuItemClickListener(item->{
    if(browser==null)return false;
    switch(item.getItemId()){
@@ -697,6 +698,7 @@ public final class MainActivity extends Activity {
     case 5:showHistory();return true;
     case 6:showDownloads();return true;
     case 7:showSettings();return true;
+    case 8:showUpdateSettings();return true;
     default:return false;
    }
   });
@@ -837,6 +839,37 @@ public final class MainActivity extends Activity {
    })
    .setNeutralButton("Clear browsing data",(dialog,which)->confirmClearBrowsingData())
    .show();
+ }
+ private void showUpdateSettings(){
+  LinearLayout panel=new LinearLayout(this);
+  panel.setOrientation(LinearLayout.VERTICAL);
+  int inset=dp(20);
+  panel.setPadding(inset,dp(12),inset,dp(8));
+  TextView appName=new TextView(this);
+  appName.setText("SYNTAX");
+  appName.setTextSize(20);
+  appName.setTypeface(null,android.graphics.Typeface.BOLD);
+  panel.addView(appName,new LinearLayout.LayoutParams(-1,dp(32)));
+  TextView currentVersion=new TextView(this);
+  String installedVersion="Installed version";
+  try{
+   android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);
+   installedVersion="Current version: "+info.versionName;
+  }catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
+  currentVersion.setText(installedVersion);
+  currentVersion.setTextSize(14);
+  panel.addView(currentVersion,new LinearLayout.LayoutParams(-1,dp(28)));
+  TextView explanation=new TextView(this);
+  explanation.setText("SYNTAX checks its official GitHub releases automatically from this screen. Updates are verified before Android asks you to confirm installation.");
+  explanation.setTextSize(14);
+  explanation.setPadding(0,dp(8),0,dp(16));
+  panel.addView(explanation,new LinearLayout.LayoutParams(-1,-2));
+  Button check=button("CHECK FOR UPDATES",true);
+  check.setTextSize(14);
+  check.setOnClickListener(v->checkForUpdates());
+  panel.addView(check,new LinearLayout.LayoutParams(-1,dp(48)));
+  new AlertDialog.Builder(this).setTitle("App updates")
+      .setView(panel).setNegativeButton("Close",null).show();
  }
  private void checkForUpdates(){
   AlertDialog waiting=new AlertDialog.Builder(this).setTitle("Checking for updates")
