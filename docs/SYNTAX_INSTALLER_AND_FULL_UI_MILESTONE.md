@@ -1,6 +1,6 @@
 # SYNTAX Installer, Installer UI and Full-App Theme Milestone
 
-**Status:** Active — implementation branch opened  
+**Status:** Active — first installer dashboard implementation committed; verification and full-app polish outstanding  
 **Working branch:** `feature/installer-full-ui-milestone`  
 **Baseline:** `feature/green-black-brand-refresh` at `bac64c9a26fb5440879905da54a230894021fa35`  
 **Owner:** SYNTAX project owner  
@@ -21,13 +21,13 @@ The existing browser layout, navigation, tabs, working browser functions, Androi
 
 - [ ] Audit and retain the existing update discovery, signed-manifest verification, APK download, digest/package/version/signer checks and Android installer hand-off.
 - [ ] Close any engine gaps found by source and test review; expose observable operation states/progress without weakening verification.
-- [ ] Add a dedicated Installer & Updates entry point in the SYNTAX menu.
-- [ ] Build a full themed installer dashboard: current version, update availability, check, download, verification, Android hand-off, outcome, errors and retry.
-- [ ] Add installer subpanels for update details, download/verification details and retained/pending installer state.
-- [ ] Ensure all controls are functional, state-aware, accessible and safe during activity recreation.
-- [ ] Establish reusable theme components/tokens and apply them consistently to Settings, Downloads, Bookmarks, History, Privacy, dialogs, subpanels, buttons, cards and progress/status surfaces.
+- [x] Add a dedicated Installer & Updates entry point in the SYNTAX menu and Settings.
+- [x] Add the initial themed installer dashboard with current version, update status, check, download/verification, Android hand-off, outcome and retry controls. Further lifecycle and UI review remains outstanding.
+- [x] Add Overview, Package and Security subpanels, including retained package metadata and digest. Expand/validate their interactions during the remaining UI review.
+- [ ] Complete lifecycle/accessibility review and test every control, including activity recreation, pending package recovery and Android installer cancellation/retry.
+- [x] Extend the app-wide theme to shared dialog surfaces and establish matching installer cards, controls and progress/status styling.\n- [ ] Complete visual polish and consistency review for Settings, Downloads, Bookmarks, History, Privacy and every remaining subpanel.
 - [ ] Preserve the approved browser baseline and verify browser regression tests.
-- [ ] Run CI/unit tests and source/security review. Record CI separately from physical-phone acceptance.
+- [ ] Run CI/unit tests and source/security review. A dashboard launch instrumentation test has been authored but not run. Record CI separately from physical-phone acceptance.
 - [ ] Obtain physical Galaxy A14 validation for the installer lifecycle and full UI before milestone acceptance.
 
 ## Device 2 coordination
@@ -55,3 +55,23 @@ After Device 1 completion and verification, inspect Device 2's actual branch hea
 ## Acceptance
 
 The milestone is complete only when all three Device 1 deliverables are implemented and reviewed, automated checks pass, the browser baseline remains intact, physical-device checks are recorded, and the Device 2 integration review is complete with limitations clearly documented.
+
+
+## Implementation checkpoint — 25 December 2026
+
+Device 1 implementation branch created from the approved browser baseline. Latest observed branch head: `685f115c5d74ec6d8dc089f7d2e63b211a034447`.
+
+Committed implementation:
+- `app/src/main/java/com/pearemichael/syntax/InstallerActivity.java`: dedicated native dashboard with Overview, Package and Security panels; update check; download/verification; retained package details; Android install permission/confirmation hand-off; outcome verification and retry.
+- `app/src/main/java/com/pearemichael/syntax/MainActivity.java`: Installer & Updates entry added to the overflow menu and Settings.
+- `app/src/main/java/com/pearemichael/syntax/BrowserUpdateInstaller.java`: optional progress listener for DownloadManager percentage and digest/package/signer verification stages. Existing no-listener API remains available.
+- `app/src/main/res/values/styles.xml`: app-wide dark surfaces, readable light text, green accent and shared dark alert-dialog theme.
+- `app/src/androidTest/java/com/pearemichael/syntax/InstallerActivityTest.java`: instrumentation smoke test authored for dashboard launch and subpanel presence; not executed.
+- `app/src/main/AndroidManifest.xml`: non-exported installer activity registered.
+
+Verification state:
+- Source files and branch head have been read back from GitHub.
+- No CI result exists for this feature branch yet; the existing unit-test workflow is configured to run on pushes to `implementation/android-browser-foundation`, not this feature branch. No APK build/sign/release was started.
+- No physical-device installer or full-theme validation has been performed.
+- The existing official-release updater discovery remains blocked until the matching signed APK and manifest are published with explicit owner approval.
+- This checkpoint does not mark the milestone complete. Remaining work includes source/build validation, installer lifecycle/security review, progress/cancellation polish, all-screen theme refinement, physical Galaxy A14 validation and the later Device 2 integration/review.
