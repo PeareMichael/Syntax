@@ -16,7 +16,7 @@
 - [x] Up to 20 tabs, tab creation/switch/close and lazy URL-session restoration.
 - [x] Android DownloadManager integration, download list/status, cancel and open completed file.
 - [x] Sanitised download filenames.
-- [x] User-mediated camera/microphone/location prompts with Android runtime permission checks.
+- [x] User-mediated camera/microphone/location prompts, optional remembered per-origin allow/block decisions, a site-permission management/revocation screen and Android runtime permission checks.
 - [x] Clear browsing data action for WebView cache/form/history state, cookies, WebStorage and SYNTAX history; bookmarks/downloaded files retained.
 - [x] WebView renderer-process termination recovery by replacing the affected tab and reloading its last URL.
 - [x] GitHub latest-release discovery and strict signed-manifest verifier.
