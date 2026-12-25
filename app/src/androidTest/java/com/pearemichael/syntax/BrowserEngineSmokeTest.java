@@ -40,6 +40,76 @@ import org.json.JSONObject;
 
 @RunWith(AndroidJUnit4.class)
 public final class BrowserEngineSmokeTest {
+    private static void loadAndAwaitVisualState(
+        android.app.Instrumentation instrumentation,
+        Activity activity,
+        WebView webView,
+        String expectedTitle,
+        String body,
+        long requestId,
+        AtomicReference<String> renderedTitle,
+        AtomicReference<String> reloadDescription
+    ) throws Exception {
+        CountDownLatch rendered = new CountDownLatch(1);
+        AtomicReference<String> failure = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            webView.loadDataWithBaseURL(
+                "about:blank",
+                "<!doctype html><html><head><title>" + expectedTitle
+                    + "</title></head><body><h1>" + body + "</h1></body></html>",
+                "text/html",
+                "UTF-8",
+                null
+            );
+            android.os.Handler mainHandler =
+                new android.os.Handler(android.os.Looper.getMainLooper());
+            long pageDeadline = android.os.SystemClock.elapsedRealtime() + 60000L;
+            Runnable[] poll = new Runnable[1];
+            poll[0] = () -> {
+                boolean attachedAndMeasured = webView.isAttachedToWindow()
+                    && webView.getWidth() > 0 && webView.getHeight() > 0;
+                String currentTitle = webView.getTitle();
+                int progress = webView.getProgress();
+                if (attachedAndMeasured && progress >= 100
+                    && expectedTitle.equals(currentTitle)) {
+                    webView.postVisualStateCallback(requestId, new WebView.VisualStateCallback() {
+                        @Override
+                        public void onComplete(long completedRequestId) {
+                            renderedTitle.set(webView.getTitle());
+                            View reload = activity.findViewById(R.id.browser_reload);
+                            reloadDescription.set(reload == null ? null
+                                : String.valueOf(reload.getContentDescription()));
+                            rendered.countDown();
+                        }
+                    });
+                    mainHandler.postDelayed(() -> {
+                        if (rendered.getCount() > 0) {
+                            failure.set("Visual state callback timed out after page completion"
+                                + ";progress=" + webView.getProgress()
+                                + ";title=" + webView.getTitle()
+                                + ";attached=" + webView.isAttachedToWindow()
+                                + ";size=" + webView.getWidth() + "x" + webView.getHeight());
+                            rendered.countDown();
+                        }
+                    }, 15000L);
+                } else if (android.os.SystemClock.elapsedRealtime() >= pageDeadline) {
+                    failure.set("Local page did not reach a complete, measurable state"
+                        + ";progress=" + progress
+                        + ";title=" + currentTitle
+                        + ";attached=" + webView.isAttachedToWindow()
+                        + ";size=" + webView.getWidth() + "x" + webView.getHeight());
+                    rendered.countDown();
+                } else {
+                    mainHandler.postDelayed(poll[0], 100L);
+                }
+            };
+            mainHandler.post(poll[0]);
+        });
+        assertTrue("WebView should finish rendering a local page: " + failure.get(),
+            rendered.await(80, TimeUnit.SECONDS));
+        assertTrue("WebView local-page rendering failed: " + failure.get(), failure.get() == null);
+    }
+
     @Test
     public void appWebViewUsesRestrictedSettingsAndRendersLocalPage() throws Exception {
         android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
@@ -117,59 +187,23 @@ public final class BrowserEngineSmokeTest {
             PackageInfo provider = WebView.getCurrentWebViewPackage();
             assertNotNull("A system WebView provider must be available", provider);
 
-            CountDownLatch loaded = new CountDownLatch(1);
             AtomicReference<String> title = new AtomicReference<>();
             AtomicReference<String> reloadDescription = new AtomicReference<>();
-            instrumentation.runOnMainSync(() -> {
-                webView.loadDataWithBaseURL(
-                    "about:blank",
-                    "<!doctype html><html><head><title>SYNTAX engine smoke</title></head><body><h1>Engine ready</h1></body></html>",
-                    "text/html",
-                    "UTF-8",
-                    null
-                );
-                webView.postVisualStateCallback(1L, new WebView.VisualStateCallback() {
-                    @Override
-                    public void onComplete(long requestId) {
-                        title.set(webView.getTitle());
-                        android.view.View reload = launchedActivity.findViewById(R.id.browser_reload);
-                        reloadDescription.set(reload == null ? null
-                            : String.valueOf(reload.getContentDescription()));
-                        loaded.countDown();
-                    }
-                });
-            });
-            assertTrue("WebView should finish rendering a local page", loaded.await(20, TimeUnit.SECONDS));
+            loadAndAwaitVisualState(instrumentation, launchedActivity, webView,
+                "SYNTAX engine smoke", "Engine ready", 1L, title, reloadDescription);
             assertEquals("SYNTAX engine smoke", title.get());
             assertEquals("A completed page should expose the Reload action", "Reload",
                 reloadDescription.get());
 
-            CountDownLatch resumedPageLoaded = new CountDownLatch(1);
             AtomicReference<String> resumedTitle = new AtomicReference<>();
             AtomicReference<String> resumedReloadDescription = new AtomicReference<>();
             instrumentation.runOnMainSync(() -> {
                 instrumentation.callActivityOnPause(launchedActivity);
                 instrumentation.callActivityOnResume(launchedActivity);
-                webView.loadDataWithBaseURL(
-                    "about:blank",
-                    "<!doctype html><html><head><title>SYNTAX lifecycle resume</title></head><body><h1>Resumed</h1></body></html>",
-                    "text/html",
-                    "UTF-8",
-                    null
-                );
-                webView.postVisualStateCallback(2L, new WebView.VisualStateCallback() {
-                    @Override
-                    public void onComplete(long requestId) {
-                        resumedTitle.set(webView.getTitle());
-                        android.view.View reload = launchedActivity.findViewById(R.id.browser_reload);
-                        resumedReloadDescription.set(reload == null ? null
-                            : String.valueOf(reload.getContentDescription()));
-                        resumedPageLoaded.countDown();
-                    }
-                });
             });
-            assertTrue("WebView should render again after Activity pause/resume",
-                resumedPageLoaded.await(20, TimeUnit.SECONDS));
+            loadAndAwaitVisualState(instrumentation, launchedActivity, webView,
+                "SYNTAX lifecycle resume", "Resumed", 2L, resumedTitle,
+                resumedReloadDescription);
             assertEquals("SYNTAX lifecycle resume", resumedTitle.get());
             assertEquals("Reload", resumedReloadDescription.get());
 
