@@ -543,3 +543,21 @@ A fresh live branch inventory found three separate experimental Device 1 plugin-
 ### Active baseline remains unchanged
 
 No experimental runtime code was copied into `fix/installer-retained-state-lifecycle`. The browser and Installer & Updates layouts remain unchanged. This reconciliation is evidence/documentation only; it does not approve a new runtime dependency, signing/trust operation, APK build, package installation, release, merge or deployment.
+
+
+## Additional installer cleanup fail-closed correction — 25 December 2026
+
+A further source review identified a distinction the previous cleanup implementation did not enforce: absent pending-update metadata and present-but-invalid/unresolvable metadata were both represented by a null retained archive. The cleanup loop could consequently proceed to delete expired candidate archives when pending metadata existed but could not be trusted.
+
+The cleanup now checks whether the pending URI metadata key exists independently of resolving its value. If metadata is present but the exact retained archive cannot be validated and resolved, cleanup returns without deleting any candidate. Normal orphan cleanup remains available when no pending metadata key exists.
+
+Regression coverage:
+- `expiredCacheCleanupFailsClosedWhenPendingMetadataIsInvalid` supplies a pending content URI with an untrusted authority, ages a candidate archive beyond the cleanup threshold, invokes cleanup, and asserts the candidate remains.
+- The test snapshots/restores the complete installer preference map and deletes its temporary archive in `finally`.
+
+Exact commits and read-back:
+- Source fix commit: `e747952f4bb47259b5cdc6f02171eaa081ed9b89`; source blob `db934eb6ce3d7a85afce3bc65843afd5097415e7`.
+- Regression test commit / combined branch HEAD: `3e5d3f2d4a62187431106d9e99affab641457a18`; test blob `32fd1c0a7d9efba16db25efb48eb67c8db63cf12`.
+- No-emulator validation [run 51861500409](https://github.com/PeareMichael/Syntax/actions/runs/51861500409) completed successfully on exact HEAD `3e5d3f2d4a62187431106d9e99affab641457a18`. The JVM unit-test task and instrumentation Java source compilation both completed successfully. This did not execute instrumentation tests, assemble an APK, start an emulator or install to a device.
+
+This is a cache lifecycle safety correction only. Both approved layouts and the black-and-green UI/theme resources remain untouched. PMS host integration remains blocked on the separately documented upstream host and contract reconciliation. Build/release workflows remain manual-only; no build, signing, release, publication, deployment, device test or merge was performed.
