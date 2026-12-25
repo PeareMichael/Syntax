@@ -176,3 +176,45 @@ The remaining acceptance work is full visual inspection on the Galaxy A14, physi
 - Overall estimated engineering progress: 46%.
 
 The approved browser and Installer & Updates layouts remain locked. No merge, production signing, release, publication, deployment or physical installation is included.
+
+## Cancellation race and owner-approved validation boundary — 25 December 2026
+
+**Active branch:** `fix/installer-retained-state-lifecycle`  
+**Current source/workflow head at checkpoint:** `d6fe06623a2baeb2b853af6125f6f1447ae593c8`  
+**PR:** #19, open, draft and unmerged.
+
+### Cancellation/persistence correction
+
+- `InstallerActivity.DownloadSession` now serializes `requestCancel()` against the durable pending-update preference commit with one shared state lock.
+- If cancellation acquires the lock first, the newly retained file is discarded and the previous pending URI/version/digest metadata is left unchanged.
+- If persistence acquires the lock first, it marks the session finished before releasing the lock; later cancellation is rejected.
+- Added instrumentation regression cases for cancellation-before-persistence (including preservation of previous pending metadata and deletion of only the new package) and rejection of cancellation after a completed commit.
+- The new instrumentation cases are source-compiled, not executed. Emulator execution is intentionally skipped by the owner.
+
+### Verified automated evidence
+
+- Commit `d5898201f9ce3a2e6acf6c7ee9151fdc24d65934` added the race correction and regression cases.
+- JVM/source validation workflow [51858392048](https://github.com/PeareMichael/Syntax/actions/runs/51858392048) completed successfully on that exact commit:
+  - JVM unit-test task: passed.
+  - Android instrumentation Java source compilation: passed.
+  - No emulator test or APK assembly was part of this workflow.
+- Workflow-only safeguard commit `d6fe06623a2baeb2b853af6125f6f1447ae593c8` removes the remaining `push` trigger from `.github/workflows/android-browser-build.yml`. The APK-validation workflow now has only `workflow_dispatch` as its trigger on this branch. The target branch's workflow definition was also changed to manual-only in commit `b5a5f990b38d0d30a2abd3d17a523e3fb6159ed2`.
+- The personal-use signed-release workflow is also manual-dispatch-only. The JVM/source-check workflow may run on pushes; its declared Gradle tasks are unit tests and instrumentation-source compilation only, with no APK assembly or emulator/device execution.
+- A subsequent no-emulator validation run [51858555738](https://github.com/PeareMichael/Syntax/actions/runs/51858555738) was started by the workflow-only push and was still running when this checkpoint was written. Its result must be read back before claiming success on the workflow-only head.
+
+### Unrequested prior workflow run — transparent record
+
+- Before the manual-only safeguard was in place on the PR target workflow definition, PR #19 triggered full workflow run [51858397154](https://github.com/PeareMichael/Syntax/actions/runs/51858397154).
+- Its Android debug job completed APK assembly, debug-signature checks and artifact upload. Its Android 15 emulator job remained in progress at last observation.
+- This was an unintended automatic workflow consequence, not an owner-approved build request. The resulting artifact is not being distributed or treated as the requested user-test APK. No release or publication occurred.
+- The connected GitHub action set exposed no workflow-cancel operation. The owner can cancel the still-running emulator job from the run page if it remains active.
+- The workflow trigger has since been made manual-only on both PR branch and target branch. No future build workflow is to be manually dispatched by the assistant without explicit operation-specific approval.
+
+### Acceptance boundary
+
+- Emulator tests: skipped by owner instruction; do not report as passed.
+- Physical Samsung Galaxy A14 / Android 15 test: to be performed by the owner after approving a future APK build; no phone test is performed by the assistant.
+- APK build/assembly, signing, release, publication, deployment and merge: require explicit owner approval. The assistant must not initiate them.
+- The cancellation regression tests remain unexecuted runtime tests. Their source compilation is not equivalent to test execution.
+- Browser and Installer & Updates layouts remain locked. This checkpoint does not constitute installer/UI milestone acceptance or overall SYNTAX completion.
+
