@@ -258,3 +258,11 @@ The approved browser and Installer & Updates layouts remain locked. No merge, pr
 - The run's exact head and both task conclusions must be read back before reporting validation as passed.
 - The APK build workflow and signed personal-release workflow remain manual-dispatch-only. Neither is being dispatched. PR #19 remains draft and unmerged.
 
+### Follow-up run 51858730870
+
+- Checked-out source commit: `b2eb5f02486d1f6491549eb4c2720792a78d4938`; current branch documentation has since advanced without changing app/test source.
+- JVM unit tests: **passed**.
+- Android instrumentation source compilation: **cancelled** before completion when the subsequent documentation-only push superseded the run under the branch's `cancel-in-progress: true` concurrency policy.
+- Overall run: not a complete validation pass. This is partial evidence only.
+- A final no-emulator validation run is being triggered after this checkpoint so it can run without a later branch push cancelling it. No APK build, emulator, device install or signing task is part of that workflow.
+
