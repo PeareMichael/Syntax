@@ -156,3 +156,50 @@ The 0.2.0 candidate remains unaccepted; main's baseline remains 0.1.0-draft. Suc
 The 98 commits reported ahead by the compare from Goal -1 to contract/diagnostics-report-v1 have **not** all been individually fetched and patch-inspected. The 33-path compare, sibling branch pagination and four sibling-exclusive patch reviews provide branch-set and file-level provenance, but do not substitute for reviewing those 98 commit diffs. The 15 unique commits on validation/draft-2020-12 were individually inspected and are historical 0.1.0 validation work; they do not close the 98-commit 0.2.0 branch delta.
 
 Accordingly, the contract-family audit is **partially complete**: sibling branch-set comparison, four exclusive patches, 15 early validation patches, current file-level mapping and requirements/schema/validator/evidence traceability are recorded; the 98 commit patch-level review remains open Goal -1 work. Do not describe the whole contract branch family as fully patch-audited.
+
+
+## 9. Final 98-commit and 33-path provenance completion — 25 December 2026
+
+This section supersedes the interim limitation in §8. The complete 98-commit unique set reported by the compare from Goal -1 to contract/diagnostics-report-v1 was paginated and **all 98 commits were individually fetched and patch-inspected**. The audit reviewed the contract descriptor/version changes, protocol and capability changes, diagnostics report API/fixtures, RFC 8785 canonicalization vectors, validator evolution, hostile ZIP corpus generator, Commons Compress structural probe, package-stage validator, workflow pinning/invocation fixes and the corresponding evidence/documentation updates.
+
+The 33 changed paths from the branch compare were each checked for presence in the Goal -1 tree. **All 33 are present**; none is missing from the consolidated branch. Their current Goal -1 blob SHAs are:
+
+| Path | Current Goal -1 blob SHA |
+|---|---|
+| .github/workflows/contract-validation.yml | 7936a78ef3d908919bde00c4f6ca1ddf426d0a26 |
+| contracts/fixtures/README.md | ff46de5a4ea5eb2461c1f7c1de1229cb92689024 |
+| contracts/fixtures/fixture-set.json | 6cd090451842b570551f11acedbfa0e1605712de |
+| contracts/fixtures/hostile-zip-corpus/README.md | 118bee351fa2be98bc2bd3b35a32e3a2a2c5db1b |
+| contracts/fixtures/jcs-cross-language-vector.json | f2b577ee26226106b231080ccb444dde61b7a139 |
+| contracts/fixtures/jcs-number-serialization-vectors.json | b65ad7d3c8a28a93dc2550509a938038be332b44 |
+| contracts/fixtures/jcs-reference-vectors.json | 3faba6bb2e690023f02a6fa550bd8d4ac30e9e57 |
+| contracts/fixtures/protocol.request-diagnostics-report.json | 8dbbb941bf55b4385a9b676c7b7691af54f082b1 |
+| contracts/fixtures/protocol.response-diagnostics-report.json | 4e8c26a82f0542cfadf67df86cd3287006929b7c |
+| contracts/host-contract.json | c51570073d5c203ca487093b20516d99e6742e97 |
+| contracts/plugin-capabilities.json | e19afc4901904523f428f039ab697fdc62e4c095 |
+| docs/FIRST_TWO_GOALS_ACTION_PLAN.md | 3f4d328ac2d9c9102eba0f95f8ca5aacc3de3499 |
+| docs/architecture/BROWSER_AND_PLUGIN_UPDATE_FLOW.md | 802b8fbba1d12c00889a55b6a6346389a143c353 |
+| docs/architecture/BROWSER_PRODUCT_DEFAULTS.md | feabe678a1fde26d550f511ce67642e33db42ad8 |
+| docs/architecture/REFERENCE_PLUGINS_AND_MASTER_TEMPLATE.md | f59c0691be9f9bd86fd6757c16ea63bfb86884f2 |
+| docs/contracts/CONTRACT_VALIDATION_PLAN.md | 83ef18b1480ce972a83d47495e5607287d5bf73e |
+| docs/contracts/DIAGNOSTICS_REPORT_SPECIFICATION.md | 4f3c7be37d9a9c7bfb303397491edb600cb6ae0d |
+| docs/contracts/PLUGIN_CAPABILITY_CATALOGUE.md | cd5303031bbfbe0e68b18b4f277bfea03b5bc374 |
+| docs/contracts/PLUGIN_HOST_CONTRACT.md | 21311cf03e98c9dd1fbd14c57c6ab21dabcf53f9 |
+| docs/contracts/PLUGIN_PACKAGE_SPECIFICATION.md | b303e15d68973fdad138a969632daa814d510599 |
+| docs/contracts/PLUGIN_PROTOCOL.md | 02acb2a7c0588854c23c7da0c797ce40e0941f8b |
+| docs/contracts/PUBLISHER_TRUST_AND_UPDATE_SECURITY.md | 7e64aaa9ad64197961f5941c3c34fd26a5f1d7ed |
+| docs/contracts/README.md | 2b5d6e09bea5c329e56cde43a284586eaf38ed8d |
+| docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md | f6edc4d0de050d3e4c4bda418b7afd2d096076b5 |
+| docs/contracts/ZIP_PARSER_CANDIDATE_AND_STRICT_PROFILE.md | 5c6f0708ecdaf1d9a2a02c150398cdb32a8ad9de |
+| schemas/plugin-capability-catalogue.schema.json | 304502f5aecf701f39c58439dfda49576a1b7a7c |
+| schemas/plugin-protocol.schema.json | 08988e57d58188472b9187315e78401aa0d803e0 |
+| tools/generate_hostile_zip_corpus.py | d60ae7f3955d679cdfc82edf5cadc1696bfe64bb |
+| tools/validate_contracts-ajv.mjs | 518a8c9c559f900dc1da11163a19327ce38a4e0b |
+| tools/validate_contracts.py | de23ca40a5b2f93dd92790027456f0fde2fdff0d |
+| tools/validate_generated_packages.py | de06b255ef0a8eae158a07f098f78c8e41348dbf |
+| tools/zip-parser-probe/pom.xml | 4e006a4d773f303fb4ad1fe8c3bcda4dab1a7073 |
+| tools/zip-parser-probe/src/main/java/org/syntax/probe/ZipStructureProbe.java | 81aa2a25247d2203b49fcf38ee96ba28c093360c |
+
+The current Goal -1 versions are the selected later candidates, not blind copies of every historical branch state. The 0.2.0 contract remains unaccepted; main baseline remains 0.1.0-draft. The 15-commit validation/draft-2020-12 branch and four sibling-exclusive commits were separately patch-inspected as recorded in §§6–7.
+
+**Disposition:** the 98-commit patch review and 33-path presence/blob inventory are complete. This closes the contract/validation branch-family patch audit. It does not close Goal -1 overall; browser/recovery historical patch review and final owner acceptance remain open.

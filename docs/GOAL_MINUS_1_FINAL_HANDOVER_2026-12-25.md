@@ -110,3 +110,10 @@ Current Goal -1 branch head: b734e76e6dd3bc32edd99c64b6ae98ffcce9b2ec. PR #10 re
 The latest successful test checkpoint is ffeb0bd404974035e09924dca07fdd463d9aceb1: JVM run 51705453883 and JUnit artifact 17816851933 confirm 34/34 passed; contract/reference run 51705453912 succeeded. The current b734 head contains documentation-only changes after ffeb, so no exact-head test run is claimed.
 
 The 49-commit/28-path operating-contract branch audit is complete. Remaining Goal -1 work includes the 98 unreviewed contract-branch patches relative to Goal -1, remaining browser/recovery historical patch review, final record reconciliation and owner acceptance. Goal -0.5 is accepted but not active. No APK build, signing, installation, emulator/device run, merge, release, deployment, branch deletion or history rewrite was performed.
+
+
+## 12. Contract/validation branch-family audit completion — 25 December 2026
+
+All 98 unique commits on contract/diagnostics-report-v1 relative to Goal -1 were individually fetched and patch-inspected. All 33 changed paths were verified present in the Goal -1 tree, with current blob SHAs recorded in the contract provenance document. The 15 unique earlier validation commits and four sibling-exclusive contract commits were also inspected.
+
+The contract/validation branch family is closed for Goal -1 provenance. The 0.2.0 candidate remains unaccepted and the main baseline remains 0.1.0-draft. Remaining Goal -1 work is the browser/recovery historical patch review, any other remaining source-family reconciliation, final authoritative read-back and owner acceptance.

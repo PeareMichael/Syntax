@@ -430,3 +430,10 @@ Latest successful test evidence is on head ffeb0bd404974035e09924dca07fdd463d9ac
 Current head b734e76e6dd3bc32edd99c64b6ae98ffcce9b2ec is later than ffeb but contains documentation-only updates. No app source, test source, Gradle build input, workflow, schema or validator changed after ffeb. No exact-head workflow run is claimed for b734.
 
 Remaining Goal -1 work: individually patch-review the 98 commits ahead on contract/diagnostics-report-v1 relative to Goal -1; finish the remaining historical browser/recovery branch graph; reconcile remaining historical status records; read back the final authoritative state; and obtain owner acceptance. Goal -0.5 is accepted but not active. No APK build, signing, install, emulator/device run, merge, release, deployment, branch deletion or history rewrite occurred.
+
+
+## 16. Contract/validation branch-family patch audit closed — 25 December 2026
+
+The contract/validation branch-family audit is now complete: all 98 unique commits on contract/diagnostics-report-v1 relative to Goal -1 were individually fetched and patch-inspected; all 33 changed paths were verified present in Goal -1 and their current blob SHAs recorded. The 15 unique commits on validation/draft-2020-12 and the four sibling-exclusive patches were also individually inspected. Requirements/schema/fixture/validator/evidence traceability is documented.
+
+This removes the contract/validation family from the remaining patch-review list. Goal -1 remains active because full historical browser/recovery contribution review, any remaining source-family disposition, historical status reconciliation and final owner acceptance are still open.
