@@ -107,3 +107,45 @@ These are compare-path differences, not 33 missing files: the Goal -1 branch con
 - Fresh JVM-only run [51703683238](https://github.com/PeareMichael/Syntax/actions/runs/51703683238) is still in progress at this addendum's preparation; the JVM test task has completed successfully and JUnit report upload is running. Its final run conclusion must be read back before this evidence is marked complete.
 
 The latest run above is test/reference-only. No APK assembly, signing, emulator launch, install, merge, release, publication, deployment, branch deletion or history rewrite was performed.
+
+
+## 7. Earlier Draft 2020-12 validation branch provenance — 25 December 2026
+
+A fresh compare from Goal -1 to `validation/draft-2020-12` reports 15 commits ahead, 179 behind and six changed paths. All 15 ahead commits were paginated, identified by exact SHA, fetched and patch-inspected:
+
+- `45d4fd6aa996fedc0f1e79e3660ce0a3db234bec` — initial pinned Python Draft 2020-12 validator.
+- `b209f3c2b28f1d122eafc26c77d1683221565d5f` — independent Ajv validator.
+- `ebdc3dcac9905f0b3ce06af891f09f119ed9e622` — isolated pinned validation workflow.
+- `debf191a1b86a5a337457ed4b1cef8b36d78e5b2` — initial execution status in validation plan.
+- `879a2412f680039382e057e49d41aebf62296a6c` — initial validation results record.
+- `0f7e7a8bc2e2533d869c7f87d1c06a8712b95a7d` — independent validation checkpoint evidence.
+- `b44b1e377c0d3c0efe5aa0fc6ade9567288cfc73` — expanded semantic regression coverage.
+- `e8f2037b12aed896cd2fba2d73efc2c1e97b0d22` — expanded validation results.
+- `26239e8c59c457e5b29bd8828429ae3ee6bfa244` — semantic validation evidence update.
+- `9f4ff339129b26b18d21ea156ce063897ff28cdd` — protocol, storage and publisher semantic vectors.
+- `81e817dce09a49d3583b730deaed4c5a2a311249` — correction for explicitly absent capability categories.
+- `c7e4d62f57ab3d0870f800342372b90ee737530b` — duplicate health subsystem ID regression.
+- `8b5fdeef6832e678e702d6f48c7ddc7929f3d4ac` — 43-check validation results update.
+- `27b1afd1e1d55b5332a306d40919b4b00df546a2` — executed validation checkpoint and limits.
+- `26c50870987cd4919b977a0e1decceb7805e228f` — action-plan update with 43-check evidence.
+
+### Disposition against the current consolidated candidate
+
+The 15 commits establish the historical 0.1.0-draft validator pipeline pinned to immutable snapshot `4daa91791995facc8a329270ec3be495f3f05bfe`, with 43 Python semantic checks, four schemas, six positive fixtures and three negative fixtures. Preserve the branch and its dated validation record as historical provenance; do not replace the current candidate with this older snapshot.
+
+The Goal -1 branch contains a later 0.2.0-draft reference pipeline and a separately pinned snapshot:
+
+| Current Goal -1 asset | Blob SHA | Selected role |
+|---|---|---|
+| `.github/workflows/contract-validation.yml` | `7936a78ef3d908919bde00c4f6ca1ddf426d0a26` | Runs the immutable 0.2.0 candidate validation on the source refs and Goal -1 branch; read-only contents permission. |
+| `tools/validate_contracts.py` | `de23ca40a5b2f93dd92790027456f0fde2fdff0d` | 82 Python semantic/reference checks, strict JSON parsing, JCS/canonicalization and publisher/package-stage binding checks. |
+| `tools/validate_contracts-ajv.mjs` | `518a8c9c559f900dc1da11163a19327ce38a4e0b` | Independent Ajv Draft 2020-12 schema and fixture validation with canonicalization cross-check. |
+| `tools/validate_generated_packages.py` | `de06b255ef0a8eae158a07f098f78c8e41348dbf` | Reference package-stage checks for generated hostile ZIP vectors; does not extract to disk, execute plugins or verify real signatures. |
+| `docs/contracts/VALIDATION_RESULTS_2026-12-24.md` | `eb800f7b2f32934e1b106d71c2cb8cab60f64841` | Retained and labelled as the historical initial 0.1.0 validation snapshot. |
+| `docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md` | `f6edc4d0de050d3e4c4bda418b7afd2d096076b5` | Current 0.2.0 candidate validation record. |
+
+The current 0.2.0 evidence is 82 Python reference checks, four Draft 2020-12 schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic hostile ZIP vectors, 28 exact-code structural rejections and 16 package-stage rejects (including two streaming-stage cases). The latest exact successful current-contract run recorded on Goal -1 is [51704286805](https://github.com/PeareMichael/Syntax/actions/runs/51704286805), on code/test head `ecaf9076ce32778605bd9424424ca2007a47142a`.
+
+### Acceptance boundary
+
+The 0.2.0 candidate remains unaccepted; main's baseline remains 0.1.0-draft. Successful schema/reference tests do not establish production extraction, cryptographic publisher trust, broker/runtime isolation, device acceptance or owner acceptance. Preserve both historical branches and all source evidence. No production plugin implementation, APK build, signing, release or deployment is implied.
