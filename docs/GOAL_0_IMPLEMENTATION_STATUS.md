@@ -245,3 +245,8 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - No current-head validation run was started. No GitHub Actions minutes were consumed.
 - Current-head JVM tests, debug APK assembly/signature checks, API 35 instrumentation, physical browser operation and compact-screen visual/accessibility checks remain unverified. The build-dispatch limitation and unavailable local Android SDK/Gradle runner remain active.
 - Goal 0 is not complete. Device 2 remains paused.
+
+## Version-code boundary test expansion — 25 December 2026
+
+- Expanded the API 35 manifest verification test to cover numeric strings, fractional values, decimal-form whole numbers, zero, negative values and an integer beyond the signed 64-bit range.
+- Instrumentation test source read-back verified at blob `48690d5eed2ece5d43dc2b68d70b9421aecbe0cb`. These cases have not been executed because current-head emulator validation remains unavailable.
