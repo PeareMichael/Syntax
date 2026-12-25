@@ -69,6 +69,6 @@ The plugin contract remains **draft**. Schema and fixture validation does not pr
 
 ## Build and test status
 
-The browser source candidate contains an Android Gradle project and tests, but the exact recovery-branch head has not yet been verified by a successful build/emulator run. The older API 35 instrumentation failure was diagnosed as a WebView UI-thread violation; the fix exists in later source, but the corrected recovery head still needs exact-commit test evidence.
+The Goal -1 integration branch passed 33/33 JVM unit tests on exact commit `8110f55ca69a75270aed0fdc530072ac7c2e2e85` (run [51696414123](https://github.com/PeareMichael/Syntax/actions/runs/51696414123)). The tests cover 25 address-resolver cases and 8 navigation-policy cases, including the new bare host:port handling. The workflow ran only `testDebugUnitTest`; no APK was assembled. The API 35 instrumentation test remains unexecuted on the integration head, and no emulator/device acceptance is claimed.
 
 No APK build is authorized by this README. Use the Goal -1 work order and current approval rules before any build or signing action.
