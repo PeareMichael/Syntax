@@ -4,11 +4,17 @@ SYNTAX is a native Android browser foundation designed to grow into a browser wi
 
 ## Current priority
 
-**Goal -1 — Full Project Consolidation and Recovery remains active on the isolated consolidation branch.** Final commit-level contribution review, file disposition, evidence consistency and owner acceptance are still in progress. Goal -0.5 — Engineering Readiness & Development Roadmap is accepted as the next phase, but it does not start until Goal -1 is completed and accepted. Goal 0 implementation remains behind Goal -0.5.
+**Goal -1 — Full Project Consolidation and Recovery was accepted by the owner on 25 December 2026. Goal -0.5 — Engineering Readiness & Development Roadmap is now ACTIVE** on the isolated `goal-minus-0.5/engineering-readiness` branch. Goal 0 remains paused until Goal -0.5 is complete and the owner explicitly instructs it to begin.
 
 - [Goal -1 final consolidation and recovery handover](docs/GOAL_MINUS_1_FINAL_HANDOVER_2026-12-25.md)
 - [Goal -1 work order](docs/GOAL_MINUS_1_PROJECT_CONSOLIDATION.md)
-- [Goal -0.5 engineering readiness and development roadmap](docs/GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md)
+- [Goal -0.5 engineering readiness work order](docs/GOAL_MINUS_0_5_TWO_DEVICE_PARALLEL_DEVELOPMENT_PLAN.md)
+- [Goal -0.5 forward development roadmap](docs/GOAL_MINUS_0_5_FORWARD_DEVELOPMENT_ROADMAP.md)
+- [Goal -0.5 architecture assessment](docs/GOAL_MINUS_0_5_ARCHITECTURE_ASSESSMENT_2026-12-25.md)
+- [Goal -0.5 Android technical baseline](docs/GOAL_MINUS_0_5_ANDROID_BASELINE_2026-12-25.md)
+- [Goal -0.5 Android code cleanup register](docs/GOAL_MINUS_0_5_ANDROID_CODE_CLEANUP_REGISTER_2026-12-25.md)
+- [Goal -0.5 Device 2 repository audit and selection](docs/GOAL_MINUS_0_5_DEVICE_2_REPOSITORY_AUDIT_2026-12-25.md)
+- [Goal -0.5 interface inventory](docs/GOAL_MINUS_0_5_INTERFACE_INVENTORY_2026-12-25.md)
 - [Master roadmap](docs/MASTER_ROADMAP.md)
 - [Current owner decisions](docs/USER_DECISIONS/MASTER_DECISIONS_2026-12-24.md)
 - [Goal -1 repository inventory](docs/GOAL_MINUS_1_REPOSITORY_INVENTORY_2026-12-25.md)
@@ -38,7 +44,8 @@ Goal 0 is not the complete everyday browser and does not require a production pl
 ## Consolidated repository state
 
 - Default branch: `main`, preserved at baseline `56492efe1e150f915cd202d71f76d6836ec3c99b`.
-- Goal -1 working branch: `goal-minus-1/project-consolidation`.
+- Goal -1 accepted working branch: `goal-minus-1/project-consolidation`.
+- Goal -0.5 active working branch: `goal-minus-0.5/engineering-readiness`.
 - PR #10 remains open/draft and unmerged. The Goal -1 baseline is the isolated branch; it has not been promoted to `main`.
 - At the final handover checkpoint, 22 branches and 10 pull requests were preserved; PR #10's live commit/file counts are shown on [the pull request](https://github.com/PeareMichael/Syntax/pull/10). Original branches and PRs remain preserved.
 - Selected browser source, tests, controlled workflows, draft plugin contracts/reference tooling, architecture decisions and governance records are retained. No branch/history cleanup was performed.

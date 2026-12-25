@@ -1,9 +1,10 @@
-# Goal -0.5 — Device 2 Repository Candidate Audit (Initial)
+# Goal -0.5 — Device 2 Repository Audit and Selection
 
 **Assessment date:** 25 December 2026  
 **Phase:** Goal -0.5 — Active  
-**Candidate:** `PeareMichael/-Adim-diagnostics-plugin`  
-**Decision:** Not selected yet; read-only audit only. No files or refs in the candidate repository were changed.
+**Selected Device 2 repository:** `PeareMichael/Syntax-plugin-foundation`  
+**Reference-only repository:** `PeareMichael/-Adim-diagnostics-plugin` (EXTENZA-specific; not selected).  
+**Decision:** Device 2 repository selection is complete. The selected repository is empty and will remain untouched until the host contract/SDK hand-off gate.
 
 ## 1. Repository identity and current refs
 
@@ -84,9 +85,9 @@ The candidate repository must pin the exact accepted SYNTAX contract/fixture sna
 - The browser-owned SYNTAX host contract is still draft; no plugin implementation may assume its API is accepted or enforced.
 - Current branch protections are disabled on the inspected refs.
 
-**Disposition:** retain this repository as a candidate for Device 2. Do not select or modify it yet. Complete the full source/history/release/CI audit, reconcile the two existing EXTENZA tracks without destructive operations, confirm the intended repository role, and wait for the SYNTAX contract/SDK selection gate before any SYNTAX implementation.
+**Historical disposition — superseded by Section 8:** this repository is not selected for Device 2. Retain it as read-only EXTENZA reference material. No SYNTAX implementation may be copied or relabelled from it.
 
-## 7. Next read-only audit actions
+## 7. Historical read-only audit actions (superseded by Section 8)
 
 1. Complete file-by-file and history review of the starter branch and the SYNTAX compatibility branch.
 2. Inspect release/tag/asset metadata and workflow triggers/permissions at exact commits.
