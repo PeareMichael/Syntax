@@ -185,7 +185,7 @@ public final class InstallerActivity extends Activity {
             activePanel = state.getString("panel", activePanel);
             lastStatus = state.getString("status", lastStatus);
         }
-        Object retained = getLastCustomNonConfigurationInstance();
+        Object retained = getLastNonConfigurationInstance();
         if (retained instanceof DownloadSession) {
             downloadSession = (DownloadSession) retained;
             downloadInProgress = !downloadSession.isFinished();
@@ -198,7 +198,7 @@ public final class InstallerActivity extends Activity {
         render();
     }
 
-    @Override public Object onRetainCustomNonConfigurationInstance() {
+    @Override public Object onRetainNonConfigurationInstance() {
         return downloadSession != null && !downloadSession.isFinished() ? downloadSession : null;
     }
 
