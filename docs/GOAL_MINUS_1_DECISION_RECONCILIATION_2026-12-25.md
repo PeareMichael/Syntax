@@ -203,3 +203,8 @@ The successful contract workflow job log for run `51658834316`, job `15968277945
 
 ### R-18 — Historical development-key recovery instructions
 The roadmap contains earlier recovery notes that requested replacing a malformed secret and re-running verification. These notes describe the state before successful run `51682328730`. They are historical only and superseded by the verified development-identity status correction. Never repeat the old secret-replacement instruction or ask for values already verified.
+
+
+### R-9 latest evidence update — 25 December 2026
+
+The 80-check result for run 51658834316 was correct for that earlier runner/snapshot. A newer Goal -1 validation run [51695506772](https://github.com/PeareMichael/Syntax/actions/runs/51695506772), job `159804077345`, now reports **82 Python checks passed**, four schemas passed, 10 positive/3 negative Ajv fixtures passed, and the 42-vector ZIP/package reference checks passed. The new run includes the diagnostics lifecycle capability parity correction. Use run 51695506772 as the latest evidence; preserve the earlier 80-check record as history.
