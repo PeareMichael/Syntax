@@ -5,6 +5,7 @@ final class BrowserUpdateInstallState {
     enum Outcome { WAITING, INSTALLED, CANCELLED, NOT_INSTALLED }
 
     static final long RESULT_TIMEOUT_MS = 10L * 60L * 1000L;
+    static final long CANCEL_SETTLE_MS = 5L * 1000L;
 
     private BrowserUpdateInstallState() { }
 
@@ -17,7 +18,10 @@ final class BrowserUpdateInstallState {
             return nowMillis - handoffTimeMillis >= RESULT_TIMEOUT_MS
                 ? Outcome.NOT_INSTALLED : Outcome.WAITING;
         }
-        if (installerResult == 0) return Outcome.CANCELLED; // Activity.RESULT_CANCELED
+        if (installerResult == 0) {
+            return nowMillis - handoffTimeMillis >= CANCEL_SETTLE_MS
+                ? Outcome.CANCELLED : Outcome.WAITING; // Activity.RESULT_CANCELED
+        }
         return nowMillis - handoffTimeMillis >= RESULT_TIMEOUT_MS
             ? Outcome.NOT_INSTALLED : Outcome.WAITING;
     }
