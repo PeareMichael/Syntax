@@ -2,7 +2,7 @@
 
 **Priority:** Highest active SYNTAX milestone  
 **Branch:** `integration/syntax-unified-baseline`  
-**Latest tested integration commit:** `09f57192f77f5e206eaeb844b296f1585b8de0d2`  
+**Latest tested integration commit:** `8d4ab1e2c3c5e7c0789f162b602e3e034b3b2152`  
 **Baseline:** Device 1 `feature/installer-full-ui-milestone`  
 **PMS source:** Device 2 `work/plugin-management-device-2`
 
@@ -38,12 +38,15 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 
 ## Latest CI evidence
 
-- **Latest integration workflow:** [run 51848836255](https://github.com/PeareMichael/Syntax/actions/runs/51848836255) — completed successfully for tested integration commit `09f57192f77f5e206eaeb844b296f1585b8de0d2`.
+- **Previous inspected integration workflow:** [run 51848836255](https://github.com/PeareMichael/Syntax/actions/runs/51848836255) — completed successfully for commit `09f57192f77f5e206eaeb844b296f1585b8de0d2`.
 - **Job:** `unit-tests` — all steps completed successfully, including Android SDK setup, official Gradle Wrapper JAR checksum verification, updater release-version consistency check, JVM unit tests, Android instrumentation test-source compilation and test-report upload.
 - **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully on the tested integration commit `09f57192f77f5e206eaeb844b296f1585b8de0d2`.
 - Test report artifact: `syntax-browser-unit-test-reports`, artifact ID `17871814727`; downloaded and inspected successfully.
-- The latest downloaded JUnit XML artifact was inspected: **116 JVM tests passed, 0 failures, 0 errors and 0 skipped**. Suite breakdown: BrowserAddressResolverTest 47; BrowserTabSelectionTest 6; BrowserUpdateCheckerTest 8; BrowserUpdateInstallResultTest 5; BrowserUpdateInstallerTest 4; BrowserUpdateManifestTest 12; LocalPluginPermissionStoreTest 6; PluginInstallCoordinatorTest 6; PluginLifecycleTest 6; PluginPackageValidatorTest 6; PluginRepositoryTest 10.
+- The previous downloaded JUnit XML artifact was inspected: **116 JVM tests passed, 0 failures, 0 errors and 0 skipped**. This count belongs to run 51848836255, not the newer run below. Suite breakdown: BrowserAddressResolverTest 47; BrowserTabSelectionTest 6; BrowserUpdateCheckerTest 8; BrowserUpdateInstallResultTest 5; BrowserUpdateInstallerTest 4; BrowserUpdateManifestTest 12; LocalPluginPermissionStoreTest 6; PluginInstallCoordinatorTest 6; PluginLifecycleTest 6; PluginPackageValidatorTest 6; PluginRepositoryTest 10.
 - A confirmed version mismatch in the manual signed-release workflow was corrected: its package/version assertions and generated APK/manifest naming now match `app/build.gradle` (`versionCode 4`, `versionName 0.2.2`). A safe CI check now prevents this configuration from silently drifting again.
+- **Latest integration workflow:** [run 51849599910](https://github.com/PeareMichael/Syntax/actions/runs/51849599910) — completed successfully for exact branch HEAD `8d4ab1e2c3c5e7c0789f162b602e3e034b3b2152`.
+- **Latest job:** `unit-tests` — all steps completed successfully, including JVM unit tests, Android instrumentation test-source compilation and test-report upload.
+- Latest test-report artifact: `syntax-browser-unit-test-reports`, artifact ID `17872493700`; uploaded successfully. The two additional updater manifest rejection tests (`rejectsStringEncodedVersionCode` and `rejectsVersionCodeOutsideSignedLongRange`) are included in this successful run.
 - This workflow does not assemble an APK, launch an emulator, or execute instrumentation tests.
 
 ## Updater release readiness
