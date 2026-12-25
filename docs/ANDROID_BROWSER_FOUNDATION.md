@@ -1,5 +1,5 @@
 # SYNTAX — Native Android Browser Foundation
-**Status:** Initial browser scaffold; Goal 0 uses WebView behind a replaceable boundary; final full-browser engine/support policy remains open.  
+**Status:** Browser scaffold integrated into the Goal -1 candidate branch; Goal 0 uses WebView behind a replaceable boundary; exact-head test evidence pending.  
 **Identity:** `SYNTAX` / `com.pearemichael.syntax`
 
 ## Included
@@ -33,3 +33,10 @@ Requirements: JDK 17, Gradle 9.6.0, Android SDK platform 36 and Build Tools 36.0
 Expected debug APK: `app/build/outputs/apk/debug/app-debug.apk`. This is a test artifact, not a personal-use release APK.
 
 The comparison record is `docs/architecture/BROWSER_ENGINE_AND_ANDROID_SUPPORT_EVALUATION.md`. The WebView Goal 0 direction does not close the final full-browser engine decision.
+
+
+## Goal -1 integration status — 25 December 2026
+
+The reviewed Android project/source/test files from `recovery/browser-p1-test-and-build-gates` have been copied into `goal-minus-1/project-consolidation`. The source remains unmerged into `main`. The hardened resolver also includes the selective bare-host:port correction from `fix/address-bar-host-port`. The browser build workflow now has an explicit manual approval input, and a separate JVM unit-test-only workflow runs without APK assembly.
+
+No APK has been built from the Goal -1 integration branch. Exact unit-test and later emulator evidence must be read back before accepting the source as the canonical baseline.
