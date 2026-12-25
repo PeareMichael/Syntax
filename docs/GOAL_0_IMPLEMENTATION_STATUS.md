@@ -426,3 +426,10 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Every redirect destination is resolved and checked against the HTTPS GitHub host allowlist before a request is made to it. Downgrades, untrusted intermediate hosts, missing redirect locations and excessive redirect chains fail closed.
 - Read-back verified `BrowserUpdateChecker.java` blob `235839588eab88b03c04cc6224394f3b9da6775b`.
 - This network path has not been exercised against live GitHub or a redirect test server; no runtime test or build has run.
+
+## Download filename regression coverage — 25 December 2026
+
+- Added JVM regression tests for traversal-like filename sanitization, unsafe character replacement, collision-token placement before extensions and the 120-character filename bound.
+- Corrected the traversal test's expected value after manually tracing the sanitizer's leading-dot removal.
+- Read-back verified `BrowserAddressResolverTest.java` blob `e1f5c7715825544d05881192fc7f9136998d63e3`.
+- Tests have not been executed; source assertions are not represented as passing runtime tests.
