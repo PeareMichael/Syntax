@@ -46,6 +46,7 @@ public final class MainActivity extends Activity {
  private final java.util.HashSet<WebView> loadingTabs=new java.util.HashSet<>();
  private static final int REQUEST_SITE_MEDIA=7101, REQUEST_SITE_LOCATION=7102;
  private static final int REQUEST_INSTALL_PERMISSION=7103;
+ private static final int REQUEST_UPDATE_INSTALLER=7105;
  private Uri pendingUpdateUri;
  private Thread updateDownloadWorker;
  private long pendingUpdateVersionCode;
@@ -967,7 +968,7 @@ public final class MainActivity extends Activity {
   state.edit().putLong("expected_version_code",pendingUpdateVersionCode)
       .putString("expected_version_name",pendingUpdateVersionName)
       .putString("staged_download_uri",pendingUpdateUri.toString()).apply();
-  try{startActivity(installer);pendingUpdateUri=null;}
+  try{startActivityForResult(installer,REQUEST_UPDATE_INSTALLER);pendingUpdateUri=null;}
   catch(android.content.ActivityNotFoundException error){
    state.edit().remove("expected_version_code").remove("expected_version_name")
        .remove("staged_download_uri").apply();
@@ -986,6 +987,10 @@ public final class MainActivity extends Activity {
         ?WebChromeClient.FileChooserParams.parseResult(resultCode,data):null;
     callback.onReceiveValue(results);
    }
+   return;
+  }
+  if(requestCode==REQUEST_UPDATE_INSTALLER){
+   verifyPendingUpdateResult(true);
    return;
   }
   if(requestCode==REQUEST_INSTALL_PERMISSION&&pendingUpdateUri!=null){
@@ -1160,10 +1165,10 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onResume(){
   super.onResume();
-  verifyPendingUpdateResult();
+  verifyPendingUpdateResult(false);
   for(WebView view:tabs)view.onResume();
  }
- private void verifyPendingUpdateResult(){
+ private void verifyPendingUpdateResult(boolean installerReturned){
   android.content.SharedPreferences state=getSharedPreferences("syntax_update_state",MODE_PRIVATE);
   long expected=state.getLong("expected_version_code",-1L);
   if(expected<=0L)return;
@@ -1176,6 +1181,7 @@ public final class MainActivity extends Activity {
   }catch(android.content.pm.PackageManager.NameNotFoundException error){
    return;
   }
+  if(installed<expected&&!installerReturned)return;
   state.edit().remove("expected_version_code").remove("expected_version_name")
       .remove("staged_download_uri").apply();
   if(stagedUri!=null){
