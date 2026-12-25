@@ -147,6 +147,34 @@ public final class InstallerActivityTest {
         }
     }
 
+    @Test
+    public void retainedPackageCleanupDeletesOnlyTheExactTrustedPrivateFile() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
+        assertTrue("Private verified-update cache should exist", directory.isDirectory() || directory.mkdirs());
+        java.io.File archive = new java.io.File(directory, "syntax-update-987655-cleanup.apk");
+        try (java.io.FileOutputStream output = new java.io.FileOutputStream(archive)) {
+            output.write(new byte[] { 5, 6, 7, 8 });
+            output.getFD().sync();
+        }
+        try {
+            android.net.Uri trusted = androidx.core.content.FileProvider.getUriForFile(
+                context, context.getPackageName() + ".updates", archive);
+            android.net.Uri untrusted = new android.net.Uri.Builder()
+                .scheme("content").authority("untrusted.example")
+                .appendPath(archive.getName()).build();
+
+            BrowserUpdateInstaller.discardRetainedUpdate(context, untrusted);
+            assertTrue("Untrusted URI must not delete a private cache file", archive.isFile());
+
+            BrowserUpdateInstaller.discardRetainedUpdate(context, trusted);
+            assertFalse("Exact trusted URI should delete its retained package", archive.exists());
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            archive.delete();
+        }
+    }
+
     private static TextView findText(View view, String expected) {
         if (view == null) return null;
         if (view instanceof TextView && expected.contentEquals(((TextView) view).getText())) {
