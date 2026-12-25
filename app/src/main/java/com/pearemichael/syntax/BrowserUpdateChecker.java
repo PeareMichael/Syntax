@@ -97,8 +97,12 @@ public final class BrowserUpdateChecker {
                 throw new IOException("GitHub update request failed with HTTP " + status + ".");
             }
             String finalHost = connection.getURL().getHost();
+            if (apiRequest && !"api.github.com".equalsIgnoreCase(finalHost)) {
+                throw new IOException("GitHub API redirected to an unexpected host.");
+            }
             if (!apiRequest && !"github.com".equalsIgnoreCase(finalHost)
-                && !"release-assets.githubusercontent.com".equalsIgnoreCase(finalHost)) {
+                && !"release-assets.githubusercontent.com".equalsIgnoreCase(finalHost)
+                && !"objects.githubusercontent.com".equalsIgnoreCase(finalHost)) {
                 throw new IOException("Update asset redirected to an unexpected host.");
             }
             try (InputStream input = connection.getInputStream();
