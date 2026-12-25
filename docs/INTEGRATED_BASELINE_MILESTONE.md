@@ -33,7 +33,7 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 - [x] Added a MainActivity Android instrumentation smoke test for the approved purple symbol, address/search field, three-dot menu, tab switcher and new-tab control; its source compiles in CI (device/emulator execution remains pending).
 - [x] Added six JVM lifecycle regression tests for enable/disable transitions, missing records, metadata removal and permission-decision cleanup; all six pass in CI.
 - [x] Added Android instrumentation coverage for the real app-private PMS permission store: deny-by-default, explicit grant, explicit denial, revocation, persistence and rejection of undeclared capabilities. Source compilation passes in CI; runtime execution remains pending.
-- [x] Closed the retained-updater cache trust gap: before each Android installer hand-off, SYNTAX now validates the private FileProvider URI, version-bound cache filename, bounded SHA-256 digest, APK package/version and installed signing identity again. The post-settings return path also repeats verification.
+- [x] Closed the retained-updater cache trust gap: before each Android installer hand-off, SYNTAX now validates the private FileProvider URI and exact cache path, version-bound filename, bounded SHA-256 digest, APK package/version and installed signing identity again. The post-settings return path also repeats verification.
 - [x] Added four JVM tests proving retained update files pass only when their digest remains intact, and fail closed for modified, malformed-digest, missing and empty files.
 
 ## Latest CI evidence
