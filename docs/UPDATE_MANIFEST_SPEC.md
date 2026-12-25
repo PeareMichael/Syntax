@@ -1,6 +1,6 @@
 # SYNTAX GitHub Update Manifest
 
-**Status:** Verifier and update handoff are implemented in source; publisher trust anchor remains unconfigured and signed update acceptance remains blocked. No update can be authorised until a dedicated RSA public key is pinned.
+**Status:** Verifier and Android installer handoff are implemented in source. A dedicated 3072-bit RSA update-manifest key has been generated and its public key is pinned on `feature/signed-github-browser-updates`. The protected GitHub Actions private-key secret is not yet provisioned, and no signed release/update has been published or device-tested.
 
 ## Discovery
 
@@ -60,12 +60,12 @@ The app may need the user to enable its Android “Install unknown apps” permi
 
 ## Current limitations
 
-- No publisher public key is pinned.
-- No signed release asset has been published on the protected/default branch.
+- The pinned public key is not yet paired with a verified GitHub Actions private-key secret.
+- No signed update manifest or APK release asset has been published. Public APK distribution remains separately gated.
 - A personal-use release APK was assembled and signed using the existing authorised Android development key in run [51781960359](https://github.com/PeareMichael/Syntax/actions/runs/51781960359); this did not validate the update-manifest RSA trust anchor, release asset publication, DownloadManager flow or device installation.
 - The implementation is source-only until the release key, signed asset and authorised runtime evidence exist.
 
 
 ## Verified signing/build boundary — 25 December 2026
 
-The existing Android APK-signing identity is distinct from the RSA update-manifest trust anchor. Release validation run `51781960359` confirmed the installed keystore fingerprint and signed APK continuity; this does not satisfy the updater publisher-authentication requirement. Do not place a public APK in a public Actions artifact or release until the exact distribution model is approved and the RSA trust anchor is established.
+The existing Android APK-signing identity is distinct from the RSA update-manifest trust anchor. The owner explicitly approved a dedicated RSA update-manifest key on 25 December 2026. The generated public-key DER SHA-256 fingerprint is `b8643df852bcd647ad3faac521147e47914fbb275d1bfb6fedf86ca1f726db14`; its public key is pinned in `app/src/main/res/values/strings.xml` on this feature branch. The matching private key is excluded from Git and is intended for the repository secret `SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64`. The available GitHub integration cannot write Actions secrets, so the owner must add that secret using the secure provisioning package before the redaction-safe verification workflow can pass. The earlier Android release-signing validation run `51781960359` does not validate this separate manifest key. Public APK distribution remains unapproved; do not publish a public APK/release as part of this work.
