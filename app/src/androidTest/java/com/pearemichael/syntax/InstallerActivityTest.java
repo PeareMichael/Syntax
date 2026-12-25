@@ -62,6 +62,8 @@ public final class InstallerActivityTest {
                 launched.findViewById(android.R.id.content), visibleText));
             assertTrue("Package panel should show package identity", visibleText.contains("PACKAGE ID"));
             assertTrue("Package panel should show retained package digest state", visibleText.contains("VERIFIED SHA-256"));
+            assertTrue("Package panel should explain final pre-install rechecks",
+                visibleText.contains("Final digest, package identity and signer checks run again"));
 
             instrumentation.runOnMainSync(() -> {
                 TextView securityTab = findText(launched.findViewById(android.R.id.content), "Security");
@@ -73,6 +75,8 @@ public final class InstallerActivityTest {
                 launched.findViewById(android.R.id.content), visibleText));
             assertTrue("Security panel should show publisher trust state", visibleText.contains("PUBLISHER TRUST"));
             assertTrue("Security panel should show Android install permission state", visibleText.contains("INSTALL PERMISSION"));
+            assertTrue("Security panel should distinguish prior verification from final recheck",
+                visibleText.contains("rechecked against the installed app before hand-off"));
         } finally {
             if (activity != null) instrumentation.runOnMainSync(activity::finish);
             instrumentation.removeMonitor(monitor);
