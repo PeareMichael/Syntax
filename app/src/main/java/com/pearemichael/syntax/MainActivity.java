@@ -277,12 +277,7 @@ public final class MainActivity extends Activity {
     runOnUiThread(()->promptLocationPermission(target,origin,callback));
    }
    @Override public void onGeolocationPermissionsHidePrompt(){
-    if(pendingLocationWebView==target&&pendingLocationCallback!=null){
-     android.webkit.GeolocationPermissions.Callback callback=pendingLocationCallback;
-     callback.invoke(pendingLocationOrigin,false,false);
-     clearPendingLocationCallback(callback);
-     if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
-    }
+    cancelPendingLocationPromptFor(target);
    }
   });
  }
@@ -436,6 +431,14 @@ public final class MainActivity extends Activity {
    pendingLocationCallback=null;pendingLocationOrigin=null;pendingLocationWebView=null;
   }
  }
+ private void cancelPendingLocationPromptFor(WebView owner){
+  if(owner!=null&&pendingLocationWebView==owner&&pendingLocationCallback!=null){
+   android.webkit.GeolocationPermissions.Callback callback=pendingLocationCallback;
+   callback.invoke(pendingLocationOrigin,false,false);
+   if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
+   clearPendingLocationCallback(callback);
+  }
+ }
  private void cancelPendingSitePermissionsFor(WebView owner){
   if(owner==null)return;
   if(pendingMediaWebView==owner&&pendingMediaRequest!=null){
@@ -444,12 +447,7 @@ public final class MainActivity extends Activity {
    if(pendingMediaDialog!=null){pendingMediaDialog.dismiss();pendingMediaDialog=null;}
    clearPendingMediaRequest(request);
   }
-  if(pendingLocationWebView==owner&&pendingLocationCallback!=null){
-   android.webkit.GeolocationPermissions.Callback callback=pendingLocationCallback;
-   callback.invoke(pendingLocationOrigin,false,false);
-   if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
-   clearPendingLocationCallback(callback);
-  }
+  cancelPendingLocationPromptFor(owner);
  }
  private void requestLocationRuntimePermission(String origin,
      android.webkit.GeolocationPermissions.Callback callback){
