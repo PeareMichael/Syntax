@@ -236,6 +236,18 @@
       "id": "publisher-time-not-utc",
       "mutation": "Publisher statement timestamp is not UTC Z form",
       "expected": "reject_before_activation"
+    },
+    {
+      "id": "directory-entry",
+      "mutation": "ZIP contains an explicit directory entry; v1 requires regular files only",
+      "expected": "reject_before_extraction",
+      "expectedStructuralCode": "DIRECTORY_ENTRY"
+    },
+    {
+      "id": "data-descriptor-flag",
+      "mutation": "ZIP entry sets the data-descriptor flag; v1 rejects descriptor-based entries",
+      "expected": "reject_before_extraction",
+      "expectedStructuralCode": "UNSUPPORTED_FLAGS"
     }
   ]
 }

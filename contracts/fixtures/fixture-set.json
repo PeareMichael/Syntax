@@ -35,7 +35,7 @@
     "contracts/fixtures/manifest.invalid-entry-not-in-inventory.json"
   ],
   "hostileArchiveCaseIndex": "contracts/fixtures/package.rejection-cases.json",
-  "hostileArchiveCaseCount": 42,
+  "hostileArchiveCaseCount": 44,
   "binaryArchiveCorpus": "contracts/fixtures/hostile-zip-corpus/",
   "binaryArchiveCorpusStatus": "generated-ephemeral-ci-not-persisted",
   "notes": "Fixture files are test data, not signed or installable packages. The publisher statement fixture is shape-only and has no signature or trust.",

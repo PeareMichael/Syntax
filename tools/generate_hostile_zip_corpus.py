@@ -301,6 +301,10 @@ def case_data(case_id):
         archive=patch_crc_payload(build_zip(base))
     elif case_id=="invalid-utf8-name":
         archive=patch_invalid_utf8(build_zip(base))
+    elif case_id=="directory-entry":
+        archive=build_zip(base,root_extras=[("plugin/",b"",REGULAR,zipfile.ZIP_STORED)])
+    elif case_id=="data-descriptor-flag":
+        archive=patch_flags(build_zip(base),0x0008)
     elif case_id=="unsupported-flags":
         archive=patch_unsupported_flags(build_zip(base))
     elif case_id=="trailing-polyglot-data":
@@ -341,7 +345,7 @@ def main():
     index=json.loads((root/"contracts/fixtures/package.rejection-cases.json").read_text("utf-8"))
     cases=index["cases"]
     ids=[x["id"] for x in cases]
-    if len(ids)!=42 or len(ids)!=len(set(ids)): raise SystemExit("expected 42 unique indexed cases")
+    if len(ids)!=44 or len(ids)!=len(set(ids)): raise SystemExit("expected 44 unique indexed cases")
     positive=build_zip(default_payload())
     # Verify the unmodified positive control using the standard library reader.
     with zipfile.ZipFile(io.BytesIO(positive),"r") as zf:
