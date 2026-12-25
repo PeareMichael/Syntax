@@ -46,11 +46,6 @@ public final class MainActivity extends Activity {
  private AlertDialog tabDialog;
  private final java.util.HashSet<WebView> loadingTabs=new java.util.HashSet<>();
  private static final int REQUEST_SITE_MEDIA=7101, REQUEST_SITE_LOCATION=7102;
- private static final int REQUEST_INSTALL_PERMISSION=7103;
- private static final int REQUEST_UPDATE_INSTALL_RESULT=7105;
- private Uri pendingUpdateUri;
- private long pendingUpdateVersionCode;
- private String pendingUpdateVersionName;
  private android.webkit.ValueCallback<Uri[]> pendingFileChooserCallback;
  private WebView pendingFileChooserWebView;
  private static final int REQUEST_FILE_CHOOSER=7104;
@@ -66,7 +61,6 @@ public final class MainActivity extends Activity {
 
  @Override protected void onCreate(Bundle state) {
   super.onCreate(state);
-  if(state!=null){String pending=state.getString("syntax.pendingUpdateUri");if(pending!=null)pendingUpdateUri=Uri.parse(pending);pendingUpdateVersionCode=state.getLong("syntax.pendingUpdateVersionCode",0L);pendingUpdateVersionName=state.getString("syntax.pendingUpdateVersionName");}
   if(Build.VERSION.SDK_INT>=35){
    getWindow().setStatusBarColor(Color.TRANSPARENT);
    getWindow().setNavigationBarColor(Color.TRANSPARENT);
@@ -898,36 +892,7 @@ public final class MainActivity extends Activity {
    .setNeutralButton("Clear browsing data",(dialog,which)->confirmClearBrowsingData())
    .show();
  }
- private void checkForUpdates(){
-  AlertDialog waiting=new AlertDialog.Builder(this).setTitle("Checking for updates")
-      .setMessage("Checking the official SYNTAX GitHub release and verifying its publisher signature.")
-      .setCancelable(false).create();
-  waiting.show();
-  new Thread(()->{
-   BrowserUpdateManifest update=null;
-   Exception failure=null;
-   try{update=BrowserUpdateChecker.checkForUpdate(getApplicationContext());}
-   catch(Exception error){failure=error;}
-   final BrowserUpdateManifest result=update;
-   final Exception problem=failure;
-   runOnUiThread(()->{
-    if(waiting.isShowing())waiting.dismiss();
-    if(isFinishing()||isDestroyed())return;
-    if(problem!=null){
-     new AlertDialog.Builder(this).setTitle("Update check unavailable")
-         .setMessage(problem.getMessage()==null?"The update could not be verified.":problem.getMessage())
-         .setPositiveButton("OK",null).show();
-    }else if(result==null){
-     new AlertDialog.Builder(this).setTitle("SYNTAX is up to date")
-         .setMessage("No newer signed release is available.")
-         .setPositiveButton("OK",null).show();
-    }else{
-     showUpdateAvailable(result);
-    }
-   });
-  },"syntax-update-check").start();
- }
- private void showUpdateAvailable(BrowserUpdateManifest update){
+  private void showUpdateAvailable(BrowserUpdateManifest update){
   new AlertDialog.Builder(this).setTitle("SYNTAX update available")
       .setMessage("Version "+update.versionName+" is available. The APK will be downloaded, checked against its signed SHA-256 digest and signing certificate, then handed to Android for your confirmation.")
       .setNegativeButton("Later",null)
@@ -1005,14 +970,6 @@ public final class MainActivity extends Activity {
    }
    return;
   }
-  if(requestCode==REQUEST_INSTALL_PERMISSION&&pendingUpdateUri!=null){
-   if(Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls()){
-    prepareUpdateInstall();
-   }else{
-    Toast.makeText(this,"Update installation permission was not enabled. The verified update is retained.",Toast.LENGTH_SHORT).show();
-   }
-   return;
-  }
   if(requestCode==REQUEST_UPDATE_INSTALL_RESULT){
    handleUpdateInstallResult(resultCode,data);
   }
@@ -1056,30 +1013,7 @@ public final class MainActivity extends Activity {
        pendingUpdateUri=null;pendingUpdateVersionCode=0L;pendingUpdateVersionName=null;
       }).show();
  }
- private void confirmClearBrowsingData(){
-  new AlertDialog.Builder(this).setTitle("Clear browsing data?")
-      .setMessage("This clears browser history, cached files, cookies, website storage and remembered per-site permission decisions. Bookmarks and downloaded files are kept; Android app-level permissions are unchanged.")
-      .setNegativeButton("Cancel",null)
-      .setPositiveButton("Clear",(dialog,which)->{
-       for(WebView tab:tabs){
-        tab.clearCache(true);
-        tab.clearFormData();
-        tab.clearHistory();
-       }
-       HistoryStore history=new HistoryStore(this);
-       int removed;
-       try{removed=history.clearHistory();}finally{history.close();}
-       new SitePermissionStore(this).clearAll();
-       android.webkit.WebStorage.getInstance().deleteAllData();
-       CookieManager cookies=CookieManager.getInstance();
-       cookies.removeAllCookies(value->{
-        cookies.flush();
-        Toast.makeText(this,"Browsing data cleared. History records removed: "+removed,
-            Toast.LENGTH_LONG).show();
-       });
-      }).show();
- }
- private void addCurrentBookmark(){
+  private void addCurrentBookmark(){
   if(browser==null)return;
   BookmarkStore store=new BookmarkStore(this);
   try{
@@ -1225,9 +1159,6 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onSaveInstanceState(Bundle out){
   saveTabSession();
-  if(pendingUpdateUri!=null)out.putString("syntax.pendingUpdateUri",pendingUpdateUri.toString());
-  out.putLong("syntax.pendingUpdateVersionCode",pendingUpdateVersionCode);
-  if(pendingUpdateVersionName!=null)out.putString("syntax.pendingUpdateVersionName",pendingUpdateVersionName);
   super.onSaveInstanceState(out);
  }
  @Override protected void onDestroy(){
