@@ -440,3 +440,63 @@ This correction supersedes the earlier source-review statement that no further c
 - PMS source reconciliation remains as stated above: the immutable Device 2 0.2.0/API 1.1.0 contract pin is not interchangeable with the reviewed host 0.1.0/API 1.0.0 draft. Device 2's closeout explicitly says real host integration is blocked pending Device 1 host entrypoint, bridge, capability enforcement, session/lifecycle, trust/admission and approved test-install evidence.
 - No further source change was justified by this read-only review. The previous confirmed retained-cache cleanup defect remains fixed in commit `c2aa7369a58d5573dec172cd8c0b08604c65d346`; its regression test compiled in run 51860141779.
 - PR #19 remains open, draft and unmerged. No APK build/sign/release, publication, deployment, emulator test or phone test was performed.
+
+
+## Live GitHub recovery and final acceptance reconciliation — 25 December 2026
+
+### Exact branch and CI read-back
+
+- Active branch: `fix/installer-retained-state-lifecycle`.
+- Read-back branch HEAD: `08a1cb6c7895fcf8c421a67d30b4ff8cae128acc`.
+- PR #19: open, draft, unmerged; head SHA matches the branch.
+- Latest validation: [run 51860601847](https://github.com/PeareMichael/Syntax/actions/runs/51860601847), completed successfully on exact SHA `08a1cb6c7895fcf8c421a67d30b4ff8cae128acc`.
+- Its only job, `unit-tests`, completed successfully. Read-back job steps and logs confirm:
+  - `testDebugUnitTest`: `BUILD SUCCESSFUL in 12s`.
+  - `compileDebugAndroidTestJavaWithJavac`: `BUILD SUCCESSFUL in 9s`.
+  - SDK platform setup, Gradle wrapper checksum, report upload and cleanup also succeeded.
+- This workflow runs JVM unit tests and compiles instrumentation Java sources only. It does not assemble an APK, execute instrumentation tests, start an emulator or install to a device.
+- The previous exact-source validation run [51860272442](https://github.com/PeareMichael/Syntax/actions/runs/51860272442) remains successful on SHA `8e3476427a4455e37d9fa5650b9ee23ba28ae7a1`.
+
+### Installer lifecycle source acceptance
+
+Read-back confirms the installer implementation and regression source remain at:
+- `InstallerActivity.java`: blob `797c3aed17256d80667f0805626bb5915e00d986`.
+- `BrowserUpdateInstaller.java`: blob `8494e4c9fa215c88c760db4b9808ae384d926652`.
+- `InstallerActivityTest.java`: blob `948eb5a7538afe4cf17c5f07d2c9650ac300e549`.
+
+The six installer instrumentation cases cover dashboard panels, retained metadata recovery, configuration recreation during download, cancellation before/after persistence, trusted private-file deletion and preservation of the exact pending archive during expired-cache cleanup. Their source compiles; none has been executed. No additional confirmed lifecycle defect was established by this pass.
+
+### Browser regression and full UI/theme acceptance
+
+- Read-back confirms the browser Activity source remains unchanged from the PR base in this branch's diff; the current source review also rechecked per-origin HTTPS permission gating, media/location runtime permission handling, tab-scoped cancellation, renderer recovery and WebView teardown.
+- Browser instrumentation cases cover restricted WebView settings/local rendering, homepage validation, bookmarks, remembered site permissions, signed update manifest and APK digest, download filename validation, tab session persistence, history and owning-tab permission cancellation. They are source-compiled only, not executed.
+- The existing browser layout and existing Installer & Updates layout remain the approved layouts. No layout redesign or rearrangement is included in this checkpoint.
+- Source resources retain the black/dark-green/green palette, light text and shared dark dialog theme. Static source review cannot prove rendered spacing, clipping, touch targets, contrast, scrolling, dialogs or accessibility. Full rendered UI/theme acceptance therefore remains OPEN for later owner-run device validation.
+- No new UI change is justified without rendered evidence; both layouts are preserved as-is.
+
+### PMS contract reconciliation — exact immutable baselines
+
+The current host branch and Device 2's immutable contract snapshot are different draft baselines and must not be silently combined.
+
+**Current SYNTAX host branch** (`fix/installer-retained-state-lifecycle`, HEAD `08a1cb6c7895fcf8c421a67d30b4ff8cae128acc`):
+- Descriptor: `syntax.plugin-host 0.1.0-draft`, host API `1.0.0`, catalogue `1.0.0-draft`, fixture set `0.1.0-draft`.
+- Read-back blobs: descriptor `7bd84c02b187a9d630e8c868b68c4be8d67f4e85`; catalogue `801743cb9babc85a8eec833cae999f2653a77db6`; fixture index `840aae923e803414c646d816b297f389c0cb13a6`.
+- Catalogue has three default-deny capabilities: `ui.panel.present`, `storage.private`, `health.summary.read`.
+- Fixture index declares 42 hostile-archive rejection cases and no persisted binary corpus.
+
+**Canonical Device 2 pin** (authority source `PeareMichael/Syntax@293baa3555d3292b93427fbc203b01d3415c805f`; Device 2 working branch `PeareMichael/Syntax-plugin-foundation@e62ae74d0068b0590676a0afb86e681fe7c97a49`):
+- Descriptor: `syntax.plugin-host 0.2.0-draft`, host API `1.1.0`, catalogue `1.1.0-draft`, fixture set `0.2.0-draft`.
+- Device 2's copied descriptor/catalogue/fixture-index blobs are `c51570073d5c203ca487093b20516d99e6742e97`, `e19afc4901904523f428f039ab697fdc62e4c095`, and `6cd090451842b570551f11acedbfa0e1605712de`; these match the corresponding files read directly from the immutable host source pin.
+- The catalogue adds `diagnostics.report.present` v1, still default-deny. Its report is host-generated and privacy-filtered; report data is not returned to plugin code and copy/export remain user-initiated host actions.
+- Fixture index declares 44 hostile-archive rejection cases, additional diagnostics protocol/lifecycle fixtures, and reference-vector metadata. Its binary hostile ZIP corpus is generated ephemerally in CI, not persisted.
+
+**Reconciliation outcome:** the version, host API, capability catalogue and fixture-set versions differ; Device 2's additive diagnostics capability and expanded fixture set are not present in the active host branch. Matching protocol major `syntax.plugin/1` and shared schema paths do not establish compatibility. Retain both immutable baselines. Do not copy, re-pin, migrate or implement an adapter without a separately reviewed compatibility decision and new immutable host pin.
+
+The exact Device 2 pin's schema/fixture reference checks passed in [run 51708715008](https://github.com/PeareMichael/Syntax/actions/runs/51708715008). That evidence is contract/reference validation only. Device 2's handoff still blocks real host integration pending Device 1's actual entrypoint/runtime, bridge, host-side capability enforcement, session/lifecycle semantics, trust/package admission and approved host-backed test-install route. No production PMS host, broker, publisher trust or package admission is claimed.
+
+### Workflow and owner boundaries rechecked
+
+- `.github/workflows/android-browser-build.yml` and `.github/workflows/android-browser-personal-release.yml` each declare only `workflow_dispatch`; neither was dispatched.
+- The no-emulator unit-test workflow is the only workflow run for this checkpoint.
+- Emulator tests remain skipped. The assistant does not test on the owner's phone; owner-run Galaxy A14 validation remains pending a future APK build explicitly approved by the owner.
+- No APK build/assembly, signing, release, publication, deployment or merge was performed in this checkpoint. PR #19 remains draft and unmerged.
