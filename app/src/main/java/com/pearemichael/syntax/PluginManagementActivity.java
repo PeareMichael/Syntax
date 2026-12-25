@@ -196,7 +196,8 @@ public final class PluginManagementActivity extends Activity {
         try {
             com.pearemichael.syntax.plugin.PluginLifecycle lifecycle =
                 new com.pearemichael.syntax.plugin.PluginLifecycle(
-                    new LocalPluginRepository(this));
+                    new LocalPluginRepository(this),
+                    new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()));
             boolean changed = enable ? lifecycle.enable(record.id) : lifecycle.disable(record.id);
             status.setText(changed ? "Plugin state saved" : "Plugin state was not changed");
             refresh();
