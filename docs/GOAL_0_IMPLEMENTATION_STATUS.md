@@ -216,3 +216,10 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Source, test and this status update have been committed and read-back verified. The new assertion has not been executed.
 - No Actions run was started. Current runtime still has Java only; Gradle, Android SDK and ADB are unavailable. The exact-head validation route remains blocked by the manual-dispatch workflow not existing on the default branch and no dispatch action being available through the connected GitHub tools.
 - Goal 0 remains incomplete; Device 2 remains paused.
+
+## Optional browser media hardware — 25 December 2026
+
+- Manifest review found that camera and microphone permissions were declared without corresponding optional hardware feature declarations. Android distribution filtering can otherwise treat those capabilities as device requirements, despite the browser handling permission denial and not requiring media hardware for ordinary browsing.
+- Declared camera and microphone hardware features as optional. Devices without either capability can still install and use SYNTAX; site media requests remain gated by runtime permission and hardware availability.
+- Manifest read-back verified at blob `91c352f14edf839b4aeddd9569c46c86a4d4f06d`.
+- Static manifest change only; no APK packaging, device install or compatibility test was run.
