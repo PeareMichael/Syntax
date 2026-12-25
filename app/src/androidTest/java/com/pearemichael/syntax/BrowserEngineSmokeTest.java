@@ -198,6 +198,40 @@ public final class BrowserEngineSmokeTest {
     }
 
     @Test
+    public void tabSessionStorePersistsValidUrlsAndSelectedTab() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        BrowserTabSessionStore store = new BrowserTabSessionStore(context);
+        android.content.SharedPreferences preferences = context.getSharedPreferences(
+            "syntax_browser_preferences", Context.MODE_PRIVATE);
+        String originalTabs = preferences.getString("open_tabs", null);
+        int originalSelected = preferences.getInt("selected_tab", 0);
+        try {
+            assertTrue("A clean tab session should be prepared",
+                store.clear());
+            java.util.List<String> urls = java.util.Arrays.asList(
+                "https://first.example/", "javascript:alert(1)", "https://second.example/path");
+            assertTrue("Valid tabs should be persisted while unsafe URLs are ignored",
+                store.save(urls, 2));
+            BrowserTabSessionStore.Session session = store.load("https://fallback.example/");
+            assertEquals("Invalid URLs should not be restored as tabs", 2, session.urls.size());
+            assertEquals("The first valid tab should retain its URL",
+                "https://first.example/", session.urls.get(0));
+            assertEquals("The second valid tab should retain its URL",
+                "https://second.example/path", session.urls.get(1));
+            assertEquals("Selected index should follow filtering of invalid tabs",
+                1, session.selectedIndex);
+            assertFalse("An empty tab list cannot replace the current session",
+                store.save(java.util.Collections.<String>emptyList(), 0));
+        } finally {
+            store.clear();
+            android.content.SharedPreferences.Editor editor = preferences.edit();
+            if (originalTabs == null) editor.remove("open_tabs");
+            else editor.putString("open_tabs", originalTabs);
+            editor.putInt("selected_tab", originalSelected).commit();
+        }
+    }
+
+    @Test
     public void historyStoreRecordsListsRejectsUnsafeUrlsAndClears() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         HistoryStore store = new HistoryStore(context);
