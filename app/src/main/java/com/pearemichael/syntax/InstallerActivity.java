@@ -362,12 +362,37 @@ public final class InstallerActivity extends Activity {
             }
             Uri expected = androidx.core.content.FileProvider.getUriForFile(app, authority, archive);
             if (!expected.equals(uri)) return false;
-            return app.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            android.content.SharedPreferences prefs = app.getSharedPreferences(PREFS, MODE_PRIVATE);
+            boolean hadUri = prefs.contains(KEY_URI);
+            String previousUri = prefs.getString(KEY_URI, null);
+            boolean hadVersionCode = prefs.contains(KEY_VERSION_CODE);
+            long previousVersionCode = prefs.getLong(KEY_VERSION_CODE, 0L);
+            boolean hadVersionName = prefs.contains(KEY_VERSION_NAME);
+            String previousVersionName = prefs.getString(KEY_VERSION_NAME, null);
+            boolean hadDigest = prefs.contains(KEY_DIGEST);
+            String previousDigest = prefs.getString(KEY_DIGEST, null);
+            boolean committed = prefs.edit()
                 .putString(KEY_URI, uri.toString())
                 .putLong(KEY_VERSION_CODE, versionCode)
                 .putString(KEY_VERSION_NAME, versionName)
                 .putString(KEY_DIGEST, digest)
                 .commit();
+            if (committed) return true;
+
+            // SharedPreferences updates its in-memory map even when the disk commit fails.
+            // Restore the previous pending package immediately so this process cannot expose
+            // metadata for the new archive after the caller discards that archive.
+            android.content.SharedPreferences.Editor rollback = prefs.edit()
+                .remove(KEY_URI)
+                .remove(KEY_VERSION_CODE)
+                .remove(KEY_VERSION_NAME)
+                .remove(KEY_DIGEST);
+            if (hadUri) rollback.putString(KEY_URI, previousUri);
+            if (hadVersionCode) rollback.putLong(KEY_VERSION_CODE, previousVersionCode);
+            if (hadVersionName) rollback.putString(KEY_VERSION_NAME, previousVersionName);
+            if (hadDigest) rollback.putString(KEY_DIGEST, previousDigest);
+            rollback.commit();
+            return false;
         } catch (java.io.IOException | IllegalArgumentException error) {
             return false;
         }
