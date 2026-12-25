@@ -965,7 +965,7 @@ public final class MainActivity extends Activity {
   long version=state.getLong("verified_update_version_code",0L);
   String name=state.getString("verified_update_version_name",null);
   long created=state.getLong("verified_update_created_at",0L);
-  if(uri==null&&version<=0L&&name==null&&created<=0L)return;
+  if(uri==null&&version<=0L&&name==null&&created<=0L){clearVerifiedUpdateState();return;}
   if(!BrowserUpdateHandoffState.hasCompleteVerifiedUpdate(uri,version,name,created)){
    if(uri!=null){try{BrowserUpdateInstaller.discardDownloadedUpdate(this,Uri.parse(uri));}catch(RuntimeException ignored){}}
    clearVerifiedUpdateState();
