@@ -1,47 +1,64 @@
 # SYNTAX Plugin Management Milestone — Device 2
 
-**Milestone owner:** Device 2  
-**Status:** Planned / in progress  
+**Owner:** Device 2  
+**Status:** Planned / implementation evidence to be recorded incrementally  
 **Working branch:** `work/plugin-management-device-2`  
 **Handoff:** [PLUGIN_MANAGEMENT_DEVICE_2_HANDOFF.md](./PLUGIN_MANAGEMENT_DEVICE_2_HANDOFF.md)
 
-## Current phase — Build the built-in Plugin Management System
+## Ownership split — no cross-device dependency
 
-Device 2 must first complete the bounded Plugin Management System (PMS) as a permanent part of the SYNTAX application. It is management infrastructure, not an individual plugin.
+- **Device 1 owns the SYNTAX host application's APK updater.** Its responsibility is securely discovering/verifying host-app updates and invoking Android's required installation confirmation while preserving the existing app signing identity.
+- **Device 2 owns the built-in Plugin Management System (PMS).** Its responsibility is plugin records, management UI, plugin lifecycle, plugin permissions/trust and a PMS-owned plugin-package installation boundary.
+- These are different package domains and lifecycles. Do not assume the host-APK updater is a plugin installer or that the two systems share package formats, signing keys, repositories, version fields, storage or APIs.
 
-Deliver in independently testable increments:
-- PMS 0.1 — core models and repository foundation
-- PMS 0.2 — built-in management UI
-- PMS 0.3 — local lifecycle controls
-- PMS 0.4 — permission and trust foundation
-- PMS 0.5 — controlled installation boundary
-- PMS 0.6 — mandatory integration checkpoint with Device 1's installer/updater
+**Device 2 is fully authorized to complete the PMS milestone on its own branch without waiting for Device 1.** Device 1's implementation, availability, schedule or response is not a prerequisite. Device 2 must not edit Device 1's code, branch, keys, credentials, updater configuration or release process. Device 1 must not need to change its updater to allow PMS development to proceed.
 
-At every increment, report what is implemented, tests actually run and their results. Keep the scope bounded and preserve existing browser behaviour and the approved black-and-green UI. No marketplace, advanced plugin runtime or individual plugin implementation is part of this phase.
+## Delivery sequence
 
-## Mandatory completion gate
+Complete and evidence each increment in order:
 
-After PMS 0.6:
-1. Stop Device 2 development.
-2. Produce the checkpoint report required by the handoff.
-3. Compare the proposed management/installation interface with Device 1's actual installer/updater contract.
-4. Record compatibility, security boundaries, unresolved questions and integration risks.
-5. Wait for review and agreement before deeper integration.
+- [ ] **PMS 0.1 — Core model and repository:** plugin metadata, stable IDs, lifecycle states, validation, local repository/storage and focused tests.
+- [ ] **PMS 0.2 — Built-in UI:** management entry point, plugin list, empty state, detail/status display, approved black/green styling and navigation regression checks.
+- [ ] **PMS 0.3 — Lifecycle controls:** safe enable/disable, persistent state, record removal distinct from package deletion, invalid-state handling and tests.
+- [ ] **PMS 0.4 — Permission/trust foundation:** declared capabilities, deny-by-default, explicit consent, auditable decisions, revoke path, tests and honest trust-boundary documentation.
+- [ ] **PMS 0.5 — PMS-owned plugin installation boundary:** plugin-package metadata and validation, narrow adapter, pending/success/failure/cancel states, fake/local adapter tests and truthful reporting of any platform-dependent stub. Do not call Device 1's host-app updater.
+- [ ] **PMS 0.6 — Independent closeout:** review PMS architecture and adapter; perform a read-only responsibility/compatibility comparison with Device 1's available updater documentation; record separate ownership, any accidental coupling, security boundaries and optional future integration.
 
-Do not declare the milestone complete solely because the design or interfaces are documented; the version acceptance criteria and test evidence must be met.
+## PMS 0.6 is not a Device 1 dependency
 
-## Next phase — Build actual SYNTAX plugins
+The comparison must not delay or prevent completion:
+1. Confirm the boundary: Device 1 updates the host SYNTAX APK; Device 2 manages plugins.
+2. Inspect only reliable, available Device 1 documentation or contracts. Do not infer undocumented APIs.
+3. If no usable Device 1 contract exists, record **“not available for verification”** and explain why PMS remains independently complete.
+4. Keep a PMS-owned adapter and separate lifecycle. Any proposed shared component is optional and must not be integrated without explicit owner approval.
+5. Do not request or wait for Device 1 changes. Do not edit Device 1 implementation.
 
-**This phase starts only after the Plugin Management System milestone is completed and its integration checkpoint is reviewed.**
+## Evidence required for each increment
 
-Once approved, switch Device 2's assignment from management infrastructure to developing actual SYNTAX plugins that will be managed by the built-in Plugin Management System.
+For every increment, record:
+- Implemented files/modules and commit SHA.
+- Exact test/check commands and actual results (including failures).
+- What works now versus design-only, stubbed or unverified.
+- Browser regression checks and any outstanding physical-phone validation.
+- Security, permission and compatibility limitations.
 
-The specific plugin list, order, capabilities and permissions will be planned as a separate milestone. Do not start implementing individual plugins early or expand the current PMS milestone to include them.
+Do not claim tests passed unless run. Do not claim physical-phone validation unless performed. Termux is not a substitute for physical-phone validation.
 
-## Priority and boundaries
+## Milestone completion gate
 
-- Device 1 continues to prioritize the secure SYNTAX application installer/updater in parallel.
-- Device 2 owns the PMS workstream until the completion gate.
-- The PMS must integrate with Device 1's agreed interface; it must not duplicate the application updater.
-- Preserve signing identities and secrets. No APK build/sign/release, publication, merge or irreversible action without explicit approval.
-- Required end-user validation is on the physical phone; Termux testing is not a substitute.
+PMS is ready for owner review when:
+- [ ] PMS 0.1–0.5 acceptance criteria have evidence, with limitations plainly stated.
+- [ ] PMS 0.6 independent closeout is complete.
+- [ ] No dependency on Device 1's updater is required to build, test or operate the PMS management layer.
+- [ ] No Device 1 implementation or signing/release configuration was changed.
+- [ ] All known risks, stubs and outstanding phone-validation work are reported.
+
+After recording the closeout, Device 2 stops and waits for owner review. The next phase—building actual SYNTAX plugins—begins only after the owner accepts this milestone. The plugin list, order, capabilities and permissions will be defined in a separate milestone. No individual plugins, marketplace, developer SDK or advanced runtime are part of the current PMS milestone.
+
+## Global boundaries
+
+- Preserve the approved black background / green writing and controls UI and existing browser functionality.
+- No host-app updater duplication, plugin marketplace or unrelated architecture/dependency expansion.
+- No signing identity, private-key, credential or updater-secret changes.
+- No APK build/sign/release, publication, deployment, merge or irreversible action without explicit owner approval.
+- Do not bypass Android platform security or permission confirmation.
