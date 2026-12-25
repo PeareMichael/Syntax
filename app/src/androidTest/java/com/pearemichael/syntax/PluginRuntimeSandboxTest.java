@@ -49,6 +49,12 @@ public final class PluginRuntimeSandboxTest {
     @Test public void sandboxEngineRoutesPluginRequestThroughHostBrokerChannel() throws Exception {
         Assume.assumeTrue(JavaScriptSandbox.isSupported());
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        JavaScriptSandbox probe=JavaScriptSandbox.createConnectedInstanceAsync(context).get(15,TimeUnit.SECONDS);
+        boolean features=probe.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS)
+            &&probe.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN)
+            &&probe.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE)
+            &&probe.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_EVALUATE_WITHOUT_TRANSACTION_LIMIT);
+        probe.close();Assume.assumeTrue(features);
         File dir=new File(context.getFilesDir(),"syntax-runtime-device-test");assertTrue(dir.mkdirs()||dir.isDirectory());
         File entry=new File(dir,"entry.js");
         String source="globalThis.__syntaxOnLifecycleEvent = function(e) { if(e.event === 'lifecycle.start') { __syntaxHost.request('health.summary.read', {}).then(r => { globalThis.__syntaxTestStatus = r.result.overallStatus; }); } };";
