@@ -39,14 +39,51 @@ public final class InstallerActivityTest {
             instrumentation.runOnMainSync(() -> collectText(
                 launched.findViewById(android.R.id.content), visibleText));
             assertTrue("Dashboard title should be visible", visibleText.contains("INSTALLER & UPDATES"));
-            assertTrue("Overview panel should be visible", visibleText.contains("Overview"));
-            assertTrue("Package subpanel should be available", visibleText.contains("Package"));
-            assertTrue("Security subpanel should be available", visibleText.contains("Security"));
+            assertTrue("Overview tab should be visible", visibleText.contains("Overview"));
+            assertTrue("Package tab should be available", visibleText.contains("Package"));
+            assertTrue("Security tab should be available", visibleText.contains("Security"));
             assertTrue("Update check action should be available", visibleText.contains("Check for updates"));
+
+            instrumentation.runOnMainSync(() -> {
+                TextView packageTab = findText(launched.findViewById(android.R.id.content), "Package");
+                assertNotNull("Package tab should be interactive", packageTab);
+                packageTab.performClick();
+            });
+            visibleText.clear();
+            instrumentation.runOnMainSync(() -> collectText(
+                launched.findViewById(android.R.id.content), visibleText));
+            assertTrue("Package panel should show package identity", visibleText.contains("PACKAGE ID"));
+            assertTrue("Package panel should show retained package digest state", visibleText.contains("VERIFIED SHA-256"));
+
+            instrumentation.runOnMainSync(() -> {
+                TextView securityTab = findText(launched.findViewById(android.R.id.content), "Security");
+                assertNotNull("Security tab should be interactive", securityTab);
+                securityTab.performClick();
+            });
+            visibleText.clear();
+            instrumentation.runOnMainSync(() -> collectText(
+                launched.findViewById(android.R.id.content), visibleText));
+            assertTrue("Security panel should show publisher trust state", visibleText.contains("PUBLISHER TRUST"));
+            assertTrue("Security panel should show Android install permission state", visibleText.contains("INSTALL PERMISSION"));
         } finally {
             if (activity != null) instrumentation.runOnMainSync(activity::finish);
             instrumentation.removeMonitor(monitor);
         }
+    }
+
+    private static TextView findText(View view, String expected) {
+        if (view == null) return null;
+        if (view instanceof TextView && expected.contentEquals(((TextView) view).getText())) {
+            return (TextView) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findText(group.getChildAt(i), expected);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static void collectText(View view, Set<String> output) {
