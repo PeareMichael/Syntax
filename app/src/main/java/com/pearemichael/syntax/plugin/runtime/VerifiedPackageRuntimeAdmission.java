@@ -41,7 +41,10 @@ public final class VerifiedPackageRuntimeAdmission implements PluginRuntimeManag
         if(!proof.publisherId.equals(manifest.getString("publisherId"))
                 ||!proof.keyId.equals(manifest.getString("keyId"))
                 ||!proof.entryPoint.equals(manifest.getString("entryPoint"))
-                ||!proof.descriptor.sha256.equals(proof.descriptor.sha256))
+                ||!proof.descriptor.pluginId.equals(manifest.getString("pluginId"))
+                ||!proof.descriptor.packageName.equals(manifest.getString("packageName"))
+                ||!proof.descriptor.version.equals(manifest.getString("version"))
+                ||!proof.descriptor.sha256.matches("[a-f0-9]{64}"))
             throw new SecurityException("Installed manifest differs from verified provenance");
         byte[] payload=wrapper.getString("signedPayload").getBytes(StandardCharsets.UTF_8);
         byte[] signature=java.util.Base64.getDecoder().decode(wrapper.getString("signature"));
@@ -49,9 +52,20 @@ public final class VerifiedPackageRuntimeAdmission implements PluginRuntimeManag
             throw new SecurityException("Publisher key is untrusted or revoked");
         if(manifest.getJSONArray("files").length()!=proof.files.size())
             throw new SecurityException("Installed inventory changed");
+        java.util.Map<String,VerifiedPluginPackageStore.FileDigest> stored=new java.util.HashMap<>();
+        for(VerifiedPluginPackageStore.FileDigest item:proof.files)stored.put(item.path,item);
+        org.json.JSONArray manifestFiles=manifest.getJSONArray("files");
+        for(int i=0;i<manifestFiles.length();i++){
+            JSONObject file=manifestFiles.getJSONObject(i);String path=file.getString("path");
+            VerifiedPluginPackageStore.FileDigest item=stored.get(path);
+            if(item==null||item.size!=file.getLong("size")||!item.sha256.equals(file.getString("sha256")))
+                throw new SecurityException("Installed inventory differs from signed manifest");
+        }
         for(VerifiedPluginPackageStore.FileDigest item:proof.files){
             File candidate=new File(root,item.path);
-            if(Files.isSymbolicLink(candidate.toPath())||!candidate.isFile()
+            java.nio.file.Path cursor=root.toPath();
+            for(String segment:item.path.split("/")){cursor=cursor.resolve(segment);if(Files.isSymbolicLink(cursor))throw new SecurityException("Installed package symlink rejected");}
+            if(!candidate.isFile()
                     ||candidate.length()!=item.size||!item.sha256.equals(sha256(candidate)))
                 throw new SecurityException("Installed package file failed integrity check");
             if(!candidate.getCanonicalFile().toPath().startsWith(root.toPath()))
