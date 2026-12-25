@@ -97,6 +97,8 @@ public final class LocalPublisherTrustStore implements PluginZipAdmissionVerifie
                 if(item.getBoolean("revoked")||!"SHA256withRSA".equals(item.getString("algorithm"))) return false;
                 byte[] encoded=java.util.Base64.getDecoder().decode(item.getString("publicKey"));
                 PublicKey key=KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(encoded));
+                if(!"RSA".equals(key.getAlgorithm()) || ((java.security.interfaces.RSAKey)key).getModulus().bitLength()<2048)
+                    throw new IOException("Publisher RSA key is below minimum strength");
                 Signature verifier=Signature.getInstance("SHA256withRSA");
                 verifier.initVerify(key); verifier.update(payload);
                 return verifier.verify(signatureBytes);
