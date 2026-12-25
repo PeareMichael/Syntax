@@ -48,10 +48,11 @@ public final class MainActivity extends Activity {
  private Uri pendingUpdateUri;
  private android.webkit.PermissionRequest pendingMediaRequest;
  private AlertDialog pendingMediaDialog;
- private boolean pendingMediaNeedsAudio,pendingMediaNeedsVideo;
+ private boolean pendingMediaNeedsAudio,pendingMediaNeedsVideo,pendingMediaRuntimePermissionInFlight;
  private android.webkit.GeolocationPermissions.Callback pendingLocationCallback;
  private AlertDialog pendingLocationDialog;
  private String pendingLocationOrigin;
+ private boolean pendingLocationRuntimePermissionInFlight;
 
  @Override protected void onCreate(Bundle state) {
   super.onCreate(state);
@@ -290,6 +291,9 @@ public final class MainActivity extends Activity {
       &&uri.getUserInfo()==null;
  }
  private void promptMediaPermission(android.webkit.PermissionRequest request){
+  if(pendingMediaRuntimePermissionInFlight){
+   request.deny();return;
+  }
   if(pendingMediaRequest!=null&&pendingMediaRequest!=request){
    pendingMediaRequest.deny();
    if(pendingMediaDialog!=null){pendingMediaDialog.dismiss();pendingMediaDialog=null;}
@@ -372,11 +376,15 @@ public final class MainActivity extends Activity {
   if(required.isEmpty()){
    request.grant(request.getResources());clearPendingMediaRequest(request);
   }else{
+   pendingMediaRuntimePermissionInFlight=true;
    requestPermissions(required.toArray(new String[0]),REQUEST_SITE_MEDIA);
   }
  }
  private void promptLocationPermission(String origin,
      android.webkit.GeolocationPermissions.Callback callback){
+  if(pendingLocationRuntimePermissionInFlight){
+   callback.invoke(origin,false,false);return;
+  }
   if(pendingLocationCallback!=null&&pendingLocationCallback!=callback){
    pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
    clearPendingLocationCallback(pendingLocationCallback);
@@ -442,6 +450,7 @@ public final class MainActivity extends Activity {
    callback.invoke(origin,true,false);
    pendingLocationCallback=null;pendingLocationOrigin=null;
   }else{
+   pendingLocationRuntimePermissionInFlight=true;
    requestPermissions(new String[]{
        android.Manifest.permission.ACCESS_FINE_LOCATION,
        android.Manifest.permission.ACCESS_COARSE_LOCATION},REQUEST_SITE_LOCATION);
@@ -496,7 +505,9 @@ public final class MainActivity extends Activity {
  }
  @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
   super.onRequestPermissionsResult(requestCode,permissions,grantResults);
-  if(requestCode==REQUEST_SITE_MEDIA&&pendingMediaRequest!=null){
+  if(requestCode==REQUEST_SITE_MEDIA){
+   pendingMediaRuntimePermissionInFlight=false;
+   if(pendingMediaRequest==null)return;
    android.webkit.PermissionRequest request=pendingMediaRequest;
    boolean granted=(!pendingMediaNeedsAudio
        ||checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
@@ -507,7 +518,9 @@ public final class MainActivity extends Activity {
    if(granted)request.grant(request.getResources());
    else request.deny();
    clearPendingMediaRequest(request);
-  }else if(requestCode==REQUEST_SITE_LOCATION&&pendingLocationCallback!=null){
+  }else if(requestCode==REQUEST_SITE_LOCATION){
+   pendingLocationRuntimePermissionInFlight=false;
+   if(pendingLocationCallback==null)return;
    boolean granted=checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
        ==android.content.pm.PackageManager.PERMISSION_GRANTED
        ||checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -1017,6 +1030,7 @@ public final class MainActivity extends Activity {
   if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
   if(pendingMediaRequest!=null){pendingMediaRequest.deny();pendingMediaRequest=null;}
   pendingMediaNeedsAudio=false;pendingMediaNeedsVideo=false;
+  pendingMediaRuntimePermissionInFlight=false;pendingLocationRuntimePermissionInFlight=false;
   if(pendingLocationCallback!=null){
    pendingLocationCallback.invoke(pendingLocationOrigin,false,false);
    pendingLocationCallback=null;pendingLocationOrigin=null;
