@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -26,9 +27,36 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 
 @RunWith(AndroidJUnit4.class)
 public final class InstallerActivityTest {
+    private static Map<String, ?> snapshotPreferences(SharedPreferences preferences) {
+        return new HashMap<>(preferences.getAll());
+    }
+
+    private static void restorePreferences(SharedPreferences preferences, Map<String, ?> snapshot) {
+        SharedPreferences.Editor editor = preferences.edit().clear();
+        for (Map.Entry<String, ?> entry : snapshot.entrySet()) {
+            Object value = entry.getValue();
+            String key = entry.getKey();
+            if (value instanceof String) editor.putString(key, (String) value);
+            else if (value instanceof Long) editor.putLong(key, (Long) value);
+            else if (value instanceof Integer) editor.putInt(key, (Integer) value);
+            else if (value instanceof Boolean) editor.putBoolean(key, (Boolean) value);
+            else if (value instanceof Float) editor.putFloat(key, (Float) value);
+            else if (value instanceof Set<?>) {
+                Set<String> strings = new HashSet<>();
+                for (Object item : (Set<?>) value) {
+                    if (item instanceof String) strings.add((String) item);
+                }
+                editor.putStringSet(key, strings);
+            }
+        }
+        editor.commit();
+    }
+
     @Test
     public void dedicatedInstallerDashboardLaunchesWithThemedPanels() throws Exception {
         android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
@@ -95,6 +123,7 @@ public final class InstallerActivityTest {
         }
         android.content.SharedPreferences prefs =
             context.getSharedPreferences("syntax.installer.panel", Context.MODE_PRIVATE);
+        Map<String, ?> originalPreferences = snapshotPreferences(prefs);
         String digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         try {
             assertTrue("Test preferences should reset", prefs.edit().clear().commit());
@@ -151,7 +180,7 @@ public final class InstallerActivityTest {
             assertEquals("Valid saved URI must survive rejected metadata", uri.toString(),
                 prefs.getString("pending.uri", null));
         } finally {
-            prefs.edit().clear().commit();
+            restorePreferences(prefs, originalPreferences);
             //noinspection ResultOfMethodCallIgnored
             archive.delete();
         }
@@ -240,6 +269,7 @@ public final class InstallerActivityTest {
         writeTestArchive(newArchive, new byte[] { 5, 6, 7, 8 });
         android.content.SharedPreferences prefs =
             context.getSharedPreferences("syntax.installer.panel", Context.MODE_PRIVATE);
+        Map<String, ?> originalPreferences = snapshotPreferences(prefs);
         String digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         android.net.Uri previousUri = androidx.core.content.FileProvider.getUriForFile(
             context, context.getPackageName() + ".updates", previousArchive);
@@ -288,7 +318,7 @@ public final class InstallerActivityTest {
                 prefs.getString("pending.sha256", null));
         } finally {
             allowOperationToReturn.countDown();
-            prefs.edit().clear().commit();
+            restorePreferences(prefs, originalPreferences);
             //noinspection ResultOfMethodCallIgnored
             previousArchive.delete();
             //noinspection ResultOfMethodCallIgnored
@@ -305,6 +335,7 @@ public final class InstallerActivityTest {
         writeTestArchive(archive, new byte[] { 9, 8, 7, 6 });
         android.content.SharedPreferences prefs =
             context.getSharedPreferences("syntax.installer.panel", Context.MODE_PRIVATE);
+        Map<String, ?> originalPreferences = snapshotPreferences(prefs);
         String digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
             context, context.getPackageName() + ".updates", archive);
@@ -328,7 +359,7 @@ public final class InstallerActivityTest {
             assertEquals("Committed metadata must remain recoverable", uri.toString(),
                 prefs.getString("pending.uri", null));
         } finally {
-            prefs.edit().clear().commit();
+            restorePreferences(prefs, originalPreferences);
             //noinspection ResultOfMethodCallIgnored
             archive.delete();
         }
