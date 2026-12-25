@@ -25,7 +25,12 @@ public final class BrowserAddressResolver {
    } else if(isHostPortInput(candidate)) {
     candidate="https://"+candidate;
    } else return null;
-  } else candidate="https://"+candidate;
+  } else {
+   // A single DNS label is treated as a common .com hostname; phrases remain searches.
+   if(candidate.matches("(?i)^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+       &&candidate.matches("(?i).*[a-z].*")) candidate=candidate+".com";
+   candidate="https://"+candidate;
+  }
   try {
    URI uri=new URI(candidate);
    String scheme=uri.getScheme();
