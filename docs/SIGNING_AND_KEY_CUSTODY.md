@@ -103,3 +103,8 @@ Use ignored local configuration or a secure secret-injection mechanism if a late
 - [ ] Signed APK signature and fingerprint verified after each approved operation.
 
 **Current state — clarified 25 December 2026:** This document concerns the production/release APK signing identity. That production/release key remains design-only and has not been generated or used. The separate development Android keystore has been created and passed read-only validation in run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730); it has not been used to sign a development APK. Development and production/release identities must not be conflated. No signing operation is authorised by this status update.
+
+
+## 9. Confirmed SYNTAX application ID
+
+The owner confirmed on 24 December 2026 that the permanent SYNTAX Android application ID is `com.pearemichael.syntax`. Retain this exact ID for the first release and compatible future updates. This decision does not authorize key creation, APK signing, building, publication or installation. Version code/name and Android API support policy must still be finalised before the first release build.

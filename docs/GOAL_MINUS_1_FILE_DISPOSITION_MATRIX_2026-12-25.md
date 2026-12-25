@@ -3,7 +3,7 @@
 **Repository:** `PeareMichael/Syntax`  
 **Comparison:** `main` → `goal-minus-1/project-consolidation`  
 **Comparison checkpoint:** `dd96ecb31c21f5d82f27ef62e01879f53fce8334`  
-**Scope:** 89 changed paths returned by GitHub compare; zero removed paths.
+**Scope:** 89 changed paths returned by GitHub compare at checkpoint `dd96ecb31c21f5d82f27ef62e01879f53fce8334`; zero removed paths. This matrix is itself the 90th changed path added afterward.
 
 ## 1. Summary
 
@@ -16,7 +16,7 @@
 | Root project metadata | 2 | Retain; README is the single public starting point for the current roadmap and evidence. |
 | Roadmap, architecture, governance and evidence documentation | 41 | Retain as canonical plans, architecture decisions, evidence records or index pointers. Historical proposals are explicitly marked superseded where they conflict with accepted decisions. |
 
-All 89 changed paths are additions or modifications. No file was deleted by the Goal -1 branch relative to `main`.
+All 89 inventoried paths are additions or modifications. No file was deleted by the Goal -1 branch relative to `main`. The matrix document itself was added after that comparison and is not included in its own 89-row inventory.
 
 ## 2. File-level inventory
 

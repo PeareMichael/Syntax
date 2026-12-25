@@ -83,14 +83,14 @@ The subsequent changes to audit documents and README are documentation-only. The
 **Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open/draft, not merged.
 
 ### Browser JVM tests
-Run [51700261455](https://github.com/PeareMichael/Syntax/actions/runs/51700261455), job `159819697165`, succeeded on exact head `dd96ecb31c21f5d82f27ef62e01879f53fce8334`. JUnit artifact `17814347360` was downloaded and inspected:
+Run [51701289705](https://github.com/PeareMichael/Syntax/actions/runs/51701289705), job `159823173385`, succeeded on exact head `138423bc89b4edf2f8c28b9576b59bdfc7b1f23d`. JUnit artifact `17815076586` was downloaded and inspected:
 - Resolver: 26 tests, zero failures/errors/skips.
 - Navigation policy: 8 tests, zero failures/errors/skips.
 - **34/34 passed.**
 - Workflow task was `testDebugUnitTest` only; no APK assembly, signing, installation or emulator run.
 
 ### Contract/reference validation
-Run [51700261477](https://github.com/PeareMichael/Syntax/actions/runs/51700261477), job `159819696859`, succeeded on the same runner head `dd96ecb31c21f5d82f27ef62e01879f53fce8334` with pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d):
+Run [51701289597](https://github.com/PeareMichael/Syntax/actions/runs/51701289597), job `159823056919`, succeeded on the same runner head `138423bc89b4edf2f8c28b9576b59bdfc7b1f23d` with pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d):
 - 82 Python semantic/reference checks.
 - Four Draft 2020-12 schemas.
 - 10 positive and 3 negative Ajv fixtures.

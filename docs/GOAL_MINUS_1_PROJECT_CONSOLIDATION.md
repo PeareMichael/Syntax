@@ -266,6 +266,7 @@ Goal -1 remains **in progress**. After its exit criteria are satisfied, Goal -0.
 ## 14. Evidence index
 
 - [Repository inventory and branch/PR register](GOAL_MINUS_1_REPOSITORY_INVENTORY_2026-12-25.md)
+- [File-by-file disposition matrix for the 89-path baseline](GOAL_MINUS_1_FILE_DISPOSITION_MATRIX_2026-12-25.md)
 - [Repository reconciliation addendum](GOAL_MINUS_1_REPOSITORY_RECONCILIATION_UPDATE_2026-12-25.md)
 - [Android browser source audit](GOAL_MINUS_1_ANDROID_BROWSER_SOURCE_AUDIT_2026-12-25.md)
 - [Plugin contract and validation audit](GOAL_MINUS_1_PLUGIN_CONTRACT_AUDIT_2026-12-25.md)
@@ -282,7 +283,7 @@ These records are evidence indexes and dated snapshots. The exact GitHub branch 
 ## 15. Latest execution checkpoint — 25 December 2026
 
 **Active branch:** `goal-minus-1/project-consolidation`  
-**Latest exact tested checkpoint:** `dd96ecb31c21f5d82f27ef62e01879f53fce8334`  
+**Latest exact tested checkpoint:** `138423bc89b4edf2f8c28b9576b59bdfc7b1f23d`  
 **Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open/draft, unmerged; 89 changed files, 134 commits.
 
 ### Plan and decisions already completed
