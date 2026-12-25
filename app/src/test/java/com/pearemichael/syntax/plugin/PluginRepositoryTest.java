@@ -108,7 +108,10 @@ public final class PluginRepositoryTest {
         PluginRecord pending = record("pending.reader", PluginRecord.State.INSTALL_PENDING);
         repository.put(installed);
         repository.put(pending);
-        PluginLifecycle lifecycle = new PluginLifecycle(repository, new LocalPluginPermissionStore(directory));
+        LocalPluginPermissionStore permissionStore = new LocalPluginPermissionStore(directory);
+        PluginPermissionManager permissionManager = new PluginPermissionManager(repository, permissionStore);
+        permissionManager.recordExplicitDecision(installed.id, "tabs.read", true);
+        PluginLifecycle lifecycle = new PluginLifecycle(repository, permissionStore);
 
         assertTrue(lifecycle.enable(installed.id));
         assertEquals(PluginRecord.State.ENABLED, repository.get(installed.id).state);
@@ -121,6 +124,8 @@ public final class PluginRepositoryTest {
         assertNotNull(repository.get(pending.id));
         assertTrue("Removal affects the record only", lifecycle.removeRecord(installed.id));
         assertNull(repository.get(installed.id));
+        assertNull("Removing a plugin record must also clear its saved grants",
+            permissionStore.get(installed.id, "tabs.read"));
         assertNotNull("No package path is owned or deleted by this repository", repository.get(pending.id));
     }
 
