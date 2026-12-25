@@ -966,17 +966,17 @@ public final class MainActivity extends Activity {
   String name=state.getString("verified_update_version_name",null);
   long created=state.getLong("verified_update_created_at",0L);
   if(uri==null||version<=0L||name==null||created<=0L)return;
+  if(!BrowserUpdateHandoffState.shouldRestoreVerifiedUpdate(created,System.currentTimeMillis())){
+   try{BrowserUpdateInstaller.discardDownloadedUpdate(this,Uri.parse(uri));}catch(RuntimeException ignored){}
+   clearVerifiedUpdateState();
+   return;
+  }
   if(state.getBoolean("waiting_install_permission",false)){
    pendingUpdateUri=Uri.parse(uri);pendingUpdateVersionCode=version;pendingUpdateVersionName=name;
    if(Build.VERSION.SDK_INT<26||getPackageManager().canRequestPackageInstalls()){
     state.edit().remove("waiting_install_permission").apply();
     prepareUpdateInstall();
    }
-   return;
-  }
-  if(!BrowserUpdateHandoffState.shouldRestoreVerifiedUpdate(created,System.currentTimeMillis())){
-   try{BrowserUpdateInstaller.discardDownloadedUpdate(this,Uri.parse(uri));}catch(RuntimeException ignored){}
-   clearVerifiedUpdateState();
    return;
   }
   try{pendingUpdateUri=Uri.parse(uri);pendingUpdateVersionCode=version;pendingUpdateVersionName=name;}
