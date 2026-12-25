@@ -2,7 +2,7 @@
 
 **Priority:** Highest active SYNTAX milestone  
 **Branch:** `integration/syntax-unified-baseline`  
-**Latest implementation commit:** `fd60679f42b5a48d82bf943ef1dd5edf7ed10063`  
+**Latest integration commit:** `88f1d900ed095dcc205dc383c1538ba628a7fe17`  
 **Baseline:** Device 1 `feature/installer-full-ui-milestone`  
 **PMS source:** Device 2 `work/plugin-management-device-2`
 
@@ -29,12 +29,11 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 
 ## Latest CI evidence
 
-- **Previous integrated baseline workflow:** [run 51844360579](https://github.com/PeareMichael/Syntax/actions/runs/51844360579) — completed successfully for commit `e9bf32a9731e2c63fa914239c585e47f1302a15f`.
-- **Latest edge-to-edge change workflow:** [run 51844830815](https://github.com/PeareMichael/Syntax/actions/runs/51844830815) — triggered for commit `fd60679f42b5a48d82bf943ef1dd5edf7ed10063`; final result must be checked before treating this change as CI-verified.
-- **Job:** `unit-tests` — successful.
-- **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully.
-- **Artifact:** `syntax-browser-unit-test-reports`, artifact ID `17870673028`.
-- Exact aggregate test count is not stated in the job log; it is intentionally not inferred from the separate Device 1 or Device 2 test totals.
+- **Latest integration workflow:** [run 51844860448](https://github.com/PeareMichael/Syntax/actions/runs/51844860448) — completed successfully for the current integration commit `88f1d900ed095dcc205dc383c1538ba628a7fe17`.
+- **Job:** `unit-tests` — all steps completed successfully, including Android SDK setup, official Gradle Wrapper JAR checksum verification, JVM unit tests, Android instrumentation test-source compilation and test-report upload.
+- **Tasks:** `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed successfully on the current integration commit.
+- The earlier edge-to-edge-only run [51844830815](https://github.com/PeareMichael/Syntax/actions/runs/51844830815) was cancelled when the documentation commit triggered the newer run; the newer successful run covers the resulting branch HEAD.
+- Exact aggregate test count is not stated in the job output; it is intentionally not inferred from the separate Device 1 or Device 2 test totals.
 - This workflow does not assemble an APK, launch an emulator, or execute instrumentation tests.
 
 ## Explicit PMS limitations
