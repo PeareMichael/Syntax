@@ -47,7 +47,7 @@ The earlier contract-validation run [51697870443](https://github.com/PeareMichae
 - PR #10 remains open/draft; no merge or retargeting was performed.
 - Original branches and PRs remain preserved.
 - No branch deletion, history rewrite, force-push, release, publication or deployment occurred.
-- No APK build or signing operation occurred.
+- No APK build or signing operation was performed during Goal -1 consolidation. Historical run [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387) on the earlier implementation branch did assemble and verify a debug APK, but failed later at API 35 instrumentation; see the workflow-history audit.
 - No Android instrumentation, emulator or physical-device acceptance is claimed.
 - Contract and plugin package specifications remain draft/reference material, not production implementation.
 - Pairwise sibling-branch provenance, contribution-by-contribution disposition, full PR review/comment/event history, workflow/artifact history, and complete file-level source/test/workflow review remain open Goal -1 audit items.
@@ -63,7 +63,7 @@ The earlier contract-validation run [51697870443](https://github.com/PeareMichae
 **No later goal is being advanced by this checkpoint.**
 
 
-## 5. Follow-up Goal -1 code-review correction and exact-head verification — 2026-12-25 01:07 UTC
+## 5. Historical follow-up code-review correction — 25 December 2026
 
 A source review found that explicit port zero was accepted by the resolver/navigation checks. The Goal -1 branch corrected both checks to require explicit ports from 1 through 65535 and added regression coverage.
 
@@ -75,3 +75,34 @@ Tested commit: `62a8b04ed98370def8bc1479dca49b3830846c86`.
 - Root `.gitignore` was added afterward to exclude local build output and common local signing/private-key files. A recursive current-tree check found no tracked APK/AAB/APKS or common keystore/private-key formats.
 
 The subsequent changes to audit documents and README are documentation-only. The exact code/test checkpoint remains commit `62a8b04ed98370def8bc1479dca49b3830846c86`. No APK was assembled, signed, installed or released; API 35 instrumentation and physical-device acceptance remain unverified.
+
+
+## 6. Latest Goal -1 exact-head verification — 25 December 2026
+
+**Latest integrated branch head:** `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`  
+**Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open/draft, not merged.
+
+### Browser JVM tests
+Run [51699377158](https://github.com/PeareMichael/Syntax/actions/runs/51699377158), job `159816910916`, succeeded on exact head `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`. JUnit artifact `17814750535` was downloaded and inspected:
+- Resolver: 26 tests, zero failures/errors/skips.
+- Navigation policy: 8 tests, zero failures/errors/skips.
+- **34/34 passed.**
+- Workflow task was `testDebugUnitTest` only; no APK assembly, signing, installation or emulator run.
+
+### Contract/reference validation
+Run [51699377255](https://github.com/PeareMichael/Syntax/actions/runs/51699377255), job `159816818389`, succeeded on the same runner head with pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d):
+- 82 Python semantic/reference checks.
+- Four Draft 2020-12 schemas.
+- 10 positive and 3 negative Ajv fixtures.
+- 44 deterministic hostile ZIP vectors generated twice and hash-compared.
+- 28 structural rejections with exact diagnostic-code assertions; 16 deferred to package-stage checks.
+- All 16 package-stage cases rejected, including two streaming-stage cases.
+
+### APK/build boundary
+No APK was built from the Goal -1 branch. The latest historical APK build run [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387) completed APK assembly and debug metadata/signature verification (100% of APK build stage), then failed the API 35 emulator smoke test. The corrected instrumentation source is integrated but remains unexecuted at the consolidated head. No new APK build or signing operation was started during Goal -1.
+
+### Remaining Goal -1 work
+- Finish unique commit provenance and contribution-by-contribution file disposition across all branch families.
+- Complete final file-level review and reconcile any remaining duplicate or stale documentation.
+- Verify the final README, roadmap, work order, evidence indexes and PR description at one exact final head.
+- Keep PR #10 draft; no merge or destructive cleanup without the relevant approval.

@@ -209,7 +209,7 @@ Goal -1 is complete only when:
 
 ## 8. Immediate next action
 
-Continue G-1.1: complete the branch/PR/commit/source/test/workflow inventory with exact head SHAs and file-level differences. Do not begin deleting, closing or merging anything. Produce the contribution matrix before selecting the canonical implementation baseline.
+Continue G-1.1/G-1.2: complete unique commit provenance and contribution-by-contribution file disposition across every branch family. Branch/PR/workflow inventories and the main pairwise family comparisons are now captured; do not repeat them. Preserve original branches/PRs and do not merge or delete while completing the final source/document disposition.
 
 
 ## 9. Live Goal -1 evidence index — 25 December 2026
@@ -225,13 +225,13 @@ The following records are the current working evidence set. They are initial sna
 - [Canonical Work Menu and Operating Contract](SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md) — exact nine-control layout and button behaviours.
 - [Development signing status](DEVELOPMENT_SIGNING_AND_ACTIONS_SECRETS.md) — corrected read-only verification evidence; development secrets are already validated and must not be requested again.
 
-**Current execution checkpoint:** The first complete branch and PR list has been captured, all 21 non-main branch heads have been compared against main, the principal browser branches have been compared directly, three material branch trees have been inspected, and the Android source/CI evidence has been read back. Remaining G-1.1 work includes exhaustive PR reviews/comments, commit-history and file-level provenance mapping, complete workflow/run/artifact evidence, and full contract/architecture/documentation audit.
+**Current execution checkpoint:** All 21 non-main branch heads and 10 PRs have been inventoried; all ten PR review, inline-review-comment and issue-comment endpoints returned zero items. Three-page workflow history (220 runs at the recorded snapshot) has been classified. Principal browser, plugin, readiness and signing branch families have been compared pairwise; the Android source, plugin validators and workflows have been reviewed. Remaining G-1.1/G-1.2 work is unique commit provenance and complete contribution-by-contribution file disposition, plus final documentation consistency.
 
 
 
 ---
 
-## Live execution checkpoint — 25 December 2026
+## Historical execution checkpoint — superseded by section 15
 
 **Current consolidation branch:** `goal-minus-1/project-consolidation`  
 **Current head at checkpoint:** `4731546cbc05bd9195de8e4f2ff3cddcc4c286a7`  
@@ -276,3 +276,32 @@ Goal -1 remains **in progress**. Goal 0 implementation work must not start until
 - [Decision and documentation reconciliation](GOAL_MINUS_1_DECISION_RECONCILIATION_2026-12-25.md)
 
 These records are evidence indexes and dated snapshots. The exact GitHub branch head, workflow run and commit are authoritative for any individual verification claim.
+
+
+## 15. Latest execution checkpoint — 25 December 2026
+
+**Active branch:** `goal-minus-1/project-consolidation`  
+**Exact verified head:** `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`  
+**Draft PR:** [#10](https://github.com/PeareMichael/Syntax/pull/10), open/draft, unmerged; 89 changed files, 131 commits.
+
+### Plan and decisions already completed
+1. Inventory all 22 branch heads and 10 PRs; compare all 21 non-main branches against `main`.
+2. Inspect all PR reviews, inline comments and issue comments; none were present.
+3. Enumerate the Actions history (220 distinct runs at the recorded snapshot), identify the latest APK build and inspect its artifact.
+4. Compare browser, contract, readiness and signing branch families; select the recovery browser source, manual build gate and contract/reference harness.
+5. Reconcile draft contract limits and ZIP rules; align the schema, package specification, Python reference and Java structural probe.
+6. Preserve the engine metadata probe and its read-only findings; keep its workflow manual-dispatch only.
+7. Consolidate the canonical README, roadmap, Work Menu/operating contract, evidence indexes and branch-family disposition.
+
+### Latest exact verification
+- JVM-only run [51699377158](https://github.com/PeareMichael/Syntax/actions/runs/51699377158), job `159816910916`, exact head `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`: **34/34 tests passed** (26 resolver, 8 navigation). JUnit artifact `17814750535` was downloaded and inspected. No APK assembly.
+- Contract run [51699377255](https://github.com/PeareMichael/Syntax/actions/runs/51699377255), job `159816818389`, same runner head, pinned snapshot `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`: 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic ZIP vectors, 28 exact-code structural rejections, 16 package-stage rejects including two streaming cases.
+- Latest historical APK build [51682603387](https://github.com/PeareMichael/Syntax/actions/runs/51682603387): APK assembly and debug metadata/signature verification passed (100% APK build stage); API 35 emulator smoke test failed. No APK was built from the Goal -1 branch.
+
+### Remaining Goal -1 work
+- Complete unique commit provenance and file-by-file contribution disposition across the entire history, identifying duplicates, superseded variants and future-useful assets.
+- Complete final consistency/read-back review of all consolidated documents and source files.
+- Ensure the final README, master roadmap, Goal -1 work order and evidence register all point to the same exact baseline and next action.
+- Produce the final Goal -1 handover and Goal 0 work order.
+
+Goal -1 remains in progress. Goal 0 product implementation does not begin until the Goal -1 exit criteria are satisfied. No APK build, signing, merge, release, publication, deployment, branch deletion or history rewrite was performed during this consolidation.

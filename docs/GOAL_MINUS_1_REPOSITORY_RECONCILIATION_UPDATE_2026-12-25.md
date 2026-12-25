@@ -105,3 +105,20 @@ Exact current head: `2c43487ba7d4c4a60a2f1a32d8b7a1b3b1f66430`.
 This snapshot proves current branch/PR enumeration and direct comparisons against `main`. It does **not** yet prove that every commit, PR review event, workflow artifact, file version and pairwise branch divergence has been dispositioned. Ahead/behind counts against main do not establish which commits are unique across sibling branches. Continue with pairwise branch-family provenance, PR-by-PR review/history/artifact inspection, file-level contribution mapping, and exact source/test/workflow audit before Goal -1 acceptance.
 
 All original branches and PRs remain preserved. This addendum does not authorize merging, closing, deleting, force-pushing, APK building, signing, publishing or deployment.
+
+
+## 8. Latest Goal -1 exact-head reconciliation — 25 December 2026
+
+**Branch:** `goal-minus-1/project-consolidation`  
+**Exact head:** `f0eb3c2ba39ff1d902fa5a94d04f347b50b6000f`  
+**PR:** #10, open/draft, unmerged.
+
+Latest verification on this head:
+- JVM-only run [51699377158](https://github.com/PeareMichael/Syntax/actions/runs/51699377158), job `159816910916`: 26 resolver + 8 navigation tests = **34/34**, JUnit artifact `17814750535` downloaded and inspected, zero failures/errors/skips. No APK assembly.
+- Contract run [51699377255](https://github.com/PeareMichael/Syntax/actions/runs/51699377255), job `159816818389`: 82 Python checks, four schemas, 10 positive/3 negative Ajv fixtures, 44 deterministic ZIP vectors, 28 exact-code structural rejections and 16 package-stage rejects (two streaming).
+
+The branch now retains the reviewed browser source, bare host:port fix, explicit manual APK-build gate, JVM-only test workflow, reconciled draft plugin contract and ZIP reference harness, read-only engine metadata probe, complete branch/PR/workflow audit records and consolidated operating/roadmap documents.
+
+The principal branch-family comparisons and all PR review/inline-comment/issue-comment endpoints have been inspected. The remaining work is unique commit provenance and final contribution-by-contribution file disposition, final documentation/read-back consistency, and the Goal -1 handover. The historical APK build is separately recorded: 100% APK assembly/verification but failed API 35 instrumentation. No APK build or signing operation was initiated from Goal -1.
+
+No original branch or PR was deleted, closed, retargeted or merged. No history rewrite, release, publication or deployment occurred.
