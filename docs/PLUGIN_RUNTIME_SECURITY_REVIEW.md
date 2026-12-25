@@ -28,3 +28,8 @@
 ## Not claimed
 
 No production trust, safe package installation, complete app lifecycle integration, production-secure isolation, signing, APK assembly, installation, release, merge or publication is claimed.
+
+
+## CI evidence
+
+Run `51847610625` passed the JVM unit tests and compiled Android instrumentation sources on commit `175e92276a28376d257c3574aa46d1a4cacfda55`. No emulator or physical-device execution occurred. The initial run failed on semantic-version regex escaping; the corrected source passed. This does not close the package-trust or device-validation blockers.
