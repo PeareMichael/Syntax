@@ -454,9 +454,39 @@ public final class InstallerActivity extends Activity {
     }
 
     private void launchInstaller() {
-        if (pendingUri == null) return;
+        if (pendingUri == null || busy) return;
+        final Uri candidate = pendingUri;
+        final long versionCode = pendingVersionCode;
+        final String versionName = pendingVersionName;
+        final String digest = pendingDigest;
+        setBusy(true, "Rechecking the retained package, digest, package identity and signing certificate…");
+        new Thread(() -> {
+            Exception failure = null;
+            try {
+                BrowserUpdateInstaller.verifyRetainedUpdate(
+                    getApplicationContext(), candidate, versionCode, versionName, digest);
+            } catch (Exception error) {
+                failure = error;
+            }
+            Exception problem = failure;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                setBusy(false, null);
+                if (problem != null) {
+                    clearPending();
+                    lastStatus = "Retained update failed its final security check and was discarded: "
+                        + safeMessage(problem);
+                    render();
+                    return;
+                }
+                openAndroidInstaller(candidate);
+            });
+        }, "syntax-installer-final-verification").start();
+    }
+
+    private void openAndroidInstaller(Uri verifiedUri) {
         Intent installer = new Intent(Intent.ACTION_INSTALL_PACKAGE);
-        installer.setDataAndType(pendingUri, "application/vnd.android.package-archive");
+        installer.setDataAndType(verifiedUri, "application/vnd.android.package-archive");
         installer.putExtra(Intent.EXTRA_RETURN_RESULT, true);
         installer.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
