@@ -76,6 +76,7 @@ public final class InstallerActivity extends Activity {
         private static final Handler MAIN = new Handler(Looper.getMainLooper());
         private final android.content.Context appContext;
         private final BrowserUpdateManifest update;
+        private final DownloadOperation operation;
         private volatile boolean cancelRequested;
         private volatile boolean finished;
         private volatile int percent = -1;
@@ -85,10 +86,22 @@ public final class InstallerActivity extends Activity {
         private WeakReference<InstallerActivity> activity = new WeakReference<>(null);
         private Thread worker;
 
+        interface DownloadOperation {
+            Uri execute(android.content.Context context, BrowserUpdateManifest manifest,
+                        BrowserUpdateInstaller.ProgressListener listener) throws Exception;
+        }
+
         DownloadSession(android.content.Context context, BrowserUpdateManifest manifest) {
+            this(context, manifest, BrowserUpdateInstaller::downloadAndVerify);
+        }
+
+        DownloadSession(android.content.Context context, BrowserUpdateManifest manifest,
+                        DownloadOperation operation) {
             android.content.Context app = context.getApplicationContext();
             appContext = app == null ? context : app;
             update = manifest;
+            this.operation = operation;
+            if (operation == null) throw new IllegalArgumentException("Download operation is required.");
         }
 
         synchronized void attach(InstallerActivity owner) {
@@ -116,6 +129,7 @@ public final class InstallerActivity extends Activity {
 
         boolean isFinished() { return finished; }
         boolean isCancelRequested() { return cancelRequested; }
+        synchronized boolean isWorkerAlive() { return worker != null && worker.isAlive(); }
         int getPercent() { return percent; }
         String getStatus() { return status; }
         Uri getVerifiedUri() { return verifiedUri; }
@@ -136,7 +150,7 @@ public final class InstallerActivity extends Activity {
             Uri result = null;
             Exception problem = null;
             try {
-                result = BrowserUpdateInstaller.downloadAndVerify(appContext, update, this);
+                result = operation.execute(appContext, update, this);
                 // Close the cancellation window between verification and durable persistence.
                 if (cancelRequested) {
                     BrowserUpdateInstaller.discardRetainedUpdate(appContext, result);
