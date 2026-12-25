@@ -662,3 +662,22 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 These are real completion dependencies, but none prevents continued source, workflow, test-preparation or configuration work in the meantime. No Goal 0 completion claim is made.
 
 **Next action:** inspect the current build/release workflows and signing-certificate record, identify the least wasteful exact-commit validation route, and continue resolving the updater trust-anchor and runtime acceptance dependencies without repeating completed source audits.
+
+
+## Exact-commit JVM validation — 25 December 2026
+
+- **Source commit:** `592272477266279b4c8183f1666e2b4da948f4a6` on `implementation/android-browser-foundation`.
+- **Workflow:** [SYNTAX Android browser unit tests, run #13](https://github.com/PeareMichael/Syntax/actions/runs/51778220365), run ID `51778220365`, event `push`.
+- **Result:** completed / success. Job `unit-tests` (`160071289042`) completed successfully. The verified Gradle Wrapper checksum passed; Android app Java sources and JVM test sources compiled; `testDebugUnitTest` completed; Gradle reported `BUILD SUCCESSFUL` (38 seconds).
+- **Evidence artifact:** `syntax-browser-unit-test-reports`, artifact ID `17844984035`, SHA-256 `632de00bcd368de34f7d9e84af2029435b0020c7c96b2283bcab1ccb2f6f05a4`, seven-day retention. The workflow did not assemble an APK or run an emulator.
+- This is the first verified current-branch JVM test execution for the accumulated resolver/download and updater test source. It does not establish API 35 instrumentation, physical-device behaviour, release signing, update-key readiness or Goal 0 completion.
+
+### Remaining hard blockers and next execution boundary
+
+- The only checked-in full Android build workflow is `.github/workflows/android-browser-build.yml`; it assembles a **debug** APK and runs API 35 emulator instrumentation. The current project rulebook explicitly prohibits starting a debug APK build unless specifically requested. The user’s general request to finish Goal 0 does not supersede that narrower debug-build restriction.
+- No release-configuration build/sign/verify workflow is currently present. The existing temporary Android development certificate is approved for temporary use, but its actual keystore fingerprint still needs a safe match against the committed public fingerprint before signing. Do not put keystore material or passwords in source, artifacts or logs.
+- The separate browser-update RSA trust anchor remains unconfigured. It is not the APK signing certificate or plugin publisher key. Do not invent or silently generate a replacement identity; signed-update acceptance remains blocked until the dedicated trust anchor and signed manifest/release process are established.
+- API 35 instrumentation and physical-device install/operation evidence remain outstanding. The prior 3/4 instrumentation result belongs to an earlier source snapshot and is not current-commit acceptance.
+- Device 2 remains paused; Goal 1 has not started. PR #1 remains draft and unmerged.
+
+**Verified conclusion:** JVM validation now passes on the exact source commit above. Goal 0 is still not accepted as complete; no APK, release signature, emulator pass, physical installation or end-to-end updater acceptance is claimed.
