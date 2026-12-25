@@ -287,7 +287,7 @@ public final class PluginZipAdmissionVerifier {
 
     private static byte[] decodeBase64(String value) {
         try {
-            byte[] decoded = android.util.Base64.decode(value, android.util.Base64.DEFAULT);
+            byte[] decoded = java.util.Base64.getDecoder().decode(value);
             if (decoded.length < 32 || decoded.length > 512) throw new SecurityException("Invalid signature size");
             return decoded;
         } catch (IllegalArgumentException invalid) {
