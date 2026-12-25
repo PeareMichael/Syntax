@@ -72,6 +72,14 @@ public final class BrowserUpdateManifestTest {
     }
 
     @Test
+    public void rejectsUnknownUnsignedManifestFields() throws Exception {
+        JSONObject object = new JSONObject(validManifest());
+        object.put("downloadPage", "https://example.com/");
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(object.toString(), publicKey()));
+    }
+
+    @Test
     public void rejectsTamperedVersionAfterSignatureCreation() throws Exception {
         JSONObject object = new JSONObject(validManifest());
         object.put("versionName", "0.2.1");
