@@ -325,9 +325,16 @@ public final class MainActivity extends Activity {
  }
  private boolean isSecurePermissionOrigin(String origin){
   if(origin==null)return false;
-  Uri uri=Uri.parse(origin);
-  return "https".equalsIgnoreCase(uri.getScheme())&&uri.getHost()!=null
-      &&uri.getUserInfo()==null;
+  try{
+   java.net.URI uri=new java.net.URI(origin);
+   int port=uri.getPort();
+   return "https".equalsIgnoreCase(uri.getScheme())
+       &&uri.getHost()!=null&&uri.getRawAuthority()!=null
+       &&!uri.getRawAuthority().endsWith(":")
+       &&uri.getUserInfo()==null&&(port==-1||(port>=1&&port<=65535));
+  }catch(java.net.URISyntaxException ignored){
+   return false;
+  }
  }
  private void promptMediaPermission(WebView owner,android.webkit.PermissionRequest request){
   if(pendingMediaRuntimePermissionInFlight){
