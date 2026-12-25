@@ -29,8 +29,8 @@ import android.widget.ProgressBar;
 import android.widget.Toast;
 
 public final class MainActivity extends Activity {
- private static final int BG=Color.rgb(16,15,20), SURFACE=Color.rgb(36,33,45);
- private static final int PURPLE=Color.rgb(149,117,205), TEXT=Color.rgb(244,240,250);
+ private static final int BG=Color.rgb(255,255,255), SURFACE=Color.rgb(248,249,250);
+ private static final int PURPLE=Color.rgb(103,80,164), TEXT=Color.rgb(32,33,36);
  private EditText address;
  private Button back,forward;
  private ProgressBar progress;
@@ -73,10 +73,12 @@ public final class MainActivity extends Activity {
    getWindow().setStatusBarColor(BG);
    getWindow().setNavigationBarColor(BG);
   }
+  if(Build.VERSION.SDK_INT>=23)getWindow().getDecorView().setSystemUiVisibility(
+      View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|(Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0));
   LinearLayout root=new LinearLayout(this);
   root.setOrientation(LinearLayout.VERTICAL);
   root.setBackgroundColor(BG);
-  root.setPadding(dp(10),dp(8),dp(10),dp(4));
+  root.setPadding(dp(14),dp(10),dp(14),dp(6));
   root.setOnApplyWindowInsetsListener((view,insets)->{
    int left=insets.getSystemWindowInsetLeft();
    int top=insets.getSystemWindowInsetTop();
@@ -89,24 +91,37 @@ public final class MainActivity extends Activity {
     right=Math.max(right,cutout.getSafeInsetRight());
     bottom=Math.max(bottom,cutout.getSafeInsetBottom());
    }
-   view.setPadding(dp(10)+left,dp(8)+top,dp(10)+right,dp(4)+bottom);
+   view.setPadding(dp(14)+left,dp(10)+top,dp(14)+right,dp(6)+bottom);
    return insets;
   });
+
+  android.widget.TextView brand=new android.widget.TextView(this);
+  brand.setText("SYNTAX");
+  brand.setTextColor(PURPLE);
+  brand.setTextSize(20);
+  brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+  brand.setLetterSpacing(0.08f);
+  brand.setGravity(Gravity.CENTER_VERTICAL);
+  LinearLayout.LayoutParams brandParams=new LinearLayout.LayoutParams(-1,dp(38));
+  brandParams.bottomMargin=dp(8);
+  root.addView(brand,brandParams);
 
   LinearLayout addressRow=new LinearLayout(this);
   addressRow.setGravity(Gravity.CENTER_VERTICAL);
   address=new EditText(this);
   address.setSingleLine(true);
-  address.setTextSize(15);
+  address.setTextSize(16);
   address.setTextColor(TEXT);
-  address.setHintTextColor(Color.rgb(183,176,194));
+  address.setHintTextColor(Color.rgb(95,99,104));
   address.setHint(R.string.address_hint);
   address.setContentDescription("Search or enter website");
   address.setImeOptions(EditorInfo.IME_ACTION_GO);
   address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
   address.setSelectAllOnFocus(true);
-  address.setPadding(dp(14),0,dp(10),0);
-  address.setBackground(rounded(SURFACE,dp(14)));
+  address.setPadding(dp(18),0,dp(12),0);
+  GradientDrawable addressBackground=rounded(SURFACE,dp(26));
+  addressBackground.setStroke(dp(1),Color.rgb(232,234,237));
+  address.setBackground(addressBackground);
   addressRow.addView(address,new LinearLayout.LayoutParams(0,dp(48),1f));
   Button go=button("Go",true);
   go.setContentDescription("Go to address");
@@ -117,7 +132,7 @@ public final class MainActivity extends Activity {
 
   LinearLayout nav=new LinearLayout(this);
   nav.setGravity(Gravity.CENTER_VERTICAL);
-  nav.setPadding(0,dp(7),0,dp(7));
+  nav.setPadding(0,dp(10),0,dp(8));
   back=button("‹",false); back.setContentDescription("Back");
   forward=button("›",false); forward.setContentDescription("Forward");
   Button reload=button("↻",false); reload.setContentDescription("Reload"); reload.setId(R.id.browser_reload); reloadButton=reload;
@@ -131,6 +146,7 @@ public final class MainActivity extends Activity {
 
   LinearLayout actions=new LinearLayout(this);
   actions.setGravity(Gravity.CENTER_VERTICAL);
+  actions.setPadding(0,dp(2),0,dp(4));
   addNav(actions,addBookmark); addNav(actions,openBookmarks);
   addNav(actions,openHistory); addNav(actions,settings);
   root.addView(actions);
@@ -1166,10 +1182,11 @@ public final class MainActivity extends Activity {
   back.setEnabled(b);forward.setEnabled(f);back.setAlpha(b?1f:.38f);forward.setAlpha(f?1f:.38f);
  }
  private Button button(String label,boolean primary){
-  Button b=new Button(this);b.setText(label);b.setTextColor(TEXT);
+  Button b=new Button(this);b.setText(label);b.setTextColor(primary?Color.WHITE:TEXT);
   b.setTextSize(primary?14:22);b.setTypeface(Typeface.DEFAULT,primary?Typeface.BOLD:Typeface.NORMAL);
   b.setAllCaps(false);b.setMinHeight(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);
-  b.setPadding(dp(8),0,dp(8),0);b.setBackground(rounded(primary?PURPLE:SURFACE,dp(13)));
+  b.setPadding(dp(8),0,dp(8),0);b.setBackground(rounded(primary?PURPLE:SURFACE,dp(primary?24:14)));
+  if(!primary)b.setStateListAnimator(null);
   return b;
  }
  private void addNav(LinearLayout row,Button b){
