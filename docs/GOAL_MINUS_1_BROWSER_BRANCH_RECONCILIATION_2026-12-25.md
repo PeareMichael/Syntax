@@ -350,3 +350,20 @@ The 28 changed paths from docs/consolidated-syntax-operating-contract were revie
 - Cross-platform line endings: the source branch had a small .gitattributes file that was absent from Goal -1. The wrapper files themselves are identical and the Gradle Wrapper JAR is byte-identical, but the line-ending policy is useful for reproducible Windows/Linux checkout. It is now adopted with * text=auto, gradlew LF, gradlew.bat CRLF and *.jar binary.
 
 No source-branch build configuration or stale UI code was copied over the more complete Goal -1 implementation. The source branch and its original history remain preserved.
+
+
+## 12. Manual APK approval and development-identity recovery provenance — 25 December 2026
+
+### Manual APK approval branch
+
+The `safety/manual-approval-for-apk-ci` branch was compared directly with the browser recovery branch (2 commits ahead, 53 behind; workflow and implementation-checkpoint paths changed). Its unique manual-gate commit `a3d59987f0e206dea45a0758d7d21f79c76f114d` was fetched and inspected. It adds a workflow_dispatch approval choice and a job-level condition so a push cannot start the APK-producing job.
+
+The later `validation/api35-fix-manual-build-gate` branch adds the corrected API 35 test-thread fix and uses a more specific approval phrase. The Goal -1 workflow is the selected stronger version: blob `dfce689a78e9dba0b41232df900500b9bf1c47ec`; the APK job requires workflow_dispatch plus the exact approval input. Push events do not execute it. No APK workflow was dispatched.
+
+### Development-identity verification branch
+
+The `recovery/development-identities-verified` branch has one commit ahead of Goal -1, `fa5b73e592abd5dec32a6adc452207a2a1b94a5c`, changing only MASTER_ROADMAP.md. Its read-only verification record is already represented in the current Goal -1 Master Roadmap and canonical development-secrets record, including run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730), exact run commit `a2048666622faca350bfbce7822745f835f12553`, all five secret-presence/format checks and the matching Ed25519 public-key verification. The branch-only commit is preserved; its information is semantically integrated, so no duplicate commit or second copy of its section was added.
+
+The development identities were verified read-only. This is not an APK build or signing approval. Do not ask the owner to recreate or re-enter those development secrets. Production/personal-use release identity and custody remain separate.
+
+No secret values were read, copied or written during this audit. No APK build, signing, installation, merge, release, publication, deployment, branch deletion or history rewrite was performed.
