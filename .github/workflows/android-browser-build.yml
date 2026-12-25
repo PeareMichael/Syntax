@@ -87,6 +87,7 @@ jobs:
       fi
 
    - name: Run API 35 emulator browser-engine smoke tests
+     timeout-minutes: 27
      shell: bash
      run: |
       export ANDROID_AVD_HOME="$HOME/.android/avd"
@@ -115,6 +116,9 @@ jobs:
       adb shell settings put global window_animation_scale 0
       adb shell settings put global transition_animation_scale 0
       adb shell settings put global animator_duration_scale 0
+      echo "Android API 35 emulator boot completed; starting connected instrumentation tests."
+      adb shell getprop ro.build.version.sdk
+      adb shell getprop ro.product.model
       ./gradlew --no-daemon connectedDebugAndroidTest
    - name: Capture emulator engine probe log
      if: always()
