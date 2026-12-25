@@ -1,5 +1,6 @@
 name: SYNTAX Android browser unit tests
 # Intentionally excludes APK assembly and all emulator/device tasks.
+# Includes direct PMS package-descriptor validation coverage.
 
 on:
   workflow_dispatch:
