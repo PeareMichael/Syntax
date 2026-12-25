@@ -28,6 +28,8 @@ public class BrowserAddressResolverTest {
  @Test public void maximumPortIsAccepted(){assertEquals("https://example.com:65535",BrowserAddressResolver.resolve("https://example.com:65535"));}
  @Test public void downloadUrlPreservesValidHttpAddress(){assertEquals("http://example.com/file.zip?token=abc",BrowserDownloadStore.normalizeDownloadUrl("http://example.com/file.zip?token=abc"));}
  @Test public void downloadUrlPreservesValidHttpsAddress(){assertEquals("https://example.com/file.zip",BrowserDownloadStore.normalizeDownloadUrl("https://example.com/file.zip"));}
+ @Test public void downloadUrlNormalizesInternationalizedHost(){assertEquals("https://xn--bcher-kva.example/file.zip",BrowserDownloadStore.normalizeDownloadUrl("https://bücher.example/file.zip"));}
+ @Test public void downloadUrlRejectsSchemeLessAddress(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("example.com/file.zip"));}
  @Test public void downloadUrlRejectsSearchText(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("download this file"));}
  @Test public void downloadUrlRejectsMalformedAddress(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("https://"));}
  @Test public void downloadUrlRejectsUnsupportedScheme(){assertNull(BrowserDownloadStore.normalizeDownloadUrl("javascript:alert(1)"));}
