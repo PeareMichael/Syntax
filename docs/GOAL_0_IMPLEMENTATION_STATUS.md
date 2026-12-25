@@ -272,3 +272,11 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - Added API 35 instrumentation assertions for malformed and non-default APK asset ports.
 - Read-back verified: `BrowserUpdateManifest.java` blob `b4bdbbbba53314a3042d1af9f02e24b7973400ec`; `BrowserUpdateChecker.java` blob `b97d31a22ac081105ae0e3fbc7dcb9bd556d9090`; `BrowserEngineSmokeTest.java` blob `29bdf8aa4b435871951b9d61cfe054c1e85d7c75`.
 - No runtime test was executed; the new instrumentation assertions remain unrun.
+
+## Goal 0 autonomous continuation checkpoint — 25 December 2026
+
+- Added strict site-permission origin parsing and strict update asset URL authority parsing after static review found malformed explicit ports could be confused with an absent port by Android `Uri.getPort()`.
+- Added API 35 instrumentation assertions for malformed site origins and malformed/non-default signed APK URL ports.
+- Read-back verification for all source and test changes is recorded in the sections above. These tests have not been executed.
+- Current validation constraints remain unchanged: no local Gradle/Android SDK/ADB runner, no connected workflow-dispatch action, and the Android build workflow is not on the default branch. No Actions run was started and no default-branch change was made.
+- PR #1 remains draft/open/unmerged. Goal 0 remains incomplete pending current-head JVM tests, APK assembly/signature verification, API 35 emulator tests, real browser runtime checks and visual/accessibility validation. Device 2 remains paused.
