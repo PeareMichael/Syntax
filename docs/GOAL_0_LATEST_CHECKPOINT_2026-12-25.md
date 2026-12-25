@@ -2,33 +2,25 @@
 
 Date: 25 December 2026
 
-## Verified JVM workflow result
+## Latest verified evidence
 
-- Repository: `PeareMichael/Syntax`
-- Branch: `implementation/android-browser-foundation`
-- Source commit tested: `628e8c3fe379ff2b348735d979a246249b21c70b`
-- Workflow: [SYNTAX Android browser unit tests — run #15](https://github.com/PeareMichael/Syntax/actions/runs/51778822456)
-- Run ID: `51778822456`; job ID: `160073188476`
-- Event: `push`
-- Result: `completed / success`
-- Verified steps: JDK 17 setup, Gradle cache setup, Android SDK platform-only setup (no emulator), Gradle Wrapper checksum verification, JVM unit tests, and report upload all completed successfully.
-- The JVM test step explicitly states: “Run JVM unit tests only (no APK assembly or emulator)”.
-- This run validates the JVM test suite on commit `628e8c3...`. It does not validate APK assembly, API 35 instrumentation, emulator behaviour, physical-device behaviour, release signing, or updater end-to-end acceptance.
-- Earlier JVM run #13 (`51778220365`) also passed on source commit `592272477266279b4c8183f1666e2b4da948f4a6`.
+- Implementation branch: `implementation/android-browser-foundation`.
+- Current app implementation and test-launch correction are on that branch; most recent read-back branch head before this record update: `ad9ad760034c84aae67d7a797bdc716936cc19ab`.
+- Debug validation run [51780176939](https://github.com/PeareMichael/Syntax/actions/runs/51780176939) tested earlier source commit `728b188df3d92e939c3ee9eb18102f122993d95e`: JVM tests 55/55 passed; debug APK assembled and metadata/debug signature passed; API 35 instrumentation had 8/9 pass with a MainActivity ActivityMonitor 15-second timeout failure. Artifact 17846849956 was inspected and contains the XML/HTML report and debug APK.
+- Test-launch correction commit `7e55153327751c0d6b8c04f3a4a559982d433715` starts Activity launches via instrumentation main thread and extends ActivityMonitor wait to 60 seconds. JVM-only workflow [51782515406](https://github.com/PeareMichael/Syntax/actions/runs/51782515406) passed on that commit. The full Android build workflow [51782513666](https://github.com/PeareMichael/Syntax/actions/runs/51782513666) failed before creating any jobs (zero job records); it is not emulator evidence.
+- The isolated personal-use release validation [51781960359](https://github.com/PeareMichael/Syntax/actions/runs/51781960359) passed on `3cf30f6340dac3c0ea77278056ad51fd6ddc0b71`: existing PKCS12 key fingerprint match; release tests and APK assembly; package/version metadata, zipalign, apksigner signature and signer fingerprint continuity. APK SHA-256 `d2b246580ddcc297dc60385d255bd60da3479c10726ef74602b77d6479055dc8`. APK stayed on ephemeral runner and was not delivered/uploaded.
+- Engine decision is now documented in `docs/ANDROID_BROWSER_ARCHITECTURE.md`: retain Android System WebView for first Goal 0 release, with explicit size, provider-update and isolation limitations. Minimum API support is still provisional.
 
-## Current project state
+## Outstanding completion gates
 
-- Goal 0 remains **incomplete**.
-- The full Android build/emulator workflow has not run against the current branch source. The default-branch workflow definition and available dispatch route remain the known constraints; no local Android SDK/ADB is available in this session.
-- The updater's separate RSA publisher trust anchor remains unconfigured. Do not substitute the APK signing identity or plugin publisher key.
-- PR #1 remains open, draft, and unmerged: https://github.com/PeareMichael/Syntax/pull/1
-- Device 2 plugin-host work remains paused until Goal 0 is complete. Goal 1 has not started.
+1. Obtain a successful API 35 emulator instrumentation run on current exact source; inspect all 9 tests and provider/startup logs.
+2. Test minimum Android API or formally choose the lowest support version from actual compatibility evidence.
+3. Review visual layout, accessibility, Activity recreation, renderer recovery and device lifecycle beyond source-presence.
+4. Configure a dedicated RSA browser-update trust anchor and validate an actual signed manifest/APK update flow. Keep it separate from Android APK signing and plugin publisher identity.
+5. Provide a secure private APK handoff and complete installation/operation on the actual Samsung Galaxy A14 Android 15 device. Android installer permissions/confirmation remain user-controlled.
+6. Safely integrate the implementation to main via a reviewed clean branch; PR #1 is stale/conflicting and must not be force-merged.
+7. Read back and reconcile all status, roadmap, and signing/governance documentation.
 
-## Next required acceptance evidence
+**Status:** Goal 0 remains incomplete. Device 2 remains paused; Goal 1 has not started. No public release, physical-device installation or end-to-end updater acceptance is claimed.
 
-1. Execute current-source Android compilation/APK assembly and API 35 instrumentation on a supported workflow runner.
-2. Resolve the dedicated updater RSA public trust anchor and matching signed-manifest process without reusing another key purpose.
-3. Complete remaining Android runtime, usability/accessibility, and installation acceptance checks.
-4. Update Goal 0 acceptance only from inspected evidence; do not mark complete based on source presence or JVM tests alone.
-
-No APK build, emulator test, physical installation, release publication, deployment, or merge is claimed by this checkpoint.
+**Continue from:** inspect the latest API 35 workflow trigger/run configuration, then execute the corrected API 35 test on the exact current source commit.
