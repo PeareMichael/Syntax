@@ -226,3 +226,11 @@ The approved browser and Installer & Updates layouts remain locked. No merge, pr
 - Source commit: `6833802923cf060168f443dc57b9494b42dc3129`; test commit: `1591aaf831e8b69c46c2b5ae9a8932f97e12ff5d`.
 - These UI/test source changes have not yet been executed. The owner-approved no-emulator boundary remains in force; compile-only validation is permitted, but no APK build or device/emulator test is authorised.
 
+## Updater trust-anchor source cross-check — 25 December 2026
+
+- Re-read `app/src/main/res/values/strings.xml`: `browser_update_public_key` is populated on the current branch.
+- Compared the pinned public key byte-for-byte with `EXPECTED_UPDATE_PUBLIC_KEY` in the manual-only personal-release workflow; the values match.
+- This corrects older checkpoint wording that described the updater public key as unconfigured.
+- The corresponding private-key secret has **not** been exercised or verified in this work session. Its private/public match check is part of the manual signed-release workflow, which has not been dispatched. No key material was accessed or exposed.
+- Signed-release validation remains gated by explicit owner approval because that workflow assembles and signs an APK. No claim is made that the release workflow or private-key match has passed on the current source.
+
