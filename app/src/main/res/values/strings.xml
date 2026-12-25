@@ -2,5 +2,5 @@
 <resources>
  <string name="app_name">SYNTAX</string>
  <string name="address_hint">Search or enter website</string>
- <string name="browser_update_public_key"></string>
+ <string name="browser_update_public_key">MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAnhIZ0jbgGFB0KW82jNa+unD6EdPUhhhSHw9PHPpW89EdJ4KAzoBSZvs7D6NfxAaBPYzVHGobNbrLio+Fjbnq5nktO89EKWg5TmGhw7ahGdHqDOFiAdJ8KfMZSwad1eL/kkDjlAYa3ukrC9LtfxJ+VfP1SGycR0HUW2Dnnfl0LqMe6gTpj8QlCGzo06lgO6xCjNhyL4TP7WkW8PPljDeKU7LlaIfohDGKT0V43oGkiz4WBHdVZgKVWRndivrEwwhVep42tvhEojP0EcsvzZglcfC5HOj7CByOCFG5gHu1ZR7kL2GNNkacGJuJh0hFdMsFr0l+Ut3Zo2nLrWZ0rfVtcEKIaSBR3yhllXwAbl9uXSl0WEkpHT1r+/yB5PXQTR5Q7EsrnA9mbseSnswGoUEaBgrRIcL539iw52iiNCmoS0jYjKXsJzeJoHahdtI0wNPToKcQiIMLFnm1YwUx0cav07kWHfHVkM+aQN3DQylri/R5uDs3/58IxJN9G2Uz7JKPAgMBAAE=</string>
 </resources>
