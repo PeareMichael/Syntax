@@ -268,7 +268,7 @@ This supersedes run 51658834316 as the latest contract-validation evidence. It r
 
 ## 15. Current Goal -1 integration checkpoint — 25 December 2026
 
-The Goal -1 branch now contains a selective integration candidate combining the browser source and plugin-contract work. Current branch head at this checkpoint is `b97d5e2ea83f184ee7fa06626c93bea301d1502f`; PR #10 remains open/draft against `main`, with 79 changed files across 82 commits.
+The Goal -1 branch now contains a selective integration candidate combining the browser source and plugin-contract work. Current branch head at this checkpoint is `4731546cbc05bd9195de8e4f2ff3cddcc4c286a7`; PR #10 remains open/draft against `main`, with 79 changed files across 89 commits.
 
 Exact verification:
 - Contract workflow run [51696193081](https://github.com/PeareMichael/Syntax/actions/runs/51696193081): success; 82 Python checks; four schemas; 10 positive and 3 negative Ajv fixtures; 42 deterministic ZIP vectors; 26 structural rejections and 16 package-stage checks.
