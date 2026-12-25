@@ -255,7 +255,7 @@ public final class MainActivity extends Activity {
    @Override public void onProgressChanged(WebView view,int value){
     if(view==browser){
      progress.setProgress(value);progress.setVisibility(value>=100?View.GONE:View.VISIBLE);
-     if(value>=100)updateReloadButton(false);
+     if(value>=100){loadingTabs.remove(view);updateReloadButton(false);}
     }
    }
    @Override public void onPermissionRequest(android.webkit.PermissionRequest request){
