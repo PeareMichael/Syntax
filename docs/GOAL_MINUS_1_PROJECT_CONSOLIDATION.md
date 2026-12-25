@@ -217,7 +217,7 @@ The following records are the current working evidence set. They are initial sna
 - [Browser branch and CI reconciliation](GOAL_MINUS_1_BROWSER_BRANCH_RECONCILIATION_2026-12-25.md) — browser branch lineage, unique follow-up changes, PR findings and exact job-step results.
 - [Android browser source audit](GOAL_MINUS_1_ANDROID_BROWSER_SOURCE_AUDIT_2026-12-25.md) — exact source blobs, tests, project configuration, implemented features and Goal 0 code gaps.
 - [Decision and documentation reconciliation](GOAL_MINUS_1_DECISION_RECONCILIATION_2026-12-25.md) — current resolutions for conflicting engine, platform, plugin ID, update, diagnostics, signing and validation records.
-- [Plugin contract and validation audit](GOAL_MINUS_1_PLUGIN_CONTRACT_AUDIT_2026-12-25.md) — schemas, fixtures, Python/Ajv validators, ZIP generator/probe, exact 80-check evidence and unresolved contract inconsistencies.
+- [Plugin contract and validation audit](GOAL_MINUS_1_PLUGIN_CONTRACT_AUDIT_2026-12-25.md) — schemas, fixtures, Python/Ajv validators, ZIP generator/probe, exact 82-check evidence and unresolved contract inconsistencies.
 - [Consolidated repository README](../README.md) — single starting point for project status, roadmap, source candidates and approval boundaries.
 - [Canonical Work Menu and Operating Contract](SYNTAX_WORK_MENU_AND_OPERATING_CONTRACT.md) — exact nine-control layout and button behaviours.
 - [Development signing status](DEVELOPMENT_SIGNING_AND_ACTIONS_SECRETS.md) — corrected read-only verification evidence; development secrets are already validated and must not be requested again.
