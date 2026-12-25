@@ -2,7 +2,7 @@
 
 **Priority:** Highest active SYNTAX milestone  
 **Branch:** `integration/syntax-unified-baseline`  
-**Latest tested integration commit:** `94f1e7177eb5b2901d7a9f4f7b7c4b7e7f8fda2f`  
+**Latest tested integration commit:** `d07326f3c1dd474e8043588da2539347b59f7fe8`  
 **Baseline:** Device 1 `feature/installer-full-ui-milestone`  
 **PMS source:** Device 2 `work/plugin-management-device-2`
 
@@ -22,7 +22,7 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 - [x] Source-level theme review completed for browser, installer and PMS: black backgrounds, green/green-muted text and controls, dark-green separators/surfaces; app theme supplies matching accent, status/navigation bar and alert-dialog colours. Approved browser layout remains intact.
 - [x] PMS activity updated for Android 11+ edge-to-edge system-bar and display-cutout insets; Android 15+ status/navigation bars are transparent over the black app background, with contrast scrims disabled to match the browser and installer handling.
 - [x] Manifest/resource processing and production Java compilation succeeded in CI.
-- [x] Integrated JVM unit-test task succeeded in CI; the latest inspected report contains 120 tests with no failures, errors or skips.
+- [x] Integrated JVM unit-test task succeeded in CI; the latest inspected report contains 121 tests with no failures, errors or skips.
 - [x] Android instrumentation test source compilation succeeded in CI, including the browser launch/address-bar/tab-controls smoke test, Installer dashboard test and PMS management screen test.
 - [x] Official Gradle Wrapper JAR checksum verification succeeded in CI.
 - [x] Workflow test-report artifact uploaded and available for inspection.
@@ -32,6 +32,7 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 - [x] Expanded signed-updater manifest rejection coverage for non-positive version codes, malformed digest values, credential-bearing release URLs and invalid signature encoding; all three additional tests pass.
 - [x] Added a MainActivity Android instrumentation smoke test for the approved purple symbol, address/search field, three-dot menu, tab switcher and new-tab control; its source compiles in CI (device/emulator execution remains pending).
 - [x] Added six JVM lifecycle regression tests for enable/disable transitions, missing records, metadata removal and permission-decision cleanup; all six pass in CI.
+- [x] Added strict persisted PMS permission-record validation: reject unsupported JSON fields and non-integer, non-positive or out-of-range decision timestamps; regression tests cover each rejection class.
 - [x] Added Android instrumentation coverage for the real app-private PMS permission store: deny-by-default, explicit grant, explicit denial, revocation, persistence and rejection of undeclared capabilities. Source compilation passes in CI; runtime execution remains pending.
 - [x] Closed the retained-updater cache trust gap: before each Android installer hand-off, SYNTAX now validates the private FileProvider URI and exact cache path, version-bound filename, bounded SHA-256 digest, APK package/version and installed signing identity again. The post-settings return path also repeats verification.
 - [x] Added four JVM tests proving retained update files pass only when their digest remains intact, and fail closed for modified, malformed-digest, missing and empty files.
@@ -47,10 +48,14 @@ Deliver one cohesive SYNTAX Android app preserving the approved browser and secu
 - **Latest integration workflow:** [run 51849599910](https://github.com/PeareMichael/Syntax/actions/runs/51849599910) — completed successfully for exact branch HEAD `8d4ab1e2c3c5e7c0789f162b602e3e034b3b2152`.
 - **Latest job:** `unit-tests` — all steps completed successfully, including JVM unit tests, Android instrumentation test-source compilation and test-report upload.
 - Latest test-report artifact: `syntax-browser-unit-test-reports`, artifact ID `17872493700`; uploaded successfully. The two additional updater manifest rejection tests (`rejectsStringEncodedVersionCode` and `rejectsVersionCodeOutsideSignedLongRange`) are included in this successful run.
-- **Current integration workflow:** [run 51849824334](https://github.com/PeareMichael/Syntax/actions/runs/51849824334) — completed successfully for exact branch HEAD `94f1e7177eb5b2901d7a9f4f7b7c4b7e7f8fda2f`. Its first attempt was blocked during instrumentation-source dependency resolution by Maven Central HTTP 429; the failed job was retried without source changes and the retry passed.
+- **Previous integration workflow:** [run 51849824334](https://github.com/PeareMichael/Syntax/actions/runs/51849824334) — completed successfully for exact branch HEAD `94f1e7177eb5b2901d7a9f4f7b7c4b7e7f8fda2f`. Its first attempt was blocked during instrumentation-source dependency resolution by Maven Central HTTP 429; the failed job was retried without source changes and the retry passed.
 - **Current job:** `unit-tests` — every step passed, including Gradle Wrapper checksum, updater version consistency, JVM unit tests, Android instrumentation test-source compilation and report upload.
 - Current test-report artifact: `syntax-browser-unit-test-reports`, artifact ID `17873906248`; downloaded and inspected. **120 JVM tests passed, 0 failures, 0 errors and 0 skipped.** Suite breakdown: BrowserAddressResolverTest 47; BrowserUpdateCheckerTest 8; BrowserTabSelectionTest 6; BrowserUpdateInstallResultTest 5; BrowserUpdateInstallerTest 4; BrowserUpdateManifestTest 16; LocalPluginPermissionStoreTest 6; PluginInstallCoordinatorTest 6; PluginLifecycleTest 6; PluginPackageValidatorTest 6; PluginRepositoryTest 10.
 - The two APK size-boundary tests (`acceptsApkSizeLimitBoundary` and `rejectsNegativeAndOversizedApkLengths`) are included in the successful current run. Instrumentation test sources compile, but the tests are not executed on a device/emulator.
+- **Current integration workflow:** [run 51850242345](https://github.com/PeareMichael/Syntax/actions/runs/51850242345) — completed successfully for exact branch HEAD `d07326f3c1dd474e8043588da2539347b59f7fe8`.
+- **Current job:** `unit-tests` — every step passed, including Gradle Wrapper checksum, updater version consistency, JVM unit tests, Android instrumentation test-source compilation and report upload.
+- Current test-report artifact: `syntax-browser-unit-test-reports`, artifact ID `17873259865`; downloaded and inspected. **121 JVM tests passed, 0 failures, 0 errors and 0 skipped.** Suite breakdown: BrowserAddressResolverTest 47; BrowserUpdateCheckerTest 8; BrowserTabSelectionTest 6; BrowserUpdateInstallResultTest 5; BrowserUpdateInstallerTest 4; BrowserUpdateManifestTest 16; LocalPluginPermissionStoreTest 7; PluginInstallCoordinatorTest 6; PluginLifecycleTest 6; PluginPackageValidatorTest 6; PluginRepositoryTest 10.
+- The new permission-store record validation test rejects unknown fields, string and fractional timestamps, non-positive timestamps and values outside the signed-long range. Android instrumentation test sources compile, but instrumentation tests are not executed on a device/emulator.
 - This workflow does not assemble an APK, launch an emulator, or execute instrumentation tests.
 
 ## Updater release readiness
