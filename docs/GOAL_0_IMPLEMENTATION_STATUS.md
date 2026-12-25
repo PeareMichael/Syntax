@@ -141,3 +141,13 @@ Goal 0 is complete only when the source features, tests, signed update path, bro
 - No additional source defect was confirmed strongly enough to justify a speculative code change. The next safe engineering work is to obtain a supported exact-head build/test runner and complete focused runtime checks, especially permission prompt cancellation, download redirects, tab recreation and compact-screen accessibility.
 - No workflow dispatch was attempted. The existing exact-head validation approval and the documented default-branch workflow availability blocker remain unchanged. No change to `main`, PR merge, push-trigger workaround, physical-device installation or production release action was performed.
 - Device 2 remains paused; this review did not start plugin SDK implementation or integration.
+
+## Site-permission cancellation hardening — 25 December 2026
+
+- Static review found a cancellation race in the WebView permission callbacks: a site could cancel a camera/microphone or geolocation request while the SYNTAX confirmation dialog was still visible, and the stale dialog's later Allow action could continue processing that request.
+- Updated `MainActivity` to retain the active media request and geolocation callback from the start of the prompt flow, check request identity before accepting dialog actions, dismiss superseded prompts, and clear pending state after denial, cancellation, runtime permission completion, prompt hiding and Activity destruction.
+- A remembered geolocation denial now clears its pending callback immediately instead of leaving a stale callback registered.
+- The media and location dialog cancel paths now fail closed. A cancelled WebView media request is not granted when a later Android runtime permission result arrives because the active request reference has already been cleared.
+- Source read-back verified: `app/src/main/java/com/pearemichael/syntax/MainActivity.java`, blob `2ceacfc51470d763e3733b422e6093c81f6c9572` (follow-up commit `2d832aef527f5401cd665cc064865877636cca73`; initial race hardening commit `a92cd55ea545bc512ea2e6d6eaae740927c39281`).
+- This is a static source correction only. No Gradle/JUnit, APK, emulator or physical-device test was run. The existing API 35 instrumentation suite still needs focused coverage/execution for media and location prompt cancellation, supersession, remembered denial and Activity destruction.
+- No workflow was dispatched; no Actions minutes were consumed. No change to `main`, PR merge, production signing, physical-device installation or Device 2 work occurred.
