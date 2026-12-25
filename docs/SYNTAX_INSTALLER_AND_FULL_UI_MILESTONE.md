@@ -142,3 +142,37 @@ Latest source head: `2a6c7d9871ad01e2f6c07a482322da03d98cc9b7` on `feature/insta
 Latest validation: [workflow run 51842395759](https://github.com/PeareMichael/Syntax/actions/runs/51842395759) completed successfully on this exact source head. The downloaded XML reports confirm **75 JVM tests passed, 0 failures, 0 errors, 0 skipped**. Android instrumentation test sources compiled successfully. The workflow does not assemble an APK or execute instrumentation tests. No APK build/sign/release, publication, merge or physical-phone test occurred.
 
 The remaining acceptance work is full visual inspection on the Galaxy A14, physical installer/update lifecycle testing (including Android's install permission and confirmation, cancel/retry, retained package recovery), execution of the installer instrumentation test on a device, and the final Device 2 PMS integration/joint review after this milestone is accepted.
+
+
+## Installer lifecycle execution checkpoint — 25 December 2026
+
+**Active branch:** `fix/installer-retained-state-lifecycle`  
+**Latest observed head:** `81ae9bacce45dd203cc2558966415c7608811c71`  
+**Review:** draft PR #19; open and unmerged.
+
+### Implemented in this branch
+- Persist verified pending-update URI, version metadata and SHA-256 before Activity UI callbacks.
+- Validate retained package URI, canonical private-cache location, safe filename, file readability/size, digest, package identity, version and signer again before installer hand-off.
+- Clear pending state by deleting only the exact trusted app-private FileProvider file; reject untrusted authorities and unsafe paths.
+- Retain an in-flight `DownloadSession` across Activity configuration changes. The worker owns application context and manifest inputs, not Activity/View references; a weak Activity reference is reattached to the recreated Activity. A true Activity finish requests cancellation; a configuration change does not.
+- Check cancellation after APK verification and before metadata persistence; if cancellation wins, discard only the exact new retained package and preserve previous pending state.
+- Added instrumentation test `activeDownloadWorkerSurvivesActivityConfigurationRecreation`, which blocks a synthetic worker, recreates the Activity, verifies the same session/worker remains attached and uncancelled, and then checks completion reaches the session.
+
+### Evidence and limitations
+- Installer source blob: `6f5944b5cfaa0f1a5a4258b6bcca96500c508ed6`.
+- Installer instrumentation test blob: `958e1df5e9e1dcec0a6e08af2e51773ade71ee16`.
+- JVM policy coverage includes official HTTPS endpoints and redirect policy, signed-manifest parsing and tamper rejection, digest checks, strict version upgrades, package/version policy and installer outcome reconciliation.
+- Instrumentation tests currently cover dashboard panels, persisted metadata/reopen recovery, in-flight worker continuity across Activity recreation, and exact trusted-file cleanup. They do not yet exercise the complete real DownloadManager network-failure/cancellation matrix on device.
+- Android 15 emulator run [#51856670491](https://github.com/PeareMichael/Syntax/actions/runs/51856670491) is active on the exact latest head. JVM tests, debug/instrumentation APK assembly, APK metadata/signature checks and artifact upload passed; the emulator instrumentation step is still in progress. Do not count it as passed until its test step completes successfully.
+- Physical Samsung Galaxy A14 / Android 15 validation remains outstanding. The retained non-configuration session is scoped to Activity configuration recreation; process-death continuity of an in-flight transfer is not claimed.
+
+### Current estimated progress (not acceptance sign-off)
+- A — recovery/map: 100%.
+- B — installer/updater: 72%.
+- C — full green-and-black UI: 38%.
+- D — existing plugin framework: 55%.
+- E — verification/acceptance: 30%.
+- F — complete APK: 0% (gated on A–E acceptance and explicit approval).
+- Overall estimated engineering progress: 46%.
+
+The approved browser and Installer & Updates layouts remain locked. No merge, production signing, release, publication, deployment or physical installation is included.
