@@ -93,3 +93,23 @@ The candidate repository must pin the exact accepted SYNTAX contract/fixture sna
 3. Reconcile all prior test claims with exact workflow run SHAs and reports.
 4. Map the candidate's reusable concepts to the browser-owned SYNTAX contract and fixtures.
 5. Produce a repository-selection recommendation and a no-cross-contamination branch strategy.
+
+
+---
+
+## 8. Correct Device 2 repository identified — 25 December 2026
+
+A fresh inventory of all repositories accessible to the owner identified the dedicated repository `PeareMichael/Syntax-plugin-foundation`.
+
+Observed GitHub state:
+- Repository exists and is owner-administered.
+- Default branch is `main`, but the Git repository is empty.
+- No commits, branches, pull requests, Actions runs or release history exist.
+- No source or workflows were created during this audit.
+
+**Selection:** `PeareMichael/Syntax-plugin-foundation` is selected as the clean Device 2 repository for SYNTAX plugin subsystem development. This selection is based on its explicit SYNTAX plugin-foundation identity and clean separation from the browser repository.
+
+**Important correction:** `PeareMichael/-Adim-diagnostics-plugin` is not the SYNTAX plugin workstream. It is an existing EXTENZA Admin Diagnostics project and remains read-only reference material only. The earlier candidate audit remains useful for documenting reusable concepts and incompatibilities, but it does not select that repository.
+
+**Next gate:** Device 1 must publish an accepted, immutable SYNTAX host contract/SDK and compatibility fixtures. Only then should Device 2 establish its first implementation baseline, pin that exact contract version, and begin plugin implementation. The two repositories remain independent; no shared working tree or uncontrolled contract edits.
+
