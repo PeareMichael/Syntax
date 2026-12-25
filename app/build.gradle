@@ -19,9 +19,9 @@ android {
    // path deliberately does not exist, so a release build fails closed.
    storeFile = new File(syntaxReleaseKeystorePath ?: "${buildDir}/missing-release-keystore.p12")
    storeType = 'PKCS12'
-   storePassword = System.getenv('SYNTAX_ANDROID_KEYSTORE_PASSWORD') ?: ''
-   keyAlias = System.getenv('SYNTAX_ANDROID_KEY_ALIAS') ?: ''
-   keyPassword = System.getenv('SYNTAX_ANDROID_KEY_PASSWORD') ?: ''
+   storePassword = System.getenv('SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD') ?: ''
+   keyAlias = System.getenv('SYNTAX_DEV_ANDROID_KEY_ALIAS') ?: ''
+   keyPassword = System.getenv('SYNTAX_DEV_ANDROID_KEY_PASSWORD') ?: ''
   }
  }
  buildTypes {
