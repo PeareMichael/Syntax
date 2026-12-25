@@ -18,7 +18,7 @@
 
 ## Hard blockers
 
-1. No production package-admission verifier: archive safety, full inventory/digest checks, publisher trust, signature verification, revocation and update provenance are still absent. The default composition root denies activation.
+1. No production package-admission integration or publisher trust implementation: the standalone ZIP verifier now checks archive safety, inventory and digests, but trusted key verification, revocation, update provenance and wiring into the install/runtime activation path are absent. The default composition root denies activation.
 2. The lifecycle composition root is not yet wired into MainActivity or PluginManagementActivity.
 3. Host panel and health providers remain injected host interfaces, not concrete browser UI/data integrations.
 4. CPU time quotas and automated hostile-script/flood/resource-exhaustion tests remain outstanding.
