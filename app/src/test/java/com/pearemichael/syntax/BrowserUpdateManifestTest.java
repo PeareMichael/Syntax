@@ -140,6 +140,24 @@ public final class BrowserUpdateManifestTest {
     }
 
     @Test
+    public void rejectsStringEncodedVersionCode() throws Exception {
+        JSONObject object = new JSONObject(validManifest());
+        object.put("versionCode", "2");
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(object.toString(), publicKey()));
+    }
+
+    @Test
+    public void rejectsVersionCodeOutsideSignedLongRange() throws Exception {
+        String oversized = signedManifest(BrowserUpdateManifest.EXPECTED_PACKAGE,
+            new java.math.BigInteger("9223372036854775808"), "0.2.0",
+            "https://github.com/PeareMichael/Syntax/releases/download/v0.2.0/syntax.apk",
+            "a".repeat(64));
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(oversized, publicKey()));
+    }
+
+    @Test
     public void rejectsNonPositiveVersionCodesEvenWhenSigned() throws Exception {
         String zero = signedManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, 0,
             "0.0.0", "https://github.com/PeareMichael/Syntax/releases/download/v0/syntax.apk",
