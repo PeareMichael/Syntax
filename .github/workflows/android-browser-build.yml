@@ -1,7 +1,5 @@
 name: SYNTAX Android browser debug build
 on:
- push:
-  branches: [implementation/android-browser-foundation]
  workflow_dispatch:
 permissions:
  contents: read
