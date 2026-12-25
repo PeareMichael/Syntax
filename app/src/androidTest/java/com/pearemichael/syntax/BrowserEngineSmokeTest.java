@@ -347,6 +347,10 @@ public final class BrowserEngineSmokeTest {
         assertThrows("Fractional version codes must be rejected rather than truncated",
             java.security.GeneralSecurityException.class,
             () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
+        json.put("versionCode", "2");
+        assertThrows("Version codes must be JSON numbers, not numeric strings",
+            java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(json.toString(), publicKey));
     }
 
     @Test
