@@ -261,3 +261,10 @@ Owner confirmed replacement secret updated after corrected 3072-bit key handoff.
 - Updated app-pinned `browser_update_public_key` on this branch; GitHub read-back exactly matches the locally derived public key (commit `d985145413a9876bc475fc8b1db8c9ffcc5bd89c`).
 - Android application signing identity unchanged. No APK build, release, or deployment performed.
 - Next gate: owner must replace GitHub Actions secret `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM` with the complete new PEM value, then rerun guarded preflight. Do not proceed to APK build until the preflight passes.
+
+
+## Latest owner-confirmed updater secret preflight trigger — 25 December 2026
+
+- Owner confirmed the latest supplied updater publisher private-key PEM has been saved in GitHub Actions secret `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM`.
+- Triggering the guarded updater publisher preflight only on this commit. It checks PEM parsing, exact match to the app-pinned public key, and RSA/SHA-256 signature verification of the updater canonical payload.
+- This trigger does not build or release an APK and does not upload key material.
