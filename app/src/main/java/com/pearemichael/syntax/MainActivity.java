@@ -47,6 +47,7 @@ public final class MainActivity extends Activity {
  private static final int REQUEST_INSTALL_PERMISSION=7103;
  private Uri pendingUpdateUri;
  private android.webkit.ValueCallback<Uri[]> pendingFileChooserCallback;
+ private WebView pendingFileChooserWebView;
  private static final int REQUEST_FILE_CHOOSER=7104;
  private android.webkit.PermissionRequest pendingMediaRequest;
  private WebView pendingMediaWebView;
@@ -264,8 +265,10 @@ public final class MainActivity extends Activity {
     if(pendingFileChooserCallback!=null){
      pendingFileChooserCallback.onReceiveValue(null);
      pendingFileChooserCallback=null;
+     pendingFileChooserWebView=null;
     }
     pendingFileChooserCallback=callback;
+    pendingFileChooserWebView=view;
     try{
      Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);
      picker.addCategory(Intent.CATEGORY_OPENABLE);
@@ -289,6 +292,7 @@ public final class MainActivity extends Activity {
      return true;
     }catch(android.content.ActivityNotFoundException|SecurityException|IllegalArgumentException error){
      pendingFileChooserCallback=null;
+     pendingFileChooserWebView=null;
      callback.onReceiveValue(null);
      Toast.makeText(MainActivity.this,"No compatible file picker is available.",
          Toast.LENGTH_SHORT).show();
@@ -587,6 +591,10 @@ public final class MainActivity extends Activity {
   int index=tabs.indexOf(crashed);
   if(index<0){crashed.destroy();return;}
   boolean wasActive=index==selectedTab;
+  if(pendingFileChooserWebView==crashed){
+   if(pendingFileChooserCallback!=null)pendingFileChooserCallback.onReceiveValue(null);
+   pendingFileChooserCallback=null;pendingFileChooserWebView=null;
+  }
   int oldId=crashed.getId();
   failedMainFrameLoads.remove(crashed);
   loadingTabs.remove(crashed);
@@ -752,6 +760,10 @@ public final class MainActivity extends Activity {
  private void closeTab(int index){
   if(index<0||index>=tabs.size())return;
   WebView removed=tabs.remove(index);
+  if(pendingFileChooserWebView==removed){
+   if(pendingFileChooserCallback!=null)pendingFileChooserCallback.onReceiveValue(null);
+   pendingFileChooserCallback=null;pendingFileChooserWebView=null;
+  }
   tabUrls.remove(index);
   tabLoaded.remove(index);
   failedMainFrameLoads.remove(removed);
@@ -906,6 +918,7 @@ public final class MainActivity extends Activity {
   if(requestCode==REQUEST_FILE_CHOOSER){
    android.webkit.ValueCallback<Uri[]> callback=pendingFileChooserCallback;
    pendingFileChooserCallback=null;
+   pendingFileChooserWebView=null;
    if(callback!=null){
     Uri[] results=resultCode==RESULT_OK
         ?WebChromeClient.FileChooserParams.parseResult(resultCode,data):null;
@@ -1091,10 +1104,8 @@ public final class MainActivity extends Activity {
   super.onSaveInstanceState(out);
  }
  @Override protected void onDestroy(){
-  if(pendingFileChooserCallback!=null){
-   pendingFileChooserCallback.onReceiveValue(null);
-   pendingFileChooserCallback=null;
-  }
+  if(pendingFileChooserCallback!=null)pendingFileChooserCallback.onReceiveValue(null);
+  pendingFileChooserCallback=null;pendingFileChooserWebView=null;
   if(pendingMediaDialog!=null){pendingMediaDialog.dismiss();pendingMediaDialog=null;}
   if(pendingLocationDialog!=null){pendingLocationDialog.dismiss();pendingLocationDialog=null;}
   if(pendingMediaRequest!=null){pendingMediaRequest.deny();pendingMediaRequest=null;}
