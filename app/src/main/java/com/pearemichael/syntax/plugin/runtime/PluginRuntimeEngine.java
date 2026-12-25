@@ -7,4 +7,5 @@ public interface PluginRuntimeEngine {
     void stop(JSONObject lifecycleStop)throws Exception;
     void terminate();
     boolean isTerminated();
+    default void setTerminationListener(Runnable listener) { }
 }

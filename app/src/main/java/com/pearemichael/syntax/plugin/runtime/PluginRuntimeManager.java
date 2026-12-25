@@ -48,6 +48,7 @@ public final class PluginRuntimeManager {
                 throw new SecurityException("Package entry point failed admission checks");
             engine=factory.create(id,dir,entry);if(engine==null)throw new IllegalStateException("No runtime engine");
             RuntimeHandle handle=new RuntimeHandle(id,engine,session);
+            engine.setTerminationListener(()->onEngineTerminated(handle));
             engine.start(request->broker.dispatch(session,request),startEvent(record,broker.grantedCapabilities(id),session));
             if(engine.isTerminated())throw new IllegalStateException("Runtime terminated during startup");
             active=handle;return handle;
@@ -64,6 +65,7 @@ public final class PluginRuntimeManager {
     public synchronized void onPermissionRevoked(String id,String capability){if(active!=null&&active.pluginId.equals(id))stop("permission_revoked");}
     public synchronized void onHostShutdown(){stop("host_shutdown");}
     public synchronized void onUpdatePending(String id){if(active!=null&&active.pluginId.equals(id))stop("update");}
+    private synchronized void onEngineTerminated(RuntimeHandle handle){if(active==handle){active=null;broker.closeSession(handle.session);}}
     public synchronized boolean hasActiveRuntime(){return active!=null;}
     public synchronized String activePluginId(){return active==null?null:active.pluginId;}
     private static JSONObject startEvent(PluginRecord r,org.json.JSONArray grants,PluginHostBroker.Session s)throws JSONException{

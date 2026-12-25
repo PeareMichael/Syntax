@@ -16,7 +16,8 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 /** AndroidX JavaScriptSandbox adapter. Requires a separate trusted package-admission verifier. */
@@ -54,10 +55,14 @@ public final class AndroidXJavaScriptRuntimeFactory implements PluginRuntimeMana
         private final JavaScriptSandbox sandbox;
         private final JavaScriptIsolate isolate;
         private final File entryPoint;
-        private final ExecutorService messages=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"syntax-plugin-broker");t.setDaemon(true);return t;});
+        private final ExecutorService messages=new ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(16),r->{Thread t=new Thread(r,"syntax-plugin-broker");t.setDaemon(true);return t;},(task,executor)->{if(!terminated)terminate();});
         private volatile MessagePort port;
         private volatile boolean terminated;
-        Engine(JavaScriptSandbox sandbox,JavaScriptIsolate isolate,File entryPoint){this.sandbox=sandbox;this.isolate=isolate;this.entryPoint=entryPoint;}
+        private volatile Runnable terminationListener;
+        Engine(JavaScriptSandbox sandbox,JavaScriptIsolate isolate,File entryPoint){this.sandbox=sandbox;this.isolate=isolate;this.entryPoint=entryPoint;
+            isolate.addOnTerminatedCallback(messages,info->{terminated=true;MessagePort current=port;port=null;if(current!=null)try{current.close();}catch(RuntimeException ignored){}Runnable callback=terminationListener;if(callback!=null)callback.run();});
+        }
+        @Override public void setTerminationListener(Runnable listener){terminationListener=listener;if(terminated&&listener!=null)listener.run();}
 
         @Override public synchronized void start(HostChannel host,JSONObject lifecycleStart)throws Exception{
             if(terminated||port!=null)throw new IllegalStateException("Runtime already started or terminated");

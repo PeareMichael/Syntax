@@ -117,6 +117,8 @@ public final class PluginHostRuntimeTest {
         public void start(HostChannel h,JSONObject event){channel=h;}
         public void stop(JSONObject event){terminated=true;}
         public void terminate(){terminated=true;}
+        public void setTerminationListener(Runnable listener){terminationListener=listener;}
+        void crash(){terminated=true;if(terminationListener!=null)terminationListener.run();}
         public boolean isTerminated(){return terminated;}
     }
 
@@ -151,5 +153,16 @@ public final class PluginHostRuntimeTest {
         Files.createSymbolicLink(new File(packageRoot,ID).toPath(),outside.toPath());
         PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new File(path,"entry.js"),(id,path,entry)->new FakeEngine(),packageRoot,100);
         try{assertThrows(SecurityException.class,()->manager.start(ID));}finally{delete(outside);}
+    }
+
+    @Test public void runtimeCrashClosesBrokerSessionAndReleasesLifecycleSlot()throws Exception{
+        File pkg=new File(packageRoot,ID);assertTrue(pkg.mkdirs()||pkg.isDirectory());
+        Files.write(new File(pkg,"entry.js").toPath(),"globalThis.__syntaxOnLifecycleEvent = function(e) {};".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        final FakeEngine[] engine=new FakeEngine[1];
+        PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new File(path,"entry.js"),(id,path,entry)->{engine[0]=new FakeEngine();return engine[0];},packageRoot,100);
+        manager.start(ID);assertTrue(manager.hasActiveRuntime());
+        engine[0].crash();assertFalse(manager.hasActiveRuntime());assertNull(manager.activePluginId());
+        JSONObject denied=engine[0].channel.request(request("r-000001","health.summary.read",new JSONObject()));
+        assertEquals("SESSION_CLOSED",denied.getJSONObject("error").getString("code"));
     }
 }
