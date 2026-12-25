@@ -287,7 +287,7 @@ public final class MainActivity extends Activity {
          params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
      startActivityForResult(picker,REQUEST_FILE_CHOOSER);
      return true;
-    }catch(android.content.ActivityNotFoundException|SecurityException error){
+    }catch(android.content.ActivityNotFoundException|SecurityException|IllegalArgumentException error){
      pendingFileChooserCallback=null;
      callback.onReceiveValue(null);
      Toast.makeText(MainActivity.this,"No compatible file picker is available.",
