@@ -51,6 +51,7 @@ public final class MainActivity extends Activity {
  private Thread updateDownloadWorker;
  private long pendingUpdateVersionCode;
  private String pendingUpdateVersionName;
+ private long pendingUpdateGeneration;
  private android.webkit.ValueCallback<Uri[]> pendingFileChooserCallback;
  private WebView pendingFileChooserWebView;
  private static final int REQUEST_FILE_CHOOSER=7104;
@@ -194,6 +195,7 @@ public final class MainActivity extends Activity {
       .load(BrowserPreferences.getHomePage(this));
   for(int i=0;i<session.urls.size();i++) createTab(session.urls.get(i),false);
   switchTab(session.selectedIndex);
+  restoreVerifiedUpdate();
  }
 
  private void configureBrowser(WebView target){
