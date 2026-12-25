@@ -238,3 +238,13 @@ The updater publisher RSA identity is separate from Android APK signing and any 
 
 
 Preflight trigger commit: publisher-key rotation is installed and the owner has confirmed the matching GitHub Actions secret was updated. Run the guarded signing preflight only; no APK build or release.
+
+
+## Corrected updater key generation — 25 December 2026
+
+- The first replacement PEM value supplied during handoff failed the guarded OpenSSL parser. It must not be used.
+- Generated a new 3072-bit RSA key pair using OpenSSL; private-key self-check passed.
+- Installed the newly derived public key in `browser_update_public_key` in `app/src/main/res/values/strings.xml`.
+- Commit: `3e86bad15b7062e1616556091de4709ce1e071a2`; read-back confirmed the pinned value exactly matches the newly generated public key.
+- Android app-signing identity remains unchanged. No APK build/release was run.
+- Owner must replace the Actions secret `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM` with the complete latest PKCS#8 PEM handoff. After the owner confirms, trigger guarded preflight. Do not treat earlier key handoffs as valid.
