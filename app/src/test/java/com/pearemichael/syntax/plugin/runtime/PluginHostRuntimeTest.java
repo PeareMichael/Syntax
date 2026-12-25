@@ -1,0 +1,121 @@
+package com.pearemichael.syntax.plugin.runtime;
+
+import static org.junit.Assert.*;
+import com.pearemichael.syntax.plugin.*;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import java.io.File;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Collections;
+
+public final class PluginHostRuntimeTest {
+    private File dir,packageRoot;
+    private LocalPluginRepository repository;
+    private LocalPluginPermissionStore store;
+    private PluginPermissionManager permissions;
+    private PluginHostBroker broker;
+    private static final String ID="example.diagnostics";
+
+    @Before public void setUp()throws Exception{
+        dir=Files.createTempDirectory("syntax-runtime").toFile();
+        packageRoot=new File(dir,"packages");assertTrue(packageRoot.mkdirs());
+        repository=new LocalPluginRepository(dir);store=new LocalPluginPermissionStore(dir);
+        permissions=new PluginPermissionManager(repository,store);
+        repository.put(new PluginRecord(ID,"com.example.diagnostics","Diagnostics","1.0.0","", "",
+            Arrays.asList("ui.panel.present","health.summary.read","storage.private"),PluginRecord.State.ENABLED));
+        permissions.recordExplicitDecision(ID,"health.summary.read",true);
+        permissions.recordExplicitDecision(ID,"ui.panel.present",true);
+        permissions.recordExplicitDecision(ID,"storage.private",true);
+        broker=new PluginHostBroker(repository,permissions,(plugin,title,body,severity)->"panel-1",
+            plugin->new JSONObject().put("schemaVersion",1).put("checkedAt","2026-12-25T12:00:00Z")
+                .put("overallStatus","ok").put("subsystems",new JSONArray().put(new JSONObject().put("id","browser").put("status","ok"))),
+            new FilePluginPrivateStorage(dir));
+    }
+    @After public void tearDown()throws Exception{delete(dir);}
+    private static void delete(File f)throws Exception{if(f==null||!f.exists())return;File[] c=f.listFiles();if(c!=null)for(File x:c)delete(x);Files.deleteIfExists(f.toPath());}
+    private static JSONObject request(String id,String method,JSONObject params)throws Exception{
+        return new JSONObject().put("protocol",PluginHostBroker.PROTOCOL).put("type","request").put("id",id).put("method",method).put("params",params);
+    }
+    private static JSONObject panelParams()throws Exception{return new JSONObject().put("title","Diagnostics").put("body","Done").put("severity","info").put("actions",new JSONArray());}
+
+    @Test public void brokerBindsSessionChecksGrantAndCorrelatesResponses()throws Exception{
+        PluginHostBroker.Session session=broker.openSession(ID);
+        JSONObject response=broker.dispatch(session,request("r-000001","health.summary.read",new JSONObject()));
+        assertTrue(response.getBoolean("ok"));assertEquals("r-000001",response.getString("id"));
+        assertEquals("ok",response.getJSONObject("result").getString("overallStatus"));
+        assertFalse(broker.dispatch(session,request("r-000001","health.summary.read",new JSONObject())).getBoolean("ok"));
+        broker.closeSession(session);
+        assertEquals("PERMISSION_DENIED",broker.dispatch(session,request("r-000002","health.summary.read",new JSONObject())).getJSONObject("error").getString("code"));
+    }
+    @Test public void brokerDeniesMissingUndeclaredAndRevokedCapabilities()throws Exception{
+        PluginHostBroker.Session session=broker.openSession(ID);
+        permissions.revoke(ID,"health.summary.read");
+        JSONObject denied=broker.dispatch(session,request("r-000001","health.summary.read",new JSONObject()));
+        assertEquals("PERMISSION_DENIED",denied.getJSONObject("error").getString("code"));
+        JSONObject unknown=broker.dispatch(session,request("r-000002","filesystem.read",new JSONObject()));
+        assertEquals("UNKNOWN_METHOD",unknown.getJSONObject("error").getString("code"));
+    }
+    @Test public void panelIsBoundedAndCannotRequestActions()throws Exception{
+        PluginHostBroker.Session session=broker.openSession(ID);
+        JSONObject ok=broker.dispatch(session,request("r-000001","ui.panel.present",panelParams()));
+        assertEquals("panel-1",ok.getJSONObject("result").getString("panelId"));
+        JSONObject bad=panelParams();bad.put("actions",new JSONArray().put("delete"));
+        assertEquals("INVALID_PARAMS",broker.dispatch(session,request("r-000002","ui.panel.present",bad)).getJSONObject("error").getString("code"));
+    }
+    @Test public void storageIsPluginNamespacedAndQuotaBounded()throws Exception{
+        FilePluginPrivateStorage storage=new FilePluginPrivateStorage(dir);
+        storage.put(ID,"note",new JSONObject().put("text","hello"));
+        assertEquals("hello",storage.get(ID,"note").getJSONObject("value").getString("text"));
+        assertFalse(storage.get("another.plugin","note").getBoolean("found"));
+        assertEquals(true,storage.delete(ID,"note").getBoolean("deleted"));
+        assertThrows(IllegalArgumentException.class,()->storage.put(ID,"../escape","x"));
+        char[] large=new char[17000];Arrays.fill(large,'x');
+        assertThrows(java.io.IOException.class,()->storage.put(ID,"large",new String(large)));
+    }
+    @Test public void runtimeManagerStartsOneEnabledPluginAndStopsIt()throws Exception{
+        File pkg=new File(packageRoot,ID);assertTrue(pkg.mkdirs());
+        final PluginRuntimeEngine[] engineRef=new PluginRuntimeEngine[1];
+        PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->{
+            assertEquals(ID,id);assertEquals(pkg.getCanonicalFile(),path);
+            engineRef[0]=new FakeEngine();return engineRef[0];
+        },packageRoot,100);
+        PluginRuntimeManager.RuntimeHandle handle=manager.start(ID);
+        assertEquals(ID,handle.pluginId);assertTrue(manager.hasActiveRuntime());
+        assertThrows(IllegalStateException.class,()->manager.start(ID));
+        assertTrue(manager.stop("user_disabled"));assertFalse(manager.hasActiveRuntime());
+        assertTrue(engineRef[0].isTerminated());assertFalse(manager.stop("user_disabled"));
+    }
+    @Test public void runtimeManagerRejectsDisabledPluginsAndUnadmittedPaths()throws Exception{
+        repository.put(repository.get(ID).withState(PluginRecord.State.INSTALLED_DISABLED));
+        PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new FakeEngine(),packageRoot,100);
+        assertThrows(SecurityException.class,()->manager.start(ID));
+    }
+    @Test public void runtimeManagerPublishesOnlyExplicitV1Grants()throws Exception{
+        File pkg=new File(packageRoot,ID);assertTrue(pkg.mkdirs());
+        final JSONObject[] start=new JSONObject[1];
+        PluginRuntimeManager manager=new PluginRuntimeManager(repository,broker,(id,path)->new PluginRuntimeEngine(){
+            boolean terminated;
+            public void start(HostChannel host,JSONObject event)throws Exception{start[0]=event;}
+            public void stop(JSONObject event){terminated=true;}
+            public void terminate(){terminated=true;}
+            public boolean isTerminated(){return terminated;}
+        },packageRoot,100);
+        manager.start(ID);
+        JSONArray grants=start[0].getJSONObject("params").getJSONArray("grantedCapabilities");
+        assertEquals(3,grants.length());
+        assertEquals("health.summary.read",grants.getJSONObject(0).getString("id"));
+        manager.onPermissionRevoked(ID,"health.summary.read");
+        assertFalse(manager.hasActiveRuntime());
+    }
+    private static final class FakeEngine implements PluginRuntimeEngine{
+        boolean terminated;HostChannel channel;
+        public void start(HostChannel h,JSONObject event){channel=h;}
+        public void stop(JSONObject event){terminated=true;}
+        public void terminate(){terminated=true;}
+        public boolean isTerminated(){return terminated;}
+    }
+}
