@@ -215,3 +215,12 @@ The updater publisher RSA identity is separate from Android APK signing and any 
 - Updater publisher preflight [51821543662](https://github.com/PeareMichael/Syntax/actions/runs/51821543662) failed safely: the repository secret exists but its value does not contain a complete PEM private key. The workflow did not print the value and cleaned its temporary key file.
 - **Current blocker:** replace the value of `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY_PEM` with the complete unencrypted private-key PEM contents, including the matching PRIVATE KEY BEGIN/END lines. The filename, public key, or a redacted placeholder is not a valid value. Then rerun the guarded preflight.
 - Do not generate a new publisher identity or change the pinned public key unless the original private key is genuinely unavailable and the owner explicitly confirms a key rotation.
+
+
+## Publisher preflight retry — 25 December 2026
+
+- Retried the failed publisher preflight run [51821543662](https://github.com/PeareMichael/Syntax/actions/runs/51821543662) after the owner indicated they would re-enter the repository secret.
+- Latest attempt job ID: `160212725538`; the key-validation step failed again at `openssl pkey -in ... -check -noout` with “Could not read key”. The secret value remained masked and was not printed. Temporary key material was removed by the workflow cleanup step.
+- This confirms the current secret value is still not parseable as an unencrypted PEM private key. Presence/header validation alone is insufficient.
+- Do not attempt manifest signing, create a release, or build another APK on the basis of this failed check. Do not generate a replacement key or change the pinned public key without explicit owner approval for key rotation.
+- Next action: owner must replace the secret value with the complete original `SYNTAX_UPDATE_PUBLISHER_PRIVATE_KEY.pem` file contents, preserving the actual PEM body and matching END line. The illustrative placeholder text is not valid key material. Then rerun this preflight.
