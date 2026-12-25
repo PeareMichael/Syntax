@@ -140,6 +140,19 @@ public final class BrowserUpdateManifestTest {
     }
 
     @Test
+    public void acceptsApkSizeLimitBoundary() {
+        assertTrue(BrowserUpdateManifest.isWithinApkSizeLimit(0L));
+        assertTrue(BrowserUpdateManifest.isWithinApkSizeLimit(BrowserUpdateManifest.MAX_APK_BYTES));
+    }
+
+    @Test
+    public void rejectsNegativeAndOversizedApkLengths() {
+        assertFalse(BrowserUpdateManifest.isWithinApkSizeLimit(-1L));
+        assertFalse(BrowserUpdateManifest.isWithinApkSizeLimit(
+            BrowserUpdateManifest.MAX_APK_BYTES + 1L));
+    }
+
+    @Test
     public void rejectsStringEncodedVersionCode() throws Exception {
         JSONObject object = new JSONObject(validManifest());
         object.put("versionCode", "2");
