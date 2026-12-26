@@ -105,6 +105,15 @@ function main() {
     console.log(`PASS independent semantic fixture schema acceptance: ${relative}`);
   }
 
+  for (const item of fixtureSet.publisherBindingFixtures || []) {
+    assertValid(validators.manifest, loadJson(item.manifest), item.manifest);
+    assertValid(validators.publisher, loadJson(item.publisherStatement), item.publisherStatement);
+    if (!["match", "reject"].includes(item.expected)) {
+      throw new Error(`Unknown publisher binding expectation for ${item.id}`);
+    }
+    console.log(`PASS independent publisher-binding fixture schemas: ${item.id}`);
+  }
+
   console.log(
     "PASS independent Ajv cross-check: schema/fixture outcomes only; " +
     "no duplicate-key parser, semantic rules, ZIP parser, trust, runtime or device claim"
