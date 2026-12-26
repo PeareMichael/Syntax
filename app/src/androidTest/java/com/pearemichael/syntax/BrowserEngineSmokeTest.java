@@ -291,7 +291,7 @@ public final class BrowserEngineSmokeTest {
     }
 
     @Test
-    public void greenBlackThemeTokensMeetTextAndControlContrastBaselines() {
+    public void greenBlackThemeTokensMeetTextAndControlContrastBaselines() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         int surface = context.getResources().getColor(R.color.syntax_surface);
         int background = context.getResources().getColor(R.color.syntax_background);
@@ -299,6 +299,18 @@ public final class BrowserEngineSmokeTest {
         int muted = context.getResources().getColor(R.color.syntax_muted);
         int text = context.getResources().getColor(R.color.syntax_text);
         int green = context.getResources().getColor(R.color.syntax_green);
+
+        assertThemeConstant(MainActivity.class, "BG", background);
+        assertThemeConstant(MainActivity.class, "SURFACE", surface);
+        assertThemeConstant(MainActivity.class, "GREEN", green);
+        assertThemeConstant(MainActivity.class, "GREEN_DARK", outline);
+        assertThemeConstant(MainActivity.class, "TEXT", text);
+        assertThemeConstant(InstallerActivity.class, "BG", background);
+        assertThemeConstant(InstallerActivity.class, "SURFACE", surface);
+        assertThemeConstant(InstallerActivity.class, "GREEN", green);
+        assertThemeConstant(InstallerActivity.class, "GREEN_DARK", outline);
+        assertThemeConstant(InstallerActivity.class, "TEXT", text);
+        assertThemeConstant(InstallerActivity.class, "MUTED", muted);
 
         assertTrue("Outlined controls should meet the 3:1 non-text contrast baseline",
             contrastRatio(outline, surface) >= 3.0);
@@ -308,6 +320,14 @@ public final class BrowserEngineSmokeTest {
             contrastRatio(text, background) >= 4.5);
         assertTrue("Green accent controls should meet the 3:1 non-text contrast baseline",
             contrastRatio(green, surface) >= 3.0);
+    }
+
+    private static void assertThemeConstant(Class<?> owner, String name, int expected)
+            throws Exception {
+        java.lang.reflect.Field field = owner.getDeclaredField(name);
+        field.setAccessible(true);
+        assertEquals(owner.getSimpleName() + "." + name + " should match the shared theme token",
+            expected, field.getInt(null));
     }
 
     private static double contrastRatio(int foreground, int background) {
