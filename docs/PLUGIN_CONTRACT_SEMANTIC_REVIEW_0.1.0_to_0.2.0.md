@@ -120,7 +120,15 @@ Inspected:
 
 The 0.2.0 Python validator contains explicit diagnostics checks for capability declaration/default-deny behaviour, method/result correspondence and rejection of report-data leakage. The Ajv runner includes the four new diagnostics fixtures in its positive schema fixture set. The workflow is credential-free for validation (read-only repository permission; pinned validator packages) and has a `workflow_dispatch` trigger.
 
-No successful CI run was available in the current execution evidence, and no workflow-dispatch action is available through the connected GitHub interface in this session. Therefore no Python/Ajv/ZIP-probe pass is claimed. JSON artifacts and selected fixture shapes were parsed and inspected during this review; this is not a substitute for executing the pinned validators.
+The pinned validators and archive reference pipeline have now been executed successfully:
+
+- Host authority run [51708715008](https://github.com/PeareMichael/Syntax/actions/runs/51708715008) passed on exact source commit `293baa3555d3292b93427fbc203b01d3415c805f`.
+- Device 2 independent copied-snapshot run [51709366395](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/51709366395) passed on branch `contract/0.2.0-draft-snapshot`, head `1f9d3233befd44851fcf4e8e934891b8f6a022ea`.
+- Python validator reported 82 passing checks, including schema meta-validation, semantic and protocol checks, strict JSON parsing, publisher digest binding, diagnostics data-boundary checks, six RFC 8785 reference vectors and 26 RFC 8785 number vectors.
+- Independent Ajv 8.17.1 / ajv-formats 3.0.1 passed the four Draft 2020-12 meta-schema checks, catalogue schema, 10 positive fixtures, 3 negative fixtures, six RFC 8785 reference vectors and 26 number vectors. The Python and JavaScript canonicalizers also matched on the cross-language vector.
+- The deterministic hostile ZIP generator produced all 44 indexed archives twice and hash-compared each pair. Commons Compress 1.28.0 rejected 28 structural cases and deferred 16 to package-stage validation; the package-stage reference validator rejected all 16, including two streaming-stage cases. The positive control passed.
+
+This is contract/reference evidence only. The package-stage verifier is a test stub; no real signature verification, production parser/extraction, plugin execution, production broker, Android runtime or device security claim is established.
 
 Important limits: no cryptographic publisher trust, production ZIP parser, runtime sandbox, broker enforcement, Android UI, physical-device evidence or app-level integration is validated by the contract review.
 
@@ -157,8 +165,8 @@ No JVM module or production dependency has been added in this documentation incr
 - [x] Review diagnostics privacy and host-owned UI constraints.
 - [x] Compare fixture-set inventories and added diagnostics/JCS/hostile-archive coverage.
 - [x] Select one exact, reproducible candidate pin for JVM consumer preparation.
-- [ ] Execute pinned Python and Ajv validators.
-- [ ] Execute hostile ZIP corpus/probe.
+- [x] Execute pinned Python and Ajv validators; 82 Python checks and independent Ajv schema/fixture/JCS checks passed.
+- [x] Execute hostile ZIP corpus/probe; 44 deterministic vectors generated and checked, 28 structural and 16 package-stage rejections passed.
 - [ ] Complete owner threat/privacy review and accept or reject 0.2.0 migration.
 - [ ] Implement isolated JVM consumer and tests against the selected test-harness pin.
 - [ ] Cross-repository artifact-consumption gate and independent review.
