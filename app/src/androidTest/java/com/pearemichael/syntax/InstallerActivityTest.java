@@ -516,20 +516,27 @@ public final class InstallerActivityTest {
             assertFalse("The worker should not be cancelled before the user cancellation action",
                 session.isCancelRequested());
 
-            TextView cancelControl = findText(
-                recreated.findViewById(android.R.id.content), "Cancel download");
+            TextView[] cancelControlReference = new TextView[1];
+            instrumentation.runOnMainSync(() -> cancelControlReference[0] = findText(
+                recreated.findViewById(android.R.id.content), "Cancel download"));
+            TextView cancelControl = cancelControlReference[0];
             assertNotNull("Recreated dashboard should expose its active cancel control", cancelControl);
+            int[] cancelControlSize = new int[2];
             long layoutDeadline = System.currentTimeMillis() + 5000L;
-            while ((cancelControl.getWidth() <= 0 || cancelControl.getHeight() <= 0)
-                    && System.currentTimeMillis() < layoutDeadline) {
+            do {
+                instrumentation.runOnMainSync(() -> {
+                    cancelControlSize[0] = cancelControl.getWidth();
+                    cancelControlSize[1] = cancelControl.getHeight();
+                });
+                if (cancelControlSize[0] > 0 && cancelControlSize[1] > 0) break;
                 instrumentation.waitForIdleSync();
                 Thread.sleep(25L);
-            }
+            } while (System.currentTimeMillis() < layoutDeadline);
             instrumentation.runOnMainSync(() -> {
                 int minimumTouchTarget = Math.round(
                     48f * context.getResources().getDisplayMetrics().density);
                 assertTrue("Active cancel control should be laid out before size acceptance",
-                    cancelControl.getWidth() > 0 && cancelControl.getHeight() > 0);
+                    cancelControlSize[0] > 0 && cancelControlSize[1] > 0);
                 assertTrue("Active cancel control should be visible", cancelControl.isShown());
                 assertTrue("Active cancel control should be enabled", cancelControl.isEnabled());
                 assertTrue("Active cancel control should be clickable", cancelControl.isClickable());
