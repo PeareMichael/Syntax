@@ -2,6 +2,9 @@ name: SYNTAX personal-use signed release APK (Goal 0 validation)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/installer-retained-state-lifecycle
 permissions:
   contents: read
 concurrency:
