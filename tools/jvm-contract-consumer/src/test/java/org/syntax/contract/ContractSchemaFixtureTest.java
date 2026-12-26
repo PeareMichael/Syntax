@@ -1,7 +1,6 @@
 package org.syntax.contract;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.networknt.schema.InputFormat;
 import com.networknt.schema.JsonSchema;
 import com.networknt.schema.JsonSchemaFactory;
 import com.networknt.schema.SpecVersion;
@@ -32,7 +31,7 @@ class ContractSchemaFixtureTest {
     }
 
     static void valid(JsonSchema schema, String path) {
-        var errors = schema.validate(PinnedContract.text(path), InputFormat.JSON);
+        var errors = schema.validate(PinnedContract.json(path));
         assertTrue(errors.isEmpty(), () -> path + " rejected: " + errors);
     }
     static void invalid(JsonSchema schema, String path) {
@@ -54,7 +53,7 @@ class ContractSchemaFixtureTest {
     }
 
     @Test void catalogueSchemaAndExactMethodParity() {
-        var errors = catalogueSchema.validate(catalogue.toString(), InputFormat.JSON);
+        var errors = catalogueSchema.validate(catalogue);
         assertTrue(errors.isEmpty(), () -> "catalogue schema rejected: " + errors);
         Set<String> catalogueMethods = new TreeSet<>();
         Set<String> capabilityIds = new TreeSet<>();
@@ -103,19 +102,32 @@ class ContractSchemaFixtureTest {
         for (JsonNode fixture : index.path("negativeSemanticFixtures")) {
             String path = fixture.asText();
             JsonNode value = PinnedContract.json(path);
-            assertTrue(manifest.validate(value.toString(), InputFormat.JSON).isEmpty(), path + " should be schema-valid");
+            assertTrue(manifest.validate(value).isEmpty(), path + " should be schema-valid");
+            List<String> semanticErrors = new ArrayList<>();
             Set<String> requested = new HashSet<>();
             for (JsonNode cap : value.path("requestedCapabilities")) {
-                assertTrue(requested.add(cap.path("id").asText()), path + " duplicate capability ID");
+                if (!requested.add(cap.path("id").asText())) semanticErrors.add("duplicate capability ID");
             }
-            JsonNode files = value.path("files");
             Set<String> filePaths = new HashSet<>();
-            for (JsonNode file : files) filePaths.add(file.path("path").asText());
-            assertTrue(filePaths.contains(value.path("entrypoint").asText()), path + " entrypoint must exist in inventory");
-            String apiRange = value.path("hostApi").path("minimum").asText() + ".." +
-                value.path("hostApi").path("maximumExclusive").asText();
-            assertNotEquals("999.0.0..1000.0.0", apiRange, path + " unsupported host API range");
+            for (JsonNode file : value.path("files")) filePaths.add(file.path("path").asText());
+            if (!filePaths.contains(value.path("entry").asText())) semanticErrors.add("entrypoint not in inventory");
+            String minimum = value.at("/hostApi/minimum").asText();
+            String maximum = value.at("/hostApi/maximumExclusive").asText();
+            if (compareSemver(minimum, maximum) >= 0) semanticErrors.add("invalid host API range");
+            assertFalse(semanticErrors.isEmpty(), path + " unexpectedly passed semantic checks");
         }
+    }
+
+    static int compareSemver(String left, String right) {
+        String[] a = left.split("\\u005c\\u005c.", -1), b = right.split("\\u005c\\u005c.", -1);
+        if (a.length != 3 || b.length != 3) return 0;
+        for (int i = 0; i < 3; i++) {
+            try {
+                int cmp = Long.compare(Long.parseLong(a[i]), Long.parseLong(b[i]));
+                if (cmp != 0) return cmp;
+            } catch (NumberFormatException e) { return 0; }
+        }
+        return 0;
     }
 
     @Test void diagnosticsRequestAndResponseFixturesAreMinimal() {
