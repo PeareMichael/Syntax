@@ -142,6 +142,7 @@ public final class InstallerDashboardAcceptanceTest {
 
                 Button backToOverview = findButton(securityRoot, "Back to overview");
                 assertNotNull("Security panel should provide a return path", backToOverview);
+                assertAccessibleInstallerControl(backToOverview, "Back to overview", true);
                 assertMinimumTouchTarget(context, backToOverview, "Back to overview");
                 assertTrue("Security panel should return to Overview", backToOverview.performClick());
                 Button restoredOverview = findButtonByDescription(
@@ -212,8 +213,10 @@ public final class InstallerDashboardAcceptanceTest {
         assertNotNull(label + " should have layout parameters", view.getLayoutParams());
         int minimum = Math.round(48f * context.getResources().getDisplayMetrics().density);
         int configuredHeight = view.getLayoutParams().height;
-        int actualWidth = view.getLayoutParams().width > 0
-            ? view.getLayoutParams().width : view.getMeasuredWidth();
+        int configuredWidth = view.getLayoutParams().width;
+        int actualWidth = configuredWidth > 0 ? configuredWidth
+            : configuredWidth == ViewGroup.LayoutParams.MATCH_PARENT && view.getParent() instanceof View
+                ? ((View) view.getParent()).getMeasuredWidth() : view.getMeasuredWidth();
         assertTrue(label + " should provide at least a 48dp touch-target height",
             configuredHeight >= minimum);
         assertTrue(label + " should provide at least a 48dp touch-target width",
