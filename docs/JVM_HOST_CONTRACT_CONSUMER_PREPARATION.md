@@ -1,6 +1,6 @@
 # JVM Host Contract Consumer — Preparation Plan
 
-**Status:** Prepared design; implementation not started  
+**Status:** Initial isolated test-only consumer implemented; execution evidence pending  
 **Selected test-harness pin:** `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`  
 **Contract:** `syntax.plugin-host 0.2.0-draft` / Host API `1.1.0`  
 **Production host migration:** Not accepted; the 0.1.0 host baseline remains unchanged.
@@ -12,25 +12,38 @@ The consumer must refuse to run unless the checkout is exactly `d2ad1276fc4633f0
 - `contracts/host-contract.json`: `c51570073d5c203ca487093b20516d99e6742e97`
 - `contracts/plugin-capabilities.json`: `e19afc4901904523f428f039ab697fdc62e4c095`
 - `contracts/fixtures/fixture-set.json`: `6cd090451842b570551f11acedbfa0e1605712de`
-- `schemas/plugin-protocol.schema.json`: `08988e57d58188472bba827dac1c1185931d062`
+- `schemas/plugin-protocol.schema.json`: `08988e57d58188472bba827dac1c118aa0d803e0`
 - `schemas/plugin-capability-catalogue.schema.json`: `304502f5aecf701f39c58439dfda49576a1b7a7c`
 
 A changed SHA, version, missing fixture or unknown schema must fail closed. No branch name or latest-tag lookup may replace the immutable pin.
 
 ## Module boundary
 
-Create a standalone JVM-only test module under `tools/jvm-contract-consumer/`. It must not be included in the Android app runtime, alter the browser/installer UI, or change the app's Gradle dependency graph. Pin all test dependencies and validator versions. The module must be runnable without Android SDK, device access, signing credentials or release secrets.
+The standalone JVM-only test module lives under `tools/jvm-contract-consumer/`. It is deliberately not included in `settings.gradle`, the Android app runtime, production source sets or the app dependency graph. Its pinned test dependencies and validator versions allow it to run without Android SDK, device access, signing credentials or release secrets.
 
-## Consumer layers
+## Initial implementation
 
-1. **Snapshot loader:** verify commit and blob SHA allowlist; load descriptor, schemas, catalogue and fixture index.
-2. **Schema validator:** Draft 2020-12 meta-schema validation and fixture validation; strict format checking.
-3. **Contract parity checker:** compare protocol request method enum, capability catalogue methods, capability IDs, lifecycle capability enums, and descriptor versions.
-4. **Protocol model:** typed request, success/error response and lifecycle event parsing with unknown-field rejection.
-5. **Session simulator:** outstanding request map keyed by session + ID; method/result correlation; duplicate, late, unsolicited and cross-session response rejection.
-6. **Capability simulator:** manifest declaration + explicit grant required; default deny; dispatch-time revocation checked before invocation. Clearly marked simulation only.
-7. **Diagnostics simulator:** foreground explicit launch, one request per launch, exact detailLevel enum, no report payload returned, revocation and denial tests.
-8. **Fixture runner:** positive and negative fixture inventory, expected rejection reasons, hostile archive case index and RFC 8785 vector inventory.
+The initial consumer includes:
+
+1. **Snapshot loader:** verify the immutable commit and five contract blob SHAs; read artifacts with `git show`.
+2. **Schema validation:** Draft 2020-12 validation for indexed positive and negative fixtures.
+3. **Contract parity:** compare protocol request methods, capability catalogue methods and lifecycle capability IDs.
+4. **Protocol correlation simulator:** test response ID, originating method and session correlation; duplicate, unsolicited, late and cross-session response rejection.
+5. **Capability simulator:** test manifest declaration, explicit grant, default-deny and dispatch-time revocation. This is simulation only.
+6. **Diagnostics simulator:** test foreground/user-initiated launch gating, one request per launch, revocation and minimal plugin response.
+7. **Fixture inventory:** check indexed fixture paths, hostile archive counts and RFC 8785 vector inventory.
+
+These are test-harness checks, not production runtime or security enforcement.
+
+## CI execution
+
+The workflow `.github/workflows/jvm-contract-consumer.yml` runs the standalone Maven test suite on relevant pushes and pull requests, and supports manual workflow dispatch. It checks out complete Git history so the immutable candidate commit is available, provisions JDK 17, and runs:
+
+```sh
+mvn --batch-mode --no-transfer-progress -f tools/jvm-contract-consumer/pom.xml test
+```
+
+The workflow file and branch head were read back from GitHub. At the latest check, no workflow run was visible for the new head; therefore no Maven test pass is claimed yet. The first successful run must be inspected for test totals and failures before this gate is marked complete.
 
 ## Minimum acceptance suite
 
@@ -53,4 +66,4 @@ This harness does not implement a ZIP parser, publisher trust, signature verific
 
 ## Gate
 
-The design is ready for a test-only implementation. Keep the consumer disconnected from production host code until owner review accepts the contract migration and the independent Python/Ajv/hostile-archive validation results are recorded. Do not build an APK, sign, install, merge, release, publish or deploy as part of this work.
+Keep the consumer disconnected from production host code until owner review accepts the contract migration and the independent Python/Ajv/hostile-archive validation results are recorded. Do not build an APK, sign, install, merge, release, publish or deploy as part of this work.
