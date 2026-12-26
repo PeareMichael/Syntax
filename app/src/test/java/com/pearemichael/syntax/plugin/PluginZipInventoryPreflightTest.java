@@ -341,6 +341,41 @@ public class PluginZipInventoryPreflightTest {
         assertFalse(reloaded.revoke("com.example.publisher", "test-key"));
     }
 
+
+    @Test public void trustedSignaturePreflightStopsAtExplicitConsentBoundary() throws Exception {
+        byte[] payload = "signed-staged-plugin".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        String publisher = publisherJson(manifest, payload);
+        byte[] statement = publisher.getBytes(StandardCharsets.UTF_8);
+        KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        Signature signer = Signature.getInstance("Ed25519");
+        signer.initSign(pair.getPrivate());
+        signer.update(PluginPublisherStatementValidator.canonicalizeForSignature(statement));
+        byte[] signature = signer.sign();
+        File archive = packageFileWithSignature(manifest, publisher, signature,
+                "plugin/main.js", payload);
+        File staging = temporary.newFolder();
+        File trustDirectory = temporary.newFolder();
+        LocalPluginPublisherTrustStore trustStore = new LocalPluginPublisherTrustStore(trustDirectory);
+        trustStore.recordExplicitEnrollment("com.example.publisher", "test-key-not-trusted",
+                pair.getPublic().getEncoded(), true);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0",
+                sha256(java.nio.file.Files.readAllBytes(archive.toPath())), archive.length());
+
+        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
+                .inspectManifestBackedWithTrustFromPrivateStaging(archive, staging, descriptor,
+                        record, Collections.emptyMap(), "1.0.0", trustStore);
+
+        assertTrue(result.reason, result.structurallyValid);
+        assertFalse(result.admitted);
+        assertEquals("publisher-signature-valid-user-consent-required", result.reason);
+        assertEquals(0, staging.list().length);
+    }
+
     private PluginPackagePreflightService.Result preflightWithPrivateStaging(File archive,
             PluginPackageDescriptor descriptor, PluginRecord record) throws Exception {
         File staging = temporary.newFolder();
@@ -375,11 +410,16 @@ public class PluginZipInventoryPreflightTest {
 
     private File packageFileWithMetadata(String manifest, String publisher, String payloadName,
             byte[] payload) throws Exception {
+        return packageFileWithSignature(manifest, publisher, new byte[64], payloadName, payload);
+    }
+
+    private File packageFileWithSignature(String manifest, String publisher, byte[] signature,
+            String payloadName, byte[] payload) throws Exception {
         File file = temporary.newFile("manifest-candidate.zip");
         try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
             put(zip, "manifest.json", manifest.getBytes(StandardCharsets.UTF_8));
             put(zip, "META-INF/syntax/publisher.json", publisher.getBytes(StandardCharsets.UTF_8));
-            put(zip, "META-INF/syntax/publisher.sig", new byte[64]);
+            put(zip, "META-INF/syntax/publisher.sig", signature);
             if (payloadName != null) put(zip, payloadName, payload);
         }
         return file;
