@@ -1,0 +1,195 @@
+package com.pearemichael.syntax.plugin;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.io.File;
+import java.io.FileOutputStream;\nimport java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+public class PluginZipInventoryPreflightTest {
+    @Rule public TemporaryFolder temporary = new TemporaryFolder();
+
+    @Test public void acceptsOnlyMatchingBoundedPayloadInventoryAsPreflight() throws Exception {
+        byte[] payload = "export default 1;".getBytes(StandardCharsets.UTF_8);
+        File archive = packageFile("plugin/main.js", payload);
+        Map<String, PluginZipInventoryPreflight.ExpectedFile> expected = new HashMap<>();
+        expected.put("plugin/main.js", new PluginZipInventoryPreflight.ExpectedFile(
+                payload.length, sha256(payload)));
+
+        PluginZipInventoryPreflight.Result result =
+                PluginZipInventoryPreflight.inspect(archive, expected);
+
+        assertTrue(result.valid);
+        assertEquals("inventory-preflight-only-not-admitted", result.reason);
+        assertEquals(1, result.payloadFiles);
+        assertEquals(payload.length, result.payloadBytes);
+    }
+
+    @Test public void rejectsPayloadDigestMismatch() throws Exception {
+        byte[] payload = "actual".getBytes(StandardCharsets.UTF_8);
+        File archive = packageFile("plugin/main.js", payload);
+        Map<String, PluginZipInventoryPreflight.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginZipInventoryPreflight.ExpectedFile(
+                        payload.length, sha256("different".getBytes(StandardCharsets.UTF_8))));
+
+        PluginZipInventoryPreflight.Result result =
+                PluginZipInventoryPreflight.inspect(archive, expected);
+
+        assertFalse(result.valid);
+        assertEquals("payload-digest-mismatch", result.reason);
+    }
+
+    @Test public void rejectsUndeclaredPayload() throws Exception {
+        File archive = packageFile("plugin/extra.js", new byte[] {1, 2, 3});
+        PluginZipInventoryPreflight.Result result =
+                PluginZipInventoryPreflight.inspect(archive, Collections.emptyMap());
+
+        assertFalse(result.valid);
+        assertEquals("undeclared-payload-file", result.reason);
+    }
+
+    @Test public void rejectsMissingPayload() throws Exception {
+        File archive = packageFile(null, null);
+        Map<String, PluginZipInventoryPreflight.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/missing.js", new PluginZipInventoryPreflight.ExpectedFile(1,
+                        sha256(new byte[] {1})));
+
+        PluginZipInventoryPreflight.Result result =
+                PluginZipInventoryPreflight.inspect(archive, expected);
+
+        assertFalse(result.valid);
+        assertEquals("missing-payload-file", result.reason);
+    }
+
+    @Test public void rejectsUnsafeArchivePath() throws Exception {
+        File archive = packageFile("../escape.js", new byte[] {1});
+        PluginZipInventoryPreflight.Result result =
+                PluginZipInventoryPreflight.inspect(archive, Collections.emptyMap());
+
+        assertFalse(result.valid);
+        assertEquals("unsafe-entry-path", result.reason);
+    }
+
+
+    @Test public void strictInspectorAcceptsMatchingArchiveStructureAndInventory() throws Exception {
+        byte[] payload = "strict-payload".getBytes(StandardCharsets.UTF_8);
+        File archive = packageFile("plugin/main.js", payload);
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                        payload.length, sha256(payload)));
+
+        PluginStrictZipArchiveInspector.Result result =
+                PluginStrictZipArchiveInspector.inspect(archive, expected);
+
+        assertTrue(result.valid);
+        assertEquals("strict-zip-structure-and-inventory-valid-not-admitted", result.reason);
+        assertEquals(1, result.payloadFiles);
+    }
+
+    @Test public void strictInspectorRejectsPayloadDigestMismatch() throws Exception {
+        byte[] payload = "actual".getBytes(StandardCharsets.UTF_8);
+        File archive = packageFile("plugin/main.js", payload);
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                        payload.length, sha256("different".getBytes(StandardCharsets.UTF_8))));
+
+        PluginStrictZipArchiveInspector.Result result =
+                PluginStrictZipArchiveInspector.inspect(archive, expected);
+
+        assertFalse(result.valid);
+        assertEquals("payload-digest-mismatch", result.reason);
+    }
+
+    @Test public void strictInspectorRejectsPrependedData() throws Exception {
+        File archive = packageFile("plugin/main.js", new byte[] {1});
+        byte[] original = java.nio.file.Files.readAllBytes(archive.toPath());
+        try (FileOutputStream out = new FileOutputStream(archive)) {
+            out.write(new byte[] {9, 8, 7});
+            out.write(original);
+        }
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                        1, sha256(new byte[] {1})));
+
+        PluginStrictZipArchiveInspector.Result result =
+                PluginStrictZipArchiveInspector.inspect(archive, expected);
+
+        assertFalse(result.valid);
+        assertEquals("overlapping-or-unreferenced-local-data", result.reason);
+    }
+
+    @Test public void strictInspectorRejectsCorruptCentralDirectory() throws Exception {
+        File archive = packageFile("plugin/main.js", new byte[] {1});
+        try (RandomAccessFile file = new RandomAccessFile(archive, "rw")) {
+            long central = -1;
+            for (long i = 0; i < file.length() - 4; i++) {
+                file.seek(i);
+                if (file.readInt() == 0x504b0102) { central = i; break; }
+            }
+            if (central < 0) throw new AssertionError("central directory not found");
+            file.seek(central);
+            file.write(new byte[] {0, 0, 0, 0});
+        }
+        PluginStrictZipArchiveInspector.Result result =
+                PluginStrictZipArchiveInspector.inspect(archive, Collections.emptyMap());
+
+        assertFalse(result.valid);
+    }
+
+
+    @Test public void packagePreflightConnectsDescriptorAndStrictInventoryButNeverAdmits() throws Exception {
+        byte[] payload = "host-gated".getBytes(StandardCharsets.UTF_8);
+        File archive = packageFile("plugin/main.js", payload);
+        PluginRecord record = new PluginRecord("example.plugin", "org.example.plugin",
+                "Example", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("example.plugin",
+                "org.example.plugin", "1.0.0", sha256(java.nio.file.Files.readAllBytes(archive.toPath())),
+                archive.length());
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> inventory = Collections.singletonMap(
+                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                        payload.length, sha256(payload)));
+
+        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
+                .inspect(archive, descriptor, record, inventory);
+
+        assertTrue(result.structurallyValid);
+        assertFalse(result.admitted);
+        assertEquals("structure-valid-pending-manifest-trust-and-user-consent", result.reason);
+    }
+
+    private File packageFile(String payloadName, byte[] payload) throws Exception {
+        File file = temporary.newFile("candidate.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
+            put(zip, "manifest.json", "{}".getBytes(StandardCharsets.UTF_8));
+            put(zip, "META-INF/syntax/publisher.json", "{}".getBytes(StandardCharsets.UTF_8));
+            put(zip, "META-INF/syntax/publisher.sig", new byte[64]);
+            if (payloadName != null) put(zip, payloadName, payload);
+        }
+        return file;
+    }
+
+    private static void put(ZipOutputStream zip, String name, byte[] bytes) throws Exception {
+        zip.putNextEntry(new ZipEntry(name));
+        zip.write(bytes);
+        zip.closeEntry();
+    }
+
+    private static String sha256(byte[] bytes) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
+        StringBuilder hex = new StringBuilder();
+        for (byte value : digest) hex.append(String.format("%02x", value & 0xff));
+        return hex.toString();
+    }
+}
