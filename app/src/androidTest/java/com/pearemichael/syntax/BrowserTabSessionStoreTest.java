@@ -92,6 +92,19 @@ public final class BrowserTabSessionStoreTest {
     }
 
     @Test
+    public void loadRecoversWhenTabSessionPreferenceHasWrongType() {
+        preferences.edit()
+            .putInt("open_tabs", 42)
+            .putInt("selected_tab", 0)
+            .commit();
+
+        BrowserTabSessionStore.Session restored = store.load("https://fallback.example");
+
+        assertEquals(Arrays.asList("https://fallback.example"), restored.urls);
+        assertEquals(0, restored.selectedIndex);
+    }
+
+    @Test
     public void loadRecoversWhenSelectedTabPreferenceHasWrongType() {
         preferences.edit()
             .putString("open_tabs", "[\"https://valid.example/page\"]")
