@@ -976,3 +976,13 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Ajv runner update commit: `ebb575edf7fc072114140b4851f7971f9b9f1aea`; script blob: `49e01121e8cde140d258405110d15f2717f50011`.
 - The independent cross-check now validates four Draft 2020-12 schemas, the capability catalogue instance, six positive fixture acceptances, three negative-schema rejections and seven semantic-negative schema acceptances. It remains a schema/fixture cross-check, not a second semantic validator or package/runtime security proof.
 - No Android production code, tests, locked layouts, app dependencies, signing identity, APK, emulator/device tests, PR merge, release, publication or deployment changed or occurred. PR #19 remains open, draft and unmerged.
+
+
+## Final exact-head independent validation and Android CI — 26 December 2026
+
+- Recovered and reviewed the latest branch commit `ebb575edf7fc072114140b4851f7971f9b9f1aea`, which extends the independent Ajv check to derive schema paths from `contracts/host-contract.json`, compare descriptor/fixture-set schema and version/protocol/catalogue references, and independently validate the capability catalogue instance. No Android source or UI layout changed in that commit.
+- Contract validation [51974848171](https://github.com/PeareMichael/Syntax/actions/runs/51974848171) passed on exact commit `ebb575edf7fc072114140b4851f7971f9b9f1aea`, including Python semantic validation and independent Ajv schema, descriptor, catalogue and fixture checks.
+- Android no-emulator CI [51974848159](https://github.com/PeareMichael/Syntax/actions/runs/51974848159) passed on the same exact commit: JDK/SDK setup, wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup all passed. No APK assembly, emulator or device execution occurred.
+- The independent validator remains schema/fixture/descriptor/catalogue validation only. It does not duplicate strict duplicate-key JSON parsing or Python semantic checks and does not establish ZIP parser safety, publisher trust, package admission, broker/runtime or device behaviour.
+- The contract validation plan was clarified in commit `db26a3c0513f28e38d71b110644ca23fb061d05f`; the final milestone documentation and issue record are updated after this checkpoint.
+- PR #19 remains open, draft and unmerged. Both approved layouts remain unchanged. No APK build/assembly, signing, emulator/phone test, merge, release, publication or deployment was performed.
