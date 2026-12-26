@@ -102,50 +102,60 @@ public final class PluginPackagePreflightService {
             Map<String, Integer> supportedCapabilities, String hostApiVersion) {
         if (source == null || stagingDirectory == null || descriptor == null || record == null
                 || supportedCapabilities == null) return new Result(false, "missing-input");
-        File staged = null;
-        Result result;
+        if (!stagingDirectory.isDirectory() || !stagingDirectory.canWrite()
+                || java.nio.file.Files.isSymbolicLink(stagingDirectory.toPath())) {
+            return new Result(false, "private-staging-directory-invalid");
+        }
+        final File root;
         try {
-            if (!stagingDirectory.isDirectory() || !stagingDirectory.canWrite()
-                    || java.nio.file.Files.isSymbolicLink(stagingDirectory.toPath())
-                    || !stagingDirectory.getAbsoluteFile().toPath().normalize()
-                        .equals(stagingDirectory.getCanonicalFile().toPath())) {
+            root = stagingDirectory.getCanonicalFile();
+            if (!stagingDirectory.getAbsoluteFile().toPath().normalize().equals(root.toPath())) {
                 return new Result(false, "private-staging-directory-invalid");
             }
-            File root = stagingDirectory.getCanonicalFile();
+        } catch (IOException invalid) {
+            return new Result(false, "private-staging-directory-invalid");
+        }
+
+        File staged = null;
+        Result result = new Result(false, "private-staging-preflight-failed");
+        boolean cleanupFailed = false;
+        try {
             staged = File.createTempFile("syntax-pms-", ".zip", root);
             if (!root.equals(staged.getCanonicalFile().getParentFile())) {
-                return new Result(false, "staging-path-invalid");
-            }
-            long copied = 0;
-            try (FileInputStream in = new FileInputStream(source);
-                    java.io.FileOutputStream out = new java.io.FileOutputStream(staged, false)) {
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = in.read(buffer)) != -1) {
-                    copied += read;
-                    if (copied > PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES
-                            || copied > descriptor.sizeBytes) {
-                        return new Result(false, "package-size-or-file-invalid");
+                result = new Result(false, "staging-path-invalid");
+            } else {
+                long copied = 0;
+                boolean withinLimit = true;
+                try (FileInputStream in = new FileInputStream(source);
+                        java.io.FileOutputStream out = new java.io.FileOutputStream(staged, false)) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        copied += read;
+                        if (copied > PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES
+                                || copied > descriptor.sizeBytes) {
+                            withinLimit = false;
+                            break;
+                        }
+                        out.write(buffer, 0, read);
                     }
-                    out.write(buffer, 0, read);
+                    out.flush();
+                    out.getFD().sync();
                 }
-                out.flush();
-                out.getFD().sync();
+                if (!withinLimit || copied != descriptor.sizeBytes
+                        || staged.length() != descriptor.sizeBytes) {
+                    result = new Result(false, "package-size-or-file-invalid");
+                } else {
+                    result = inspectManifestBacked(staged, descriptor, record,
+                            supportedCapabilities, hostApiVersion);
+                }
             }
-            if (copied != descriptor.sizeBytes || staged.length() != descriptor.sizeBytes) {
-                return new Result(false, "package-size-or-file-invalid");
-            }
-            result = inspectManifestBacked(staged, descriptor, record,
-                    supportedCapabilities, hostApiVersion);
         } catch (IOException | SecurityException failure) {
             result = new Result(false, "private-staging-preflight-failed");
         } finally {
-            // Deletion is checked below after the validation result is captured.
+            if (staged != null && staged.exists() && !staged.delete()) cleanupFailed = true;
         }
-        if (staged != null && staged.exists() && !staged.delete()) {
-            return new Result(false, "staging-cleanup-failed");
-        }
-        return result;
+        return cleanupFailed ? new Result(false, "staging-cleanup-failed") : result;
     }
 
     private static byte[] readManifest(File archive) throws IOException {
