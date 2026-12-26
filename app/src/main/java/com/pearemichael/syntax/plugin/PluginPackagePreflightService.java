@@ -92,6 +92,62 @@ public final class PluginPackagePreflightService {
         }
     }
 
+    /**
+     * Copies an untrusted source into a fresh host-private staging file, verifies the copied bytes,
+     * and runs all preflight reads against that one stable copy. The caller must supply an app-private
+     * directory owned by SYNTAX. The temporary copy is always deleted before this method returns.
+     */
+    public Result inspectManifestBackedFromPrivateStaging(File source, File stagingDirectory,
+            PluginPackageDescriptor descriptor, PluginRecord record,
+            Map<String, Integer> supportedCapabilities, String hostApiVersion) {
+        if (source == null || stagingDirectory == null || descriptor == null || record == null
+                || supportedCapabilities == null) return new Result(false, "missing-input");
+        File staged = null;
+        Result result;
+        try {
+            if (!stagingDirectory.isDirectory() || !stagingDirectory.canWrite()
+                    || java.nio.file.Files.isSymbolicLink(stagingDirectory.toPath())
+                    || !stagingDirectory.getAbsoluteFile().toPath().normalize()
+                        .equals(stagingDirectory.getCanonicalFile().toPath())) {
+                return new Result(false, "private-staging-directory-invalid");
+            }
+            File root = stagingDirectory.getCanonicalFile();
+            staged = File.createTempFile("syntax-pms-", ".zip", root);
+            if (!root.equals(staged.getCanonicalFile().getParentFile())) {
+                return new Result(false, "staging-path-invalid");
+            }
+            long copied = 0;
+            try (FileInputStream in = new FileInputStream(source);
+                    java.io.FileOutputStream out = new java.io.FileOutputStream(staged, false)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    copied += read;
+                    if (copied > PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES
+                            || copied > descriptor.sizeBytes) {
+                        return new Result(false, "package-size-or-file-invalid");
+                    }
+                    out.write(buffer, 0, read);
+                }
+                out.flush();
+                out.getFD().sync();
+            }
+            if (copied != descriptor.sizeBytes || staged.length() != descriptor.sizeBytes) {
+                return new Result(false, "package-size-or-file-invalid");
+            }
+            result = inspectManifestBacked(staged, descriptor, record,
+                    supportedCapabilities, hostApiVersion);
+        } catch (IOException | SecurityException failure) {
+            result = new Result(false, "private-staging-preflight-failed");
+        } finally {
+            // Deletion is checked below after the validation result is captured.
+        }
+        if (staged != null && staged.exists() && !staged.delete()) {
+            return new Result(false, "staging-cleanup-failed");
+        }
+        return result;
+    }
+
     private static byte[] readManifest(File archive) throws IOException {
         return readUniqueEntry(archive, "manifest.json",
                 PluginStrictZipArchiveInspector.MAX_MANIFEST_BYTES);
