@@ -57,6 +57,10 @@ public final class InstallerDashboardAcceptanceTest {
                 assertNotNull("Install action should be present", install);
                 assertNotNull("Retry action should be present", retry);
                 assertNotNull("Cancellation control should be present in the layout", cancel);
+                assertAccessibleInstallerControl(check, "Check for updates", true);
+                assertAccessibleInstallerControl(download, "Download and verify update", false);
+                assertAccessibleInstallerControl(install, "Install verified update", false);
+                assertAccessibleInstallerControl(retry, "Retry installation", false);
                 assertMinimumTouchTarget(context, check, "Check for updates");
                 assertMinimumTouchTarget(context, download, "Download and verify update");
                 assertMinimumTouchTarget(context, install, "Install verified update");
@@ -83,6 +87,8 @@ public final class InstallerDashboardAcceptanceTest {
 
                 Button back = findButtonByDescription(root, "Back to browser");
                 assertNotNull("Dashboard should provide an accessible return-to-browser control", back);
+                assertAccessibleInstallerControl(back, "Back to browser", true);
+                assertMinimumTouchTarget(context, back, "Back to browser");
 
                 View progress = findViewByDescription(root, "Update download progress");
                 assertNotNull("Download progress should expose an accessible description", progress);
@@ -99,6 +105,9 @@ public final class InstallerDashboardAcceptanceTest {
                 assertMinimumTouchTarget(context, overviewTab, "Overview tab");
                 assertMinimumTouchTarget(context, packageTab, "Package tab");
                 assertMinimumTouchTarget(context, securityTab, "Security tab");
+                assertAccessibleInstallerControl(overviewTab, "Overview tab", true);
+                assertAccessibleInstallerControl(packageTab, "Package tab", true);
+                assertAccessibleInstallerControl(securityTab, "Security tab", true);
                 assertTrue("Overview should be the selected panel initially", overviewTab.isSelected());
                 assertFalse("Package should not be selected initially", packageTab.isSelected());
                 assertFalse("Security should not be selected initially", securityTab.isSelected());
@@ -182,6 +191,21 @@ public final class InstallerDashboardAcceptanceTest {
             }
         }
         return false;
+    }
+
+    private static void assertAccessibleInstallerControl(View view, String label, boolean enabled) {
+        assertNotNull(label + " should expose a view", view);
+        assertTrue(label + " should be visible", view.isShown());
+        assertEquals(label + " enabled state should match the expected dashboard state",
+            enabled, view.isEnabled());
+        assertTrue(label + " should be focusable", view.isFocusable());
+        if (enabled) assertTrue(label + " should be clickable", view.isClickable());
+        CharSequence description = view.getContentDescription();
+        CharSequence visibleText = view instanceof TextView
+            ? ((TextView) view).getText() : null;
+        boolean hasAccessibleName = description != null && description.toString().trim().length() > 0;
+        hasAccessibleName |= visibleText != null && visibleText.toString().trim().length() > 0;
+        assertTrue(label + " should expose a non-empty accessible name", hasAccessibleName);
     }
 
     private static void assertMinimumTouchTarget(Context context, View view, String label) {
