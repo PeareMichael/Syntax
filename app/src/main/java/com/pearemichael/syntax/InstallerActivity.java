@@ -276,7 +276,7 @@ public final class InstallerActivity extends Activity {
         }
         if (cancelButton != null) {
             cancelButton.setVisibility(View.VISIBLE);
-            cancelButton.setEnabled(!cancelRequested);
+            setButtonEnabled(cancelButton, !cancelRequested);
         }
     }
 
@@ -488,7 +488,7 @@ public final class InstallerActivity extends Activity {
         root.addView(progressText);
         cancelButton = button("Cancel download", false);
         cancelButton.setVisibility(downloadInProgress ? View.VISIBLE : View.GONE);
-        cancelButton.setEnabled(downloadInProgress && !cancelRequested);
+        setButtonEnabled(cancelButton, downloadInProgress && !cancelRequested);
         cancelButton.setOnClickListener(v -> {
             if (downloadSession != null) downloadSession.requestCancel();
         });
@@ -535,22 +535,22 @@ public final class InstallerActivity extends Activity {
 
         checkButton = button(busy ? "Checking…" : "Check for updates", true);
         addAction(checkButton);
-        checkButton.setEnabled(!busy);
+        setButtonEnabled(checkButton, !busy);
         checkButton.setOnClickListener(v -> checkForUpdates());
 
         downloadButton = button(busy ? "Working…" : "Download and verify update", false);
         addAction(downloadButton);
-        downloadButton.setEnabled(!busy && availableUpdate != null);
+        setButtonEnabled(downloadButton, !busy && availableUpdate != null);
         downloadButton.setOnClickListener(v -> downloadUpdate());
 
         installButton = button("Install verified update", false);
         addAction(installButton);
-        installButton.setEnabled(!busy && pendingUri != null);
+        setButtonEnabled(installButton, !busy && pendingUri != null);
         installButton.setOnClickListener(v -> prepareInstall());
 
         retryButton = button("Retry installation", false);
         addAction(retryButton);
-        retryButton.setEnabled(!busy && pendingUri != null);
+        setButtonEnabled(retryButton, !busy && pendingUri != null);
         retryButton.setOnClickListener(v -> prepareInstall());
 
         TextView note = text("SYNTAX verifies the signed release manifest, APK digest, package identity, version and installed signing certificate before Android receives the package. Android's own confirmation remains required.", 12, MUTED, false);
@@ -574,7 +574,7 @@ public final class InstallerActivity extends Activity {
             : "Waiting for a signed update to be selected.");
         Button install = button("Continue to Android installer", true);
         addAction(install);
-        install.setEnabled(pendingUri != null && !busy);
+        setButtonEnabled(install, pendingUri != null && !busy);
         install.setOnClickListener(v -> prepareInstall());
         Button back = button("Back to overview", false);
         addAction(back);
@@ -774,6 +774,12 @@ public final class InstallerActivity extends Activity {
         render();
     }
 
+    private void setButtonEnabled(Button button, boolean enabled) {
+        if (button == null) return;
+        button.setEnabled(enabled);
+        button.setAlpha(enabled ? 1f : 0.42f);
+    }
+
     private void setBusy(boolean value, String status) {
         busy = value;
         if (status != null) lastStatus = status;
@@ -789,7 +795,7 @@ public final class InstallerActivity extends Activity {
         }
         if (cancelButton != null) {
             cancelButton.setVisibility(downloadInProgress ? View.VISIBLE : View.GONE);
-            cancelButton.setEnabled(downloadInProgress && !cancelRequested);
+            setButtonEnabled(cancelButton, downloadInProgress && !cancelRequested);
         }
         if (content != null) renderPanel();
     }
