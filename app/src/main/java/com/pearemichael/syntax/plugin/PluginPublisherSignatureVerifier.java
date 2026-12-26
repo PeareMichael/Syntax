@@ -44,5 +44,23 @@ public final class PluginPublisherSignatureVerifier {
         }
     }
 
+    /** Resolves the key only from the host-owned trust store; package-supplied keys are ignored. */
+    public static Result verifyWithTrustStore(byte[] statementBytes, byte[] signatureBytes,
+            String expectedPublisherId, PluginPublisherTrustStore trustStore) {
+        if (trustStore == null || expectedPublisherId == null || expectedPublisherId.isEmpty()) {
+            return fail("publisher-trust-store-unavailable");
+        }
+        try {
+            org.json.JSONObject statement = PluginPackageManifestValidator.parseStrictJsonObject(
+                    statementBytes, PluginStrictZipArchiveInspector.MAX_PUBLISHER_BYTES);
+            String keyId = statement.getString("keyId");
+            PublicKey key = trustStore.findTrustedKey(expectedPublisherId, keyId);
+            if (key == null) return fail("publisher-key-not-trusted");
+            return verify(statementBytes, signatureBytes, expectedPublisherId, keyId, key);
+        } catch (Exception invalidOrUnavailable) {
+            return fail("publisher-trust-lookup-failed");
+        }
+    }
+
     private static Result fail(String reason) { return new Result(false, reason); }
 }
