@@ -12,7 +12,7 @@ The consumer must refuse to run unless the checkout is exactly `d2ad1276fc4633f0
 - `contracts/host-contract.json`: `c51570073d5c203ca487093b20516d99e6742e97`
 - `contracts/plugin-capabilities.json`: `e19afc4901904523f428f039ab697fdc62e4c095`
 - `contracts/fixtures/fixture-set.json`: `6cd090451842b570551f11acedbfa0e1605712de`
-- `schemas/plugin-protocol.schema.json`: `08988e57d58188472bba827dac1c118aa0d803e0`
+- `schemas/plugin-protocol.schema.json`: `08988e57d58188472b9187315e78401aa0d803e0`
 - `schemas/plugin-capability-catalogue.schema.json`: `304502f5aecf701f39c58439dfda49576a1b7a7c`
 
 A changed SHA, version, missing fixture or unknown schema must fail closed. No branch name or latest-tag lookup may replace the immutable pin.
