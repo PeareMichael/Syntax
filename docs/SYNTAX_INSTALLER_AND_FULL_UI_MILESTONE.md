@@ -785,3 +785,12 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Validation run [51883875132](https://github.com/PeareMichael/Syntax/actions/runs/51883875132) was queued at this checkpoint. Do not count the new assertion as CI-validated until the run completes. The previous wrong-typed cleanup regression passed run [51883311297](https://github.com/PeareMichael/Syntax/actions/runs/51883311297).
 - Current estimates remain overall SYNTAX 0.2.3 **66%**, Installer/updater **83%**, lifecycle acceptance **45%**, installer regression coverage **96%**, automated verification **93%**. Instrumentation remains source-compiled only; no runtime execution or owner phone validation is claimed.
 - No APK assembly, signing, emulator/device testing, merge, release, publication or deployment was performed.
+
+
+## Installer lifecycle completion-render CI result — 26 December 2026
+
+- The retained-worker Activity-recreation regression test commit is `2548aa35d952ec0cde7e4603c3002db2a27898a6`; its test-source blob is `864269734d248362737be72009f1cb7a5cf39ad6`.
+- GitHub Actions [run 51883875132](https://github.com/PeareMichael/Syntax/actions/runs/51883875132) completed successfully on that exact test SHA after its accepted rerun. Job `unit-tests` (ID `160409553220`) completed with success.
+- Job logs confirm `testDebugUnitTest` completed with `BUILD SUCCESSFUL in 14s`, and `compileDebugAndroidTestJavaWithJavac` completed with `BUILD SUCCESSFUL in 10s`. Android SDK platform-only setup and Gradle Wrapper checksum verification also passed.
+- The new completion-render assertion is CI-validated at source-compilation level. Android instrumentation tests were not executed; no emulator or phone test was run and no APK was assembled.
+- The milestone document was refreshed in the subsequent documentation commit. Both approved layouts remain unchanged. No merge, signing, release, publication or deployment was performed.
