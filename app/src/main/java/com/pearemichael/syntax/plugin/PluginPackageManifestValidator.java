@@ -168,6 +168,26 @@ public final class PluginPackageManifestValidator {
         }
     }
 
+    static JSONObject parseStrictJsonObject(byte[] bytes, int maxBytes) throws JSONException {
+        if (bytes == null || bytes.length == 0 || bytes.length > maxBytes) {
+            throw new JSONException("JSON size limit");
+        }
+        if (bytes.length >= 3 && (bytes[0] & 255) == 0xef
+                && (bytes[1] & 255) == 0xbb && (bytes[2] & 255) == 0xbf) {
+            throw new JSONException("UTF-8 BOM not allowed");
+        }
+        final String source;
+        try {
+            source = StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (CharacterCodingException invalid) {
+            throw new JSONException("Invalid UTF-8");
+        }
+        return StrictJson.parseObject(source);
+    }
+
     private static boolean safePayloadPath(String path) {
         if (path == null || path.length() < 8 || !PATH.matcher(path).matches()
                 || path.startsWith("/") || path.indexOf('\\') >= 0 || path.indexOf(':') >= 0) return false;
