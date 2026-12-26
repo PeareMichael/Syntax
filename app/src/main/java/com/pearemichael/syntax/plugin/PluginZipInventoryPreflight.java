@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -104,7 +103,7 @@ public final class PluginZipInventoryPreflight {
                     return fail("entry-size-limit");
                 }
                 if (compressedSize == 0 && declaredSize > 0) return fail("invalid-expansion-ratio");
-                if (compressedSize > 0 && declaredSize / compressedSize > MAX_EXPANSION_RATIO) {
+                if (compressedSize > 0 && declaredSize > compressedSize * MAX_EXPANSION_RATIO) {
                     return fail("expansion-ratio-limit");
                 }
 
@@ -177,7 +176,7 @@ public final class PluginZipInventoryPreflight {
     private static boolean safePath(String name) {
         if (name == null || name.isEmpty() || name.length() > 240 || name.startsWith("/")
                 || name.indexOf('\\\\') >= 0 || name.indexOf(':') >= 0
-                || name.indexOf('\u0000') >= 0) return false;
+                || name.indexOf(0) >= 0) return false;
         String candidate = name.endsWith("/") ? name.substring(0, name.length() - 1) : name;
         if (candidate.isEmpty()) return false;
         for (String segment : candidate.split("/", -1)) {
