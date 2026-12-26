@@ -655,11 +655,11 @@ This is a cache lifecycle safety correction only. Both approved layouts and the 
 
 ## Detailed milestone progress estimate — 26 December 2026
 
-This estimate supersedes the earlier 46% checkpoint above. Percentages are engineering-progress estimates, not acceptance sign-off or a claim that runtime/device checks have passed. The overall figure is a judgement across workstreams, not a simple arithmetic mean.
+This estimate supersedes the earlier 46% checkpoint above and the prior 66% judgement estimate. Percentages are engineering-progress estimates, not acceptance sign-off or a claim that runtime/device checks have passed. The former 66% overall figure was not reproducible from the listed subcomponents. This refresh calculates each workstream as the arithmetic mean of its listed subcomponents, then takes an unweighted mean of the six workstream averages.
 
-- Overall SYNTAX 0.2.3 milestone: **66%**.
+- Overall SYNTAX 0.2.3 milestone: **71% recalculated** (unweighted mean of six workstream averages; 71.00% before rounding).
 
-### Installer and updater — 83%
+### Installer and updater — 84% recalculated mean (previous estimate: 83%)
 - Installer dashboard: 95%.
 - Overview panel: 90%.
 - Package panel: 90%.
@@ -672,7 +672,7 @@ This estimate supersedes the earlier 46% checkpoint above. Percentages are engin
 - Activity recreation: 85%.
 - Installer lifecycle acceptance: 45%.
 
-### Full black-and-green UI — 65%
+### Full black-and-green UI — 65% recalculated mean
 - Main theme foundation: 90%.
 - Shared colours and controls: 85%.
 - Installer theme: 85%.
@@ -684,7 +684,7 @@ This estimate supersedes the earlier 46% checkpoint above. Percentages are engin
 - Dialogs: 80%.
 - Full visual acceptance: 20%.
 
-### Browser preservation — 90%
+### Browser preservation — 90% recalculated mean
 - Existing browser layout: 100%.
 - Navigation preservation: 100%.
 - Tabs and controls: 95%.
@@ -692,7 +692,7 @@ This estimate supersedes the earlier 46% checkpoint above. Percentages are engin
 - WebView security review: 80%.
 - Regression acceptance: 75%.
 
-### Plugin Management System — 75%
+### Plugin Management System — 69% recalculated mean (previous estimate: 75%)
 - PMS source implementation: 100%.
 - Management interface: 90%.
 - Permission management: 90%.
@@ -702,7 +702,7 @@ This estimate supersedes the earlier 46% checkpoint above. Percentages are engin
 - Production package installation: 0%.
 - Production plugin execution: 0%.
 
-### Automated verification — 93% (updated estimate)
+### Automated verification — 97% recalculated mean (previous estimate: 93%)
 - JVM unit tests: 100%.
 - Installer regression coverage: 96%.
 - PMS regression coverage: 100%.
@@ -711,7 +711,7 @@ This estimate supersedes the earlier 46% checkpoint above. Percentages are engin
 - Instrumentation execution: 0% (emulator execution is prohibited; owner-run device validation is retained for the end).
 - Physical-device acceptance: 0%.
 
-### Final acceptance and delivery — 10%
+### Final acceptance and delivery — 21% recalculated mean (previous estimate: 10%)
 - Source implementation: 90%.
 - Combined acceptance: 40%.
 - Full visual inspection: 20%.
@@ -719,6 +719,9 @@ This estimate supersedes the earlier 46% checkpoint above. Percentages are engin
 - APK preparation: 0%.
 - Owner phone testing: 0%.
 - Final milestone sign-off: 0%.
+
+
+Calculation details: Installer/updater = 920 ÷ 11 = 83.64% → 84%; UI = 650 ÷ 10 = 65%; browser = 540 ÷ 6 = 90%; PMS = 550 ÷ 8 = 68.75% → 69%; automated verification = 486 ÷ 5 = 97.2% → 97%; final acceptance/delivery = 150 ÷ 7 = 21.43% → 21%. Instrumentation execution and physical-device acceptance remain 0% and are shown separately, not included in the five automated-coverage inputs. The overall 71% is a simple equal-weight mean of these six workstream averages; it is not effort-weighted, and the automated-verification and final-acceptance categories overlap conceptually. Treat it as an indicative engineering-progress measure, not release readiness or milestone acceptance.
 
 The accessibility source changes and their successful no-emulator CI runs are recorded above. The 42dp/44dp control bounds are an open device-usability observation; no layout dimensions were changed. Download, installation, rendered UI and owner phone checks remain grouped at the very end. APK assembly/signing, merge, release, publication and deployment remain approval-gated.
 
