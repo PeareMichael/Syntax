@@ -279,6 +279,7 @@ public final class BrowserEngineSmokeTest {
                 new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
             activity = monitor.waitForActivityWithTimeout(60000L);
             assertNotNull("Browser activity should launch", activity);
+            instrumentation.waitForIdleSync();
             Activity launched = activity;
             instrumentation.runOnMainSync(() -> {
                 try {
