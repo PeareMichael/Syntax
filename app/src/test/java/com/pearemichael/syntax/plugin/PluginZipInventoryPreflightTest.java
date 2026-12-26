@@ -264,6 +264,29 @@ public class PluginZipInventoryPreflightTest {
         assertEquals("publisher-manifest-identity-mismatch", result.reason);
     }
 
+
+    @Test public void privateStagingPreflightUsesAndCleansOneHostCopy() throws Exception {
+        byte[] payload = "staged-package".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        String publisher = publisherJson(manifest, payload);
+        File source = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        File staging = temporary.newFolder("private-staging");
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0",
+                sha256(java.nio.file.Files.readAllBytes(source.toPath())), source.length());
+
+        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
+                .inspectManifestBackedFromPrivateStaging(source, staging, descriptor, record,
+                        Collections.emptyMap(), "1.0.0");
+
+        assertTrue(result.reason, result.structurallyValid);
+        assertFalse(result.admitted);
+        assertEquals(0, staging.list().length);
+    }
+
     private String manifestJson(byte[] payload) throws Exception {
         return "{"
             + "\"manifestVersion\":1,"
