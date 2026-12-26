@@ -297,6 +297,22 @@ public class PluginZipInventoryPreflightTest {
                         "com.example.publisher", "different-key", pair.getPublic());
         assertFalse(wrongKey.valid);
         assertEquals("signature-key-binding-mismatch", wrongKey.reason);
+
+        File trustDirectory = temporary.newFolder();
+        LocalPluginPublisherTrustStore trustStore =
+                new LocalPluginPublisherTrustStore(trustDirectory);
+        trustStore.recordExplicitEnrollment("com.example.publisher", "test-key-not-trusted",
+                pair.getPublic().getEncoded(), true);
+        PluginPublisherSignatureVerifier.Result trusted =
+                PluginPublisherSignatureVerifier.verifyWithTrustStore(statement, signature,
+                        "com.example.publisher", trustStore);
+        assertTrue(trusted.reason, trusted.valid);
+        assertTrue(trustStore.revoke("com.example.publisher", "test-key-not-trusted"));
+        PluginPublisherSignatureVerifier.Result revoked =
+                PluginPublisherSignatureVerifier.verifyWithTrustStore(statement, signature,
+                        "com.example.publisher", trustStore);
+        assertFalse(revoked.valid);
+        assertEquals("publisher-key-not-trusted", revoked.reason);
     }
 
 
