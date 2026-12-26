@@ -23,7 +23,8 @@
   "negativeSchemaFixtures": [
     "contracts/fixtures/manifest.invalid-unknown-field.json",
     "contracts/fixtures/protocol.invalid-unknown-method.json",
-    "contracts/fixtures/publisher-statement.invalid-non-utc.json"
+    "contracts/fixtures/publisher-statement.invalid-non-utc.json",
+    "contracts/fixtures/manifest.invalid-runtime-pair.json"
   ],
   "negativeSemanticFixtures": [
     "contracts/fixtures/manifest.invalid-duplicate-capability-id.json",
@@ -33,8 +34,7 @@
     "contracts/fixtures/manifest.invalid-path-trailing-dot.json",
     "contracts/fixtures/manifest.invalid-path-reserved-device-name.json",
     "contracts/fixtures/manifest.invalid-path-case-collision.json",
-    "contracts/fixtures/manifest.invalid-host-api-incompatible.json",
-    "contracts/fixtures/manifest.invalid-runtime-pair.json"
+    "contracts/fixtures/manifest.invalid-host-api-incompatible.json"
   ],
   "hostileArchiveCaseIndex": "contracts/fixtures/package.rejection-cases.json",
   "hostileArchiveCaseCount": 42,
