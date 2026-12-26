@@ -1129,3 +1129,21 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - No production source, layouts, UI resources, dependencies or workflow files changed. The previous exact-source no-emulator CI passed at `e0a42031a135ea480f04bd8bc10d21ee938d41f8`; no CI run has yet been returned for the newer helper/assertion commits, so these new changes are **not yet CI-verified**.
 - Runtime instrumentation, TalkBack, actual rendered touch-target behaviour and physical-device acceptance remain pending. No APK assembly, emulator/device test, signing, merge, release, publication or deployment.
 - Progress remains conservative: overall SYNTAX 0.2.3 66%; Installer/updater 83%; lifecycle acceptance 45%; installer regression coverage 96%; automated verification 95% (prior verified CI only; new commits pending CI); runtime acceptance 0%; owner phone validation pending.
+
+## Fast Execution — installer/browser layout-timing and UI-thread-safe acceptance — 26 December 2026
+
+- Follow-up audit identified a timing weakness in measured touch-target checks: Activity-monitor launch observation does not itself guarantee the first layout pass has completed. Added `Instrumentation.waitForIdleSync()` after installer-dashboard and browser Activity launch before measuring controls.
+- The recreated installer cancellation test now waits up to five seconds for the actual Cancel control to receive non-zero measured dimensions before enforcing its 48dp-by-48dp rendered-size assertions.
+- A second review found the recreated Cancel control was being located and its dimensions read from the instrumentation thread. Moved view-tree lookup and all measured-size reads onto the Android main/UI thread; the click and remaining view assertions also execute on that thread.
+- Test-only commits:
+  - Recreated Cancel layout wait: `ba11167625d270a839367fca98a3dfd2bb7bb4be`; blob `55b0e2e3deebfcea6e847c7d22d547f6871d33da`.
+  - Installer dashboard layout synchronization: `c002053e9d8e5775cdd4018473d4351c99168385`; blob `68e2a4010cacce4c3548336e26603c3f9c9e6824`.
+  - Browser control layout synchronization: `5e8972726bec3bfd75400bd879449a26c0f06240`; blob `4b89b139f3d4902e2e935b9f3a31b59e6fe5a1fb`.
+  - UI-thread-safe Cancel lookup/read: `1d3a7af19cc1962012657a433c0c49e7b8055385`; this intermediate revision's Android instrumentation-source compilation failed in [run 51993394472](https://github.com/PeareMichael/Syntax/actions/runs/51993394472). The job-log endpoint was unavailable, so no unsupported diagnosis is recorded.
+  - Follow-up compile correction: `085a1e5c8ca014ba8d68655056653c9f0f6d681c`; test blob `66f7142b3fd49db279db2044496fc18a6dcb7540`.
+- Exact final source/test head `085a1e5c8ca014ba8d68655056653c9f0f6d681c) passed Android no-emulator CI [run 51993491715](https://github.com/PeareMichael/Syntax/actions/runs/51993491715). Job `unit-tests` completed successfully: Android SDK platform-only setup, official Gradle Wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup all passed.
+- Exact same head passed plugin contract validation [run 51993491648](https://github.com/PeareMichael/Syntax/actions/runs/51993491648): Draft 2020-12 semantic/schema validation and independent Ajv cross-check passed.
+- The immediately preceding source/test head `5e8972726bec3bfd75400bd879449a26c0f06240` also passed Android no-emulator CI [run 51993247692](https://github.com/PeareMichael/Syntax/actions/runs/51993247692) and plugin contract validation [run 51993247659](https://github.com/PeareMichael/Syntax/actions/runs/51993247659). The later final-head runs above include the UI-thread correction.
+- These workflows do not execute instrumentation tests, run an emulator/device, assemble APKs or establish TalkBack/runtime behaviour. Both approved browser and Installer & Updates layouts, production source, UI resources, control order, dependencies and workflows remain unchanged.
+- Progress remains evidence-conservative: overall SYNTAX 0.2.3 66%; Installer/updater 83%; lifecycle acceptance 45%; installer regression coverage 96%; automated verification 95%; runtime acceptance 0%; owner-run phone validation pending.
+- No APK assembly, emulator/device test, signing, merge, release, publication or deployment occurred.
