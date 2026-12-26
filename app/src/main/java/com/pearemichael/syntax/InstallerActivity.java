@@ -33,7 +33,7 @@ public final class InstallerActivity extends Activity {
     private static final int GREEN = Color.rgb(57, 255, 20);
     private static final int GREEN_DARK = Color.rgb(25, 117, 43);
     private static final int TEXT = Color.rgb(220, 255, 214);
-    private static final int MUTED = Color.rgb(139, 177, 132);
+    private static final int MUTED = Color.rgb(112, 154, 105);
     private static final int REQUEST_INSTALL_PERMISSION = 8101;
     private static final int REQUEST_INSTALL_RESULT = 8102;
     private static final String PREFS = BrowserUpdateInstaller.PENDING_PREFERENCES;
