@@ -3,7 +3,7 @@
 **Prepared:** 26 December 2026  
 **Integration branch:** `integration/pms-diagnostics-e2e-2026-12-26`  
 **Branch base:** `0d3045c28aa98aa54447e26b4c11f8924f8a515a` (live Device 1 PR #19 head)  
-**Status:** Phase 0 source reconciliation complete; production integration not yet started.
+**Status:** Phase 0 complete; Phase 2 metadata/UI foundation integrated and CI-verified on this isolated branch. Real package admission/runtime and Diagnostics integration remain gated.
 
 ## Phase 0 — recover and freeze baseline
 
@@ -112,8 +112,50 @@ Device 2's pinned source commit is `293baa3555d3292b93427fbc203b01d3415c805f`; i
 
 ## Phase 1 and next safe action
 
-- [ ] Complete the owner-facing contract 0.1.0 → 0.2.0 migration/threat/privacy decision package; no production contract mutation before acceptance.
-- [ ] Prepare selective PMS metadata/UI integration patch against this branch, preserving current MainActivity and manifest.
-- [ ] Add PMS JVM tests and host-side state tests; do not connect fake adapter as production installer.
-- [ ] Run no-emulator JVM and instrumentation-source compilation through the existing unit-test workflow's manual dispatch on this isolated branch.
-- [ ] Record exact commit, CI run and read-back evidence before advancing to real package admission/runtime.
+- [ ] Obtain explicit owner acceptance of the proposed production contract migration to 0.2.0-draft / Host API 1.1.0 after threat/privacy review; do not mutate the production contract before acceptance.
+- [x] Selectively integrate PMS metadata, repository, permission-decision and lifecycle foundations on the isolated branch.
+- [x] Register the private Plugin Management screen and add a Plugins entry without replacing MainActivity or removing Installer & Updates.
+- [x] Port PMS JVM repository/permission/lifecycle/fake-adapter test coverage; keep fake adapter test-only and disconnected from production UI.
+- [x] Run no-emulator JVM tests and Android instrumentation-source compilation on the integrated branch.
+- [x] Read back the integration source and checklist from GitHub.
+
+## Phase 2 — PMS metadata/UI foundation (partial completion)
+
+**Integration commit:** `28ef1c2c0f9c3ecf381ba9ee3a098a5b7babefd3`  
+**Draft review:** [PR #22](https://github.com/PeareMichael/Syntax/pull/22) — open, draft, unmerged.  
+**Base:** live PR #19 head `0d3045c28aa98aa54447e26b4c11f8924f8a515a`.
+
+- [x] Added `PluginRecord`, `PluginRepository` and bounded app-private `LocalPluginRepository`.
+- [x] Added persisted explicit capability decisions, deny-by-default `PluginPermissionManager` and `PluginLifecycle`.
+- [x] Added native `PluginManagementActivity`, private manifest registration and Plugins menu navigation.
+- [x] Preserved current browser MainActivity implementation and its existing Installer & Updates menu item; only one Plugins action and dispatch were added.
+- [x] Added PMS JVM tests and Android instrumentation source test.
+- [x] Kept fake adapter and descriptor/coordinator path as test-only/reference components; they are not connected to the management UI or a production install route.
+- [ ] Real package-byte admission, ZIP path/size/inventory validation, cryptographic publisher trust and atomic install/rollback.
+- [ ] Host runtime/broker/session wiring and runtime permission enforcement.
+- [ ] Actual plugin install, enable/disable execution semantics, update and uninstall.
+- [ ] Rendered UI/device acceptance (owner-run only after a separately approved APK build).
+
+### Exact validation evidence
+
+- Android no-emulator workflow [52022043408](https://github.com/PeareMichael/Syntax/actions/runs/52022043408) — **SUCCESS** on exact integration commit `28ef1c2c0f9c3ecf381ba9ee3a098a5b7babefd3`.
+- Executed JVM suite: **93 passed, 0 failures, 0 errors, 0 skipped**, including **10 PMS tests** and 83 existing browser/updater tests.
+- Android instrumentation Java test sources compiled successfully; instrumentation tests were **not executed**.
+- Credential-free contract validation [52022043496](https://github.com/PeareMichael/Syntax/actions/runs/52022043496) — **SUCCESS** on the same exact commit.
+- The test workflow uses Android SDK platform/build-tools only. It did not assemble an APK, run an emulator, or run any device task.
+- JVM XML report artifact ID `17941310610`; SHA-256 `c795034ec09b01f031a3e30b68c1e6a5d1aff8f5c7eb6e449f28d7753663fc75`. Read-back confirms the 10-test PMS suite had 0 failures/errors/skips.
+
+### Phase 2 completion boundary
+
+This is an integrated **metadata manager foundation**, not a complete installable plugin platform. The manager can list and manage persisted records and capability-decision metadata. It cannot yet acquire, verify, install or execute real package bytes. A metadata enable flag is not runtime activation; a persisted permission decision is not broker enforcement. The Diagnostics plugin remains separate and cannot yet be installed or invoked by this host.
+
+## Phase 1 — production contract migration decision (analysis complete; owner gate pending)
+
+The live contract comparison confirms:
+- Device 1 production descriptor: `syntax.plugin-host 0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft`, fixture set `0.1.0-draft`.
+- Device 2 immutable candidate: `syntax.plugin-host 0.2.0-draft`, Host API `1.1.0`, capability catalogue `1.1.0-draft`, fixture set `0.2.0-draft`.
+- The candidate adds default-deny `diagnostics.report.present` v1 and a host-generated privacy-filtered report request/acknowledgement contract. The plugin receives only an opaque report ID and accepted status, never report contents.
+- PR #20's contract schema, fixture, JCS and reference ZIP checks are useful independent contract evidence, but they do not migrate production Android code or constitute owner acceptance.
+- **Recommendation for owner decision:** accept the 0.2.0-draft / API 1.1.0 contract as the target for a subsequent reviewed migration, subject to explicit threat/privacy and data-migration review. Keep 0.1.0 / API 1.0.0 as production authority until that decision is recorded. No production contract file has been changed on this integration branch.
+
+
