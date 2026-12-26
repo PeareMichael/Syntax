@@ -408,7 +408,7 @@ public final class InstallerActivityTest {
                 Thread.sleep(10L);
             }
             assertTrue("Successful retained worker should finish", session.isFinished());
-            assertNull("Successful retained worker should not report a failure", session.getFailure());
+            assertTrue("Successful retained worker should not report a failure", session.getFailure() == null);
             assertEquals("Successful worker should retain its verified URI", retainedUri, session.getVerifiedUri());
             assertEquals("Retained URI should be durably persisted", retainedUri.toString(),
                 preferences.getString("pending.uri", null));
