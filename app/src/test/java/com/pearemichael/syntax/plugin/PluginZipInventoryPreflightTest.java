@@ -128,7 +128,7 @@ public class PluginZipInventoryPreflightTest {
                 PluginStrictZipArchiveInspector.inspect(archive, expected);
 
         assertFalse(result.valid);
-        assertEquals("overlapping-or-unreferenced-local-data", result.reason);
+        assertEquals("central-directory-bounds", result.reason);
     }
 
     @Test public void strictInspectorRejectsCorruptCentralDirectory() throws Exception {
