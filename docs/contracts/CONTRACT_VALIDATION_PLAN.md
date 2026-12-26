@@ -179,3 +179,11 @@ CI validates schema files, positive/negative fixtures, capability mapping and th
 - Added `manifest.invalid-unsupported-capability-version.json` to prove a known capability ID is rejected when its requested version is not present in the catalogue.
 - Both fixtures are indexed as semantic-negative vectors, bringing the manifest semantic-negative fixture count from nine to eleven. The independent Ajv runner must confirm both remain schema-valid; the Python semantic validator must reject each against the pinned catalogue.
 - Fixture commits: `2112f3e3273ae877a4268fb7ef8636c298f8acf8` and `582a0d4e24c135e4458519e2f177d9c17323db33`; fixture index commit: `0e900c163603fae0559b013303625b03b29657c8`. Exact-head CI is pending.
+
+
+## Exact-head queued workflow observation — 26 December 2026
+
+- Contract workflow [51976611773](https://github.com/PeareMichael/Syntax/actions/runs/51976611773) is associated with exact head `87b67f19c1e872c36a09ba83ad6e51bc2ba3daae`. The workflow run API reports `status: pending`, `conclusion: null`; `/actions/runs/51976611773/jobs` and attempt 1 jobs both return `total_count: 0`. The commit's check-runs endpoint contains only the Android `unit-tests` check run; no contract job/check-run exists yet. This is queued/unstarted evidence, not a pass or failure.
+- Android no-emulator workflow [51976611708](https://github.com/PeareMichael/Syntax/actions/runs/51976611708) completed successfully on the same exact head. JDK/SDK setup, wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup passed. No APK assembly or instrumentation/emulator/device execution.
+- Source read-back confirms the Python semantic validator rejects requested capability `(id, version)` pairs absent from the pinned catalogue. The unknown-ID and unsupported-version fixtures are schema-valid test vectors and remain awaiting exact-head contract CI execution.
+- Workflow definition is active, push-triggered on this branch, read-only (`contents: read`), credential-free, and runs Python semantic checks followed by independent Ajv schema/fixture checks. No workflow configuration change or rerun was made; the pending run exposes no job ID to rerun.
