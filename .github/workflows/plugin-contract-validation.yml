@@ -32,3 +32,13 @@ jobs:
 
       - name: Validate Draft 2020-12 schemas, fixtures and semantic contract rules
         run: .venv/bin/python tools/validate_plugin_contract.py
+
+      - name: Install isolated independent Ajv validator
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/syntax-ajv" --no-save --ignore-scripts --no-audit --no-fund "ajv@8.17.1" "ajv-formats@3.0.1"
+
+      - name: Independently cross-check schemas and fixture outcomes with Ajv
+        env:
+          NODE_PATH: ${{ runner.temp }}/syntax-ajv/node_modules
+        run: node tools/validate_plugin_contract_ajv.cjs
