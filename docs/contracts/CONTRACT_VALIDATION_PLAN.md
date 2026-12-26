@@ -3,7 +3,7 @@
 Contract: syntax.plugin-host 0.1.0-draft
 Protocol: syntax.plugin/1
 Fixture set: syntax.plugin-contract/0.1.0-draft
-Status: Validation design only. No implementation or validation pipeline is claimed.
+Status: Initial credential-free schema/fixture validation is implemented. This covers the primary JSON/schema and selected semantic layers only; it does not implement package admission, archive parsing, publisher trust, broker/runtime or device validation.
 
 This plan is normative for preparing contract acceptance evidence. The browser repository remains the single source of truth. A successful schema check is necessary but never sufficient for package admission or runtime trust.
 
@@ -28,7 +28,7 @@ Each layer must fail closed and produce a bounded, non-sensitive diagnostic code
 - Manifest version must exactly equal publisher statement pluginVersion.
 - v1 SemVer is deliberately a strict three-number core subset: MAJOR.MINOR.PATCH, no leading zeroes except zero, no prerelease or build metadata. Compare numeric components, never lexicographically.
 - Host API range is minimum-inclusive and maximum-exclusive; minimum MUST be numerically lower than maximum. Host API version must satisfy minimum <= host < maximumExclusive.
-- The runtime name/version must be the exact supported draft pair. A matching string does not prove that runtime support exists on the device.
+- The runtime name/version must exactly match the authoritative host-contract descriptor pair. A matching string does not prove that runtime support exists on the device.
 
 ### 2.2 Capabilities
 
@@ -41,8 +41,8 @@ Each layer must fail closed and produce a bounded, non-sensitive diagnostic code
 ### 2.3 Inventory and paths
 
 - files is sorted by ascending ASCII byte order of canonical path.
-- Paths are ASCII, relative, forward-slash separated, start with plugin/, contain no empty, dot or dot-dot segments, and have no trailing slash, trailing dot/space segment, reserved device-name segment, colon, backslash, control or NUL.
-- Reject duplicate paths after Unicode NFC normalization and case folding even though v1's accepted path alphabet is ASCII.
+- Paths are ASCII, relative, forward-slash separated, start with plugin/, contain no empty, dot or dot-dot segments, and have no trailing slash, trailing dot/space segment, reserved device-name segment, colon, backslash, control or NUL. Reject Windows reserved device stems (CON, PRN, AUX, NUL, COM1–COM9 and LPT1–LPT9), including names followed by extensions; do not assume case-sensitive destination filesystems.
+- Reject duplicate paths after Unicode NFC normalization and case folding even though v1's accepted path alphabet is ASCII. The current validator enforces ASCII before case-fold collision detection, so NFC is not needed for accepted path values.
 - entry exactly equals one declared inventory path.
 - Actual archive payload paths equal the inventory exactly: no missing, extra or duplicate entries.
 - Every file's streamed byte count and SHA-256 equals its inventory record. Per-file, aggregate and compression-ratio ceilings are enforced while streaming.
@@ -50,7 +50,7 @@ Each layer must fail closed and produce a bounded, non-sensitive diagnostic code
 
 ### 2.4 Publisher statement and signatures
 
-- Publisher statement IDs/version exactly match manifest fields.
+- Publisher statement `pluginId`, `publisherId` and `pluginVersion` must exactly match manifest `id`, `publisher.id` and `version`. These are cross-file semantic bindings; schema-valid documents can still mismatch.
 - createdAt is valid RFC 3339 UTC with trailing Z; enforce both date-time format assertion and the UTC-only rule.
 - Manifest digest is SHA-256 over exact raw UTF-8 manifest bytes.
 - Inventory digest is SHA-256 over RFC 8785 canonical JSON of manifest.files after canonical path sorting.
@@ -115,32 +115,93 @@ Negative schema fixtures:
 - manifest.invalid-unknown-field.json
 - protocol.invalid-unknown-method.json
 - publisher-statement.invalid-non-utc.json
+- manifest.invalid-runtime-pair.json
 
-Negative semantic fixtures (expected to pass structural schema where noted, then fail semantic validation):
+Negative semantic fixtures (all must pass structural schema, then fail Python semantic validation):
 - manifest.invalid-duplicate-capability-id.json
 - manifest.invalid-api-range.json
 - manifest.invalid-entry-not-in-inventory.json
+- manifest.invalid-host-api-incompatible.json
+- manifest.invalid-host-api-maximum-exclusive.json
+- manifest.invalid-path-case-collision.json
+- manifest.invalid-path-reserved-device-name.json
+- manifest.invalid-path-trailing-dot.json
+- manifest.invalid-path-trailing-slash.json
+- manifest.invalid-unknown-capability.json
+- manifest.invalid-unsupported-capability-version.json
 
 The test runner must record separately: schema pass/fail, semantic pass/fail, package parser result, cryptographic trust result, broker result and device/runtime result. Never collapse them into one "valid" flag.
 
 ## 5. Validator reproducibility and evidence
 
-Before acceptance, choose and pin:
-- one primary Draft 2020-12 validator and exact version;
-- an independent second validator for cross-checking;
-- format assertion configuration and supported format registry;
-- strict duplicate-key JSON parser configuration;
-- semantic validator version;
-- ZIP parser implementation/version and fuzz corpus revision.
+Primary implementation currently in the repository:
+- Validator: `jsonschema==4.23.0`, pinned in the isolated CI environment.
+- Entry point: `tools/validate_plugin_contract.py`.
+- Workflow: `.github/workflows/plugin-contract-validation.yml`, with `contents: read` only and no publisher/signing/publication credentials.
+- Draft 2020-12 schemas are checked against the validator's bundled official meta-schema; the configured date-time format checker is enabled, and the publisher/health schemas additionally enforce UTC-Z timestamps.
+- JSON input is strict UTF-8, BOM-free, rejects duplicate object keys and non-JSON numeric constants, and is bounded by byte and nesting limits.
+- Semantic checks cover capability-ID uniqueness/default-deny, protocol-method and lifecycle-capability mapping, strict API range ordering, host API range compatibility against the descriptor version, exact runtime name/version agreement with the descriptor, capability support, entry/inventory matching, canonical portable inventory paths (including trailing slash/dot, reserved device names and case-fold collisions), manifest-to-publisher-statement identity/version binding, descriptor/catalogue/fixture version references and the 42-case hostile-archive index. Eleven semantic-negative manifest fixtures exercise path constraints, host API compatibility boundaries, duplicate capability IDs, API range ordering, entry/inventory mismatch, and unsupported capability IDs/versions. Three schema-valid cross-file negative publisher fixtures exercise plugin ID, publisher ID and version mismatches; a matching control is included. A runtime-pair mismatch is separately rejected by the manifest schema.
+- An independent second schema validator is implemented in `tools/validate_plugin_contract_ajv.cjs` using Ajv 8.17.1 and ajv-formats 3.0.1, installed into the ephemeral CI runner only. It independently compiles all four Draft 2020-12 schemas (including meta-schema validation), checks descriptor-to-fixture-set schema references, contract/protocol/catalogue version and path bindings, the catalogue instance, all positive and negative-schema fixture outcomes, and confirms semantic-negative fixtures remain schema-valid. It does not repeat strict duplicate-key parsing or Python semantic rules. A separately pinned semantic-validator release/version and a pinned ZIP parser/fuzz-corpus toolchain remain future work.
 
-CI must validate schema files themselves, positive/negative fixtures, capability mapping and semantic vectors. CI validation jobs receive no publisher keys, signing secrets or publication credentials. Store reports with schema/fixture commit SHAs and tool versions. The report must clearly say "schema validated" rather than implying package trust or runtime security.
+CI validates schema files, positive/negative fixtures, capability mapping and the currently implemented semantic vectors. It receives no publisher keys, signing secrets or publication credentials. The output explicitly says that it establishes schema/fixture semantics only, not package trust or runtime security.
 
 ## 6. Acceptance criteria
 
-- All schemas pass the official Draft 2020-12 meta-schema and independent validator checks.
+- All schemas pass the official Draft 2020-12 meta-schema and independent Ajv validator checks; all indexed positive, negative-schema and semantic-negative fixtures have the expected schema-level outcomes in both validators.
 - All positive fixtures pass their intended layers; all negative fixtures fail at the expected layer.
 - No schema/document/catalogue method or capability mismatch remains.
 - All 42 hostile ZIP case definitions have reproducible binary test vectors before parser implementation is accepted.
 - Storage, health summary, panel and response semantics match the protocol schema exactly.
 - Browser and plugin repositories consume the same immutable contract/fixture snapshot and record the same fixture-set SHA.
 - Owner explicitly accepts the contract version; target-device, trust and archive evidence gates remain separate.
+
+
+## Host API exclusive upper-bound regression — 26 December 2026
+
+- Added `contracts/fixtures/manifest.invalid-host-api-maximum-exclusive.json` to prove the current host API version is rejected when it equals `maximumExclusive`, even though it is greater than or equal to `minimum`.
+- The fixture intentionally keeps the manifest schema-valid; rejection belongs to the semantic compatibility check (`minimum <= host < maximumExclusive`), not JSON Schema.
+- Indexed as the ninth semantic-negative manifest fixture in `contracts/fixtures/fixture-set.json`.
+- The existing positive fixture already exercises equality at the inclusive minimum boundary. Together, the two cases cover inclusive-minimum and exclusive-maximum equality.
+- Exact-head validation subsequently passed: contract CI [51975961320](https://github.com/PeareMichael/Syntax/actions/runs/51975961320) on source/test head `0e7c3a2d6c345f267bd0138c52ee264d72fe08b2` confirms Python semantic rejection and independent Ajv schema acceptance for this fixture. See the exact-head validation section below.
+
+## Exact-head host API and publisher-binding validation — 26 December 2026
+
+- The ninth semantic-negative fixture, `manifest.invalid-host-api-maximum-exclusive.json`, is schema-valid and is rejected by the Python semantic rule because the host API equals the exclusive maximum.
+- Added cross-file publisher binding checks: manifest plugin ID, plugin version and publisher ID must match the publisher statement. Fixture-set vectors include one matching pair and three schema-valid mismatch rejections (plugin ID, plugin version, publisher ID).
+- The Python validator now receives the publisher statement explicitly in `manifest_semantic_errors`; the independent Ajv validator independently checks that both documents in every cross-file vector satisfy their respective schemas. Ajv does not claim to independently implement the semantic binding rule.
+- Exact-head contract CI [51975961320](https://github.com/PeareMichael/Syntax/actions/runs/51975961320) passed on `0e7c3a2d6c345f267bd0138c52ee264d72fe08b2`: Python schema/semantic checks and independent Ajv schema/fixture checks all passed.
+- Exact-head Android no-emulator CI [51975961331](https://github.com/PeareMichael/Syntax/actions/runs/51975961331) passed on the same SHA: JDK/SDK, Gradle Wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup passed. No APK assembly, emulator, device or instrumentation execution.
+- The earlier pending note for the upper-bound fixture is superseded by this exact-head successful run. Publisher statements remain shape-only test data; no signature verification, publisher trust, key ownership, package admission or runtime security is established.
+
+## Unsupported capability request regressions — 26 December 2026
+
+- Added `manifest.invalid-unknown-capability.json` to prove a schema-valid, syntactically valid capability identifier is rejected when absent from the pinned catalogue.
+- Added `manifest.invalid-unsupported-capability-version.json` to prove a known capability ID is rejected when its requested version is not present in the catalogue.
+- Both fixtures are indexed as semantic-negative vectors, bringing the manifest semantic-negative fixture count from nine to eleven. The independent Ajv runner must confirm both remain schema-valid; the Python semantic validator must reject each against the pinned catalogue.
+- Fixture commits: `2112f3e3273ae877a4268fb7ef8636c298f8acf8` and `582a0d4e24c135e4458519e2f177d9c17323db33`; fixture index commit: `0e900c163603fae0559b013303625b03b29657c8`. Exact-head CI is pending.
+
+
+## Exact-head queued workflow observation — 26 December 2026
+
+- Contract workflow [51976611773](https://github.com/PeareMichael/Syntax/actions/runs/51976611773) is associated with exact head `87b67f19c1e872c36a09ba83ad6e51bc2ba3daae`. The workflow run API reports `status: pending`, `conclusion: null`; `/actions/runs/51976611773/jobs` and attempt 1 jobs both return `total_count: 0`. The commit's check-runs endpoint contains only the Android `unit-tests` check run; no contract job/check-run exists yet. This is queued/unstarted evidence, not a pass or failure.
+- Android no-emulator workflow [51976611708](https://github.com/PeareMichael/Syntax/actions/runs/51976611708) completed successfully on the same exact head. JDK/SDK setup, wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup passed. No APK assembly or instrumentation/emulator/device execution.
+- Source read-back confirms the Python semantic validator rejects requested capability `(id, version)` pairs absent from the pinned catalogue. The unknown-ID and unsupported-version fixtures are schema-valid test vectors and remain awaiting exact-head contract CI execution.
+- Workflow definition is active, push-triggered on this branch, read-only (`contents: read`), credential-free, and runs Python semantic checks followed by independent Ajv schema/fixture checks. No workflow configuration change or rerun was made; the pending run exposes no job ID to rerun.
+
+
+## Exact-head CI resolution — 26 December 2026
+
+- Contract workflow [51977125400](https://github.com/PeareMichael/Syntax/actions/runs/51977125400) completed successfully on exact head `8a4057e8f63d1278c57aa19cedef2eb0c5ec2678`. Python Draft 2020-12 schema/semantic validation and independent Ajv schema/fixture cross-check both passed.
+- Python output explicitly passed semantic rejection for `manifest.invalid-unknown-capability.json` and `manifest.invalid-unsupported-capability-version.json`; it also passed all 11 semantic-negative manifest fixtures, publisher-binding match/rejection vectors, and the 42-case hostile-archive index. Ajv independently accepted all 11 semantic-negative fixtures as schema-valid and validated the four schemas, catalogue instance, positive/negative-schema fixtures and publisher-binding document schemas.
+- Android no-emulator workflow [51977125344](https://github.com/PeareMichael/Syntax/actions/runs/51977125344) completed successfully on the same exact head: JDK/SDK setup, Gradle Wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup passed.
+- Neither workflow assembled an APK or executed instrumentation, emulator or device tests. Contract evidence is schema/semantic-fixture coverage only; the hostile archive corpus is still not generated/executed, and no ZIP parser, publisher trust, package admission, broker, runtime or device security claim is made.
+- These exact-head runs supersede the earlier queued/pending observation for run `51976611773`. The workflow queue recovered on the documentation follow-up head; no manual rerun or workflow configuration change was required.
+
+
+## Installer manifest-boundary regression CI — 26 December 2026
+
+- Added JVM policy regression `rejectsMissingOrMalformedVersionMetadataBeforeDownload()` in `app/src/test/java/com/pearemichael/syntax/BrowserUpdateInstallerPolicyTest.java`. It rejects null manifest, zero/negative version code, missing/empty/path-like version name, blank asset URL and missing digest before download. Production implementation is unchanged.
+- Test commit: `aa22f7ca34e020b1c0ce3b62e7737dbb56365a7a`; read-back verified test-file blob `086dbd1d7aaa8116e6faac914f5f5ab64f906e7d`.
+- Android no-emulator CI [51977383417](https://github.com/PeareMichael/Syntax/actions/runs/51977383417) passed on exact head `aa22f7ca34e020b1c0ce3b62e7737dbb56365a7a`: JDK/SDK setup, wrapper checksum, JVM unit tests (including the new policy regression), instrumentation-source compilation, report upload and cleanup.
+- Contract CI [51977383513](https://github.com/PeareMichael/Syntax/actions/runs/51977383513) also passed on the same exact head: Python schema/semantic validation and independent Ajv schema/fixture cross-check.
+- No APK assembly, runtime instrumentation, emulator/device test or package/runtime/trust claim. This is source-level regression coverage only.

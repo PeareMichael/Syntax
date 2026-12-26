@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertThrows;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
@@ -108,6 +109,58 @@ public final class BrowserEngineSmokeTest {
         assertTrue("WebView should finish rendering a local page: " + failure.get(),
             rendered.await(80, TimeUnit.SECONDS));
         assertTrue("WebView local-page rendering failed: " + failure.get(), failure.get() == null);
+    }
+
+    private static View findViewByDescription(View view, String expected) {
+        if (view == null) return null;
+        if (expected.contentEquals(view.getContentDescription())) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findViewByDescription(group.getChildAt(i), expected);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static View findViewByDescriptionPrefix(View view, String prefix) {
+        if (view == null) return null;
+        CharSequence description = view.getContentDescription();
+        if (description != null && description.toString().startsWith(prefix)) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findViewByDescriptionPrefix(group.getChildAt(i), prefix);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static void assertMinimumTouchTarget(Context context, View view, String label) {
+        assertNotNull(label + " should be present", view);
+        assertNotNull(label + " should have layout parameters", view.getLayoutParams());
+        int minimum = Math.round(48f * context.getResources().getDisplayMetrics().density);
+        int configuredHeight = view.getLayoutParams().height;
+        int actualWidth = view.getLayoutParams().width > 0
+            ? view.getLayoutParams().width : view.getMeasuredWidth();
+        assertTrue(label + " should provide at least a 48dp touch-target height",
+            configuredHeight >= minimum);
+        assertTrue(label + " should provide at least a 48dp touch-target width",
+            actualWidth >= minimum);
+    }
+
+    private static void assertAccessibleBrowserControl(View view, String label) {
+        assertNotNull(label + " should expose a control view", view);
+        assertTrue(label + " should be visible", view.isShown());
+        assertTrue(label + " should be enabled", view.isEnabled());
+        assertTrue(label + " should be clickable", view.isClickable());
+        assertTrue(label + " should be keyboard/accessibility focusable", view.isFocusable());
+        CharSequence description = view.getContentDescription();
+        assertNotNull(label + " should expose an accessibility description", description);
+        assertTrue(label + " accessibility description should not be blank",
+            description.toString().trim().length() > 0);
     }
 
     @Test
@@ -227,6 +280,114 @@ public final class BrowserEngineSmokeTest {
             instrumentation.removeMonitor(monitor);
         }
     }
+    @Test
+    public void browserPrimaryControlsMeetMinimumTouchTarget() throws Exception {
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        android.app.Instrumentation.ActivityMonitor monitor =
+            instrumentation.addMonitor(MainActivity.class.getName(), null, false);
+        Activity activity = null;
+        AtomicReference<Throwable> uiFailure = new AtomicReference<>();
+        try {
+            instrumentation.runOnMainSync(() -> context.startActivity(
+                new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+            activity = monitor.waitForActivityWithTimeout(60000L);
+            assertNotNull("Browser activity should launch", activity);
+            instrumentation.waitForIdleSync();
+            Activity launched = activity;
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    View root = launched.findViewById(android.R.id.content);
+                    View menu = findViewByDescription(root, "More browser options");
+                    View tabs = findViewByDescriptionPrefix(root, "Show ");
+                    View newTab = findViewByDescription(root, "Open a new tab");
+                    View address = findViewByDescription(root, "Search or enter website");
+                    assertMinimumTouchTarget(context, menu, "Browser menu");
+                    assertMinimumTouchTarget(context, tabs, "Open tabs");
+                    assertMinimumTouchTarget(context, newTab, "New tab");
+                    assertMinimumTouchTarget(context, address, "Address/search field");
+                    assertAccessibleBrowserControl(menu, "Browser menu");
+                    assertAccessibleBrowserControl(tabs, "Open tabs");
+                    assertTrue("Open-tabs accessibility label should include the current tab count",
+                        tabs.getContentDescription().toString().matches("Show [1-8] open tabs?"));
+                    assertAccessibleBrowserControl(newTab, "New tab");
+                    assertAccessibleBrowserControl(address, "Address/search field");
+                } catch (Throwable failure) {
+                    uiFailure.set(failure);
+                }
+            });
+            if (uiFailure.get() != null) {
+                throw new AssertionError("Browser touch-target acceptance failed", uiFailure.get());
+            }
+        } finally {
+            if (activity != null) {
+                Activity closing = activity;
+                instrumentation.runOnMainSync(closing::finish);
+            }
+            instrumentation.removeMonitor(monitor);
+        }
+    }
+
+    @Test
+    public void greenBlackThemeTokensMeetTextAndControlContrastBaselines() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        int surface = context.getResources().getColor(R.color.syntax_surface);
+        int background = context.getResources().getColor(R.color.syntax_background);
+        int outline = context.getResources().getColor(R.color.syntax_green_dark);
+        int muted = context.getResources().getColor(R.color.syntax_muted);
+        int text = context.getResources().getColor(R.color.syntax_text);
+        int green = context.getResources().getColor(R.color.syntax_green);
+
+        assertThemeConstant(MainActivity.class, "BG", background);
+        assertThemeConstant(MainActivity.class, "SURFACE", surface);
+        assertThemeConstant(MainActivity.class, "GREEN", green);
+        assertThemeConstant(MainActivity.class, "GREEN_DARK", outline);
+        assertThemeConstant(MainActivity.class, "TEXT", text);
+        assertThemeConstant(InstallerActivity.class, "BG", background);
+        assertThemeConstant(InstallerActivity.class, "SURFACE", surface);
+        assertThemeConstant(InstallerActivity.class, "GREEN", green);
+        assertThemeConstant(InstallerActivity.class, "GREEN_DARK", outline);
+        assertThemeConstant(InstallerActivity.class, "TEXT", text);
+        assertThemeConstant(InstallerActivity.class, "MUTED", muted);
+
+        assertTrue("Outlined controls should meet the 3:1 non-text contrast baseline",
+            contrastRatio(outline, surface) >= 3.0);
+        assertTrue("Muted text should meet the 4.5:1 text contrast baseline",
+            contrastRatio(muted, surface) >= 4.5);
+        assertTrue("Primary text should meet the 4.5:1 text contrast baseline",
+            contrastRatio(text, background) >= 4.5);
+        assertTrue("Green accent controls should meet the 3:1 non-text contrast baseline",
+            contrastRatio(green, surface) >= 3.0);
+    }
+
+    private static void assertThemeConstant(Class<?> owner, String name, int expected)
+            throws Exception {
+        java.lang.reflect.Field field = owner.getDeclaredField(name);
+        field.setAccessible(true);
+        assertEquals(owner.getSimpleName() + "." + name + " should match the shared theme token",
+            expected, field.getInt(null));
+    }
+
+    private static double contrastRatio(int foreground, int background) {
+        double first = relativeLuminance(foreground);
+        double second = relativeLuminance(background);
+        double lighter = Math.max(first, second);
+        double darker = Math.min(first, second);
+        return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    private static double relativeLuminance(int color) {
+        double red = linearChannel(Color.red(color) / 255.0);
+        double green = linearChannel(Color.green(color) / 255.0);
+        double blue = linearChannel(Color.blue(color) / 255.0);
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    }
+
+    private static double linearChannel(double channel) {
+        return channel <= 0.04045 ? channel / 12.92
+            : Math.pow((channel + 0.055) / 1.055, 2.4);
+    }
+
     @Test
     public void homepagePreferenceDefaultsPersistsAcrossContextsAndRejectsUnsafeSchemes() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -453,6 +614,51 @@ public final class BrowserEngineSmokeTest {
     }
 
     @Test
+    public void browserDownloadStoreRecoversFromWrongTypedDownloadIdsPreference() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences preferences = context.getSharedPreferences(
+            "syntax_browser_preferences", Context.MODE_PRIVATE);
+        String key = "browser_download_ids";
+        boolean hadOriginal = preferences.contains(key);
+        Object original = preferences.getAll().get(key);
+        try {
+            assertTrue("Wrong-typed download metadata should be written for the recovery test",
+                preferences.edit().putInt(key, 42).commit());
+            BrowserDownloadStore store = new BrowserDownloadStore(context);
+            java.lang.reflect.Method readIds = BrowserDownloadStore.class.getDeclaredMethod("readIds");
+            readIds.setAccessible(true);
+            java.util.List<?> ids = (java.util.List<?>) readIds.invoke(store);
+            assertTrue("Wrong-typed download tracking metadata should fail closed",
+                ids.isEmpty());
+        } finally {
+            android.content.SharedPreferences.Editor restore = preferences.edit();
+            if (!hadOriginal) {
+                restore.remove(key);
+            } else if (original instanceof String) {
+                restore.putString(key, (String) original);
+            } else if (original instanceof Integer) {
+                restore.putInt(key, (Integer) original);
+            } else if (original instanceof Long) {
+                restore.putLong(key, (Long) original);
+            } else if (original instanceof Float) {
+                restore.putFloat(key, (Float) original);
+            } else if (original instanceof Boolean) {
+                restore.putBoolean(key, (Boolean) original);
+            } else if (original instanceof java.util.Set<?>) {
+                java.util.Set<String> values = new java.util.HashSet<>();
+                for (Object value : (java.util.Set<?>) original) {
+                    if (value instanceof String) values.add((String) value);
+                }
+                restore.putStringSet(key, values);
+            } else {
+                restore.remove(key);
+            }
+            assertTrue("Original download tracking metadata should be restored",
+                restore.commit());
+        }
+    }
+
+    @Test
     public void downloadFileNamesAreSanitizedAndBounded() {
         assertEquals("_report_.pdf", BrowserDownloadStore.sanitizeFileName("../report?.pdf"));
         assertEquals("folder_file.txt", BrowserDownloadStore.sanitizeFileName("folder\\file.txt"));
@@ -481,9 +687,10 @@ public final class BrowserEngineSmokeTest {
             assertTrue("A clean tab session should be prepared",
                 store.clear());
             java.util.List<String> urls = java.util.Arrays.asList(
-                "https://first.example/", "javascript:alert(1)", "https://second.example/path");
-            assertTrue("Valid tabs should be persisted while unsafe URLs are ignored",
-                store.save(urls, 2));
+                "https://first.example/", "javascript:alert(1)", null, "https://",
+                "https://second.example/path", "https://user:pass@example.com");
+            assertTrue("Valid tabs should be persisted while null and unsafe URLs are ignored",
+                store.save(urls, 4));
             BrowserTabSessionStore.Session session = store.load("https://fallback.example/");
             assertEquals("Invalid URLs should not be restored as tabs", 2, session.urls.size());
             assertEquals("The first valid tab should retain its URL",
@@ -494,6 +701,14 @@ public final class BrowserEngineSmokeTest {
                 1, session.selectedIndex);
             assertFalse("An empty tab list cannot replace the current session",
                 store.save(java.util.Collections.<String>emptyList(), 0));
+            assertFalse("A session containing only invalid URLs cannot replace the current session",
+                store.save(java.util.Arrays.asList(null, "javascript:alert(1)", "https://",
+                    "https://user:pass@example.com"), 0));
+            BrowserTabSessionStore.Session preserved = store.load("https://fallback.example/");
+            assertEquals("Rejected replacement must preserve the last valid tabs",
+                2, preserved.urls.size());
+            assertEquals("Rejected replacement must preserve the selected valid tab",
+                1, preserved.selectedIndex);
             java.util.List<String> manyTabs = new java.util.ArrayList<>();
             for (int i = 0; i < 10; i++) manyTabs.add("https://tab-" + i + ".example/");
             assertTrue("A larger session should be safely capped",
@@ -509,6 +724,78 @@ public final class BrowserEngineSmokeTest {
             if (originalTabs == null) editor.remove("open_tabs");
             else editor.putString("open_tabs", originalTabs);
             editor.putInt("selected_tab", originalSelected).commit();
+        }
+    }
+
+    @Test
+    public void tabSessionStoreRecoversFromCorruptAndMistypedPreferences() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        BrowserTabSessionStore store = new BrowserTabSessionStore(context);
+        android.content.SharedPreferences preferences = context.getSharedPreferences(
+            "syntax_browser_preferences", Context.MODE_PRIVATE);
+        java.util.Map<String, ?> original = preferences.getAll();
+        try {
+            assertTrue("Corrupt session fixture should be stored",
+                preferences.edit().putString("open_tabs", "{not-json")
+                    .putString("selected_tab", "wrong-type").commit());
+            BrowserTabSessionStore.Session corrupt = store.load("https://fallback.example/");
+            assertEquals("Corrupt JSON should recover one safe fallback tab", 1,
+                corrupt.urls.size());
+            assertEquals("Corrupt JSON should not prevent fallback recovery",
+                "https://fallback.example/", corrupt.urls.get(0));
+            assertEquals("A wrong-typed selected index should normalize to zero",
+                0, corrupt.selectedIndex);
+
+            assertTrue("Wrong-typed tab-list fixture should be stored",
+                preferences.edit().putInt("open_tabs", 7).putInt("selected_tab", 2).commit());
+            BrowserTabSessionStore.Session mistyped = store.load("https://fallback.example/");
+            assertEquals("A wrong-typed tab list should recover the fallback", 1,
+                mistyped.urls.size());
+            assertEquals("Fallback selection should be valid", 0, mistyped.selectedIndex);
+
+            assertTrue("Mixed-type JSON entries should be stored for recovery",
+                preferences.edit().putString("open_tabs",
+                    "[\"https://first.example/\",123,null,{},\"https://second.example/\"]")
+                    .putInt("selected_tab", 4).commit());
+            BrowserTabSessionStore.Session mixedTypes = store.load("https://fallback.example/");
+            assertEquals("Only string URL entries should be restored", 2, mixedTypes.urls.size());
+            assertEquals("First string URL should be retained",
+                "https://first.example/", mixedTypes.urls.get(0));
+            assertEquals("Second string URL should be retained",
+                "https://second.example/", mixedTypes.urls.get(1));
+            assertEquals("Selection should clamp after non-string entries are discarded",
+                1, mixedTypes.selectedIndex);
+
+            assertTrue("Valid tab list with invalid selection should be stored",
+                preferences.edit().putString("open_tabs",
+                    "[\"https://first.example/\",\"https://second.example/\"]")
+                    .putInt("selected_tab", 99).commit());
+            BrowserTabSessionStore.Session outOfRange = store.load("https://fallback.example/");
+            assertEquals("Both valid tabs should be recovered", 2, outOfRange.urls.size());
+            assertEquals("Out-of-range selection should clamp to the final tab",
+                1, outOfRange.selectedIndex);
+
+            assertTrue("Negative selection fixture should be stored",
+                preferences.edit().putInt("selected_tab", -3).commit());
+            BrowserTabSessionStore.Session negative = store.load("https://fallback.example/");
+            assertEquals("Negative selection should clamp to the first tab",
+                0, negative.selectedIndex);
+        } finally {
+            android.content.SharedPreferences.Editor editor = preferences.edit().clear();
+            for (java.util.Map.Entry<String, ?> entry : original.entrySet()) {
+                Object value = entry.getValue();
+                if (value instanceof String) editor.putString(entry.getKey(), (String) value);
+                else if (value instanceof Integer) editor.putInt(entry.getKey(), (Integer) value);
+                else if (value instanceof Long) editor.putLong(entry.getKey(), (Long) value);
+                else if (value instanceof Boolean) editor.putBoolean(entry.getKey(), (Boolean) value);
+                else if (value instanceof Float) editor.putFloat(entry.getKey(), (Float) value);
+                else if (value instanceof java.util.Set) {
+                    @SuppressWarnings("unchecked")
+                    java.util.Set<String> strings = (java.util.Set<String>) value;
+                    editor.putStringSet(entry.getKey(), strings);
+                }
+            }
+            assertTrue("Original browser preferences should be restored", editor.commit());
         }
     }
 

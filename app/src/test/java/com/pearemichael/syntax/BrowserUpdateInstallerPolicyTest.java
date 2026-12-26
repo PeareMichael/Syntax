@@ -79,4 +79,70 @@ public final class BrowserUpdateInstallerPolicyTest {
         assertFalse(BrowserUpdateInstaller.isSafeRetainedFilename("syntax-update-42-a1b2c.apk/extra"));
         assertFalse(BrowserUpdateInstaller.isSafeRetainedFilename("syntax-update-42-a1b2c .apk"));
     }
+
+    @Test
+    public void rejectsAmbiguousOrUntrustedOfficialReleaseUrlVariants() throws Exception {
+        String prefix = "https://github.com/PeareMichael/Syntax/releases/download/v0.2.3/";
+        String[] rejected = {
+            "http://github.com/PeareMichael/Syntax/releases/download/v0.2.3/syntax.apk",
+            "https://github.com.evil.example/PeareMichael/Syntax/releases/download/v0.2.3/syntax.apk",
+            "https://github.com@attacker.example/PeareMichael/Syntax/releases/download/v0.2.3/syntax.apk",
+            "https://attacker.example@github.com/PeareMichael/Syntax/releases/download/v0.2.3/syntax.apk",
+            "https://github.com:444/PeareMichael/Syntax/releases/download/v0.2.3/syntax.apk",
+            prefix + "syntax.apk?download=1",
+            prefix + "syntax.apk#asset",
+            prefix + "%2e%2e.apk",
+            "https://github.com/OtherOwner/Syntax/releases/download/v0.2.3/syntax.apk",
+            "https://github.com/PeareMichael/OtherRepo/releases/download/v0.2.3/syntax.apk"
+        };
+        for (String url : rejected) {
+            BrowserUpdateManifest candidate = new BrowserUpdateManifest(
+                BrowserUpdateManifest.EXPECTED_PACKAGE, 42L, "0.2.3", url,
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+            org.junit.Assert.assertThrows(
+                "Unsafe release URL must be rejected: " + url,
+                java.security.GeneralSecurityException.class,
+                () -> BrowserUpdateInstaller.validateDownloadManifest(candidate));
+        }
+    }
+
+    @Test
+    public void enforcesApkSizeLimitAtAndAroundTheBoundary() {
+        assertTrue(BrowserUpdateManifest.isWithinApkSizeLimit(0L));
+        assertTrue(BrowserUpdateManifest.isWithinApkSizeLimit(BrowserUpdateManifest.MAX_APK_BYTES));
+        assertFalse(BrowserUpdateManifest.isWithinApkSizeLimit(-1L));
+        assertFalse(BrowserUpdateManifest.isWithinApkSizeLimit(BrowserUpdateManifest.MAX_APK_BYTES + 1L));
+    }
+
+    @Test
+    public void rejectsMissingOrMalformedVersionMetadataBeforeDownload() {
+        String officialUrl =
+            "https://github.com/PeareMichael/Syntax/releases/download/v0.2.3/syntax.apk";
+        String digest =
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        BrowserUpdateManifest[] invalid = {
+            null,
+            new BrowserUpdateManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, 0L,
+                "0.2.3", officialUrl, digest),
+            new BrowserUpdateManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, -1L,
+                "0.2.3", officialUrl, digest),
+            new BrowserUpdateManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, 42L,
+                null, officialUrl, digest),
+            new BrowserUpdateManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, 42L,
+                "", officialUrl, digest),
+            new BrowserUpdateManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, 42L,
+                "../0.2.3", officialUrl, digest),
+            new BrowserUpdateManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, 42L,
+                "0.2.3", "   ", digest),
+            new BrowserUpdateManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, 42L,
+                "0.2.3", officialUrl, null)
+        };
+
+        for (BrowserUpdateManifest candidate : invalid) {
+            org.junit.Assert.assertThrows(
+                "Incomplete or malformed update metadata must be rejected before download.",
+                java.security.GeneralSecurityException.class,
+                () -> BrowserUpdateInstaller.validateDownloadManifest(candidate));
+        }
+    }
 }

@@ -23,16 +23,51 @@
   "negativeSchemaFixtures": [
     "contracts/fixtures/manifest.invalid-unknown-field.json",
     "contracts/fixtures/protocol.invalid-unknown-method.json",
-    "contracts/fixtures/publisher-statement.invalid-non-utc.json"
+    "contracts/fixtures/publisher-statement.invalid-non-utc.json",
+    "contracts/fixtures/manifest.invalid-runtime-pair.json"
   ],
   "negativeSemanticFixtures": [
     "contracts/fixtures/manifest.invalid-duplicate-capability-id.json",
     "contracts/fixtures/manifest.invalid-api-range.json",
-    "contracts/fixtures/manifest.invalid-entry-not-in-inventory.json"
+    "contracts/fixtures/manifest.invalid-entry-not-in-inventory.json",
+    "contracts/fixtures/manifest.invalid-path-trailing-slash.json",
+    "contracts/fixtures/manifest.invalid-path-trailing-dot.json",
+    "contracts/fixtures/manifest.invalid-path-reserved-device-name.json",
+    "contracts/fixtures/manifest.invalid-path-case-collision.json",
+    "contracts/fixtures/manifest.invalid-host-api-incompatible.json",
+    "contracts/fixtures/manifest.invalid-host-api-maximum-exclusive.json",
+    "contracts/fixtures/manifest.invalid-unknown-capability.json",
+    "contracts/fixtures/manifest.invalid-unsupported-capability-version.json"
   ],
   "hostileArchiveCaseIndex": "contracts/fixtures/package.rejection-cases.json",
   "hostileArchiveCaseCount": 42,
   "binaryArchiveCorpus": "contracts/fixtures/hostile-zip-corpus/",
   "binaryArchiveCorpusStatus": "not-generated",
-  "notes": "Fixture files are test data, not signed or installable packages. The publisher statement fixture is shape-only and has no signature or trust."
+  "notes": "Fixture files are test data, not signed or installable packages. The publisher statement fixture is shape-only and has no signature or trust.",
+  "publisherBindingFixtures": [
+    {
+      "id": "publisher-binding-valid",
+      "manifest": "contracts/fixtures/manifest.valid-minimal.json",
+      "publisherStatement": "contracts/fixtures/publisher-statement.shape-only.json",
+      "expected": "match"
+    },
+    {
+      "id": "invalid-plugin-id-binding",
+      "manifest": "contracts/fixtures/manifest.valid-minimal.json",
+      "publisherStatement": "contracts/fixtures/publisher-statement.invalid-plugin-id-binding.json",
+      "expected": "reject"
+    },
+    {
+      "id": "invalid-plugin-version-binding",
+      "manifest": "contracts/fixtures/manifest.valid-minimal.json",
+      "publisherStatement": "contracts/fixtures/publisher-statement.invalid-plugin-version-binding.json",
+      "expected": "reject"
+    },
+    {
+      "id": "invalid-publisher-id-binding",
+      "manifest": "contracts/fixtures/manifest.valid-minimal.json",
+      "publisherStatement": "contracts/fixtures/publisher-statement.invalid-publisher-id-binding.json",
+      "expected": "reject"
+    }
+  ]
 }

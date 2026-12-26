@@ -1,0 +1,44 @@
+name: SYNTAX plugin contract validation
+# Credential-free draft contract checks only; never builds, signs, installs or publishes packages.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - implementation/android-browser-foundation
+      - feature/installer-full-ui-milestone
+      - fix/installer-retained-state-lifecycle
+
+permissions:
+  contents: read
+
+concurrency:
+  group: syntax-plugin-contract-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up isolated Python environment
+        shell: bash
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check --no-warn-script-location "jsonschema==4.23.0"
+
+      - name: Validate Draft 2020-12 schemas, fixtures and semantic contract rules
+        run: .venv/bin/python tools/validate_plugin_contract.py
+
+      - name: Install isolated independent Ajv validator
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/syntax-ajv" --no-save --ignore-scripts --no-audit --no-fund "ajv@8.17.1" "ajv-formats@3.0.1"
+
+      - name: Independently cross-check schemas and fixture outcomes with Ajv
+        env:
+          NODE_PATH: ${{ runner.temp }}/syntax-ajv/node_modules
+        run: node tools/validate_plugin_contract_ajv.cjs

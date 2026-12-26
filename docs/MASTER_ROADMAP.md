@@ -4,7 +4,7 @@
 **Product:** SYNTAX  
 **Primary repository:** https://github.com/PeareMichael/Syntax  
 **Default branch:** `main`  
-**Visual theme:** Dark interface with restrained purple accents  
+**Visual theme:** Dark interface with restrained black-and-green accents  
 **Platform priority:** Android first  
 **Project relationship:** Independent new project. EXTENZA is a lessons-learned reference only; its implementation is not to be copied blindly.
 
@@ -36,10 +36,10 @@ The browser and plugin foundation must be designed and tested together. The firs
 
 ## 3. Visual design system
 
-The default SYNTAX theme is a **dark purple theme**:
+The default SYNTAX theme is a **dark black-and-green theme**:
 
 - Near-black / deep charcoal foundations.
-- Restrained purple as the primary accent for focus, selected states and key actions.
+- Restrained black-and-green as the primary accent for focus, selected states and key actions.
 - Muted supporting surfaces and subtle borders.
 - Clear contrast, readable typography and accessible control states.
 - Consistent visual language across browser chrome, settings, plugin manager, diagnostics UI and future plugins.
@@ -151,7 +151,7 @@ The template should provide:
 - Permission declaration and request examples.
 - Plugin lifecycle implementation.
 - Namespaced settings and storage.
-- Browser-consistent purple-themed UI integration.
+- Browser-consistent black-and-green-themed UI integration.
 - Structured logs and diagnostic reporting.
 - Error handling and lifecycle recovery.
 - Update metadata and release packaging.
@@ -213,7 +213,7 @@ Work:
 - Define permission/capability model.
 - Define storage, lifecycle, error handling and runtime isolation model.
 - Define update/registry metadata and trust model.
-- Define shared purple UI tokens and plugin UI integration.
+- Define shared black-and-green UI tokens and plugin UI integration.
 - Define test strategy and acceptance criteria.
 
 Exit criteria:
@@ -228,7 +228,7 @@ Work:
 - Implement core Android browser shell and navigation.
 - Implement address/search, back/forward, reload/stop and tabs.
 - Implement essential settings, bookmarks/history and downloads to the agreed minimum.
-- Apply the SYNTAX purple theme consistently.
+- Apply the SYNTAX black-and-green theme consistently.
 - Establish automated build, unit and UI/integration checks.
 
 Exit criteria:

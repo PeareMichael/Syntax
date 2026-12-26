@@ -41,14 +41,21 @@ public final class BrowserTabSessionStore {
         try {
             JSONArray stored = new JSONArray(preferences.getString(KEY_TABS, "[]"));
             for (int i = 0; i < stored.length() && urls.size() < MAX_TABS; i++) {
-                String url = BrowserAddressResolver.resolveWebAddress(stored.optString(i, ""));
+                Object entry = stored.opt(i);
+                if (!(entry instanceof String)) continue;
+                String url = BrowserAddressResolver.resolveWebAddress((String) entry);
                 if (url != null) urls.add(url);
             }
-        } catch (JSONException ignored) {
-            // A damaged session is discarded safely; bookmarks and history are unaffected.
+        } catch (JSONException | ClassCastException ignored) {
+            // Damaged or mistyped session data is discarded safely; bookmarks and history are unaffected.
         }
         if (urls.isEmpty()) urls.add(fallback);
-        int selected = preferences.getInt(KEY_SELECTED, 0);
+        int selected = 0;
+        try {
+            selected = preferences.getInt(KEY_SELECTED, 0);
+        } catch (ClassCastException ignored) {
+            // A damaged selection value must not prevent safe URL-session recovery.
+        }
         selected = Math.max(0, Math.min(selected, urls.size() - 1));
         return new Session(urls, selected);
     }
@@ -59,7 +66,8 @@ public final class BrowserTabSessionStore {
         JSONArray urls = new JSONArray();
         int count = 0;
         int normalizedSelected = -1;
-        for (int i = 0; i < inputUrls.size() && count < MAX_TABS; i++) {
+        for (int i = 0; i < inputUrls.size(); i++) {
+            if (count >= MAX_TABS) break;
             String normalized = BrowserAddressResolver.resolveWebAddress(inputUrls.get(i));
             if (normalized == null) continue;
             urls.put(normalized);

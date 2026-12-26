@@ -8,7 +8,7 @@
 
 - [x] Native Android application module and manifest.
 - [x] Java 17 build configuration; AGP 9.5.0 and Gradle 9.6.0 pinned in CI.
-- [x] Purple browser chrome with address/search and navigation controls.
+- [x] Browser chrome with address/search and navigation controls; the current approved theme is black-and-green.
 - [x] WebView candidate with restrictive defaults.
 - [x] Seven address resolver unit tests.
 - [x] Branch-scoped CI workflow.

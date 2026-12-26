@@ -4,7 +4,7 @@
 
 ## Included
 - Native Android Java 17 application.
-- Dark interface with restrained purple accents.
+- Black-and-green SYNTAX visual theme; the original purple-accent proposal is superseded.
 - Address/search, Go, Back, Forward, Reload and Home controls.
 - DuckDuckGo start page.
 - HTTP/HTTPS-only top-level navigation; non-web schemes blocked.
