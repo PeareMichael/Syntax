@@ -2,6 +2,8 @@ package com.pearemichael.syntax.plugin;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
@@ -295,6 +297,32 @@ public class PluginZipInventoryPreflightTest {
                         "com.example.publisher", "different-key", pair.getPublic());
         assertFalse(wrongKey.valid);
         assertEquals("signature-key-binding-mismatch", wrongKey.reason);
+    }
+
+
+    @Test public void publisherTrustStoreDeniesByDefaultRequiresConfirmationAndRevokes() throws Exception {
+        File trustDirectory = temporary.newFolder();
+        LocalPluginPublisherTrustStore store = new LocalPluginPublisherTrustStore(trustDirectory);
+        KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+
+        assertNull(store.findTrustedKey("com.example.publisher", "test-key"));
+        boolean confirmationRequired = false;
+        try {
+            store.recordExplicitEnrollment("com.example.publisher", "test-key",
+                    pair.getPublic().getEncoded(), false);
+        } catch (SecurityException expected) {
+            confirmationRequired = true;
+        }
+        assertTrue(confirmationRequired);
+        assertNull(store.findTrustedKey("com.example.publisher", "test-key"));
+
+        store.recordExplicitEnrollment("com.example.publisher", "test-key",
+                pair.getPublic().getEncoded(), true);
+        LocalPluginPublisherTrustStore reloaded = new LocalPluginPublisherTrustStore(trustDirectory);
+        assertNotNull(reloaded.findTrustedKey("com.example.publisher", "test-key"));
+        assertTrue(reloaded.revoke("com.example.publisher", "test-key"));
+        assertNull(reloaded.findTrustedKey("com.example.publisher", "test-key"));
+        assertFalse(reloaded.revoke("com.example.publisher", "test-key"));
     }
 
     private PluginPackagePreflightService.Result preflightWithPrivateStaging(File archive,
