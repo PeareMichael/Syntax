@@ -689,7 +689,7 @@ This estimate supersedes the earlier 46% checkpoint above. Percentages are engin
 - Tabs and controls: 95%.
 - Browser settings: 90%.
 - WebView security review: 80%.
-- Regression acceptance: 70%.
+- Regression acceptance: 75%.
 
 ### Plugin Management System — 75%
 - PMS source implementation: 100%.
@@ -701,7 +701,7 @@ This estimate supersedes the earlier 46% checkpoint above. Percentages are engin
 - Production package installation: 0%.
 - Production plugin execution: 0%.
 
-### Automated verification — 92% (updated estimate)
+### Automated verification — 93% (updated estimate)
 - JVM unit tests: 100%.
 - Installer regression coverage: 95%.
 - PMS regression coverage: 100%.
