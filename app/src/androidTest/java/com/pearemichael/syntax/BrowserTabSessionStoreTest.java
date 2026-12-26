@@ -28,7 +28,7 @@ public final class BrowserTabSessionStoreTest {
     private boolean hadTabs;
     private String originalTabs;
     private boolean hadSelectedTab;
-    private int originalSelectedTab;
+    private Object originalSelectedTab;
 
     @Before
     public void setUp() {
@@ -37,7 +37,7 @@ public final class BrowserTabSessionStoreTest {
         hadTabs = preferences.contains("open_tabs");
         originalTabs = preferences.getString("open_tabs", null);
         hadSelectedTab = preferences.contains("selected_tab");
-        originalSelectedTab = preferences.getInt("selected_tab", 0);
+        originalSelectedTab = preferences.getAll().get("selected_tab");
         preferences.edit().remove("open_tabs").remove("selected_tab").commit();
         store = new BrowserTabSessionStore(context);
     }
@@ -47,8 +47,19 @@ public final class BrowserTabSessionStoreTest {
         SharedPreferences.Editor editor = preferences.edit();
         if (hadTabs) editor.putString("open_tabs", originalTabs);
         else editor.remove("open_tabs");
-        if (hadSelectedTab) editor.putInt("selected_tab", originalSelectedTab);
-        else editor.remove("selected_tab");
+        if (hadSelectedTab && originalSelectedTab instanceof Integer) {
+            editor.putInt("selected_tab", (Integer) originalSelectedTab);
+        } else if (hadSelectedTab && originalSelectedTab instanceof String) {
+            editor.putString("selected_tab", (String) originalSelectedTab);
+        } else if (hadSelectedTab && originalSelectedTab instanceof Long) {
+            editor.putLong("selected_tab", (Long) originalSelectedTab);
+        } else if (hadSelectedTab && originalSelectedTab instanceof Float) {
+            editor.putFloat("selected_tab", (Float) originalSelectedTab);
+        } else if (hadSelectedTab && originalSelectedTab instanceof Boolean) {
+            editor.putBoolean("selected_tab", (Boolean) originalSelectedTab);
+        } else {
+            editor.remove("selected_tab");
+        }
         editor.commit();
     }
 
