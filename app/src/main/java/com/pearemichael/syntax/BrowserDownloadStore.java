@@ -204,8 +204,14 @@ public final class BrowserDownloadStore {
 
     private List<Long> readIds() {
         List<Long> ids = new ArrayList<>();
-        String raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_IDS, "[]");
+        String raw;
+        try {
+            raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_IDS, "[]");
+        } catch (ClassCastException ignored) {
+            // Wrong-typed tracking metadata is discarded without disrupting browser actions.
+            return ids;
+        }
         try {
             JSONArray array = new JSONArray(raw);
             for (int i = 0; i < array.length(); i++) {
