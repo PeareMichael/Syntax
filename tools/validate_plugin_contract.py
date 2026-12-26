@@ -141,6 +141,14 @@ def manifest_semantic_errors(
     except (KeyError, TypeError, ValueError) as error:
         errors.append(f"invalid host API range: {error}")
 
+    manifest_publisher = manifest.get("publisher", {})
+    if manifest.get("id") != publisher_statement.get("pluginId"):
+        errors.append("manifest id must match publisher statement pluginId")
+    if manifest.get("version") != publisher_statement.get("pluginVersion"):
+        errors.append("manifest version must match publisher statement pluginVersion")
+    if manifest_publisher.get("id") != publisher_statement.get("publisherId"):
+        errors.append("manifest publisher.id must match publisher statement publisherId")
+
     expected_runtime = descriptor.get("runtime", {})
     actual_runtime = manifest.get("runtime", {})
     if (
@@ -283,6 +291,7 @@ def main() -> int:
         descriptor = load_json("contracts/host-contract.json")
         fixture_set = load_json("contracts/fixtures/fixture-set.json")
         catalogue = load_json("contracts/plugin-capabilities.json")
+        publisher_statement = load_json("contracts/fixtures/publisher-statement.shape-only.json")
         case_index = load_json("contracts/fixtures/package.rejection-cases.json")
 
         schemas: dict[str, dict[str, Any]] = {}
@@ -334,7 +343,7 @@ def main() -> int:
             if errors:
                 raise ContractError(f"positive fixture {name} rejected: {'; '.join(errors)}")
             if family == "manifest":
-                semantic_errors = manifest_semantic_errors(instance, catalogue, descriptor)
+                semantic_errors = manifest_semantic_errors(instance, catalogue, descriptor, publisher_statement)
                 if semantic_errors:
                     raise ContractError(
                         f"positive fixture {name} failed semantic checks: {'; '.join(semantic_errors)}"
@@ -360,10 +369,43 @@ def main() -> int:
                 )
             if family != "manifest":
                 raise ContractError(f"semantic fixture uses unsupported family: {name}")
-            semantic_errors = manifest_semantic_errors(instance, catalogue, descriptor)
+            semantic_errors = manifest_semantic_errors(instance, catalogue, descriptor, publisher_statement)
             if not semantic_errors:
                 raise ContractError(f"semantic-negative fixture unexpectedly passed: {name}")
             print(f"PASS expected semantic rejection: {name}")
+
+        cross_file_fixtures = fixture_set.get("publisherBindingFixtures", [])
+        cross_file_ids = [item.get("id") for item in cross_file_fixtures]
+        if len(cross_file_ids) != len(set(cross_file_ids)):
+            raise ContractError("publisher binding fixture IDs are not unique")
+        for item in cross_file_fixtures:
+            manifest = load_json(item["manifest"])
+            statement = load_json(item["publisherStatement"])
+            manifest_schema_errors = schema_errors(validators["manifest"], manifest)
+            statement_schema_errors = schema_errors(validators["publisher"], statement)
+            if manifest_schema_errors or statement_schema_errors:
+                raise ContractError(
+                    f"publisher binding fixture {item.get('id')!r} must pass both schemas: "
+                    + "; ".join(manifest_schema_errors + statement_schema_errors)
+                )
+            binding_errors = manifest_semantic_errors(
+                manifest, catalogue, descriptor, statement
+            )
+            expected = item.get("expected")
+            if expected == "match" and binding_errors:
+                raise ContractError(
+                    f"publisher binding fixture {item.get('id')!r} unexpectedly failed: "
+                    + "; ".join(binding_errors)
+                )
+            if expected == "reject" and not binding_errors:
+                raise ContractError(
+                    f"publisher binding fixture {item.get('id')!r} unexpectedly matched"
+                )
+            if expected not in {"match", "reject"}:
+                raise ContractError(
+                    f"publisher binding fixture {item.get('id')!r} has unknown expectation"
+                )
+            print(f"PASS publisher binding {expected}: {item.get('id')}")
 
         all_names = positives + negatives + semantic_negatives
         if len(all_names) != len(set(all_names)):
