@@ -686,6 +686,58 @@ public final class InstallerActivityTest {
     }
 
     @Test
+    public void downloadFailureBeforePersistenceKeepsPreviousPendingUpdate() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
+        assertTrue("Private verified-update cache should exist", directory.isDirectory() || directory.mkdirs());
+        java.io.File previousArchive = new java.io.File(directory, "syntax-update-987653-previous.apk");
+        writeTestArchive(previousArchive, new byte[] { 2, 4, 6, 8 });
+        android.content.SharedPreferences prefs =
+            context.getSharedPreferences("syntax.installer.panel", Context.MODE_PRIVATE);
+        Map<String, ?> originalPreferences = snapshotPreferences(prefs);
+        String digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        android.net.Uri previousUri = androidx.core.content.FileProvider.getUriForFile(
+            context, context.getPackageName() + ".updates", previousArchive);
+        try {
+            assertTrue("Previous pending update should be established",
+                prefs.edit().clear().commit()
+                    && InstallerActivity.persistPendingUpdate(
+                        context, previousUri, 987653L, "0.2.5", digest));
+            BrowserUpdateManifest manifest = new BrowserUpdateManifest(
+                BrowserUpdateManifest.EXPECTED_PACKAGE, 987654L, "0.2.6",
+                "https://github.com/PeareMichael/Syntax/releases/download/v0.2.6/syntax.apk", digest);
+            InstallerActivity.DownloadSession session = new InstallerActivity.DownloadSession(
+                context, manifest, (app, update, listener) -> {
+                    throw new IOException("Synthetic network failure before package verification.");
+                });
+            session.start();
+            long deadline = System.currentTimeMillis() + 10000L;
+            while (!session.isFinished() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10L);
+            }
+
+            assertTrue("Failed download worker should finish", session.isFinished());
+            assertTrue("Download failure should be retained for UI reporting",
+                session.getFailure() instanceof IOException);
+            assertEquals("Failed operation must not publish a new verified URI",
+                null, session.getVerifiedUri());
+            assertTrue("Previously verified archive must remain available", previousArchive.isFile());
+            assertEquals("Previous URI must remain recoverable", previousUri.toString(),
+                prefs.getString("pending.uri", null));
+            assertEquals("Previous version code must remain", 987653L,
+                prefs.getLong("pending.versionCode", 0L));
+            assertEquals("Previous version name must remain", "0.2.5",
+                prefs.getString("pending.versionName", null));
+            assertEquals("Previous digest must remain", digest,
+                prefs.getString("pending.sha256", null));
+        } finally {
+            restorePreferences(prefs, originalPreferences);
+            //noinspection ResultOfMethodCallIgnored
+            previousArchive.delete();
+        }
+    }
+
+    @Test
     public void cancellationAfterPersistenceCommitIsRejected() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
