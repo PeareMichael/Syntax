@@ -132,3 +132,48 @@ The browser's app updater remains separate from PMS. No automatic plugin downloa
 ## 7. Definition of done
 
 The PMS-enabled update is ready for owner-approved APK build only when the functional/security acceptance checklist is complete, Universal Diagnostics has been installed and exercised through the real host, all failures are resolved or explicitly accepted, and the exact source/CI evidence has been read back and recorded. The current metadata/UI checkpoint alone does not meet this bar.
+
+
+## 8. Diagnostics test foundation and GitHub reporting architecture
+
+Universal Diagnostics is intended to be the reusable system-test foundation/template. It must be able to run approved, repeatable test profiles against SYNTAX/PMS, aggregate truthful results, and produce a structured report. A report-display-only plugin is insufficient.
+
+### Test execution model
+
+- The plugin is the user-facing diagnostics orchestrator and test-profile client. It may run its own bounded, sandbox-safe self-checks.
+- For host/PMS tests, the plugin requests named, allowlisted diagnostic suites from a narrow host-owned Diagnostics Test Provider. The provider executes probes using host-owned adapters; the plugin receives only structured, sanitised case outcomes, not internal host data or arbitrary privileged access.
+- Proposed host operation: `diagnostics.tests.run`, scoped to approved suite IDs, case IDs, run duration and resource limits. This is a proposed contract addition, not an accepted production API. It requires threat/privacy review and explicit owner acceptance.
+- Keep `diagnostics.report.present` as a separate report-presentation operation. It is not a substitute for test execution.
+- Suites should cover, when implemented: PMS metadata/persistence, package admission and integrity, publisher trust, permissions and denial/revocation, install/update/rollback/removal, runtime/session/broker lifecycle, timeout/cancellation, report privacy/presentation, and browser/updater non-regression.
+- Each test case returns only a stable case ID, PASS / FAIL / BLOCKED / NOT RUN, duration, safe error code and opaque evidence reference. A skipped or unavailable probe is never counted as passed.
+- Host-side probes must be read-only by default. Destructive, mutating, networked or state-changing tests require separate explicit user confirmation and safe cleanup/rollback.
+
+### Canonical report
+
+The host, not the plugin, owns canonical report assembly, validation, sanitisation and storage. The plugin can request presentation and receive an opaque report ID plus accepted acknowledgement. The report should include:
+- report/run ID, creation time and schema version;
+- SYNTAX app version, PMS version, host API/contract pin, Diagnostics plugin ID/version and test-profile/suite versions;
+- explicit test scope, case IDs, outcome counts and per-case PASS / FAIL / BLOCKED / NOT RUN;
+- source/build/commit identifiers only where known and verified;
+- safe error codes, durations and opaque evidence references/digests;
+- clear separation between local/plugin tests, host-runtime tests, CI evidence and owner-device acceptance.
+
+Exclude credentials/tokens, private signing material, personal data, unique device identifiers, raw logs, stack traces, private filesystem paths, browser data, report payloads and arbitrary plugin-supplied host claims. The host must reject malformed or over-sized reports and independently verify any claimed host metadata.
+
+### GitHub export — optional host-side integration
+
+- Default behaviour: retain the canonical report locally in SYNTAX and show it to the user. No network upload.
+- Optional behaviour: after the user explicitly connects GitHub and selects an authorised repository and commit/PR context, a separate PMS host-side GitHub Reporting Connector may publish a sanitised summary as a GitHub Check Run. The plugin itself receives no GitHub token, GitHub API permission, arbitrary network permission or repository write access.
+- Full JSON report upload to a dedicated report path/branch is a separate opt-in requiring a narrowly scoped GitHub App/credential with repository Contents write access, strict destination allowlisting, size limits, redaction, audit logging and explicit per-export confirmation. Do not silently commit reports into source branches or create issues/PRs by default.
+- The first reporting increment should prefer a check summary with PASS / FAIL / BLOCKED counts and a link/reference to the locally retained report. Full report-file publishing can follow only after its permission and retention model is accepted.
+- The host connector must use least-privilege permissions, never expose credentials to plugin code, and reject arbitrary repository/ref/path values supplied by a plugin. GitHub Actions supports scoped `GITHUB_TOKEN` permissions; use only the minimum needed for each reporting operation. See [GitHub workflow permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) and [GitHub secure-use guidance](https://docs.github.com/en/actions/reference/security/secure-use).
+
+### Acceptance additions
+
+- [ ] Diagnostics can launch the approved test profile and receive real host-provider outcomes, not simulated-only results.
+- [ ] Every test case has an explicit status; blocked/not-run cases are never counted as pass.
+- [ ] Canonical report is host-generated, schema-validated, sanitised, persisted locally and viewable/exportable by the user.
+- [ ] No GitHub access or secret is exposed to plugin code.
+- [ ] GitHub export is off by default, separately connected, explicitly authorised and repository/ref constrained.
+- [ ] GitHub Check Run summary is tested with minimum permissions; full report-file upload remains separately gated.
+- [ ] Report export failures do not change test outcomes or cause tests to rerun.
