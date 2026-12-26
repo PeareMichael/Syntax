@@ -32,7 +32,9 @@
     "contracts/fixtures/manifest.invalid-path-trailing-slash.json",
     "contracts/fixtures/manifest.invalid-path-trailing-dot.json",
     "contracts/fixtures/manifest.invalid-path-reserved-device-name.json",
-    "contracts/fixtures/manifest.invalid-path-case-collision.json"
+    "contracts/fixtures/manifest.invalid-path-case-collision.json",
+    "contracts/fixtures/manifest.invalid-host-api-incompatible.json",
+    "contracts/fixtures/manifest.invalid-runtime-pair.json"
   ],
   "hostileArchiveCaseIndex": "contracts/fixtures/package.rejection-cases.json",
   "hostileArchiveCaseCount": 42,
