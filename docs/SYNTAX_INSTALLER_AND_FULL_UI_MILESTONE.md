@@ -1015,3 +1015,14 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Fixture commit `d39e14be5f301d2c69cf69a786acb8a283fe79cb`; fixture-set index commit `6b153f7bf636ca40bba726c9780a7f5d27247c20`; validation-plan update commit `a0f849ce0a48cf3599dde7a8ab205fea9358c413`.
 - Exact-head CI has not yet been observed for this fixture. The current GitHub Actions integration exposed no workflow-dispatch operation in the available connected GitHub actions; the push/API commits have not produced a run in the commit-run lookup. Treat this regression as added but unverified until both Python semantic validation and independent Ajv schema-pass checks run on the updated fixture set.
 - No validator implementation, Android production source, locked layout, dependency, signing configuration or workflow changed. No APK assembly, emulator/device test, signing, PR merge, release, publication or deployment occurred.
+
+
+## Manifest ↔ publisher-statement cross-file binding — 26 December 2026
+
+- Extended `tools/validate_plugin_contract.py` to enforce exact cross-file equality: manifest `id` ↔ publisher `pluginId`; manifest `version` ↔ publisher `pluginVersion`; manifest `publisher.id` ↔ publisher `publisherId`.
+- Added a matching control and three schema-valid negative publisher-statement fixtures for plugin ID, plugin version and publisher ID mismatches. The fixture index now declares four cross-file binding vectors. The Ajv runner independently validates both document schemas; Python checks their semantic binding.
+- Contract CI [51975961320](https://github.com/PeareMichael/Syntax/actions/runs/51975961320) passed on `0e7c3a2d6c345f267bd0138c52ee264d72fe08b2`, including Python semantic and independent Ajv checks.
+- Android no-emulator CI [51975961331](https://github.com/PeareMichael/Syntax/actions/runs/51975961331) passed on the same SHA: JVM unit tests and Android instrumentation-source compilation passed; no APK assembly or emulator/device execution occurred.
+- Cross-file validator implementation commit: `a6fb0a6e8f0d11a40df980efe2c3b3044705d2e9`; publisher fixture index commit: `16f99620ee4dc1d4f8d26170fe5b38d91a02949b`; Ajv fixture-schema check commit: `5017ea68e26791e29cbf4a7d2dd83a306b35a667`; corrected function signature commit: `0e7c3a2d6c345f267bd0138c52ee264d72fe08b2`; validation-plan update commit: `338e98740ae6ce05c8a633df9eb612fa26646e12`.
+- This establishes only schema validity and cross-file identity/version binding. It does not verify manifest byte digests, inventory canonicalization, Ed25519 signatures or publisher trust.
+- No Android production code, locked layouts, APK build/sign, emulator/phone test, PR merge, release, publication or deployment. PR #19 remains open, draft and unmerged.
