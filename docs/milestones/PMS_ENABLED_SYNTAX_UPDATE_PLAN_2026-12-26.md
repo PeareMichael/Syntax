@@ -177,3 +177,12 @@ Exclude credentials/tokens, private signing material, personal data, unique devi
 - [ ] GitHub export is off by default, separately connected, explicitly authorised and repository/ref constrained.
 - [ ] GitHub Check Run summary is tested with minimum permissions; full report-file upload remains separately gated.
 - [ ] Report export failures do not change test outcomes or cause tests to rerun.
+
+
+## 9. Shared plugin foundation dependency
+
+Device 2's Universal Plugin Foundation Template is the standard authoring foundation for all future SYNTAX plugins. Device 1/PMS must implement the corresponding host contract once so every conformant plugin can use the same manifest, SDK lifecycle, capability model, bounded session semantics, diagnostics descriptors/results, package format and test harness.
+
+Universal Diagnostics is the first reference plugin built on that template. It is also the user-facing system-test orchestrator, but it is not privileged: plugin-local self-checks run within the plugin boundary; PMS/system probes run through the host-owned allowlisted Diagnostics Test Provider. Future plugins may contribute optional self-test descriptors/cases through the shared schema. They do not gain access to arbitrary host internals and Universal Diagnostics does not introspect arbitrary plugin code.
+
+The PMS release acceptance gate must therefore include conformance tests for the shared foundation, not just a one-off Diagnostics integration. Device 1 must publish the accepted host API/contract mapping and a compatibility test suite for Device 2's versioned foundation before future plugins can be treated as supported.
