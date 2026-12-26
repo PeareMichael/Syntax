@@ -109,13 +109,14 @@ No plugin code may execute during package admission. Website JavaScript receives
 - [x] Read the accepted 0.2.0 source descriptor, catalogue and diagnostics specification.
 - [x] Confirmed the exact contract/API/catalogue/fixture version mismatch.
 - [x] Created this isolated Device 1 reconciliation work branch from `integration/syntax-unified-baseline`.
-- [ ] Full schema/fixture diff and compatibility test run.
+- [x] Full 0.1.0-to-0.2.0 descriptor/schema/protocol/fixture/package semantic diff recorded in the companion review documents.
+- [x] Pinned Python, independent Ajv, RFC 8785 and hostile ZIP reference validation passed on the authority and copied Device 2 snapshot (82 Python checks; 10 positive/3 negative Ajv fixtures; six JCS reference and 26 number vectors; 44 hostile ZIP vectors).
 - [ ] Threat/privacy review and explicit owner acceptance.
 - [ ] New immutable host contract pin.
-- [ ] JVM host contract consumer/simulator against the accepted pin.
-- [ ] Cross-repository artifact-consumption gate.
+- [x] Isolated JVM contract consumer/simulator prepared against the exact test-harness pin; 19 CI tests pass. This is not production host integration.
+- [ ] Cross-repository artifact-consumption gate and independently verified artifact digest.
 
-No application source, production dependency, locked UI/layout, signing configuration, immutable Device 2 pin, workflow, APK or release artifact was changed. No APK was built; no merge, signing, installation, publication or deployment was performed.
+No application source, production dependency, locked UI/layout, signing configuration, immutable Device 2 pin, APK or release artifact was changed. A dedicated read-only CI workflow was added for the isolated JVM test module only. No APK was built; no merge, signing, installation, publication or deployment was performed.
 
 ## 8. Next action
 
