@@ -44,8 +44,8 @@ public final class BrowserTabSessionStore {
                 String url = BrowserAddressResolver.resolveWebAddress(stored.optString(i, ""));
                 if (url != null) urls.add(url);
             }
-        } catch (JSONException ignored) {
-            // A damaged session is discarded safely; bookmarks and history are unaffected.
+        } catch (JSONException | ClassCastException ignored) {
+            // Damaged or mistyped session data is discarded safely; bookmarks and history are unaffected.
         }
         if (urls.isEmpty()) urls.add(fallback);
         int selected = 0;
