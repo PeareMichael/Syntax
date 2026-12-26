@@ -723,7 +723,7 @@ This estimate supersedes the earlier 46% checkpoint above and the prior 66% judg
 
 Calculation details: Installer/updater = 920 ÷ 11 = 83.64% → 84%; UI = 650 ÷ 10 = 65%; browser = 540 ÷ 6 = 90%; PMS = 550 ÷ 8 = 68.75% → 69%; automated verification = 486 ÷ 5 = 97.2% → 97%; final acceptance/delivery = 150 ÷ 7 = 21.43% → 21%. Instrumentation execution and physical-device acceptance remain 0% and are shown separately, not included in the five automated-coverage inputs. The overall 71% is a simple equal-weight mean of these six workstream averages; it is not effort-weighted, and the automated-verification and final-acceptance categories overlap conceptually. Treat it as an indicative engineering-progress measure, not release readiness or milestone acceptance.
 
-The accessibility source changes and their successful no-emulator CI runs are recorded above. The 42dp/44dp control bounds are an open device-usability observation; no layout dimensions were changed. Download, installation, rendered UI and owner phone checks remain grouped at the very end. APK assembly/signing, merge, release, publication and deployment remain approval-gated.
+The accessibility source changes and their successful no-emulator CI runs are recorded above. The browser source patch raised several existing touch targets from 42dp/44dp/46dp to 48dp (including the address-row menu, tab controls, overflow-menu rows and Settings actions); it retained the existing screen structure, control order, labels and actions. This is a bounded touch-target sizing adjustment, not a redesign. Download, installation, rendered UI and owner phone checks remain grouped at the very end. APK assembly/signing, merge, release, publication and deployment remain approval-gated.
 
 
 ## Secondary browser surfaces source-only theme review — 26 December 2026
@@ -732,9 +732,9 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Reviewed the existing overflow menu, Settings, Browser Privacy, remembered site permissions, Downloads, Bookmarks and History surfaces, including empty states and item/action dialogs.
 - These surfaces use the shared `AppTheme` / `SyntaxAlertDialogTheme`; the app palette supplies the black background, dark surface, green accent, light primary text and muted secondary text. The existing custom menu/settings buttons use the same green-on-dark control treatment.
 - Confirmed the existing feature entry points and actions are present in source. No missing action or reproducible functional defect was established in this bounded pass.
-- Recorded touch-target observations remain open: several existing controls use 42dp or 44dp bounds. The overflow menu rows are 44dp; Settings includes 42dp site-permission and Installer & Updates controls. Do not resize or rearrange these locked layouts without separate approval; assess practical touch usability during the final owner-run phone check.
+- The earlier 42dp/44dp touch-target observation is partially superseded by the later browser source patch: address/menu, tab, overflow-row and Settings actions were increased to 48dp. The existing screen hierarchy, control order, labels and actions were retained. Any other controls not covered by those changes still require source inventory and device acceptance; do not make further layout changes without separate approval.
 - This is static source inspection only. It cannot establish rendered contrast, clipping, scrolling, dialog sizing, scaling, screen-reader order or real touch usability. Those remain part of final device acceptance.
-- No source code, theme resource or layout was changed. The two approved layouts remain unchanged; emulator testing remains skipped and owner phone validation stays at the end of the checklist.
+- The bounded source change altered selected control dimensions but did not redesign or rearrange either approved layout. Emulator testing remains skipped and owner phone validation stays at the end of the checklist.
 
 ## Browser tab-session invalid-entry recovery correction — 26 December 2026
 
