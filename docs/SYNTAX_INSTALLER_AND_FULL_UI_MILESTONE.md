@@ -2,7 +2,8 @@
 
 **Status:** Source implementation and no-emulator validation passing; rendered UI and owner-run device acceptance remain open.  
 **Working branch:** `fix/installer-retained-state-lifecycle`  
-**Latest passing source/test checkpoint:** `e5e955bfeeb3704d833ce79f2201eae600d8d4f8`  
+**Latest passing source/test checkpoint:** `471dbc77730b86ae87bf0ba59322c36bf190a7be`  
+**Latest documentation checkpoint:** `7b4cfc5bbdd611f42f191fd78182831e4e563605`  
 **Pull request:** [#19 — draft, open, unmerged](https://github.com/PeareMichael/Syntax/pull/19)  
 **Device 1:** Host-app updater, installer experience and full-app theme  
 **Device 2:** Independent Plugin Management System (PMS) SDK/contract workstream
