@@ -1077,3 +1077,13 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Applied the same two-dimensional assertion to the browser primary-control acceptance helper for the menu, open-tabs, new-tab and address/search controls. Browser test commit: `cd3270dccedfd05984eea10e2bc2ff9a4cfaf537`; read-back blob: `3a4d90fc4d90386b85071dcdb7ffd45de72c0a97`. This closes the same width-check gap in the browser acceptance source without changing browser layout or controls.
 - This strengthens the acceptance assertion only; it does not change either locked layout or production UI. Exact-head Android no-emulator CI and contract CI are required before claiming compilation/validation for this change. Instrumentation execution and rendered-device/TalkBack acceptance remain outstanding.
 - No APK assembly, emulator/device test, signing, merge, release, publication or deployment.
+
+## Fast Execution — two-dimensional touch-target CI confirmation (26 December 2026)
+
+- Installer dashboard acceptance now checks both configured 48dp height and actual/configured width for its interactive controls. Browser primary-control acceptance applies the same two-dimensional assertion to the menu, open-tabs, new-tab and address/search controls.
+- Installer test commit `f233ad427f5309ff9471d4d4b619d1271b58f567`, blob `e2fdaa8dd52205066a813157c5beca521ca2b504`; browser test commit `cd3270dccedfd05984eea10e2bc2ff9a4cfaf537`, blob `3a4d90fc4d90386b85071dcdb7ffd45de72c0a97`.
+- Both test files and this milestone record were read back from exact branch head `20d4867b4f15fc82b9a97a53d795f82b3972a19e`; documentation blob `9c874a089f7efe9efe6d2b64a880b525f4ef6067`. Branch comparison confirms the active branch currently matches that exact head.
+- Exact-head Android no-emulator CI [51992227849](https://github.com/PeareMichael/Syntax/actions/runs/51992227849) passed. JDK/Android SDK setup, official Gradle Wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup all succeeded.
+- Exact-head plugin contract CI [51992227837](https://github.com/PeareMichael/Syntax/actions/runs/51992227837) passed Python schema/semantic validation and independent Ajv cross-check.
+- These runs do not execute instrumentation tests, render the UI on a device, run TalkBack, assemble an APK or validate physical-device behaviour. Runtime installer acceptance and owner-run Galaxy A14 testing remain outstanding. Both approved layouts and production UI remain unchanged.
+- No APK assembly, emulator/device test, signing, PR merge, release, publication or deployment.
