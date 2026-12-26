@@ -1,0 +1,48 @@
+name: SYNTAX JVM contract consumer
+
+on:
+  push:
+    branches:
+      - device-1/plugin-contract-reconciliation-2026-12-26
+    paths:
+      - "tools/jvm-contract-consumer/**"
+      - ".github/workflows/jvm-contract-consumer.yml"
+  pull_request:
+    paths:
+      - "tools/jvm-contract-consumer/**"
+      - ".github/workflows/jvm-contract-consumer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jvm-contract-consumer-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract-consumer:
+    name: Pinned JVM contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out complete Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: tools/jvm-contract-consumer/pom.xml
+
+      - name: Set up Maven
+        uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: "3.9.9"
+
+      - name: Run isolated contract consumer tests
+        run: mvn --batch-mode --no-transfer-progress -f tools/jvm-contract-consumer/pom.xml test
