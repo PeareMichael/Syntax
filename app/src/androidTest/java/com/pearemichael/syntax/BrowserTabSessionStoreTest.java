@@ -164,6 +164,23 @@ public final class BrowserTabSessionStoreTest {
     }
 
     @Test
+    public void saveContinuesPastInvalidEntriesUntilMaximumValidTabCount() {
+        List<String> urls = new ArrayList<>();
+        for (int i = 0; i < BrowserTabSessionStore.MAX_TABS; i++) {
+            urls.add("javascript:alert(" + i + ")");
+        }
+        urls.add("https://valid-after-invalid.example");
+        urls.add("https://another-valid.example");
+
+        assertTrue(store.save(urls, BrowserTabSessionStore.MAX_TABS));
+
+        BrowserTabSessionStore.Session restored = store.load("https://fallback.example");
+        assertEquals(Arrays.asList("https://valid-after-invalid.example",
+            "https://another-valid.example"), restored.urls);
+        assertEquals(0, restored.selectedIndex);
+    }
+
+    @Test
     public void saveRejectsSessionsWithoutAnyValidWebUrl() {
         assertFalse(store.save(Arrays.asList("javascript:alert(1)", "file:///etc/passwd"), 0));
     }
