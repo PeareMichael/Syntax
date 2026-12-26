@@ -282,11 +282,15 @@ public final class InstallerActivity extends Activity {
 
     private void loadPending() {
         android.content.SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        String uri = prefs.getString(KEY_URI, null);
-        pendingUri = uri == null ? null : Uri.parse(uri);
-        pendingVersionCode = prefs.getLong(KEY_VERSION_CODE, 0L);
-        pendingVersionName = prefs.getString(KEY_VERSION_NAME, null);
-        pendingDigest = prefs.getString(KEY_DIGEST, null);
+        java.util.Map<String, ?> stored = prefs.getAll();
+        Object uriValue = stored.get(KEY_URI);
+        Object versionCodeValue = stored.get(KEY_VERSION_CODE);
+        Object versionNameValue = stored.get(KEY_VERSION_NAME);
+        Object digestValue = stored.get(KEY_DIGEST);
+        pendingUri = uriValue instanceof String ? Uri.parse((String) uriValue) : null;
+        pendingVersionCode = versionCodeValue instanceof Long ? (Long) versionCodeValue : 0L;
+        pendingVersionName = versionNameValue instanceof String ? (String) versionNameValue : null;
+        pendingDigest = digestValue instanceof String ? (String) digestValue : null;
         boolean validDigest = pendingDigest != null
             && pendingDigest.matches("(?i)[0-9a-f]{64}");
         boolean validUri = pendingUri != null
@@ -363,14 +367,7 @@ public final class InstallerActivity extends Activity {
             Uri expected = androidx.core.content.FileProvider.getUriForFile(app, authority, archive);
             if (!expected.equals(uri)) return false;
             android.content.SharedPreferences prefs = app.getSharedPreferences(PREFS, MODE_PRIVATE);
-            boolean hadUri = prefs.contains(KEY_URI);
-            String previousUri = prefs.getString(KEY_URI, null);
-            boolean hadVersionCode = prefs.contains(KEY_VERSION_CODE);
-            long previousVersionCode = prefs.getLong(KEY_VERSION_CODE, 0L);
-            boolean hadVersionName = prefs.contains(KEY_VERSION_NAME);
-            String previousVersionName = prefs.getString(KEY_VERSION_NAME, null);
-            boolean hadDigest = prefs.contains(KEY_DIGEST);
-            String previousDigest = prefs.getString(KEY_DIGEST, null);
+            java.util.Map<String, ?> previousValues = prefs.getAll();
             boolean committed = prefs.edit()
                 .putString(KEY_URI, uri.toString())
                 .putLong(KEY_VERSION_CODE, versionCode)
@@ -387,14 +384,30 @@ public final class InstallerActivity extends Activity {
                 .remove(KEY_VERSION_CODE)
                 .remove(KEY_VERSION_NAME)
                 .remove(KEY_DIGEST);
-            if (hadUri) rollback.putString(KEY_URI, previousUri);
-            if (hadVersionCode) rollback.putLong(KEY_VERSION_CODE, previousVersionCode);
-            if (hadVersionName) rollback.putString(KEY_VERSION_NAME, previousVersionName);
-            if (hadDigest) rollback.putString(KEY_DIGEST, previousDigest);
+            restorePreferenceValue(rollback, KEY_URI, previousValues.get(KEY_URI));
+            restorePreferenceValue(rollback, KEY_VERSION_CODE, previousValues.get(KEY_VERSION_CODE));
+            restorePreferenceValue(rollback, KEY_VERSION_NAME, previousValues.get(KEY_VERSION_NAME));
+            restorePreferenceValue(rollback, KEY_DIGEST, previousValues.get(KEY_DIGEST));
             rollback.commit();
             return false;
         } catch (java.io.IOException | IllegalArgumentException error) {
             return false;
+        }
+    }
+
+    private static void restorePreferenceValue(android.content.SharedPreferences.Editor editor,
+                                                String key, Object value) {
+        if (value instanceof String) editor.putString(key, (String) value);
+        else if (value instanceof Long) editor.putLong(key, (Long) value);
+        else if (value instanceof Integer) editor.putInt(key, (Integer) value);
+        else if (value instanceof Boolean) editor.putBoolean(key, (Boolean) value);
+        else if (value instanceof Float) editor.putFloat(key, (Float) value);
+        else if (value instanceof java.util.Set<?>) {
+            java.util.Set<String> strings = new java.util.HashSet<>();
+            for (Object item : (java.util.Set<?>) value) {
+                if (item instanceof String) strings.add((String) item);
+            }
+            editor.putStringSet(key, strings);
         }
     }
 
