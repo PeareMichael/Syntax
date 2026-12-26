@@ -966,3 +966,13 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Validator source commit: `43dfd5b899e871f97bdb8484a273144c1f33dc7d`; workflow integration commit: `ad4b417d699139857a7f6b43f5a0f0b2eca2dc3b`. Validation-plan update follows in commit `1d6622e2ed81a3c86ab29997ef38cf51e2af5356`.
 - Android no-emulator CI for `ad4b417d699139857a7f6b43f5a0f0b2eca2dc3b` was still running at the time of this record; do not claim that run passed until completion.
 - No production Android code, browser/Installer & Updates layout, signing identity, APK, emulator/device test, merge, release, publication or deployment changed or occurred. PR #19 remains open, draft and unmerged.
+
+
+### Independent validator completeness refinement — 26 December 2026
+
+- Extended the independent Ajv runner to take schema paths and contract identifiers from the authoritative host descriptor, verify descriptor/fixture-set schema, protocol, catalogue and version references, and validate the capability-catalogue instance independently.
+- Exact-head contract workflow [51974848171](https://github.com/PeareMichael/Syntax/actions/runs/51974848171) passed on `ebb575edf7fc072114140b4851f7971f9b9f1aea`, including the Python semantic validator and independent Ajv checks.
+- Exact-head Android no-emulator workflow [51974848159](https://github.com/PeareMichael/Syntax/actions/runs/51974848159) passed on the same commit. JVM unit tests and Android instrumentation-test source compilation passed; no APK assembly or emulator/device execution occurred.
+- Ajv runner update commit: `ebb575edf7fc072114140b4851f7971f9b9f1aea`; script blob: `49e01121e8cde140d258405110d15f2717f50011`.
+- The independent cross-check now validates four Draft 2020-12 schemas, the capability catalogue instance, six positive fixture acceptances, three negative-schema rejections and seven semantic-negative schema acceptances. It remains a schema/fixture cross-check, not a second semantic validator or package/runtime security proof.
+- No Android production code, tests, locked layouts, app dependencies, signing identity, APK, emulator/device tests, PR merge, release, publication or deployment changed or occurred. PR #19 remains open, draft and unmerged.
