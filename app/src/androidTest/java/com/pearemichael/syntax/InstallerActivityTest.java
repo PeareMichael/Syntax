@@ -686,6 +686,49 @@ public final class InstallerActivityTest {
     }
 
     @Test
+    public void retainedPackageFinalVerificationRejectsDigestMismatchAndUntrustedUri() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
+        assertTrue("Private verified-update cache should exist", directory.isDirectory() || directory.mkdirs());
+        java.io.File archive = new java.io.File(directory, "syntax-update-987659-final-check.apk");
+        writeTestArchive(archive, new byte[] { 9, 8, 7, 6, 5, 4 });
+
+        try {
+            android.net.Uri trusted = androidx.core.content.FileProvider.getUriForFile(
+                context, context.getPackageName() + ".updates", archive);
+            boolean digestRejected = false;
+            try {
+                BrowserUpdateInstaller.verifyRetainedUpdate(
+                    context, trusted, 987659L, "0.2.6",
+                    "0000000000000000000000000000000000000000000000000000000000000000");
+            } catch (java.security.GeneralSecurityException expected) {
+                digestRejected = true;
+            }
+            assertTrue("Final installer verification must reject a retained APK whose digest changed",
+                digestRejected);
+            assertTrue("A rejected retained APK must remain available for explicit recovery or cleanup",
+                archive.isFile());
+
+            android.net.Uri untrusted = new android.net.Uri.Builder()
+                .scheme("content").authority("untrusted.example")
+                .appendPath(archive.getName()).build();
+            boolean authorityRejected = false;
+            try {
+                BrowserUpdateInstaller.verifyRetainedUpdate(
+                    context, untrusted, 987659L, "0.2.6",
+                    "0000000000000000000000000000000000000000000000000000000000000000");
+            } catch (java.security.GeneralSecurityException expected) {
+                authorityRejected = true;
+            }
+            assertTrue("Final installer verification must reject an untrusted FileProvider authority",
+                authorityRejected);
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            archive.delete();
+        }
+    }
+
+    @Test
     public void retainedPackageCleanupDeletesOnlyTheExactTrustedPrivateFile() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
