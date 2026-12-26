@@ -306,6 +306,20 @@ public final class InstallerActivityTest {
             assertTrue("Retained worker should report its completion", session.isFinished());
             assertTrue("Synthetic operation should reach the retained session",
                 session.getFailure() instanceof IOException);
+
+            boolean completionRendered = false;
+            long renderDeadline = System.currentTimeMillis() + 10000L;
+            while (!completionRendered && System.currentTimeMillis() < renderDeadline) {
+                Set<String> renderedText = new HashSet<>();
+                Activity visibleActivity = recreated;
+                instrumentation.runOnMainSync(() -> collectText(
+                    visibleActivity.findViewById(android.R.id.content), renderedText));
+                completionRendered = renderedText.stream().anyMatch(
+                    value -> value.contains("Synthetic lifecycle test completed."));
+                if (!completionRendered) Thread.sleep(25L);
+            }
+            assertTrue("Recreated Activity must render the retained worker's final failure status",
+                completionRendered);
         } finally {
             allowWorkerToFinish.countDown();
             if (recreated != null) instrumentation.runOnMainSync(recreated::finish);
