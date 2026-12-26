@@ -449,6 +449,129 @@ public final class InstallerActivityTest {
     }
 
     @Test
+    public void cancellationAfterActivityRecreationKeepsPreviousPendingUpdate() throws Exception {
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
+        assertTrue("Private verified-update cache should exist", directory.isDirectory() || directory.mkdirs());
+        java.io.File previousArchive = new java.io.File(directory, "syntax-update-987660-previous.apk");
+        java.io.File newArchive = new java.io.File(directory, "syntax-update-987661-cancel-recreated.apk");
+        writeTestArchive(previousArchive, new byte[] { 1, 3, 5, 7 });
+        writeTestArchive(newArchive, new byte[] { 2, 4, 6, 8 });
+        SharedPreferences preferences = context.getSharedPreferences(
+            "syntax.installer.panel", Context.MODE_PRIVATE);
+        Map<String, ?> originalPreferences = snapshotPreferences(preferences);
+        String digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        android.net.Uri previousUri = androidx.core.content.FileProvider.getUriForFile(
+            context, context.getPackageName() + ".updates", previousArchive);
+        android.net.Uri newUri = androidx.core.content.FileProvider.getUriForFile(
+            context, context.getPackageName() + ".updates", newArchive);
+        android.app.Instrumentation.ActivityMonitor initialMonitor =
+            instrumentation.addMonitor(InstallerActivity.class.getName(), null, false);
+        Activity initial = null;
+        Activity recreated = null;
+        CountDownLatch operationEntered = new CountDownLatch(1);
+        CountDownLatch allowOperationToReturn = new CountDownLatch(1);
+        try {
+            assertTrue("Previous verified package should be committed before launch",
+                preferences.edit().clear().commit()
+                    && InstallerActivity.persistPendingUpdate(
+                        context, previousUri, 987660L, "0.2.2", digest));
+            Intent intent = new Intent(context, InstallerActivity.class).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            instrumentation.runOnMainSync(() -> context.startActivity(intent));
+            initial = initialMonitor.waitForActivityWithTimeout(30000L);
+            assertNotNull("Installer should launch with the previous retained package", initial);
+
+            BrowserUpdateManifest manifest = new BrowserUpdateManifest(
+                BrowserUpdateManifest.EXPECTED_PACKAGE, 987661L, "0.2.3",
+                "https://github.com/PeareMichael/Syntax/releases/download/v0.2.3/syntax.apk", digest);
+            InstallerActivity.DownloadSession session = new InstallerActivity.DownloadSession(
+                context, manifest, (app, update, listener) -> {
+                    operationEntered.countDown();
+                    listener.onProgress("Cancellation lifecycle test", 52, 52L, 100L);
+                    if (!allowOperationToReturn.await(20L, TimeUnit.SECONDS)) {
+                        throw new IOException("Timed out waiting to release recreated cancellation test.");
+                    }
+                    return newUri;
+                });
+            Field sessionField = InstallerActivity.class.getDeclaredField("downloadSession");
+            sessionField.setAccessible(true);
+            sessionField.set(initial, session);
+            session.attach((InstallerActivity) initial);
+            session.start();
+            assertTrue("Synthetic worker should reach its pre-persistence gate",
+                operationEntered.await(10L, TimeUnit.SECONDS));
+
+            android.app.Instrumentation.ActivityMonitor recreationMonitor =
+                instrumentation.addMonitor(InstallerActivity.class.getName(), null, false);
+            Activity oldActivity = initial;
+            instrumentation.runOnMainSync(oldActivity::recreate);
+            recreated = recreationMonitor.waitForActivityWithTimeout(30000L);
+            instrumentation.removeMonitor(recreationMonitor);
+            assertNotNull("Installer should be recreated while the download is active", recreated);
+            assertSame("The active download session should remain attached after recreation",
+                session, sessionField.get(recreated));
+            assertTrue("The recreated Activity should still expose an active worker", session.isWorkerAlive());
+            assertFalse("The worker should not be cancelled before the user cancellation action",
+                session.isCancelRequested());
+
+            session.requestCancel();
+            assertTrue("Cancellation should be accepted while the retained worker is active",
+                session.isCancelRequested());
+            allowOperationToReturn.countDown();
+            long deadline = System.currentTimeMillis() + 10000L;
+            while (!session.isFinished() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10L);
+            }
+            assertTrue("Cancelled retained worker should finish", session.isFinished());
+            assertTrue("Cancellation before persistence should win", 
+                session.getFailure() instanceof InterruptedException);
+            assertEquals("Cancelled download must not publish its new URI", null, session.getVerifiedUri());
+            assertFalse("Uncommitted new archive should be discarded", newArchive.exists());
+            assertTrue("Previous verified package must remain available", previousArchive.isFile());
+            assertEquals("Previous URI must remain recoverable", previousUri.toString(),
+                preferences.getString("pending.uri", null));
+            assertEquals("Previous version code must remain", 987660L,
+                preferences.getLong("pending.versionCode", 0L));
+            assertEquals("Previous version name must remain", "0.2.2",
+                preferences.getString("pending.versionName", null));
+            assertEquals("Previous digest must remain", digest,
+                preferences.getString("pending.sha256", null));
+
+            boolean cancellationRendered = false;
+            long renderDeadline = System.currentTimeMillis() + 10000L;
+            while (!cancellationRendered && System.currentTimeMillis() < renderDeadline) {
+                Set<String> renderedText = new HashSet<>();
+                Activity visibleActivity = recreated;
+                instrumentation.runOnMainSync(() -> collectText(
+                    visibleActivity.findViewById(android.R.id.content), renderedText));
+                for (String value : renderedText) {
+                    if (value.contains("Download cancelled. Your previously verified package remains available.")) {
+                        cancellationRendered = true;
+                        break;
+                    }
+                }
+                if (!cancellationRendered) Thread.sleep(25L);
+            }
+            assertTrue("Recreated Activity must render cancellation and previous-package recovery status",
+                cancellationRendered);
+        } finally {
+            allowOperationToReturn.countDown();
+            if (recreated != null) instrumentation.runOnMainSync(recreated::finish);
+            if (initial != null && initial != recreated && !initial.isFinishing()) {
+                instrumentation.runOnMainSync(initial::finish);
+            }
+            instrumentation.removeMonitor(initialMonitor);
+            restorePreferences(preferences, originalPreferences);
+            //noinspection ResultOfMethodCallIgnored
+            previousArchive.delete();
+            //noinspection ResultOfMethodCallIgnored
+            newArchive.delete();
+        }
+    }
+
+    @Test
     public void cancellationBeforePersistenceKeepsPreviousPendingUpdate() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
