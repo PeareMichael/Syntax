@@ -1305,3 +1305,40 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - No additional reproducible production defect or missing source-level acceptance case was established in this bounded review; no production source or UI layout changes were warranted. The locked browser and Installer & Updates layouts remain unchanged.
 - The automated source checkpoint is green. Remaining unverified acceptance is rendered UI/dialog/menu/progress review and real installer/update runtime behaviour, plus owner-run Galaxy A14 validation. Emulator testing remains intentionally excluded. These runtime gates require the owner-approved APK build and the owner's own device test.
 - No APK was assembled or signed; no emulator/device execution, merge, release, publication or deployment occurred. No approval gate was bypassed.
+
+
+## Owner-approved milestone workflow update — APK-first device validation (26 December 2026)
+
+**This section is the current authoritative sequencing rule for the remaining SYNTAX 0.2.3 milestone work. It supersedes any older wording elsewhere in this document that could be read as requiring device/runtime acceptance before APK production.**
+
+### Stage 1 — Complete all work possible before APK production
+
+- Continue source implementation and source-level review for the approved milestone scope.
+- Complete and rerun automated JVM tests, CI checks, contract checks and Android instrumentation-test-source compilation.
+- Complete static security, updater/installer lifecycle, browser-preservation and retained-state checks.
+- Complete documentation, evidence reconciliation and acceptance-pack preparation.
+- Review the two approved UI layouts and all available source-level theme, accessibility and Android 15 inset requirements without claiming rendered/runtime acceptance that has not been observed.
+- Prepare a concise post-build runtime/device test plan and record all remaining runtime-only checks as pending.
+- Do not run emulator tests; the owner has explicitly excluded them.
+- Do not require or attempt physical-device testing before an APK exists.
+
+### Stage 2 — Only after an APK has been produced
+
+- APK build/assembly/signing remains gated by the owner's explicit approval. Do not start or dispatch the build/signing workflow before that approval.
+- Once the approved APK is produced and made available, the owner downloads and personally tests it on their Samsung Galaxy A14 running Android 15.
+- The owner-run validation covers installation and the relevant browser, Installer & Updates, updater, cancellation, retained-package recovery, failure/retry, Android installation-confirmation and UI behaviour.
+- Record the exact APK/build identity, test outcomes and evidence. Treat unperformed or failed checks as pending/failed; do not claim acceptance without evidence.
+- Fix confirmed defects, rerun applicable automated checks, and repeat owner-run validation as needed.
+- Complete final milestone acceptance/sign-off only after the required post-APK validation evidence is recorded.
+
+### Permanent working rules
+
+1. Device testing is a **post-APK activity**, never a prerequisite to APK production.
+2. Pre-APK progress must be measured against work that can genuinely be completed before a binary exists. Do not mark runtime, rendered-UI or physical-device acceptance complete based only on source review, JVM tests, CI or instrumentation-source compilation.
+3. The user performs physical-device testing personally. The assistant must not claim to operate or test the user's phone.
+4. No emulator testing is to be scheduled.
+5. Explicit owner approval remains mandatory before APK build/assembly/signing. This sequencing update does not grant approval to build, sign, merge, release, publish or deploy.
+6. Preserve both owner-approved layouts exactly and retain all existing project separation, security, signing-identity, publisher-trust and approval boundaries.
+7. Continue autonomous, evidence-led development on all safe and authorised pre-APK tasks; prepare the post-APK test pack in parallel where useful. Do not pause otherwise useful work merely because device testing is not yet possible.
+
+**Owner decision:** The owner confirmed: “Device testing should be left until after the APK is produced.” This staged workflow is adopted as the milestone's permanent working method unless the owner explicitly changes it.
