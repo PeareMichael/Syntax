@@ -255,8 +255,7 @@ public class PluginZipInventoryPreflightTest {
                 "org.example.plugin", "1.0.0", sha256(java.nio.file.Files.readAllBytes(archive.toPath())),
                 archive.length());
 
-        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
-                .inspectManifestBacked(archive, descriptor, record, Collections.emptyMap(), "1.0.0");
+        PluginPackagePreflightService.Result result = preflightWithPrivateStaging(archive, descriptor, record);
 
         assertFalse(result.structurallyValid);
         assertEquals("publisher-manifest-identity-mismatch", result.reason);
