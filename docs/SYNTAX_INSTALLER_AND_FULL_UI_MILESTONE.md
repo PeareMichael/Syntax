@@ -731,3 +731,20 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Recorded touch-target observations remain open: several existing controls use 42dp or 44dp bounds. The overflow menu rows are 44dp; Settings includes 42dp site-permission and Installer & Updates controls. Do not resize or rearrange these locked layouts without separate approval; assess practical touch usability during the final owner-run phone check.
 - This is static source inspection only. It cannot establish rendered contrast, clipping, scrolling, dialog sizing, scaling, screen-reader order or real touch usability. Those remain part of final device acceptance.
 - No source code, theme resource or layout was changed. The two approved layouts remain unchanged; emulator testing remains skipped and owner phone validation stays at the end of the checklist.
+
+## Browser tab-session invalid-entry recovery correction — 26 December 2026
+
+- Source review found that BrowserTabSessionStore.save() stopped scanning input after the first eight list positions, rather than after collecting eight valid HTTP(S) URLs. Invalid entries near the beginning could therefore cause later valid tabs to be discarded.
+- Corrected the loop to continue scanning until the valid-tab limit is reached or the input is exhausted.
+- Source commit: d17edb3a96f5bfe942fe72a93b2e8b1dab86d03a.
+- Added instrumentation regression saveContinuesPastInvalidEntriesUntilMaximumValidTabCount, covering an invalid prefix followed by valid URLs and preservation of the selected valid tab.
+- Regression-test commit and exact validation SHA: c454755bb44b1f46c2e6bdad18c4a4f7aa3fd119.
+- GitHub Actions [run 51882508467](https://github.com/PeareMichael/Syntax/actions/runs/51882508467) completed its no-emulator validation successfully on that exact SHA. The testDebugUnitTest task and compileDebugAndroidTestJavaWithJavac task both passed. The instrumentation test source was compiled, not executed.
+- This workflow did not assemble an APK, run an emulator, or perform device testing. The browser and Installer & Updates layouts remain unchanged. No merge, signing, release, publication or deployment was performed.
+
+### Progress estimate refresh — 26 December 2026
+
+- Overall SYNTAX 0.2.3 milestone remains **66%**; the focused correction does not materially change the overall milestone estimate.
+- Browser preservation remains **90%**; browser regression acceptance increases from 70% to **75%** following the added regression source and successful CI compilation.
+- Automated verification increases from 92% to **93%**. JVM unit tests remain 100%; Android instrumentation source compilation remains 100%; instrumentation execution and physical-device acceptance remain 0%.
+- All runtime, rendered UI/accessibility, PMS host integration and owner-run phone acceptance gates remain open as documented above.
