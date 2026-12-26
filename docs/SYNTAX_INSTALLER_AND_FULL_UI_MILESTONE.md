@@ -955,3 +955,14 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Path portability rules align with Microsoft's documented Windows naming constraints: [Naming Files, Paths, and Namespaces](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file). The repository remains ASCII-only for plugin inventory paths.
 - Updated `docs/contracts/CONTRACT_VALIDATION_PLAN.md` to match the implemented checks. This remains structural/semantic contract validation only; no ZIP parser/corpus execution, publisher trust, package admission, broker/runtime or device validation is claimed.
 - No production Android code, locked browser/Installer & Updates layout, runtime dependency, signing configuration, APK, emulator/device test, merge, release, publication or deployment changed or occurred. PR #19 remains open, draft and unmerged.
+
+
+## Independent plugin contract validator checkpoint — 26 December 2026
+
+- Added `tools/validate_plugin_contract_ajv.cjs`, an independent Draft 2020-12 schema/fixture cross-check using Ajv 8.17.1 and ajv-formats 3.0.1. Its dependencies are installed in an ephemeral runner directory only; no repository package manifest, Android runtime dependency or application code changed.
+- Extended the credential-free, contents-read-only contract workflow to run the Ajv validator after the existing Python `jsonschema==4.23.0` semantic validator.
+- The independent validator compiles all four schemas with Draft 2020-12 meta-schema validation; it checks all positive fixture acceptances, negative-schema fixture rejections and semantic-negative fixture schema acceptances. It does not duplicate Python strict JSON duplicate-key checks or semantic rules, and does not validate ZIP archives, publisher trust, package admission, broker/runtime or device behaviour.
+- Exact-head contract workflow [51974683764](https://github.com/PeareMichael/Syntax/actions/runs/51974683764) passed on `ad4b417d699139857a7f6b43f5a0f0b2eca2dc3b`, including both Python semantic validation and the independent Ajv cross-check.
+- Validator source commit: `43dfd5b899e871f97bdb8484a273144c1f33dc7d`; workflow integration commit: `ad4b417d699139857a7f6b43f5a0f0b2eca2dc3b`. Validation-plan update follows in commit `1d6622e2ed81a3c86ab29997ef38cf51e2af5356`.
+- Android no-emulator CI for `ad4b417d699139857a7f6b43f5a0f0b2eca2dc3b` was still running at the time of this record; do not claim that run passed until completion.
+- No production Android code, browser/Installer & Updates layout, signing identity, APK, emulator/device test, merge, release, publication or deployment changed or occurred. PR #19 remains open, draft and unmerged.
