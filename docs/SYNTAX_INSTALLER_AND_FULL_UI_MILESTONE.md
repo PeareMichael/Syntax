@@ -1095,3 +1095,12 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Test-only commit: `45e55190f2c77b75703c0eb6e7c537cb864fb4c6`; read-back blob: `67131317a613ae9712e73bbeff0a3343b9e390d4`.
 - No production UI, layout, controls, dependencies or workflow changes. Exact-head no-emulator CI is pending for this new assertion set; instrumentation remains compile-only in that workflow and requires a separately approved runtime test environment.
 - Both locked browser and installer layouts remain unchanged. No APK assembly, emulator/device test, signing, merge, release, publication or deployment.
+
+## Fast Execution — browser accessibility acceptance CI confirmation (26 December 2026)
+
+- Browser primary-control instrumentation acceptance now checks 48dp-by-48dp touch-target dimensions and, for menu, open-tabs, new-tab and address/search controls, visibility, enabled state, clickability, focusability and a non-empty accessibility description.
+- Exact source/test commit: `45e55190f2c77b75703c0eb6e7c537cb864fb4c6`; test blob: `67131317a613ae9712e73bbeff0a3343b9e390d4`.
+- Android no-emulator CI [run 51992527958](https://github.com/PeareMichael/Syntax/actions/runs/51992527958) completed successfully on that exact source/test commit. Android SDK platform-only setup, official Gradle Wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup all passed.
+- Plugin contract CI [run 51992527962](https://github.com/PeareMichael/Syntax/actions/runs/51992527962) completed successfully. Python semantic/schema validation and independent Ajv cross-check passed.
+- Instrumentation tests were compiled, not executed. These results do not prove rendered UI or TalkBack behaviour; those acceptance gates and owner-run physical-device validation remain outstanding.
+- No production UI, locked layout, control order, dependencies or workflow changed. No APK assembly, emulator/device test, signing, merge, release, publication or deployment.
