@@ -289,7 +289,7 @@ public class PluginZipInventoryPreflightTest {
 
     private PluginPackagePreflightService.Result preflightWithPrivateStaging(File archive,
             PluginPackageDescriptor descriptor, PluginRecord record) throws Exception {
-        File staging = temporary.newFolder("preflight-staging");
+        File staging = temporary.newFolder();
         PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
                 .inspectManifestBackedFromPrivateStaging(archive, staging, descriptor, record,
                         Collections.emptyMap(), "1.0.0");
