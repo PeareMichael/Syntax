@@ -26,31 +26,6 @@ public final class PluginPackagePreflightService {
         }
     }
 
-    public Result inspect(File archive, PluginPackageDescriptor descriptor, PluginRecord record,
-            Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expectedInventory) {
-        if (archive == null || descriptor == null || record == null || expectedInventory == null) {
-            return new Result(false, "missing-input");
-        }
-        if (!archive.isFile() || !archive.canRead() || archive.length() != descriptor.sizeBytes
-                || archive.length() > PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
-            return new Result(false, "package-size-or-file-invalid");
-        }
-        PluginPackageValidator.Result metadata = PluginPackageValidator.validate(descriptor, record);
-        if (!metadata.valid) return new Result(false, metadata.reason);
-        try {
-            if (!descriptor.sha256.equals(sha256(archive))) {
-                return new Result(false, "package-digest-mismatch");
-            }
-        } catch (IOException invalid) {
-            return new Result(false, "package-read-failed");
-        }
-        PluginStrictZipArchiveInspector.Result zip =
-                PluginStrictZipArchiveInspector.inspect(archive, expectedInventory);
-        if (!zip.valid) return new Result(false, zip.reason);
-        return new Result(true, "structure-valid-pending-manifest-trust-and-user-consent");
-    }
-
-
     /**
      * Manifest-backed path: derives the expected payload inventory from strict manifest bytes,
      * validates host API/capability compatibility, then runs the independent ZIP byte inspector.
