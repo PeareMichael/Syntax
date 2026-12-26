@@ -3,7 +3,7 @@
 **Status:** Phase 1 pre-APK work closed against the documented checklist; Phase 2 runtime/device acceptance awaits an explicitly approved APK build and owner testing.  
 **Working branch:** `fix/installer-retained-state-lifecycle`  
 **Latest verified source/test checkpoint:** `43ab1ff7704232298c1808aeeb53fc9814e6742e` (Android no-emulator CI run `52004929956` and plugin contract validation run `52004929954` both passed).  
-**Latest documentation checkpoint:** `d7a4165f48be39671d37a7cd92a9a074b397ab81`; verified by GitHub read-back.  
+**Latest documentation checkpoint:** current branch head; verified by GitHub read-back after each update.  
 **Pull request:** [#19 — draft, open, unmerged](https://github.com/PeareMichael/Syntax/pull/19)  
 **Device 1:** Host-app updater, installer experience and full-app theme  
 **Device 2:** Independent Plugin Management System (PMS) SDK/contract workstream
