@@ -175,7 +175,8 @@ public class PluginZipInventoryPreflightTest {
     @Test public void manifestBackedPreflightDerivesInventoryAndNeverAdmits() throws Exception {
         byte[] payload = "manifest-bound".getBytes(StandardCharsets.UTF_8);
         String manifest = manifestJson(payload);
-        File archive = packageFileWithManifest(manifest, "plugin/main.js", payload);
+        String publisher = publisherJson(manifest, payload);
+        File archive = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
         PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
                 "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
                 PluginRecord.State.AVAILABLE);
