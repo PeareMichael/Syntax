@@ -4,7 +4,7 @@
 **Product:** SYNTAX native Android browser and independently installable plugin platform.  
 **Browser repository:** https://github.com/PeareMichael/Syntax  
 **Current plugin reference repository:** https://github.com/PeareMichael/-Adim-diagnostics-plugin  
-**Visual baseline:** Dark interface with restrained purple accents.  
+**Visual baseline:** Dark interface with restrained black-and-green accents.  
 **Scope:** Goal 1 (native Android browser) and Goal 2 (plugin platform, Universal Diagnostics and proven master template) only. Later product goals are explicitly out of scope.
 
 > This plan is a sequence of design, implementation, verification and release gates. A checked item means evidence exists for the exact source commit and artifact. Documentation, a successful build, or a simulated test alone never proves physical installation or correct operation.
@@ -77,7 +77,7 @@ The following failure patterns are treated as design constraints:
 - Universal Diagnostics reference plugin.
 - Reusable master plugin template and generator/scaffold.
 - Test harness, contract fixtures, compatibility matrix, release evidence and recovery.
-- Purple design system shared between browser and plugin surfaces.
+- black-and-green design system shared between browser and plugin surfaces.
 
 ### Explicitly excluded until these two goals pass
 
@@ -220,7 +220,7 @@ Specify and test boundaries for:
 ### B4. Browser UX and visual system
 
 - [ ] Define navigation layout, address bar, tabs, menus and settings before implementation.
-- [ ] Use near-black/deep-charcoal surfaces with restrained purple accents.
+- [ ] Use near-black/deep-charcoal surfaces with restrained black-and-green accents.
 - [ ] Define design tokens for colour, typography, spacing, radius, elevation, focus and disabled states.
 - [ ] Ensure consistent theme in browser, settings, plugin manager and plugin-contributed UI.
 - [ ] Use host-owned components for security-sensitive confirmations and permission screens.
@@ -464,7 +464,7 @@ Specify and version:
 - [ ] No arbitrary injection into browser chrome.
 - [ ] Define navigation between plugin views and browser surfaces.
 - [ ] Define lifecycle when a plugin UI is backgrounded, closed or the tab changes.
-- [ ] Use shared purple theme tokens and accessibility requirements.
+- [ ] Use shared black-and-green theme tokens and accessibility requirements.
 - [ ] Bound UI size, actions and event rates.
 - [ ] Ensure a plugin cannot impersonate browser/security/system dialogs.
 
@@ -652,7 +652,7 @@ Do not inspect cookies, credentials, full browsing history, page DOM, private pa
 - [ ] Provide user-controlled report export only if included in the agreed scope.
 - [ ] Redact secrets, sensitive URLs and private browsing data.
 - [ ] No automatic repairs; recommendations only unless separately approved.
-- [ ] Match SYNTAX purple theme and accessibility rules.
+- [ ] Match SYNTAX black-and-green theme and accessibility rules.
 
 ### Gate I — Diagnostics accepted
 
@@ -1379,7 +1379,7 @@ Use [DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md](DEVELOPMENT_BUTTONS_AND_CODE_QUALI
 
 ## 26. Native Android browser foundation — initial implementation
 
-The isolated branch `implementation/android-browser-foundation` starts the first native Android app scaffold from the verified documentation baseline. The source checkpoint and provisional build/engine decisions are recorded in [Android Browser Foundation](ANDROID_BROWSER_FOUNDATION.md) and [Android Implementation Checkpoint](ANDROID_IMPLEMENTATION_CHECKPOINT.md). The first prototype provides a Java 17 Android app, restrained purple browser chrome, address/search resolution, back/forward/reload/home controls and a WebView-backed browsing candidate with restrictive defaults. The branch-scoped CI runs address resolver unit tests and assembles a debug APK using pinned Gradle/AGP/JDK/SDK versions. The WebView candidate, minSdk 26 and targetSdk 35 are provisional only; the user-approved WebView-versus-GeckoView decision and final Android support policy remain open. Do not claim a successful build until CI succeeds for the exact commit, and do not claim installation/device acceptance without physical-device evidence.
+The isolated branch `implementation/android-browser-foundation` starts the first native Android app scaffold from the verified documentation baseline. The source checkpoint and provisional build/engine decisions are recorded in [Android Browser Foundation](ANDROID_BROWSER_FOUNDATION.md) and [Android Implementation Checkpoint](ANDROID_IMPLEMENTATION_CHECKPOINT.md). The first prototype provides a Java 17 Android app, restrained black-and-green browser chrome, address/search resolution, back/forward/reload/home controls and a WebView-backed browsing candidate with restrictive defaults. The branch-scoped CI runs address resolver unit tests and assembles a debug APK using pinned Gradle/AGP/JDK/SDK versions. The WebView candidate, minSdk 26 and targetSdk 35 are provisional only; the user-approved WebView-versus-GeckoView decision and final Android support policy remain open. Do not claim a successful build until CI succeeds for the exact commit, and do not claim installation/device acceptance without physical-device evidence.
 
 
 ## 27. Android foundation build evidence — 24 December 2026
