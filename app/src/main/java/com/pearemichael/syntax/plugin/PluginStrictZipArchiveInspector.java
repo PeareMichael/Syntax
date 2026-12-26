@@ -117,8 +117,8 @@ public final class PluginStrictZipArchiveInspector {
                         || !folded.add(entry.name.toLowerCase(Locale.ROOT))) {
                     return fail("unsafe-or-duplicate-path");
                 }
-                if (entry.localOffset < previousEnd || entry.localOffset >= centralOffset) {
-                    return fail("overlapping-local-records");
+                if (entry.localOffset != previousEnd || entry.localOffset >= centralOffset) {
+                    return fail("overlapping-or-unreferenced-local-data");
                 }
                 String localFailure = inspectLocal(file, entry, centralOffset);
                 if (localFailure != null) return fail(localFailure);
@@ -138,7 +138,7 @@ public final class PluginStrictZipArchiveInspector {
                     files.add(entry.name);
                 }
             }
-            if (previousEnd > centralOffset) return fail("local-central-overlap");
+            if (previousEnd != centralOffset) return fail("local-central-gap-or-overlap");
             for (String path : files) {
                 int slash = path.lastIndexOf('/');
                 while (slash > 0) {
