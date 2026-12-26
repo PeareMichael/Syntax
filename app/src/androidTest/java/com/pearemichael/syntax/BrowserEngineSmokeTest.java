@@ -631,7 +631,7 @@ public final class BrowserEngineSmokeTest {
             assertTrue("Wrong-typed download tracking metadata should fail closed",
                 ids.isEmpty());
         } finally {
-            SharedPreferences.Editor restore = preferences.edit();
+            android.content.SharedPreferences.Editor restore = preferences.edit();
             if (!hadOriginal) {
                 restore.remove(key);
             } else if (original instanceof String) {
