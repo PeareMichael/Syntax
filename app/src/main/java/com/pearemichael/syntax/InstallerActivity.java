@@ -492,7 +492,7 @@ public final class InstallerActivity extends Activity {
         cancelButton.setOnClickListener(v -> {
             if (downloadSession != null) downloadSession.requestCancel();
         });
-        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(-1, dp(42));
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(-1, dp(48));
         cancelParams.topMargin = dp(6);
         root.addView(cancelButton, cancelParams);
 
@@ -506,7 +506,7 @@ public final class InstallerActivity extends Activity {
         tab.setTextSize(12);
         tab.setSelected(selected);
         tab.setContentDescription(name + " tab, " + (selected ? "selected" : "not selected"));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(48), 1f);
         params.rightMargin = dp(5);
         row.addView(tab, params);
         tab.setOnClickListener(v -> {
