@@ -1158,3 +1158,20 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Audits found no evidenced production-code defect in the inspected installer session ownership/persistence flow or browser tab-session recovery/accessibility checks that justified changing production code. No production source, UI resources, control order, dependencies, workflows or either locked layout changed.
 - Progress remains conservative: overall SYNTAX 0.2.3 66%; Installer/updater 83%; lifecycle acceptance 45%; installer regression coverage 96%; automated verification 95%; runtime acceptance 0%; owner-run phone validation pending.
 - Instrumentation runtime, TalkBack and physical-device acceptance remain unverified. No APK assembly, emulator/device test, signing, merge, release, publication or deployment.
+
+## Fast Execution — CI confirmation and source audit — 26 December 2026
+
+- Recovered branch `fix/installer-retained-state-lifecycle`; PR #19 remains open, draft and unmerged. At audit start, branch head exactly matched `c6e8723c924412bc4b915eb06e82d7eb144274f7`.
+- The documentation commit's fresh Android no-emulator workflow [run 51993959883](https://github.com/PeareMichael/Syntax/actions/runs/51993959883) completed successfully. Android SDK platform-only setup, official Gradle Wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup all passed. No emulator, instrumentation runtime execution or APK assembly was performed.
+- The same commit's plugin contract workflow [run 51993959956](https://github.com/PeareMichael/Syntax/actions/runs/51993959956) completed successfully: Draft 2020-12 schema/semantic validation and independent Ajv cross-check passed.
+- The passing Android run includes the cancellation pending-state assertion from source/test commit `27fc9b77b87b0df482fca8c46d11b6ffdf3752c7` (installer test blob `5957202d641cf7e3d06ca6fbd0f00a3590267266`). The earlier run `51993826807` reached successful JVM and instrumentation-source compilation steps but was cancelled during workflow cleanup after the subsequent documentation push; it is not counted as an overall pass.
+- Read-only source audit at this checkpoint recorded these exact blobs:
+  - Installer lifecycle and retained-state implementation: `InstallerActivity.java`, `6046299dacd75fe21ca5e57ea449f3add7aba606`.
+  - Browser tab/session and lifecycle implementation: `MainActivity.java`, `6b752a6d2be78f04d1cb57a78a50fd94a055dbc3`.
+  - URL validation, eight-tab bound and selected-index recovery: `BrowserTabSessionStore.java`, `8f36c6bb1ed48df1d2b32b7f2f8a404b3a2278c6`.
+  - Browser engine/accessibility acceptance source: `BrowserEngineSmokeTest.java`, `b93d52f20a33ac909456d326958183dd6dc2365f`.
+  - Recreated installer cancellation acceptance source: `InstallerActivityTest.java`, `5957202d641cf7e3d06ca6fbd0f00a3590267266`.
+- Installer review covered application-context worker ownership, weak Activity attachment, configuration-change retention, cancellation/persistence locking, synchronous preference commit/rollback, and detach/cancel handling on Activity destruction. Browser review covered HTTP(S)-only session recovery, maximum tab count, selected-tab normalization, lifecycle/navigation saves, and callback cleanup on tab close/renderer recovery. Existing browser primary-control tests assert accessible names, focusability, clickability, visibility and minimum touch targets; installer acceptance covers dashboard actions and cancellation announcements.
+- No evidence justified a production-code, resource, dependency or workflow change. Both approved browser and Installer & Updates layouts and their control order remain unchanged. No source/test change was needed in this audit pass.
+- Progress remains evidence-conservative: overall SYNTAX 0.2.3 66%; Installer/updater 83%; lifecycle acceptance 45%; installer regression coverage 96%; automated verification 95%; runtime acceptance 0%; owner-run phone validation pending.
+- Instrumentation runtime, TalkBack and physical-device acceptance remain unverified. No APK assembly, emulator/device test, signing, merge, release, publication or deployment occurred.
