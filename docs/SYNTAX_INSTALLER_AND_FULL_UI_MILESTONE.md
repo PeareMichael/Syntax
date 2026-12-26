@@ -1051,3 +1051,11 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Android no-emulator workflow [51977125344](https://github.com/PeareMichael/Syntax/actions/runs/51977125344) completed successfully on the same exact head: JDK/SDK setup, Gradle Wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup passed.
 - Neither workflow assembled an APK or executed instrumentation, emulator or device tests. Contract evidence is schema/semantic-fixture coverage only; the hostile archive corpus is still not generated/executed, and no ZIP parser, publisher trust, package admission, broker, runtime or device security claim is made.
 - These exact-head runs supersede the earlier queued/pending observation for run `51976611773`. The workflow queue recovered on the documentation follow-up head; no manual rerun or workflow configuration change was required.
+
+
+## Installer manifest-boundary regression — exact-head verification (26 December 2026)
+
+- Owner-added JVM regression `rejectsMissingOrMalformedVersionMetadataBeforeDownload()` in `app/src/test/java/com/pearemichael/syntax/BrowserUpdateInstallerPolicyTest.java` (commit `aa22f7ca34e020b1c0ce3b62e7737dbb56365a7a`, blob `086dbd1d7aaa8116e6faac914f5f5ab64f906e7d`) covers null manifest, zero/negative version code, missing/empty/path-like version name, blank asset URL and missing SHA-256 before download.
+- Source review confirms `BrowserUpdateInstaller.validateDownloadManifest()` rejects these cases with `GeneralSecurityException`; production implementation was unchanged by this test-only commit.
+- Exact-head Android no-emulator CI [51977383417](https://github.com/PeareMichael/Syntax/actions/runs/51977383417) passed on `aa22f7ca34e020b1c0ce3b62e7737dbb56365a7a`: JVM tests and Android instrumentation-source compilation passed, with setup, wrapper checksum, report upload and cleanup. No APK assembly or runtime instrumentation/emulator/device execution.
+- Exact-head contract CI [51977383513](https://github.com/PeareMichael/Syntax/actions/runs/51977383513) also passed. This test-only addition does not establish Android runtime acceptance; B6, rendered visual/TalkBack, owner phone validation and approval-gated APK steps remain open.
