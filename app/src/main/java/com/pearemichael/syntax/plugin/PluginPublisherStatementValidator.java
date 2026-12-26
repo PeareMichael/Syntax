@@ -87,6 +87,45 @@ public final class PluginPublisherStatementValidator {
         }
     }
 
+    /** Canonical JCS byte representation signed by the publisher (signature is stored separately). */
+    public static byte[] canonicalizeForSignature(byte[] statementBytes) throws JSONException {
+        JSONObject statement = PluginPackageManifestValidator.parseStrictJsonObject(
+                statementBytes, PluginStrictZipArchiveInspector.MAX_PUBLISHER_BYTES);
+        String[] names = {"createdAt", "format", "keyId", "manifestSha256", "packageFormat",
+                "payloadInventorySha256", "pluginId", "pluginVersion", "publisherId",
+                "signatureAlgorithm"};
+        if (!keys(statement, names)) throw new JSONException("Publisher statement fields invalid");
+        StringBuilder canonical = new StringBuilder("{");
+        for (int i = 0; i < names.length; i++) {
+            Object value = statement.get(names[i]);
+            if (!(value instanceof String)) throw new JSONException("Publisher statement value must be a string");
+            if (i > 0) canonical.append(',');
+            canonical.append('"').append(names[i]).append("\":")
+                    .append(quote((String) value));
+        }
+        canonical.append('}');
+        return canonical.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static String quote(String value) {
+        StringBuilder out = new StringBuilder(value.length() + 2).append('"');
+        final char[] hex = "0123456789abcdef".toCharArray();
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == '"') out.append("\\\"");
+            else if (c == '\\\\') out.append("\\\\\\\\");
+            else if (c == '\\b') out.append("\\b");
+            else if (c == '\\f') out.append("\\f");
+            else if (c == '\\n') out.append("\\n");
+            else if (c == '\\r') out.append("\\r");
+            else if (c == '\\t') out.append("\\t");
+            else if (c < 0x20) {
+                out.append("\\u00").append(hex[(c >>> 4) & 15]).append(hex[c & 15]);
+            } else out.append(c);
+        }
+        return out.append('"').toString();
+    }
+
     private static String canonicalInventory(
             Map<String, PluginStrictZipArchiveInspector.ExpectedFile> inventory) {
         StringBuilder out = new StringBuilder("[");
