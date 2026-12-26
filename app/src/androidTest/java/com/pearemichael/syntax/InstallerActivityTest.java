@@ -341,6 +341,113 @@ public final class InstallerActivityTest {
     }
 
     @Test
+    public void successfulDownloadSurvivesActivityRecreationAndRendersRetainedPackage() throws Exception {
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
+        assertTrue("Private verified-update cache should exist", directory.isDirectory() || directory.mkdirs());
+        java.io.File archive = new java.io.File(directory, "syntax-update-987659-success.apk");
+        writeTestArchive(archive, new byte[] { 2, 4, 6, 8 });
+        SharedPreferences preferences = context.getSharedPreferences(
+            "syntax.installer.panel", Context.MODE_PRIVATE);
+        Map<String, ?> originalPreferences = snapshotPreferences(preferences);
+        android.net.Uri retainedUri = androidx.core.content.FileProvider.getUriForFile(
+            context, context.getPackageName() + ".updates", archive);
+        android.app.Instrumentation.ActivityMonitor initialMonitor =
+            instrumentation.addMonitor(InstallerActivity.class.getName(), null, false);
+        Activity initial = null;
+        Activity recreated = null;
+        CountDownLatch workerEntered = new CountDownLatch(1);
+        CountDownLatch allowWorkerToFinish = new CountDownLatch(1);
+        try {
+            assertTrue("Test preferences should reset", preferences.edit().clear().commit());
+            Intent intent = new Intent(context, InstallerActivity.class).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            instrumentation.runOnMainSync(() -> context.startActivity(intent));
+            initial = initialMonitor.waitForActivityWithTimeout(30000L);
+            assertNotNull("Installer should launch before success lifecycle test", initial);
+
+            BrowserUpdateManifest manifest = new BrowserUpdateManifest(
+                BrowserUpdateManifest.EXPECTED_PACKAGE, 987659L, "0.2.5",
+                "https://github.com/PeareMichael/Syntax/releases/download/v0.2.5/syntax.apk",
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+            InstallerActivity.DownloadSession session = new InstallerActivity.DownloadSession(
+                context, manifest, (app, update, listener) -> {
+                    workerEntered.countDown();
+                    listener.onProgress("Lifecycle success test", 64, 64L, 100L);
+                    if (!allowWorkerToFinish.await(20L, TimeUnit.SECONDS)) {
+                        throw new IOException("Timed out waiting for successful lifecycle test release.");
+                    }
+                    return retainedUri;
+                });
+            Field sessionField = InstallerActivity.class.getDeclaredField("downloadSession");
+            sessionField.setAccessible(true);
+            sessionField.set(initial, session);
+            session.attach((InstallerActivity) initial);
+            session.start();
+            assertTrue("Synthetic successful worker should enter its operation",
+                workerEntered.await(10L, TimeUnit.SECONDS));
+
+            android.app.Instrumentation.ActivityMonitor recreationMonitor =
+                instrumentation.addMonitor(InstallerActivity.class.getName(), null, false);
+            Activity oldActivity = initial;
+            instrumentation.runOnMainSync(oldActivity::recreate);
+            recreated = recreationMonitor.waitForActivityWithTimeout(30000L);
+            instrumentation.removeMonitor(recreationMonitor);
+            assertNotNull("Installer should be recreated during successful download", recreated);
+            assertNotSame("Configuration change should create a new Activity", initial, recreated);
+            assertSame("Successful download session should attach to recreated Activity",
+                session, sessionField.get(recreated));
+            assertFalse("Configuration recreation must not cancel successful worker",
+                session.isCancelRequested());
+            assertTrue("Successful worker should remain active after recreation", session.isWorkerAlive());
+
+            allowWorkerToFinish.countDown();
+            long deadline = System.currentTimeMillis() + 10000L;
+            while (!session.isFinished() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10L);
+            }
+            assertTrue("Successful retained worker should finish", session.isFinished());
+            assertNull("Successful retained worker should not report a failure", session.getFailure());
+            assertEquals("Successful worker should retain its verified URI", retainedUri, session.getVerifiedUri());
+            assertEquals("Retained URI should be durably persisted", retainedUri.toString(),
+                preferences.getString("pending.uri", null));
+            assertEquals("Retained version code should be persisted", 987659L,
+                preferences.getLong("pending.versionCode", 0L));
+            assertEquals("Retained version name should be persisted", "0.2.5",
+                preferences.getString("pending.versionName", null));
+
+            boolean completionRendered = false;
+            long renderDeadline = System.currentTimeMillis() + 10000L;
+            while (!completionRendered && System.currentTimeMillis() < renderDeadline) {
+                Set<String> renderedText = new HashSet<>();
+                Activity visibleActivity = recreated;
+                instrumentation.runOnMainSync(() -> collectText(
+                    visibleActivity.findViewById(android.R.id.content), renderedText));
+                for (String value : renderedText) {
+                    if (value.contains("Update 0.2.5 verified and retained. Ready for Android installation.")) {
+                        completionRendered = true;
+                        break;
+                    }
+                }
+                if (!completionRendered) Thread.sleep(25L);
+            }
+            assertTrue("Recreated Activity must render successful retained-package status",
+                completionRendered);
+        } finally {
+            allowWorkerToFinish.countDown();
+            if (recreated != null) instrumentation.runOnMainSync(recreated::finish);
+            if (initial != null && initial != recreated && !initial.isFinishing()) {
+                instrumentation.runOnMainSync(initial::finish);
+            }
+            instrumentation.removeMonitor(initialMonitor);
+            restorePreferences(preferences, originalPreferences);
+            //noinspection ResultOfMethodCallIgnored
+            archive.delete();
+        }
+    }
+
+    @Test
     public void cancellationBeforePersistenceKeepsPreviousPendingUpdate() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
