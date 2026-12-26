@@ -1,0 +1,93 @@
+name: SYNTAX JVM contract consumer
+
+on:
+  push:
+    branches:
+      - device-1/plugin-contract-reconciliation-2026-12-26
+    paths:
+      - "tools/jvm-contract-consumer/**"
+      - ".github/workflows/jvm-contract-consumer.yml"
+  pull_request:
+    paths:
+      - "tools/jvm-contract-consumer/**"
+      - ".github/workflows/jvm-contract-consumer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jvm-contract-consumer-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract-consumer:
+    name: Pinned JVM contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out complete Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out immutable Device 2 contract snapshot
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: PeareMichael/Syntax-plugin-foundation
+          ref: 1f9d3233befd44851fcf4e8e934891b8f6a022ea
+          path: device2-snapshot
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify cross-repository contract and validator artifact pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_pin="d2ad1276fc4633f06011c1a1e254c1870d80bc8d"
+          device2_pin="1f9d3233befd44851fcf4e8e934891b8f6a022ea"
+          test "$(git rev-parse "$source_pin")" = "$source_pin"
+          test "$(git -C device2-snapshot rev-parse HEAD)" = "$device2_pin"
+
+          host_paths="$(git ls-tree -r --name-only "$source_pin" -- contracts schemas | sort)"
+          device2_paths="$(git -C device2-snapshot ls-tree -r --name-only HEAD -- contracts schemas | sort)"
+          diff -u <(printf '%s\n' "$host_paths") <(printf '%s\n' "$device2_paths")
+
+          while IFS= read -r path; do
+            test -n "$path" || continue
+            host_blob="$(git rev-parse "$source_pin:$path")"
+            device2_blob="$(git -C device2-snapshot rev-parse "HEAD:$path")"
+            test "$host_blob" = "$device2_blob" || {
+              echo "Contract artifact mismatch: $path (host=$host_blob Device2=$device2_blob)" >&2
+              exit 1
+            }
+          done <<< "$host_paths"
+
+          for path in \
+            tools/validate_contracts-ajv.mjs \
+            tools/generate_hostile_zip_corpus.py \
+            tools/validate_generated_packages.py \
+            tools/zip-parser-probe/pom.xml \
+            tools/zip-parser-probe/src/main/java/org/syntax/probe/ZipStructureProbe.java; do
+            host_blob="$(git rev-parse "$source_pin:$path")"
+            device2_blob="$(git -C device2-snapshot rev-parse "HEAD:$path")"
+            test "$host_blob" = "$device2_blob" || {
+              echo "Validation tool mismatch: $path (host=$host_blob Device2=$device2_blob)" >&2
+              exit 1
+            }
+          done
+
+          echo "PASS: immutable source and Device 2 commits verified; all contracts/schemas and selected independent validators match by Git blob SHA."
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: tools/jvm-contract-consumer/pom.xml
+
+      - name: Verify Maven and run isolated contract tests
+        run: |
+          mvn --version
+          mvn --batch-mode --no-transfer-progress -f tools/jvm-contract-consumer/pom.xml test
