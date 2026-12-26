@@ -2,7 +2,7 @@
 
 **Status:** Source implementation and no-emulator validation passing; rendered UI and owner-run device acceptance remain open.  
 **Working branch:** `fix/installer-retained-state-lifecycle`  
-**Current source checkpoint:** `8e3476427a4455e37d9fa5650b9ee23ba28ae7a1`  
+**Latest verified branch checkpoint:** `83b4773afe4811dc44c05d279f53535d7bd7b0c0`  
 **Pull request:** [#19 — draft, open, unmerged](https://github.com/PeareMichael/Syntax/pull/19)  
 **Device 1:** Host-app updater, installer experience and full-app theme  
 **Device 2:** Independent Plugin Management System (PMS) SDK/contract workstream
@@ -828,3 +828,13 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - The workflow does not execute Android instrumentation tests, assemble APKs, or run emulator/device tests. The successful result confirms JVM tests and instrumentation-source compilation only.
 - Both approved browser and Installer & Updates layouts remain unchanged. No APK build/assembly, signing, emulator/phone test, merge, release, publication or deployment was performed.
 - Remaining dependency gates are unchanged: runtime instrumentation/device acceptance, rendered visual/accessibility acceptance, and a compatible production PMS host integration. The owner's Galaxy A14 test remains pending a separately approved APK build.
+
+
+## Latest exact-head CI validation — 26 December 2026
+
+- Branch: `fix/installer-retained-state-lifecycle`; exact tested head: `83b4773afe4811dc44c05d279f53535d7bd7b0c0`.
+- Workflow [run 51969069032](https://github.com/PeareMichael/Syntax/actions/runs/51969069032) completed successfully. The `unit-tests` job passed, including Gradle Wrapper checksum verification, JVM unit tests, and Android instrumentation-source compilation.
+- This workflow uses Android SDK platform-only setup and runs no emulator, APK assembly, or device tests. Instrumentation sources are compiled, not executed.
+- The cancellation/persistence race is addressed in the current implementation: cancellation requests and the verified-package persistence/finished transition synchronize on a shared lock. Instrumentation-source cases cover cancellation before persistence, cancellation after Activity recreation, and rejection of cancellation after persistence. Runtime execution remains outstanding.
+- Both approved layouts remain unchanged. Remaining acceptance gates include rendered visual/accessibility review, runtime Android behaviour, owner-run Galaxy A14 validation after an explicitly approved APK build, and compatible production PMS host integration.
+- No APK build/assembly, signing, emulator/phone test, merge, release, publication or deployment was performed.
