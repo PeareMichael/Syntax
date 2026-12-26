@@ -1087,3 +1087,11 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Exact-head plugin contract CI [51992227837](https://github.com/PeareMichael/Syntax/actions/runs/51992227837) passed Python schema/semantic validation and independent Ajv cross-check.
 - These runs do not execute instrumentation tests, render the UI on a device, run TalkBack, assemble an APK or validate physical-device behaviour. Runtime installer acceptance and owner-run Galaxy A14 testing remain outstanding. Both approved layouts and production UI remain unchanged.
 - No APK assembly, emulator/device test, signing, PR merge, release, publication or deployment.
+
+## Fast Execution — browser control accessibility acceptance (26 December 2026)
+
+- Source audit confirmed the browser's menu, open-tabs, new-tab and address/search controls have explicit content descriptions and click/editor actions in the existing locked layout.
+- Strengthened the browser instrumentation acceptance test to assert those four controls are visible, enabled, clickable, focusable and expose non-empty accessibility descriptions, in addition to the existing 48dp-by-48dp touch-target checks.
+- Test-only commit: `45e55190f2c77b75703c0eb6e7c537cb864fb4c6`; read-back blob: `67131317a613ae9712e73bbeff0a3343b9e390d4`.
+- No production UI, layout, controls, dependencies or workflow changes. Exact-head no-emulator CI is pending for this new assertion set; instrumentation remains compile-only in that workflow and requires a separately approved runtime test environment.
+- Both locked browser and installer layouts remain unchanged. No APK assembly, emulator/device test, signing, merge, release, publication or deployment.
