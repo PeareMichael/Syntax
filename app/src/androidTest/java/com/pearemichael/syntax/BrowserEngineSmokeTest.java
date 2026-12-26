@@ -642,7 +642,7 @@ public final class BrowserEngineSmokeTest {
             assertTrue("A clean tab session should be prepared",
                 store.clear());
             java.util.List<String> urls = java.util.Arrays.asList(
-                    "[\"https://first.example/\",\"https://second.example/\"]")
+                "https://first.example/", "javascript:alert(1)", "https://second.example/path");
             assertTrue("Valid tabs should be persisted while unsafe URLs are ignored",
                 store.save(urls, 2));
             BrowserTabSessionStore.Session session = store.load("https://fallback.example/");
@@ -701,7 +701,7 @@ public final class BrowserEngineSmokeTest {
 
             assertTrue("Valid tab list with invalid selection should be stored",
                 preferences.edit().putString("open_tabs",
-                    "[\\"https://first.example/\\",\\"https://second.example/\\"]")
+                    "[\"https://first.example/\",\"https://second.example/\"]")
                     .putInt("selected_tab", 99).commit());
             BrowserTabSessionStore.Session outOfRange = store.load("https://fallback.example/");
             assertEquals("Both valid tabs should be recovered", 2, outOfRange.urls.size());
