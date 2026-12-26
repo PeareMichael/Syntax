@@ -650,3 +650,73 @@ This is a cache lifecycle safety correction only. Both approved layouts and the 
 - Source-level touch-target observation for final device acceptance: several existing controls have explicit 42dp or 44dp bounds (including installer tabs/cancel, browser menu/tab controls, overflow actions and some settings actions), while primary installer actions are 48dp. Do not silently resize or rearrange these controls because the approved layouts are locked. Record physical usability and accessibility impact during the final owner-run device check; any layout/dimension change requires a separate explicit approval.
 - No confirmed colour/theme resource defect was established from source inspection. Static values cannot prove actual rendered contrast, scaling, clipping, dialog appearance, scrolling, screen-reader order or touch usability.
 - No source/layout change was made during this pass. The existing browser and Installer & Updates layouts remain untouched. Final rendered UI/accessibility acceptance remains pending the owner's phone validation at the end of the sequence; emulator testing remains skipped.
+
+
+## Detailed milestone progress estimate — 26 December 2026
+
+This estimate supersedes the earlier 46% checkpoint above. Percentages are engineering-progress estimates, not acceptance sign-off or a claim that runtime/device checks have passed. The overall figure is a judgement across workstreams, not a simple arithmetic mean.
+
+- Overall SYNTAX 0.2.3 milestone: **66%**.
+
+### Installer and updater — 82%
+- Installer dashboard: 95%.
+- Overview panel: 90%.
+- Package panel: 90%.
+- Security panel: 90%.
+- Update discovery: 80%.
+- Download and verification: 90%.
+- Progress reporting: 85%.
+- Cancellation: 85%.
+- Retained-package recovery: 85%.
+- Activity recreation: 85%.
+- Installer lifecycle acceptance: 40%.
+
+### Full black-and-green UI — 65%
+- Main theme foundation: 90%.
+- Shared colours and controls: 85%.
+- Installer theme: 85%.
+- Browser theme: 75%.
+- Settings: 55%.
+- Downloads: 55%.
+- Bookmarks and history: 55%.
+- Privacy: 50%.
+- Dialogs: 80%.
+- Full visual acceptance: 20%.
+
+### Browser preservation — 90%
+- Existing browser layout: 100%.
+- Navigation preservation: 100%.
+- Tabs and controls: 95%.
+- Browser settings: 90%.
+- WebView security review: 80%.
+- Regression acceptance: 70%.
+
+### Plugin Management System — 75%
+- PMS source implementation: 100%.
+- Management interface: 90%.
+- Permission management: 90%.
+- Lifecycle management: 90%.
+- Browser integration: 90%.
+- Combined regression testing: 90%.
+- Production package installation: 0%.
+- Production plugin execution: 0%.
+
+### Automated verification — 92% (updated estimate)
+- JVM unit tests: 100%.
+- Installer regression coverage: 95%.
+- PMS regression coverage: 100%.
+- Browser regression coverage: 90%.
+- Android instrumentation source compilation: 100%.
+- Instrumentation execution: 0% (emulator execution is prohibited; owner-run device validation is retained for the end).
+- Physical-device acceptance: 0%.
+
+### Final acceptance and delivery — 10%
+- Source implementation: 90%.
+- Combined acceptance: 40%.
+- Full visual inspection: 20%.
+- Installer runtime acceptance: 0%.
+- APK preparation: 0%.
+- Owner phone testing: 0%.
+- Final milestone sign-off: 0%.
+
+The accessibility source changes and their successful no-emulator CI runs are recorded above. The 42dp/44dp control bounds are an open device-usability observation; no layout dimensions were changed. Download, installation, rendered UI and owner phone checks remain grouped at the very end. APK assembly/signing, merge, release, publication and deployment remain approval-gated.
