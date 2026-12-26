@@ -519,9 +519,17 @@ public final class InstallerActivityTest {
             TextView cancelControl = findText(
                 recreated.findViewById(android.R.id.content), "Cancel download");
             assertNotNull("Recreated dashboard should expose its active cancel control", cancelControl);
+            long layoutDeadline = System.currentTimeMillis() + 5000L;
+            while ((cancelControl.getWidth() <= 0 || cancelControl.getHeight() <= 0)
+                    && System.currentTimeMillis() < layoutDeadline) {
+                instrumentation.waitForIdleSync();
+                Thread.sleep(25L);
+            }
             instrumentation.runOnMainSync(() -> {
                 int minimumTouchTarget = Math.round(
                     48f * context.getResources().getDisplayMetrics().density);
+                assertTrue("Active cancel control should be laid out before size acceptance",
+                    cancelControl.getWidth() > 0 && cancelControl.getHeight() > 0);
                 assertTrue("Active cancel control should be visible", cancelControl.isShown());
                 assertTrue("Active cancel control should be enabled", cancelControl.isEnabled());
                 assertTrue("Active cancel control should be clickable", cancelControl.isClickable());
