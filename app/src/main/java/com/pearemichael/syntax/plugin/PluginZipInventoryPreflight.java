@@ -190,7 +190,7 @@ public final class PluginZipInventoryPreflight {
 
     private static boolean safePath(String name) {
         if (name == null || name.isEmpty() || name.length() > 240 || name.startsWith("/")
-                || name.indexOf('\\\\') >= 0 || name.indexOf(':') >= 0
+                || name.indexOf('\\') >= 0 || name.indexOf(':') >= 0
                 || name.indexOf(0) >= 0) return false;
         String candidate = name.endsWith("/") ? name.substring(0, name.length() - 1) : name;
         if (candidate.isEmpty()) return false;
