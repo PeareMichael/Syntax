@@ -117,11 +117,18 @@ Negative schema fixtures:
 - publisher-statement.invalid-non-utc.json
 - manifest.invalid-runtime-pair.json
 
-Negative semantic fixtures (expected to pass structural schema where noted, then fail semantic validation):
+Negative semantic fixtures (all must pass structural schema, then fail Python semantic validation):
 - manifest.invalid-duplicate-capability-id.json
 - manifest.invalid-api-range.json
 - manifest.invalid-entry-not-in-inventory.json
 - manifest.invalid-host-api-incompatible.json
+- manifest.invalid-host-api-maximum-exclusive.json
+- manifest.invalid-path-case-collision.json
+- manifest.invalid-path-reserved-device-name.json
+- manifest.invalid-path-trailing-dot.json
+- manifest.invalid-path-trailing-slash.json
+- manifest.invalid-unknown-capability.json
+- manifest.invalid-unsupported-capability-version.json
 
 The test runner must record separately: schema pass/fail, semantic pass/fail, package parser result, cryptographic trust result, broker result and device/runtime result. Never collapse them into one "valid" flag.
 
@@ -133,7 +140,7 @@ Primary implementation currently in the repository:
 - Workflow: `.github/workflows/plugin-contract-validation.yml`, with `contents: read` only and no publisher/signing/publication credentials.
 - Draft 2020-12 schemas are checked against the validator's bundled official meta-schema; the configured date-time format checker is enabled, and the publisher/health schemas additionally enforce UTC-Z timestamps.
 - JSON input is strict UTF-8, BOM-free, rejects duplicate object keys and non-JSON numeric constants, and is bounded by byte and nesting limits.
-- Semantic checks cover capability-ID uniqueness/default-deny, protocol-method and lifecycle-capability mapping, strict API range ordering, host API range compatibility against the descriptor version, exact runtime name/version agreement with the descriptor, capability support, entry/inventory matching, canonical portable inventory paths (including trailing slash/dot, reserved device names and case-fold collisions), manifest-to-publisher-statement identity/version binding, descriptor/catalogue/fixture version references and the 42-case hostile-archive index. Eight semantic-negative manifest fixtures exercise path constraints, host API incompatibility, duplicate capability IDs, API range ordering and entry/inventory mismatch. Three schema-valid cross-file negative publisher fixtures exercise plugin ID, publisher ID and version mismatches; a matching control is included. A runtime-pair mismatch is separately rejected by the manifest schema.
+- Semantic checks cover capability-ID uniqueness/default-deny, protocol-method and lifecycle-capability mapping, strict API range ordering, host API range compatibility against the descriptor version, exact runtime name/version agreement with the descriptor, capability support, entry/inventory matching, canonical portable inventory paths (including trailing slash/dot, reserved device names and case-fold collisions), manifest-to-publisher-statement identity/version binding, descriptor/catalogue/fixture version references and the 42-case hostile-archive index. Eleven semantic-negative manifest fixtures exercise path constraints, host API compatibility boundaries, duplicate capability IDs, API range ordering, entry/inventory mismatch, and unsupported capability IDs/versions. Three schema-valid cross-file negative publisher fixtures exercise plugin ID, publisher ID and version mismatches; a matching control is included. A runtime-pair mismatch is separately rejected by the manifest schema.
 - An independent second schema validator is implemented in `tools/validate_plugin_contract_ajv.cjs` using Ajv 8.17.1 and ajv-formats 3.0.1, installed into the ephemeral CI runner only. It independently compiles all four Draft 2020-12 schemas (including meta-schema validation), checks descriptor-to-fixture-set schema references, contract/protocol/catalogue version and path bindings, the catalogue instance, all positive and negative-schema fixture outcomes, and confirms semantic-negative fixtures remain schema-valid. It does not repeat strict duplicate-key parsing or Python semantic rules. A separately pinned semantic-validator release/version and a pinned ZIP parser/fuzz-corpus toolchain remain future work.
 
 CI validates schema files, positive/negative fixtures, capability mapping and the currently implemented semantic vectors. It receives no publisher keys, signing secrets or publication credentials. The output explicitly says that it establishes schema/fixture semantics only, not package trust or runtime security.
@@ -165,3 +172,10 @@ CI validates schema files, positive/negative fixtures, capability mapping and th
 - Exact-head contract CI [51975961320](https://github.com/PeareMichael/Syntax/actions/runs/51975961320) passed on `0e7c3a2d6c345f267bd0138c52ee264d72fe08b2`: Python schema/semantic checks and independent Ajv schema/fixture checks all passed.
 - Exact-head Android no-emulator CI [51975961331](https://github.com/PeareMichael/Syntax/actions/runs/51975961331) passed on the same SHA: JDK/SDK, Gradle Wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup passed. No APK assembly, emulator, device or instrumentation execution.
 - The earlier pending note for the upper-bound fixture is superseded by this exact-head successful run. Publisher statements remain shape-only test data; no signature verification, publisher trust, key ownership, package admission or runtime security is established.
+
+## Unsupported capability request regressions — 26 December 2026
+
+- Added `manifest.invalid-unknown-capability.json` to prove a schema-valid, syntactically valid capability identifier is rejected when absent from the pinned catalogue.
+- Added `manifest.invalid-unsupported-capability-version.json` to prove a known capability ID is rejected when its requested version is not present in the catalogue.
+- Both fixtures are indexed as semantic-negative vectors, bringing the manifest semantic-negative fixture count from nine to eleven. The independent Ajv runner must confirm both remain schema-valid; the Python semantic validator must reject each against the pinned catalogue.
+- Fixture commits: `2112f3e3273ae877a4268fb7ef8636c298f8acf8` and `582a0d4e24c135e4458519e2f177d9c17323db33`; fixture index commit: `0e900c163603fae0559b013303625b03b29657c8`. Exact-head CI is pending.
