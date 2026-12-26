@@ -1,9 +1,9 @@
 # SYNTAX Installer, Installer UI and Full-App Theme Milestone
 
-**Status:** Source implementation and no-emulator validation passing; rendered UI and owner-run device acceptance remain open.  
+**Status:** Phase 1 pre-APK work closed against the documented checklist; Phase 2 runtime/device acceptance awaits an explicitly approved APK build and owner testing.  
 **Working branch:** `fix/installer-retained-state-lifecycle`  
-**Latest verified source/test checkpoint:** `a1d2d4814752e6186dd3b32be53e85e4a96daeda` (contract validation passed; Android no-emulator workflow was still running at this checkpoint).  
-**Latest documentation checkpoint:** current branch head; verified by GitHub read-back.  
+**Latest verified source/test checkpoint:** `43ab1ff7704232298c1808aeeb53fc9814e6742e` (Android no-emulator CI run `52004929956` and plugin contract validation run `52004929954` both passed).  
+**Latest documentation checkpoint:** `d7a4165f48be39671d37a7cd92a9a074b397ab81`; verified by GitHub read-back.  
 **Pull request:** [#19 — draft, open, unmerged](https://github.com/PeareMichael/Syntax/pull/19)  
 **Device 1:** Host-app updater, installer experience and full-app theme  
 **Device 2:** Independent Plugin Management System (PMS) SDK/contract workstream
@@ -1342,3 +1342,51 @@ The accessibility source changes and their successful no-emulator CI runs are re
 7. Continue autonomous, evidence-led development on all safe and authorised pre-APK tasks; prepare the post-APK test pack in parallel where useful. Do not pause otherwise useful work merely because device testing is not yet possible.
 
 **Owner decision:** The owner confirmed: “Device testing should be left until after the APK is produced.” This staged workflow is adopted as the milestone's permanent working method unless the owner explicitly changes it.
+
+
+## SPEED DEVELOPMENT — Phase 1 pre-APK closeout and Phase 2 test-pack preparation (26 December 2026, 21:07 UTC)
+
+### Recovered authoritative state
+
+- Repository: `PeareMichael/Syntax`.
+- Working branch: `fix/installer-retained-state-lifecycle`.
+- Current branch / PR #19 head before this record: `d7a4165f48be39671d37a7cd92a9a074b397ab81`; PR #19 remains open, draft, unmerged, targeting `feature/installer-full-ui-milestone`.
+- Latest source/test commit: `43ab1ff7704232298c1808aeeb53fc9814e6742e`; the documentation-only head commit `d7a4165f48be39671d37a7cd92a9a074b397ab81` has this source/test commit as its parent.
+- Device 2 remains a separate paused workstream. Its SDK/contract work is not imported and production plugin runtime is not a deliverable or gate for this milestone.
+
+### Phase 1 — pre-APK checklist closeout
+
+The complete defined Stage 1 checklist is closed for the current source checkpoint:
+
+- Source implementation and bounded review: updater/installer lifecycle, retained package verification and recovery, cancellation/persistence ordering, browser preservation, approved screen structures, shared theme resources and Android 15 inset handling have been reviewed. No new reproducible in-scope production defect was established by this audit, so no speculative source change was made.
+- Automated validation: Android no-emulator workflow [run 52004929956](https://github.com/PeareMichael/Syntax/actions/runs/52004929956) passed on exact source/test commit `43ab1ff7704232298c1808aeeb53fc9814e6742e`. The log confirms `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac` both completed with `BUILD SUCCESSFUL`; Android SDK platform-only setup and Gradle Wrapper JAR checksum verification also passed.
+- Contract validation: independent plugin contract workflow [run 52004929954](https://github.com/PeareMichael/Syntax/actions/runs/52004929954) passed on the same exact source/test commit. Python Draft 2020-12 schema/semantic validation and the independent Ajv cross-check passed.
+- Static security and UI source checks: retained package URI/path/digest/package/version/signer re-verification; cancellation and persistence locking; browser WebView restrictions; 48dp source-level touch-target checks; accessible labels/live-region source checks; shared theme token and static contrast checks are documented in the preceding checkpoints.
+- Documentation and acceptance preparation: this checkpoint consolidates the latest exact source/test SHA, CI evidence, approval boundaries and the post-APK owner test pack below.
+
+**Phase 1 status: 100% of the defined pre-APK checklist complete.** This is a stage-specific engineering closeout, not a claim that the entire milestone is complete. The successful workflow executed JVM unit tests and compiled Android instrumentation test sources; it did not execute instrumentation tests, render the UI, assemble an APK or validate Android runtime behaviour.
+
+### Phase 2 — post-APK owner test pack (prepared; execution not started)
+
+Only after an APK has been produced following explicit owner approval, the owner will test the candidate personally on the Samsung Galaxy A14 / Android 15. Record the exact APK filename, version, SHA-256, installed baseline version, device model/Android version, date, each result and supporting evidence.
+
+1. Install/upgrade and launch: verify package identity, update path, Android's normal installation confirmation, successful launch and existing signing identity continuity.
+2. Browser preservation: verify the approved browser layout, navigation/address entry, tabs, bookmarks, history, downloads, settings and privacy controls remain usable and unchanged.
+3. Installer interface: inspect Overview, Package and Security panels; tab selection; Back-to-browser; enabled/disabled actions; progress, cancellation and status presentation.
+4. Update security and download: check signed-manifest acceptance/rejection, official asset/redirect policy, download progress, digest/package/version/signer verification and rejection of invalid packages.
+5. Cancellation and recovery: test cancellation before persistence, Activity recreation during download, failed replacement download, preservation of the previous verified package, and recovery after returning to the Installer screen.
+6. Installation result and retry: verify Android install confirmation, success/cancel/failure outcomes, retry availability and reconciliation when the candidate or a newer version is already installed.
+7. Visual/accessibility review: inspect dialogs, menus, progress, contrast in rendered context, 48dp controls, TalkBack names/announcements, scrolling and Android 15 status/navigation-bar/display-cutout insets.
+
+Do not run emulator tests. Do not claim a check passed until the owner records its actual result. Fix confirmed defects, rerun relevant automated checks, and repeat owner testing as needed before sign-off.
+
+### Two-phase progress accounting from this checkpoint
+
+- Phase 1 pre-APK: **100%** — defined Stage 1 checklist complete and exact-source automated validation green.
+- Phase 2 post-APK: **0%** — APK production and owner-run runtime/device acceptance have not started.
+- Overall milestone: **50%** using equal phase weighting (Phase 1 50%, Phase 2 50%). This is intentionally not the old five-workstream 71% estimate.
+- The Phase 2 test pack is prepared; preparation does not count as execution.
+
+### Explicit boundaries retained
+
+No APK build/assembly/signing was started or authorised by this checkpoint. No emulator or physical-device testing, merge, release, publication or deployment occurred. Both approved layouts remain locked. Device 2 remains separate and paused. PR #19 remains draft/open/unmerged.
