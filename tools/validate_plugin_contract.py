@@ -127,7 +127,10 @@ def semver_tuple(value: str) -> tuple[int, int, int]:
 
 
 def manifest_semantic_errors(
-    manifest: dict[str, Any], catalogue: dict[str, Any], descriptor: dict[str, Any]
+    manifest: dict[str, Any],
+    catalogue: dict[str, Any],
+    descriptor: dict[str, Any],
+    publisher_statement: dict[str, Any],
 ) -> list[str]:
     errors: list[str] = []
     try:
