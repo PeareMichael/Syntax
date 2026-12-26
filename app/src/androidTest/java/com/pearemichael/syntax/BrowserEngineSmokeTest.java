@@ -674,6 +674,65 @@ public final class BrowserEngineSmokeTest {
     }
 
     @Test
+    public void tabSessionStoreRecoversFromCorruptAndMistypedPreferences() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        BrowserTabSessionStore store = new BrowserTabSessionStore(context);
+        android.content.SharedPreferences preferences = context.getSharedPreferences(
+            "syntax_browser_preferences", Context.MODE_PRIVATE);
+        java.util.Map<String, ?> original = preferences.getAll();
+        try {
+            assertTrue("Corrupt session fixture should be stored",
+                preferences.edit().putString("open_tabs", "{not-json")
+                    .putString("selected_tab", "wrong-type").commit());
+            BrowserTabSessionStore.Session corrupt = store.load("https://fallback.example/");
+            assertEquals("Corrupt JSON should recover one safe fallback tab", 1,
+                corrupt.urls.size());
+            assertEquals("Corrupt JSON should not prevent fallback recovery",
+                "https://fallback.example/", corrupt.urls.get(0));
+            assertEquals("A wrong-typed selected index should normalize to zero",
+                0, corrupt.selectedIndex);
+
+            assertTrue("Wrong-typed tab-list fixture should be stored",
+                preferences.edit().putInt("open_tabs", 7).putInt("selected_tab", 2).commit());
+            BrowserTabSessionStore.Session mistyped = store.load("https://fallback.example/");
+            assertEquals("A wrong-typed tab list should recover the fallback", 1,
+                mistyped.urls.size());
+            assertEquals("Fallback selection should be valid", 0, mistyped.selectedIndex);
+
+            assertTrue("Valid tab list with invalid selection should be stored",
+                preferences.edit().putString("open_tabs",
+                    "[\\"https://first.example/\\",\\"https://second.example/\\"]")
+                    .putInt("selected_tab", 99).commit());
+            BrowserTabSessionStore.Session outOfRange = store.load("https://fallback.example/");
+            assertEquals("Both valid tabs should be recovered", 2, outOfRange.urls.size());
+            assertEquals("Out-of-range selection should clamp to the final tab",
+                1, outOfRange.selectedIndex);
+
+            assertTrue("Negative selection fixture should be stored",
+                preferences.edit().putInt("selected_tab", -3).commit());
+            BrowserTabSessionStore.Session negative = store.load("https://fallback.example/");
+            assertEquals("Negative selection should clamp to the first tab",
+                0, negative.selectedIndex);
+        } finally {
+            android.content.SharedPreferences.Editor editor = preferences.edit().clear();
+            for (java.util.Map.Entry<String, ?> entry : original.entrySet()) {
+                Object value = entry.getValue();
+                if (value instanceof String) editor.putString(entry.getKey(), (String) value);
+                else if (value instanceof Integer) editor.putInt(entry.getKey(), (Integer) value);
+                else if (value instanceof Long) editor.putLong(entry.getKey(), (Long) value);
+                else if (value instanceof Boolean) editor.putBoolean(entry.getKey(), (Boolean) value);
+                else if (value instanceof Float) editor.putFloat(entry.getKey(), (Float) value);
+                else if (value instanceof java.util.Set) {
+                    @SuppressWarnings("unchecked")
+                    java.util.Set<String> strings = (java.util.Set<String>) value;
+                    editor.putStringSet(entry.getKey(), strings);
+                }
+            }
+            assertTrue("Original browser preferences should be restored", editor.commit());
+        }
+    }
+
+    @Test
     public void historyStoreRecordsListsRejectsUnsafeUrlsAndClears() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         HistoryStore store = new HistoryStore(context);
