@@ -184,8 +184,7 @@ public class PluginZipInventoryPreflightTest {
                 "org.example.plugin", "1.0.0", sha256(java.nio.file.Files.readAllBytes(archive.toPath())),
                 archive.length());
 
-        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
-                .inspectManifestBacked(archive, descriptor, record, Collections.emptyMap(), "1.0.0");
+        PluginPackagePreflightService.Result result = preflightWithPrivateStaging(archive, descriptor, record);
 
         assertTrue(result.reason, result.structurallyValid);
         assertFalse(result.admitted);
@@ -285,6 +284,17 @@ public class PluginZipInventoryPreflightTest {
         assertTrue(result.reason, result.structurallyValid);
         assertFalse(result.admitted);
         assertEquals(0, staging.list().length);
+    }
+
+
+    private PluginPackagePreflightService.Result preflightWithPrivateStaging(File archive,
+            PluginPackageDescriptor descriptor, PluginRecord record) throws Exception {
+        File staging = temporary.newFolder("preflight-staging");
+        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
+                .inspectManifestBackedFromPrivateStaging(archive, staging, descriptor, record,
+                        Collections.emptyMap(), "1.0.0");
+        assertEquals(0, staging.list().length);
+        return result;
     }
 
     private String manifestJson(byte[] payload) throws Exception {
