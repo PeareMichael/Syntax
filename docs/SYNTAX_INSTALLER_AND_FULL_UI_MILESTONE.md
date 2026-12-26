@@ -872,3 +872,13 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Both approved layouts remain locked. Rendered UI/accessibility review and owner-run Galaxy A14 Android 15 acceptance remain open. The owner must explicitly approve one complete APK build before the owner performs phone validation; the assistant must not test on the phone.
 - Production PMS host integration remains blocked on the documented contract mismatch and missing host runtime. No adapter or Device 2 code was imported.
 - No APK build/assembly, signing, emulator or phone test, merge, release, publication or deployment was performed.
+
+
+## Browser and installer touch-target accessibility correction — 26 December 2026
+
+- Static layout inspection found several existing interactive browser and installer controls below the 48 dp minimum touch-target baseline: the browser menu, address/search field, tab controls, Settings actions, overflow-menu actions, installer cancel control and Overview/Package/Security tabs.
+- Increased those existing controls to at least 48 dp while preserving the approved browser and Installer & Updates hierarchy, order, labels, panels and actions. No new UI surface was added and no control was moved or removed.
+- Added instrumentation-source assertions in `BrowserEngineSmokeTest.browserPrimaryControlsMeetMinimumTouchTarget` for the browser menu, tab controls and address/search field; added 48 dp assertions for installer actions and all three panel tabs in `InstallerDashboardAcceptanceTest`.
+- Production source read-back blobs: MainActivity `a8281e65592673e77bd1e6d11902bd6b768a9a3a`; InstallerActivity `29517ec8aa5980d6948eb719843de45fbaa23b07`. Test source read-back blobs: BrowserEngineSmokeTest `941942329de9e5edb650743c4c007691158e2633`; InstallerDashboardAcceptanceTest `d2e9962cacd8efd66bf94be31354da0f83987518`.
+- Exact source/test head: `0170492e1d2f2699c06ac229d5eed91be3873a88`. No-emulator workflow [51970403002](https://github.com/PeareMichael/Syntax/actions/runs/51970403002) was queued for this exact head; its result is pending at this checkpoint.
+- The new assertions are instrumentation-source tests. They must not be described as runtime-executed unless a permitted test environment actually runs them. Emulator execution remains intentionally skipped; physical-device testing remains owner-run after explicit APK-build approval.
