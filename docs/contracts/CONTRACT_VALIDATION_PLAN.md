@@ -28,7 +28,7 @@ Each layer must fail closed and produce a bounded, non-sensitive diagnostic code
 - Manifest version must exactly equal publisher statement pluginVersion.
 - v1 SemVer is deliberately a strict three-number core subset: MAJOR.MINOR.PATCH, no leading zeroes except zero, no prerelease or build metadata. Compare numeric components, never lexicographically.
 - Host API range is minimum-inclusive and maximum-exclusive; minimum MUST be numerically lower than maximum. Host API version must satisfy minimum <= host < maximumExclusive.
-- The runtime name/version must be the exact supported draft pair. A matching string does not prove that runtime support exists on the device.
+- The runtime name/version must exactly match the authoritative host-contract descriptor pair. A matching string does not prove that runtime support exists on the device.
 
 ### 2.2 Capabilities
 
@@ -115,11 +115,13 @@ Negative schema fixtures:
 - manifest.invalid-unknown-field.json
 - protocol.invalid-unknown-method.json
 - publisher-statement.invalid-non-utc.json
+- manifest.invalid-runtime-pair.json
 
 Negative semantic fixtures (expected to pass structural schema where noted, then fail semantic validation):
 - manifest.invalid-duplicate-capability-id.json
 - manifest.invalid-api-range.json
 - manifest.invalid-entry-not-in-inventory.json
+- manifest.invalid-host-api-incompatible.json
 
 The test runner must record separately: schema pass/fail, semantic pass/fail, package parser result, cryptographic trust result, broker result and device/runtime result. Never collapse them into one "valid" flag.
 
@@ -131,7 +133,7 @@ Primary implementation currently in the repository:
 - Workflow: `.github/workflows/plugin-contract-validation.yml`, with `contents: read` only and no publisher/signing/publication credentials.
 - Draft 2020-12 schemas are checked against the validator's bundled official meta-schema; the configured date-time format checker is enabled, and the publisher/health schemas additionally enforce UTC-Z timestamps.
 - JSON input is strict UTF-8, BOM-free, rejects duplicate object keys and non-JSON numeric constants, and is bounded by byte and nesting limits.
-- Semantic checks cover capability-ID uniqueness/default-deny, protocol-method and lifecycle-capability mapping, strict API range ordering, capability support, entry/inventory matching, canonical portable inventory paths (including trailing slash/dot, reserved device names and case-fold collisions), descriptor/catalogue/fixture version references and the 42-case hostile-archive index. Seven semantic-negative manifest fixtures now exercise the path constraints alongside duplicate capability IDs, API range ordering and entry/inventory mismatch.
+- Semantic checks cover capability-ID uniqueness/default-deny, protocol-method and lifecycle-capability mapping, strict API range ordering, host API range compatibility against the descriptor version, exact runtime name/version agreement with the descriptor, capability support, entry/inventory matching, canonical portable inventory paths (including trailing slash/dot, reserved device names and case-fold collisions), descriptor/catalogue/fixture version references and the 42-case hostile-archive index. Eight semantic-negative manifest fixtures exercise path constraints, host API incompatibility, duplicate capability IDs, API range ordering and entry/inventory mismatch. A runtime-pair mismatch is separately rejected by the manifest schema.
 - An independent second schema validator is implemented in `tools/validate_plugin_contract_ajv.cjs` using Ajv 8.17.1 and ajv-formats 3.0.1, installed into the ephemeral CI runner only. It independently compiles all four Draft 2020-12 schemas (including meta-schema validation), checks descriptor-to-fixture-set schema references, contract/protocol/catalogue version and path bindings, the catalogue instance, all positive and negative-schema fixture outcomes, and confirms semantic-negative fixtures remain schema-valid. It does not repeat strict duplicate-key parsing or Python semantic rules. A separately pinned semantic-validator release/version and a pinned ZIP parser/fuzz-corpus toolchain remain future work.
 
 CI validates schema files, positive/negative fixtures, capability mapping and the currently implemented semantic vectors. It receives no publisher keys, signing secrets or publication credentials. The output explicitly says that it establishes schema/fixture semantics only, not package trust or runtime security.
