@@ -39,10 +39,7 @@ jobs:
           cache: maven
           cache-dependency-path: tools/jvm-contract-consumer/pom.xml
 
-      - name: Set up Maven
-        uses: stCarolas/setup-maven@v5
-        with:
-          maven-version: "3.9.9"
-
-      - name: Run isolated contract consumer tests
-        run: mvn --batch-mode --no-transfer-progress -f tools/jvm-contract-consumer/pom.xml test
+      - name: Verify Maven and run isolated contract tests
+        run: |
+          mvn --version
+          mvn --batch-mode --no-transfer-progress -f tools/jvm-contract-consumer/pom.xml test
