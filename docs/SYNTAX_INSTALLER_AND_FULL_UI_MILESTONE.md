@@ -1007,3 +1007,11 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Android no-emulator CI [51975333796](https://github.com/PeareMichael/Syntax/actions/runs/51975333796) passed on the same commit: JDK/SDK setup, wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup. No APK assembly or emulator/device execution occurred.
 - Validator implementation commit: `3d3941aa11fa0068f686343dff37b4eac1912ec4`; fixture index commit: `fcd0a5c15a0e8202868840d442ed777efbac2a84`; contract plan update commit: `6c3e1dc787dd1aad1184a8abb62745fe2d35bad2`.
 - No Android production code, tests, app runtime dependencies, locked layouts, signing identity, APK, emulator/device tests, PR merge, release, publication or deployment changed or occurred. PR #19 remains open, draft and unmerged.
+
+## Host API exclusive upper-bound regression — 26 December 2026
+
+- Added `contracts/fixtures/manifest.invalid-host-api-maximum-exclusive.json`: the host API version equals `maximumExclusive`, so it must be rejected by semantic compatibility validation even though the manifest remains schema-valid.
+- Indexed it as the ninth semantic-negative manifest fixture. The existing valid-minimal fixture covers equality at the inclusive minimum; this new vector covers equality at the exclusive upper bound.
+- Fixture commit `d39e14be5f301d2c69cf69a786acb8a283fe79cb`; fixture-set index commit `6b153f7bf636ca40bba726c9780a7f5d27247c20`; validation-plan update commit `a0f849ce0a48cf3599dde7a8ab205fea9358c413`.
+- Exact-head CI has not yet been observed for this fixture. The current GitHub Actions integration exposed no workflow-dispatch operation in the available connected GitHub actions; the push/API commits have not produced a run in the commit-run lookup. Treat this regression as added but unverified until both Python semantic validation and independent Ajv schema-pass checks run on the updated fixture set.
+- No validator implementation, Android production source, locked layout, dependency, signing configuration or workflow changed. No APK assembly, emulator/device test, signing, PR merge, release, publication or deployment occurred.
