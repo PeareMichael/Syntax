@@ -298,6 +298,12 @@ public final class InstallerActivityTest {
             assertTrue("The same download worker must remain active after recreation",
                 session.isWorkerAlive());
 
+            Set<String> progressText = new HashSet<>();
+            instrumentation.runOnMainSync(() -> collectText(
+                recreated.findViewById(android.R.id.content), progressText));
+            assertTrue("Recreated Activity must render the retained worker's current progress",
+                progressText.stream().anyMatch(value -> value.contains("Lifecycle test download: 37%")));
+
             allowWorkerToFinish.countDown();
             long deadline = System.currentTimeMillis() + 10000L;
             while (!session.isFinished() && System.currentTimeMillis() < deadline) {
