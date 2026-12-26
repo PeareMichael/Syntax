@@ -2,7 +2,7 @@
 
 **Status:** Source implementation and no-emulator validation passing; rendered UI and owner-run device acceptance remain open.  
 **Working branch:** `fix/installer-retained-state-lifecycle`  
-**Latest verified branch checkpoint:** `83b4773afe4811dc44c05d279f53535d7bd7b0c0`  
+**Latest verified branch checkpoint:** `93d578429b6c418fd338cc2da37987856d65aa3d`  
 **Pull request:** [#19 — draft, open, unmerged](https://github.com/PeareMichael/Syntax/pull/19)  
 **Device 1:** Host-app updater, installer experience and full-app theme  
 **Device 2:** Independent Plugin Management System (PMS) SDK/contract workstream
@@ -838,3 +838,14 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - The cancellation/persistence race is addressed in the current implementation: cancellation requests and the verified-package persistence/finished transition synchronize on a shared lock. Instrumentation-source cases cover cancellation before persistence, cancellation after Activity recreation, and rejection of cancellation after persistence. Runtime execution remains outstanding.
 - Both approved layouts remain unchanged. Remaining acceptance gates include rendered visual/accessibility review, runtime Android behaviour, owner-run Galaxy A14 validation after an explicitly approved APK build, and compatible production PMS host integration.
 - No APK build/assembly, signing, emulator/phone test, merge, release, publication or deployment was performed.
+
+
+## Fast Execution continuation — source inventory and acceptance accounting
+
+- Latest branch checkpoint: `93d578429b6c418fd338cc2da37987856d65aa3d`; PR #19 remains draft, open and unmerged.
+- Exact-head CI [run 51969235878](https://github.com/PeareMichael/Syntax/actions/runs/51969235878) completed successfully. JVM unit tests, wrapper checksum verification, and Android instrumentation-source compilation passed. Instrumentation sources were not executed.
+- Source-level installer implementation covers deterministic update-check outcomes and retry, progress/cancellation/lifecycle recovery, signed manifest and APK digest checks, package/version/signer validation, private-cache-only installer hand-off, Android user confirmation, return handling and post-install version refresh. Focused tests compile; runtime behaviour remains unverified.
+- The source inventory covers browser navigation/address bar, tabs, WebView, downloads, bookmarks, history, site permissions/privacy, settings, installer Overview/Package/Security panels, dialogs, shared controls, progress and theme resources.
+- Emulator instrumentation is intentionally skipped per owner instruction and must not be scheduled. The owner-run Galaxy A14 test remains pending a separately approved APK build.
+- Rendered visual/accessibility acceptance and production PMS host integration remain open. Both approved layouts remain locked.
+- No APK build/assembly, signing, emulator or phone test, merge, release, publication or deployment was performed.
