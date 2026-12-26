@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertThrows;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
@@ -287,6 +288,46 @@ public final class BrowserEngineSmokeTest {
             }
             instrumentation.removeMonitor(monitor);
         }
+    }
+
+    @Test
+    public void greenBlackThemeTokensMeetTextAndControlContrastBaselines() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        int surface = context.getResources().getColor(R.color.syntax_surface);
+        int background = context.getResources().getColor(R.color.syntax_background);
+        int outline = context.getResources().getColor(R.color.syntax_green_dark);
+        int muted = context.getResources().getColor(R.color.syntax_muted);
+        int text = context.getResources().getColor(R.color.syntax_text);
+        int green = context.getResources().getColor(R.color.syntax_green);
+
+        assertTrue("Outlined controls should meet the 3:1 non-text contrast baseline",
+            contrastRatio(outline, surface) >= 3.0);
+        assertTrue("Muted text should meet the 4.5:1 text contrast baseline",
+            contrastRatio(muted, surface) >= 4.5);
+        assertTrue("Primary text should meet the 4.5:1 text contrast baseline",
+            contrastRatio(text, background) >= 4.5);
+        assertTrue("Green accent controls should meet the 3:1 non-text contrast baseline",
+            contrastRatio(green, surface) >= 3.0);
+    }
+
+    private static double contrastRatio(int foreground, int background) {
+        double first = relativeLuminance(foreground);
+        double second = relativeLuminance(background);
+        double lighter = Math.max(first, second);
+        double darker = Math.min(first, second);
+        return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    private static double relativeLuminance(int color) {
+        double red = linearChannel(Color.red(color) / 255.0);
+        double green = linearChannel(Color.green(color) / 255.0);
+        double blue = linearChannel(Color.blue(color) / 255.0);
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    }
+
+    private static double linearChannel(double channel) {
+        return channel <= 0.04045 ? channel / 12.92
+            : Math.pow((channel + 0.055) / 1.055, 2.4);
     }
 
     @Test
