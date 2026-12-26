@@ -56,6 +56,11 @@ public final class InstallerDashboardAcceptanceTest {
                 assertNotNull("Install action should be present", install);
                 assertNotNull("Retry action should be present", retry);
                 assertNotNull("Cancellation control should be present in the layout", cancel);
+                assertMinimumTouchTarget(context, check, "Check for updates");
+                assertMinimumTouchTarget(context, download, "Download and verify update");
+                assertMinimumTouchTarget(context, install, "Install verified update");
+                assertMinimumTouchTarget(context, retry, "Retry installation");
+                assertMinimumTouchTarget(context, cancel, "Cancel download");
 
                 assertTrue("Update discovery should be available when idle", check.isEnabled());
                 assertFalse("Download must remain disabled until a signed update is selected",
@@ -82,6 +87,9 @@ public final class InstallerDashboardAcceptanceTest {
                 assertNotNull("Overview tab should expose its selected state", overviewTab);
                 assertNotNull("Package tab should expose its unselected state", packageTab);
                 assertNotNull("Security tab should expose its unselected state", securityTab);
+                assertMinimumTouchTarget(context, overviewTab, "Overview tab");
+                assertMinimumTouchTarget(context, packageTab, "Package tab");
+                assertMinimumTouchTarget(context, securityTab, "Security tab");
                 assertTrue("Overview should be the selected panel initially", overviewTab.isSelected());
                 assertFalse("Package should not be selected initially", packageTab.isSelected());
                 assertFalse("Security should not be selected initially", securityTab.isSelected());
@@ -117,6 +125,13 @@ public final class InstallerDashboardAcceptanceTest {
             }
             assertTrue("Original installer preferences should be restored", restore.commit());
         }
+    }
+
+    private static void assertMinimumTouchTarget(Context context, View view, String label) {
+        assertNotNull(label + " should have layout parameters", view.getLayoutParams());
+        int minimum = Math.round(48f * context.getResources().getDisplayMetrics().density);
+        assertTrue(label + " should provide at least a 48dp touch target",
+            view.getLayoutParams().height >= minimum);
     }
 
     private static View findViewByDescription(View view, String expected) {
