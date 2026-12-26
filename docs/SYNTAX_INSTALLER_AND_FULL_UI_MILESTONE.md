@@ -765,3 +765,13 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Installer lifecycle acceptance estimate increases from 40% to **45%** and installer regression coverage from 95% to **96%** based on the added recovery path, regression source and successful CI compilation. Runtime execution and owner phone validation remain outstanding.
 - Automated verification remains **93%**; the latest CI run adds another successful JVM and instrumentation-source compilation checkpoint, but does not execute instrumentation tests.
 - All final visual, runtime, PMS host-integration and owner-run phone acceptance gates remain open. Emulator testing remains skipped; APK build and signing remain approval-gated.
+
+
+## Wrong-typed cleanup metadata regression — CI verified, 26 December 2026
+
+- Extended `expiredCacheCleanupFailsClosedWhenPendingMetadataIsInvalid` to store a wrong-typed integer for the pending URI preference and verify expired verified-update archives are preserved when the pending reference cannot be trusted.
+- Test commit and exact validation SHA: `784c1d91cc9bce187b043cc2f351a7e11d135f34`; regression test blob read-back: `951e175df819402538f9e791f6b20de746575582`.
+- GitHub Actions [run 51883311297](https://github.com/PeareMichael/Syntax/actions/runs/51883311297) completed successfully on that exact SHA. Android SDK platform-only setup, Gradle Wrapper checksum verification, JVM unit tests and Android instrumentation-source compilation all passed. The instrumentation test source was compiled, not executed.
+- No production source or layout resource changed in this test-only commit. The browser and Installer & Updates layouts remain locked and unchanged.
+- Progress estimates remain: overall SYNTAX 0.2.3 **66%**; Installer and updater **83%**; installer lifecycle acceptance **45%**; installer regression coverage **96%**; automated verification **93%**. The additional source-compiled regression improves coverage evidence but does not close runtime acceptance, so no percentage is increased.
+- No APK assembly, signing, emulator/device testing, merge, release, publication or deployment was performed.
