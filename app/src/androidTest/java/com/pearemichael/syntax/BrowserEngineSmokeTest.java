@@ -642,9 +642,10 @@ public final class BrowserEngineSmokeTest {
             assertTrue("A clean tab session should be prepared",
                 store.clear());
             java.util.List<String> urls = java.util.Arrays.asList(
-                "https://first.example/", "javascript:alert(1)", "https://second.example/path");
-            assertTrue("Valid tabs should be persisted while unsafe URLs are ignored",
-                store.save(urls, 2));
+                "https://first.example/", "javascript:alert(1)", null, "https://",
+                "https://second.example/path", "https://user:pass@example.com");
+            assertTrue("Valid tabs should be persisted while null and unsafe URLs are ignored",
+                store.save(urls, 4));
             BrowserTabSessionStore.Session session = store.load("https://fallback.example/");
             assertEquals("Invalid URLs should not be restored as tabs", 2, session.urls.size());
             assertEquals("The first valid tab should retain its URL",
@@ -655,6 +656,14 @@ public final class BrowserEngineSmokeTest {
                 1, session.selectedIndex);
             assertFalse("An empty tab list cannot replace the current session",
                 store.save(java.util.Collections.<String>emptyList(), 0));
+            assertFalse("A session containing only invalid URLs cannot replace the current session",
+                store.save(java.util.Arrays.asList(null, "javascript:alert(1)", "https://",
+                    "https://user:pass@example.com"), 0));
+            BrowserTabSessionStore.Session preserved = store.load("https://fallback.example/");
+            assertEquals("Rejected replacement must preserve the last valid tabs",
+                2, preserved.urls.size());
+            assertEquals("Rejected replacement must preserve the selected valid tab",
+                1, preserved.selectedIndex);
             java.util.List<String> manyTabs = new java.util.ArrayList<>();
             for (int i = 0; i < 10; i++) manyTabs.add("https://tab-" + i + ".example/");
             assertTrue("A larger session should be safely capped",
