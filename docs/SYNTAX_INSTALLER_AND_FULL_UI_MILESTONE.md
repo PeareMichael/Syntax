@@ -1117,3 +1117,15 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Important limit: Android instrumentation tests were compiled, not executed. This does not prove runtime TalkBack behaviour, rendered touch-target dimensions, Activity recreation or cancellation on a device. Runtime acceptance and owner-run physical-device validation remain outstanding.
 - No production source, UI resources, control order, dependencies or workflows changed. Both approved browser and Installer & Updates layouts remain locked and unchanged. No APK assembly, emulator/device test, signing, merge, release, publication or deployment.
 - Progress remains evidence-conservative: overall SYNTAX 0.2.3 66%; Installer/updater 83%; lifecycle acceptance 45%; installer regression coverage 96%; automated verification 95%; runtime acceptance 0%; owner phone validation pending.
+
+## Follow-up installer accessibility audit — 26 December 2026
+
+- Audit found a weakness in the installer touch-target helper: the initial dashboard deliberately keeps the Cancel button `GONE`, but the helper tried to infer its width from a zero measured width. Updated the test helper to use the measured parent width for `MATCH_PARENT` controls, allowing a hidden full-width control to be checked against its configured 48dp height without treating its unmeasured own width as zero.
+- Added the missing accessible-control assertion for the Security panel's **Back to overview** action.
+- Strengthened the recreated-download cancellation test to inspect the actual visible Cancel button on the recreated Activity: visible, enabled, clickable, focusable, non-empty accessible name and measured width/height of at least 48dp, before dispatching its click.
+- Test-only commits:
+  - Dashboard helper and navigation check: `4a20109fc145fc090b772577372a90d8c9a02f9b`; blob `f65f34a74c46390df000ffe78f2e3fddc57eb110`.
+  - Active cancel-control acceptance: `a6250f436e6f810649a79ae3eb9dc1a4049a91c9`; blob `325367c6d34ea585662de4637daafa4016310606`.
+- No production source, layouts, UI resources, dependencies or workflow files changed. The previous exact-source no-emulator CI passed at `e0a42031a135ea480f04bd8bc10d21ee938d41f8`; no CI run has yet been returned for the newer helper/assertion commits, so these new changes are **not yet CI-verified**.
+- Runtime instrumentation, TalkBack, actual rendered touch-target behaviour and physical-device acceptance remain pending. No APK assembly, emulator/device test, signing, merge, release, publication or deployment.
+- Progress remains conservative: overall SYNTAX 0.2.3 66%; Installer/updater 83%; lifecycle acceptance 45%; installer regression coverage 96%; automated verification 95% (prior verified CI only; new commits pending CI); runtime acceptance 0%; owner phone validation pending.
