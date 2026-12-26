@@ -8,7 +8,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
+import java.security.MessageDigest;\nimport java.security.KeyPair;\nimport java.security.KeyPairGenerator;\nimport java.security.Signature;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -262,6 +262,37 @@ public class PluginZipInventoryPreflightTest {
         assertEquals(0, staging.list().length);
     }
 
+
+
+    @Test public void publisherSignatureVerifierChecksEd25519AndHostKeyBinding() throws Exception {
+        byte[] payload = "signed-plugin".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        byte[] statement = publisherJson(manifest, payload).getBytes(StandardCharsets.UTF_8);
+        KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        byte[] canonical = PluginPublisherStatementValidator.canonicalizeForSignature(statement);
+        Signature signer = Signature.getInstance("Ed25519");
+        signer.initSign(pair.getPrivate());
+        signer.update(canonical);
+        byte[] signature = signer.sign();
+
+        PluginPublisherSignatureVerifier.Result valid =
+                PluginPublisherSignatureVerifier.verify(statement, signature,
+                        "com.example.publisher", "test-key-not-trusted", pair.getPublic());
+        assertTrue(valid.reason, valid.valid);
+
+        byte[] tampered = signature.clone();
+        tampered[0] ^= 1;
+        PluginPublisherSignatureVerifier.Result invalid =
+                PluginPublisherSignatureVerifier.verify(statement, tampered,
+                        "com.example.publisher", "test-key-not-trusted", pair.getPublic());
+        assertFalse(invalid.valid);
+
+        PluginPublisherSignatureVerifier.Result wrongKey =
+                PluginPublisherSignatureVerifier.verify(statement, signature,
+                        "com.example.publisher", "different-key", pair.getPublic());
+        assertFalse(wrongKey.valid);
+        assertEquals("signature-key-binding-mismatch", wrongKey.reason);
+    }
 
     private PluginPackagePreflightService.Result preflightWithPrivateStaging(File archive,
             PluginPackageDescriptor descriptor, PluginRecord record) throws Exception {
