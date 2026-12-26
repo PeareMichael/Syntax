@@ -147,3 +147,12 @@ CI validates schema files, positive/negative fixtures, capability mapping and th
 - Storage, health summary, panel and response semantics match the protocol schema exactly.
 - Browser and plugin repositories consume the same immutable contract/fixture snapshot and record the same fixture-set SHA.
 - Owner explicitly accepts the contract version; target-device, trust and archive evidence gates remain separate.
+
+
+## Host API exclusive upper-bound regression — 26 December 2026
+
+- Added `contracts/fixtures/manifest.invalid-host-api-maximum-exclusive.json` to prove the current host API version is rejected when it equals `maximumExclusive`, even though it is greater than or equal to `minimum`.
+- The fixture intentionally keeps the manifest schema-valid; rejection belongs to the semantic compatibility check (`minimum <= host < maximumExclusive`), not JSON Schema.
+- Indexed as the ninth semantic-negative manifest fixture in `contracts/fixtures/fixture-set.json`.
+- The existing positive fixture already exercises equality at the inclusive minimum boundary. Together, the two cases cover inclusive-minimum and exclusive-maximum equality.
+- CI validation for the new fixture is pending. Do not claim this new vector passed until both Python semantic validation and the independent Ajv schema-pass cross-check run on the exact updated fixture-set commit.
