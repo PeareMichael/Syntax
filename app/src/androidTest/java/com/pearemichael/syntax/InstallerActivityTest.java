@@ -517,8 +517,9 @@ public final class InstallerActivityTest {
                 session.isCancelRequested());
 
             TextView[] cancelControlReference = new TextView[1];
+            Activity cancellationActivity = recreated;
             instrumentation.runOnMainSync(() -> cancelControlReference[0] = findText(
-                recreated.findViewById(android.R.id.content), "Cancel download"));
+                cancellationActivity.findViewById(android.R.id.content), "Cancel download"));
             TextView cancelControl = cancelControlReference[0];
             assertNotNull("Recreated dashboard should expose its active cancel control", cancelControl);
             int[] cancelControlSize = new int[2];
