@@ -1,10 +1,14 @@
 package com.pearemichael.syntax.plugin;
 
 import java.io.File;
-import java.io.FileInputStream;\nimport java.io.InputStream;\nimport java.util.Enumeration;\nimport java.util.Map;\nimport java.util.zip.ZipEntry;\nimport java.util.zip.ZipFile;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.security.MessageDigest;
+import java.util.Enumeration;
 import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * Connects existing PMS descriptor consistency checks to strict ZIP structure/inventory checks.
