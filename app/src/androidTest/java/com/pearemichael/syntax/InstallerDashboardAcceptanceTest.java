@@ -43,6 +43,7 @@ public final class InstallerDashboardAcceptanceTest {
             instrumentation.runOnMainSync(() -> context.startActivity(intent));
             activity = monitor.waitForActivityWithTimeout(30000L);
             assertNotNull("Installer dashboard should launch", activity);
+            instrumentation.waitForIdleSync();
 
             Activity dashboard = activity;
             instrumentation.runOnMainSync(() -> {
