@@ -41,6 +41,10 @@ The 0.2.0 package specification therefore is not purely additive. It rejects som
 
 The compared manifest schema files were inspected directly. The only changed schema line is the `files.maxItems` bound (200 → 61). The publisher schema content is identical. The package specification was compared directly and the above semantic rule changes were identified.
 
-The 0.2.0 validation workflow and pinned validators were inspected, but no successful CI execution is available in this session. Do not mark the new archive boundary tests as passing until the pinned Python/Ajv/ZIP validation workflow runs against the exact `d2ad...` snapshot.
+The pinned validation pipeline has now passed on the exact host source commit `293baa3555d3292b93427fbc203b01d3415c805f` ([host run 51708715008](https://github.com/PeareMichael/Syntax/actions/runs/51708715008)) and the copied Device 2 snapshot branch head `1f9d3233befd44851fcf4e8e934891b8f6a022ea` ([Device 2 run 51709366395](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/51709366395)). The fixture-set and rejection-index blobs match the selected `d2ad1276fc4633f06011c1a1e254c1870d80bc8d` candidate snapshot.
+
+The run generated all 44 deterministic hostile ZIP vectors twice and hash-compared them. Commons Compress 1.28.0 passed the positive control, rejected 28 cases at the structural stage, and deferred 16 cases to package-stage reference checks. The package-stage validator rejected all 16 deferred cases, including two streaming-stage size/ratio cases. Python semantic checks and independent Ajv/JCS checks also passed.
+
+These are test-harness/reference results, not production parser acceptance. The package-stage verifier uses a test-only signature stub; the ZIP structural probe performs no extraction or plugin execution. The separate requirement for a production ZIP parser, signature/trust implementation and Android/device evidence remains open.
 
 This addendum is documentation-only. No contract snapshot, application code, app build configuration, dependencies, UI/layouts, signing, APK, merge or release was changed.
