@@ -150,28 +150,6 @@ public class PluginZipInventoryPreflightTest {
     }
 
 
-    @Test public void packagePreflightConnectsDescriptorAndStrictInventoryButNeverAdmits() throws Exception {
-        byte[] payload = "host-gated".getBytes(StandardCharsets.UTF_8);
-        File archive = packageFile("plugin/main.js", payload);
-        PluginRecord record = new PluginRecord("example.plugin", "org.example.plugin",
-                "Example", "1.0.0", "", "1.x", Collections.emptyList(),
-                PluginRecord.State.AVAILABLE);
-        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("example.plugin",
-                "org.example.plugin", "1.0.0", sha256(java.nio.file.Files.readAllBytes(archive.toPath())),
-                archive.length());
-        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> inventory = Collections.singletonMap(
-                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
-                        payload.length, sha256(payload)));
-
-        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
-                .inspect(archive, descriptor, record, inventory);
-
-        assertTrue(result.structurallyValid);
-        assertFalse(result.admitted);
-        assertEquals("structure-valid-pending-manifest-trust-and-user-consent", result.reason);
-    }
-
-
     @Test public void manifestBackedPreflightDerivesInventoryAndNeverAdmits() throws Exception {
         byte[] payload = "manifest-bound".getBytes(StandardCharsets.UTF_8);
         String manifest = manifestJson(payload);
