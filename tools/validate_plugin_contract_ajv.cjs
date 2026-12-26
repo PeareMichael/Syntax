@@ -10,13 +10,8 @@ const Ajv2020 = require("ajv/dist/2020").default;
 const addFormats = require("ajv-formats");
 
 const root = path.resolve(__dirname, "..");
+const descriptorPath = "contracts/host-contract.json";
 const fixtureSetPath = "contracts/fixtures/fixture-set.json";
-const schemaPaths = {
-  manifest: "schemas/plugin-manifest.schema.json",
-  protocol: "schemas/plugin-protocol.schema.json",
-  publisher: "schemas/publisher-statement.schema.json",
-  catalogue: "schemas/plugin-capability-catalogue.schema.json",
-};
 
 function loadJson(relative) {
   const absolute = path.join(root, relative);
@@ -50,7 +45,29 @@ function assertInvalid(validate, value, label) {
 }
 
 function main() {
+  const descriptor = loadJson(descriptorPath);
   const fixtureSet = loadJson(fixtureSetPath);
+  const schemaPaths = {
+    manifest: descriptor.manifest.schema,
+    protocol: descriptor.protocol.schema,
+    publisher: descriptor.publisherStatement.schema,
+    catalogue: descriptor.capabilityCatalogue.schema,
+  };
+  const referencedSchemas = Object.values(schemaPaths);
+  if (new Set(referencedSchemas).size !== referencedSchemas.length
+      || JSON.stringify([...referencedSchemas].sort())
+        !== JSON.stringify([...fixtureSet.schemas].sort())) {
+    throw new Error("Descriptor and fixture-set schema references differ or contain duplicates");
+  }
+  if (descriptor.contractVersion !== fixtureSet.contractVersion
+      || descriptor.contractVersion !== fixtureSet.version) {
+    throw new Error("Descriptor and fixture-set contract versions differ");
+  }
+  if (fixtureSet.catalogue !== descriptor.capabilityCatalogue.path
+      || fixtureSet.protocol !== `${descriptor.protocol.id}/${descriptor.protocol.version}`) {
+    throw new Error("Fixture-set protocol/catalogue references differ from the descriptor");
+  }
+
   const ajv = new Ajv2020({
     allErrors: true,
     strict: true,
@@ -67,6 +84,13 @@ function main() {
     validators[family] = ajv.compile(schema);
     console.log(`PASS independent Draft 2020-12 meta/schema validation: ${relative}`);
   }
+
+  assertValid(
+    validators.catalogue,
+    loadJson(descriptor.capabilityCatalogue.path),
+    descriptor.capabilityCatalogue.path
+  );
+  console.log("PASS independent capability catalogue instance validation");
 
   for (const relative of fixtureSet.positiveFixtures) {
     assertValid(validators[familyFor(relative)], loadJson(relative), relative);
