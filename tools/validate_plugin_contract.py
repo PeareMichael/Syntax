@@ -161,11 +161,49 @@ def manifest_semantic_errors(manifest: dict[str, Any], catalogue: dict[str, Any]
         errors.append("file inventory must be sorted by ascending ASCII path bytes")
     if len(paths) != len(set(paths)):
         errors.append("file inventory paths must be unique")
+    canonical_paths: list[str] = []
+    reserved_device_names = {
+        "CON", "PRN", "AUX", "NUL",
+        *(f"COM{number}" for number in range(1, 10)),
+        *(f"LPT{number}" for number in range(1, 10)),
+    }
     for path in paths:
-        if not isinstance(path, str) or not re.fullmatch(
-            r"plugin/(?!/)(?!.*//)(?!.*(?:^|/)\.\.?(/|$))[A-Za-z0-9._/-]+", path
+        if not isinstance(path, str):
+            errors.append(f"non-canonical inventory path: {path!r}")
+            continue
+        try:
+            path.encode("ascii", errors="strict")
+        except UnicodeEncodeError:
+            errors.append(f"inventory path must be ASCII: {path!r}")
+            continue
+        if not re.fullmatch(r"plugin/[A-Za-z0-9._/-]+", path):
+            errors.append(f"non-canonical inventory path: {path!r}")
+            continue
+        segments = path.split("/")
+        if (
+            not path.startswith("plugin/")
+            or path.endswith("/")
+            or any(segment in {"", ".", ".."} for segment in segments)
         ):
             errors.append(f"non-canonical inventory path: {path!r}")
+            continue
+        invalid_segment = False
+        for segment in segments:
+            if segment.endswith(".") or segment.endswith(" "):
+                errors.append(f"inventory path segment has a trailing dot or space: {path!r}")
+                invalid_segment = True
+                break
+            device_stem = segment.split(".", 1)[0].upper()
+            if device_stem in reserved_device_names:
+                errors.append(f"inventory path uses a reserved device name: {path!r}")
+                invalid_segment = True
+                break
+        if not invalid_segment:
+            canonical_paths.append(path)
+
+    folded_paths = [path.casefold() for path in canonical_paths]
+    if len(folded_paths) != len(set(folded_paths)):
+        errors.append("file inventory paths must be unique after case folding")
     if manifest.get("dependencies") != []:
         errors.append("protocol v1 dependencies must be empty")
     return errors
