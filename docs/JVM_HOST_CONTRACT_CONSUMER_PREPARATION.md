@@ -43,7 +43,7 @@ The workflow `.github/workflows/jvm-contract-consumer.yml` runs the standalone M
 mvn --batch-mode --no-transfer-progress -f tools/jvm-contract-consumer/pom.xml test
 ```
 
-The workflow file and branch head were read back from GitHub. At the latest check, no workflow run was visible for the new head; therefore no Maven test pass is claimed yet. The first successful run must be inspected for test totals and failures before this gate is marked complete.
+The workflow and corrected branch head were read back from GitHub. Run [51999271858](https://github.com/PeareMichael/Syntax/actions/runs/51999271858) completed successfully on head `51c62e8ba625bd290b9d4b098c7e3350906b7360`. Maven compiled the test sources and reported **19 tests passed; 0 failures, 0 errors, 0 skipped** (8 schema/fixture tests, 6 diagnostics capability-simulator tests, 5 protocol-correlation tests). The first run exposed a missing `InputFormat` import in `ContractSchemaFixtureTest`; the import was added in commit `cf624a388f7afc01d13bd1d0f57ee358f13d1199`, and the successful run validates the corrected source. Earlier cancelled runs are not counted.
 
 ## Minimum acceptance suite
 
@@ -57,8 +57,8 @@ The workflow file and branch head were read back from GitHub. At the latest chec
 - Diagnostics request without manifest declaration or explicit grant is denied.
 - Revocation blocks the next dispatch; repeated request in one launch is denied.
 - Response ID, originating method and session must match; duplicate outstanding IDs and cross-session replies are rejected.
-- Fixture index paths resolve; declared counts and hostile archive case IDs are unique and consistent.
-- RFC 8785 reference and number vectors match the pinned implementation.
+- Fixture index paths resolve; the current test checks the declared hostile-archive and RFC 8785 inventory counts, but does not yet execute the hostile ZIP corpus or compare canonicalization vectors against an implementation.
+- RFC 8785 reference and number vectors match the pinned implementation (still outstanding).
 
 ## Non-goals
 
