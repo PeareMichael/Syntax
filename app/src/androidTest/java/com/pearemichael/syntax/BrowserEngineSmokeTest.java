@@ -701,7 +701,7 @@ public final class BrowserEngineSmokeTest {
 
             assertTrue("Mixed-type JSON entries should be stored for recovery",
                 preferences.edit().putString("open_tabs",
-                    "[\\"https://first.example/\\",123,null,{},\\"https://second.example/\\"]")
+                    "[\"https://first.example/\",123,null,{},\"https://second.example/\"]")
                     .putInt("selected_tab", 4).commit());
             BrowserTabSessionStore.Session mixedTypes = store.load("https://fallback.example/");
             assertEquals("Only string URL entries should be restored", 2, mixedTypes.urls.size());
