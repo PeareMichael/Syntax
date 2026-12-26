@@ -41,7 +41,9 @@ public final class BrowserTabSessionStore {
         try {
             JSONArray stored = new JSONArray(preferences.getString(KEY_TABS, "[]"));
             for (int i = 0; i < stored.length() && urls.size() < MAX_TABS; i++) {
-                String url = BrowserAddressResolver.resolveWebAddress(stored.optString(i, ""));
+                Object entry = stored.opt(i);
+                if (!(entry instanceof String)) continue;
+                String url = BrowserAddressResolver.resolveWebAddress((String) entry);
                 if (url != null) urls.add(url);
             }
         } catch (JSONException | ClassCastException ignored) {
