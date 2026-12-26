@@ -121,7 +121,7 @@ public final class LocalPublisherTrustStore implements PluginZipAdmissionVerifie
                     ||item.getLong("createdAt")<=0||item.getLong("revokedAt")<0
                     ||(item.getBoolean("revoked")!=(item.getLong("revokedAt")>0)))
                 throw new IOException("Publisher trust store is invalid");
-            byte[] encoded=Base64.decode(item.getString("publicKey"),Base64.DEFAULT);
+            byte[] encoded=java.util.Base64.getDecoder().decode(item.getString("publicKey"));
             if(encoded.length<256||encoded.length>8192) throw new IOException("Publisher key encoding invalid");
         }
         return array;
