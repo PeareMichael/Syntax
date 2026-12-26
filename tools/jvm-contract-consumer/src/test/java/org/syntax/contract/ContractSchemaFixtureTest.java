@@ -119,7 +119,7 @@ class ContractSchemaFixtureTest {
     }
 
     static int compareSemver(String left, String right) {
-        String[] a = left.split("\\u005c\\u005c.", -1), b = right.split("\\u005c\\u005c.", -1);
+        String[] a = left.split("[.]", -1), b = right.split("[.]", -1);
         if (a.length != 3 || b.length != 3) return 0;
         for (int i = 0; i < 3; i++) {
             try {
