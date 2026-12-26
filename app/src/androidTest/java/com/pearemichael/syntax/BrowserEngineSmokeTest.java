@@ -110,6 +110,27 @@ public final class BrowserEngineSmokeTest {
         assertTrue("WebView local-page rendering failed: " + failure.get(), failure.get() == null);
     }
 
+    private static View findViewByDescription(View view, String expected) {
+        if (view == null) return null;
+        if (expected.contentEquals(view.getContentDescription())) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findViewByDescription(group.getChildAt(i), expected);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static void assertMinimumTouchTarget(Context context, View view, String label) {
+        assertNotNull(label + " should have layout parameters", view);
+        assertNotNull(label + " should have layout parameters", view.getLayoutParams());
+        int minimum = Math.round(48f * context.getResources().getDisplayMetrics().density);
+        assertTrue(label + " should provide at least a 48dp touch target",
+            view.getLayoutParams().height >= minimum);
+    }
+
     @Test
     public void appWebViewUsesRestrictedSettingsAndRendersLocalPage() throws Exception {
         android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
@@ -227,6 +248,47 @@ public final class BrowserEngineSmokeTest {
             instrumentation.removeMonitor(monitor);
         }
     }
+    @Test
+    public void browserPrimaryControlsMeetMinimumTouchTarget() throws Exception {
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        android.app.Instrumentation.ActivityMonitor monitor =
+            instrumentation.addMonitor(MainActivity.class.getName(), null, false);
+        Activity activity = null;
+        AtomicReference<Throwable> uiFailure = new AtomicReference<>();
+        try {
+            instrumentation.runOnMainSync(() -> context.startActivity(
+                new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+            activity = monitor.waitForActivityWithTimeout(60000L);
+            assertNotNull("Browser activity should launch", activity);
+            Activity launched = activity;
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    View root = launched.findViewById(android.R.id.content);
+                    assertMinimumTouchTarget(context,
+                        findViewByDescription(root, "More browser options"), "Browser menu");
+                    assertMinimumTouchTarget(context,
+                        findViewByDescription(root, "Show open tabs"), "Open tabs");
+                    assertMinimumTouchTarget(context,
+                        findViewByDescription(root, "Open a new tab"), "New tab");
+                    assertMinimumTouchTarget(context,
+                        findViewByDescription(root, "Search or enter website"), "Address/search field");
+                } catch (Throwable failure) {
+                    uiFailure.set(failure);
+                }
+            });
+            if (uiFailure.get() != null) {
+                throw new AssertionError("Browser touch-target acceptance failed", uiFailure.get());
+            }
+        } finally {
+            if (activity != null) {
+                Activity closing = activity;
+                instrumentation.runOnMainSync(closing::finish);
+            }
+            instrumentation.removeMonitor(monitor);
+        }
+    }
+
     @Test
     public void homepagePreferenceDefaultsPersistsAcrossContextsAndRejectsUnsafeSchemes() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
