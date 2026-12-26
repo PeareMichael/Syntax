@@ -132,13 +132,13 @@ Primary implementation currently in the repository:
 - Draft 2020-12 schemas are checked against the validator's bundled official meta-schema; the configured date-time format checker is enabled, and the publisher/health schemas additionally enforce UTC-Z timestamps.
 - JSON input is strict UTF-8, BOM-free, rejects duplicate object keys and non-JSON numeric constants, and is bounded by byte and nesting limits.
 - Semantic checks cover capability-ID uniqueness/default-deny, protocol-method and lifecycle-capability mapping, strict API range ordering, capability support, entry/inventory matching, canonical portable inventory paths (including trailing slash/dot, reserved device names and case-fold collisions), descriptor/catalogue/fixture version references and the 42-case hostile-archive index. Seven semantic-negative manifest fixtures now exercise the path constraints alongside duplicate capability IDs, API range ordering and entry/inventory mismatch.
-- An independent second validator remains pending. A separate pinned semantic-validator release/version and a pinned ZIP parser/fuzz-corpus toolchain remain future work.
+- An independent second schema validator is implemented in `tools/validate_plugin_contract_ajv.cjs` using Ajv 8.17.1 and ajv-formats 3.0.1, installed into the ephemeral CI runner only. It independently compiles all four Draft 2020-12 schemas (including meta-schema validation), checks all positive and negative-schema fixture outcomes, and confirms semantic-negative fixtures remain schema-valid. It does not repeat strict duplicate-key parsing or Python semantic rules. A separately pinned semantic-validator release/version and a pinned ZIP parser/fuzz-corpus toolchain remain future work.
 
 CI validates schema files, positive/negative fixtures, capability mapping and the currently implemented semantic vectors. It receives no publisher keys, signing secrets or publication credentials. The output explicitly says that it establishes schema/fixture semantics only, not package trust or runtime security.
 
 ## 6. Acceptance criteria
 
-- All schemas pass the official Draft 2020-12 meta-schema and independent validator checks.
+- All schemas pass the official Draft 2020-12 meta-schema and independent Ajv validator checks; all indexed positive, negative-schema and semantic-negative fixtures have the expected schema-level outcomes in both validators.
 - All positive fixtures pass their intended layers; all negative fixtures fail at the expected layer.
 - No schema/document/catalogue method or capability mismatch remains.
 - All 42 hostile ZIP case definitions have reproducible binary test vectors before parser implementation is accepted.
