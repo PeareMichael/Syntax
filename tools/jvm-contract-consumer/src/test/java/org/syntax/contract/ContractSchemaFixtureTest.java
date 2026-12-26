@@ -130,6 +130,24 @@ class ContractSchemaFixtureTest {
         return 0;
     }
 
+    @Test void everyIndexedFixturePathExistsInPinnedSnapshot() {
+        List<String> paths = new ArrayList<>();
+        for (String key : List.of("schemas", "positiveFixtures", "negativeSchemaFixtures", "negativeSemanticFixtures")) {
+            index.path(key).forEach(n -> paths.add(n.asText()));
+        }
+        for (String key : List.of("catalogue", "hostileArchiveCaseIndex", "jcsCanonicalizationVector",
+                "jcsReferenceVectors", "jcsNumberSerializationVectors")) {
+            if (index.hasNonNull(key)) paths.add(index.path(key).asText());
+        }
+        for (String path : paths) {
+            assertDoesNotThrow(() -> PinnedContract.git("cat-file", "-e", PinnedContract.PIN + ":" + path),
+                "missing pinned fixture/schema " + path);
+        }
+        assertEquals(44, index.path("hostileArchiveCaseCount").asInt());
+        assertEquals(6, index.path("jcsReferenceVectorCount").asInt());
+        assertEquals(26, index.path("jcsNumberSerializationVectorCount").asInt());
+    }
+
     @Test void diagnosticsRequestAndResponseFixturesAreMinimal() {
         JsonNode request = PinnedContract.json("contracts/fixtures/protocol.request-diagnostics-report.json");
         JsonNode response = PinnedContract.json("contracts/fixtures/protocol.response-diagnostics-report.json");
