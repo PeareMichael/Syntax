@@ -1219,3 +1219,12 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Plugin contract validation [run 51996675439](https://github.com/PeareMichael/Syntax/actions/runs/51996675439) completed successfully on the same head.
 - Scope of evidence: the workflow ran JVM unit tests and compiled Android instrumentation test sources only. It did not execute instrumentation tests on an emulator or physical device, and it did not assemble an APK. Instrumentation runtime, accessibility/TalkBack and owner-run phone acceptance remain pending.
 - This change does not alter either locked UI layout. No APK build/assembly, signing, emulator/device execution, merge, release, publication or deployment occurred.
+
+### Browser session rejected-save regression — 26 December 2026
+
+- Extended `tabSessionStorePersistsValidUrlsAndSelectedTab` in `app/src/androidTest/java/com/pearemichael/syntax/BrowserEngineSmokeTest.java` to cover null, malformed, unsupported-scheme and credential-bearing URL entries being filtered from a session save.
+- Verified that an all-invalid replacement is rejected and that the previously persisted valid tabs and selected valid-tab index remain unchanged.
+- Test-only commit: `cbc714a5afab7de9728902b3aa7eb23010db4249` (test file blob `1a45caac8c92f47a540eccbd568306e50f709379`).
+- Android no-emulator CI run `51997092792`: completed successfully on the exact test commit. JVM unit tests passed and Android instrumentation test sources compiled successfully; no emulator/device instrumentation runtime was executed.
+- Plugin contract validation run `51997092772`: completed successfully on the same exact commit.
+- No production code or UI layout changed in this regression. APK assembly/signing, emulator/device testing, merge, release, publication and deployment remain outside this validation.
