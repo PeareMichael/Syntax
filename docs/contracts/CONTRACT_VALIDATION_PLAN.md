@@ -3,7 +3,7 @@
 Contract: syntax.plugin-host 0.1.0-draft
 Protocol: syntax.plugin/1
 Fixture set: syntax.plugin-contract/0.1.0-draft
-Status: Validation design only. No implementation or validation pipeline is claimed.
+Status: Initial credential-free schema/fixture validation is implemented. This covers the primary JSON/schema and selected semantic layers only; it does not implement package admission, archive parsing, publisher trust, broker/runtime or device validation.
 
 This plan is normative for preparing contract acceptance evidence. The browser repository remains the single source of truth. A successful schema check is necessary but never sufficient for package admission or runtime trust.
 
@@ -125,15 +125,16 @@ The test runner must record separately: schema pass/fail, semantic pass/fail, pa
 
 ## 5. Validator reproducibility and evidence
 
-Before acceptance, choose and pin:
-- one primary Draft 2020-12 validator and exact version;
-- an independent second validator for cross-checking;
-- format assertion configuration and supported format registry;
-- strict duplicate-key JSON parser configuration;
-- semantic validator version;
-- ZIP parser implementation/version and fuzz corpus revision.
+Primary implementation currently in the repository:
+- Validator: `jsonschema==4.23.0`, pinned in the isolated CI environment.
+- Entry point: `tools/validate_plugin_contract.py`.
+- Workflow: `.github/workflows/plugin-contract-validation.yml`, with `contents: read` only and no publisher/signing/publication credentials.
+- Draft 2020-12 schemas are checked against the validator's bundled official meta-schema; the configured date-time format checker is enabled, and the publisher/health schemas additionally enforce UTC-Z timestamps.
+- JSON input is strict UTF-8, BOM-free, rejects duplicate object keys and non-JSON numeric constants, and is bounded by byte and nesting limits.
+- Semantic checks cover capability-ID uniqueness/default-deny, protocol-method and lifecycle-capability mapping, strict API range ordering, capability support, entry/inventory matching, canonical inventory paths, descriptor/catalogue/fixture version references and the 42-case hostile-archive index.
+- An independent second validator remains pending. A separate pinned semantic-validator release/version and a pinned ZIP parser/fuzz-corpus toolchain remain future work.
 
-CI must validate schema files themselves, positive/negative fixtures, capability mapping and semantic vectors. CI validation jobs receive no publisher keys, signing secrets or publication credentials. Store reports with schema/fixture commit SHAs and tool versions. The report must clearly say "schema validated" rather than implying package trust or runtime security.
+CI validates schema files, positive/negative fixtures, capability mapping and the currently implemented semantic vectors. It receives no publisher keys, signing secrets or publication credentials. The output explicitly says that it establishes schema/fixture semantics only, not package trust or runtime security.
 
 ## 6. Acceptance criteria
 
