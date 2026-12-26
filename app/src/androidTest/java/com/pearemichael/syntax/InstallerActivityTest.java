@@ -516,8 +516,14 @@ public final class InstallerActivityTest {
             assertFalse("The worker should not be cancelled before the user cancellation action",
                 session.isCancelRequested());
 
-            session.requestCancel();
-            assertTrue("Cancellation should be accepted while the retained worker is active",
+            TextView cancelControl = findText(
+                recreated.findViewById(android.R.id.content), "Cancel download");
+            assertNotNull("Recreated dashboard should expose its active cancel control", cancelControl);
+            assertTrue("Active cancel control should be enabled", cancelControl.isEnabled());
+            assertTrue("Active cancel control should be clickable", cancelControl.isClickable());
+            instrumentation.runOnMainSync(() -> assertTrue(
+                "Cancel control should dispatch its click", cancelControl.performClick()));
+            assertTrue("Cancellation should be accepted through the recreated dashboard control",
                 session.isCancelRequested());
             allowOperationToReturn.countDown();
             long deadline = System.currentTimeMillis() + 10000L;
