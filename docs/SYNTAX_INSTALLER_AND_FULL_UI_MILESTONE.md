@@ -893,3 +893,12 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Added instrumentation-source checks that compare MainActivity and InstallerActivity color constants with the shared resource tokens and calculate text/non-text contrast baselines. The tests compiled in CI but were not executed.
 - Latest source/test read-back blobs: MainActivity `beca6b334e4c50d934b0144047ee3922c8cbd2f0`; InstallerActivity `6046299dacd75fe21ca5e57ea449f3add7aba606`; colors.xml `bc13649043985227ff2d1d43a88b4e8b5956430b`; BrowserEngineSmokeTest `09ffe46d930246f5c2a23d8b5a90eb7cd43be0bb`; InstallerDashboardAcceptanceTest `bf39052e36018995f63877fe2098c57f3a072f1b`.
 - Instrumentation tests remain source-compiled only. No emulator, APK assembly, phone test, signing, merge, release, publication or deployment was performed. Rendered UI/accessibility review and owner-run Galaxy A14 acceptance remain open.
+
+## Fast Execution exact-head checkpoint — 26 December 2026
+
+- Recovered canonical branch `fix/installer-retained-state-lifecycle` at `23c789a42f8d72cea91365893fe8236be3ed5aaf`; PR #19 remains open, draft and unmerged.
+- Exact-head workflow [51971314165](https://github.com/PeareMichael/Syntax/actions/runs/51971314165) completed successfully. Job `unit-tests` passed setup, Gradle Wrapper checksum verification, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup.
+- This workflow executes JVM unit tests and compiles Android instrumentation sources only. It does not execute instrumentation, build/assemble an APK, or run emulator/device tests.
+- The latest branch commit removes a stale self-referential documentation checkpoint line only; no production code, tests or UI resources changed in that commit. The previous accepted source/test checkpoint remains `e5e955bfeeb3704d833ce79f2201eae600d8d4f8`.
+- Outstanding milestone gates remain: B6 runtime failure/recovery exercise; C6 rendered UI/accessibility review; E3 visual evidence; E4 owner-run Galaxy A14 validation after explicit APK-build approval; C4/D1/D2 compatible plugin-host contract and real entry-point design; F1–F4 approval-gated candidate build and final delivery.
+- Emulator testing remains intentionally skipped. No APK build/assembly, signing, device test, merge, release, publication or deployment was performed.
