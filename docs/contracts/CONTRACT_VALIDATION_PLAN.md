@@ -156,3 +156,12 @@ CI validates schema files, positive/negative fixtures, capability mapping and th
 - Indexed as the ninth semantic-negative manifest fixture in `contracts/fixtures/fixture-set.json`.
 - The existing positive fixture already exercises equality at the inclusive minimum boundary. Together, the two cases cover inclusive-minimum and exclusive-maximum equality.
 - CI validation for the new fixture is pending. Do not claim this new vector passed until both Python semantic validation and the independent Ajv schema-pass cross-check run on the exact updated fixture-set commit.
+
+## Exact-head host API and publisher-binding validation — 26 December 2026
+
+- The ninth semantic-negative fixture, `manifest.invalid-host-api-maximum-exclusive.json`, is schema-valid and is rejected by the Python semantic rule because the host API equals the exclusive maximum.
+- Added cross-file publisher binding checks: manifest plugin ID, plugin version and publisher ID must match the publisher statement. Fixture-set vectors include one matching pair and three schema-valid mismatch rejections (plugin ID, plugin version, publisher ID).
+- The Python validator now receives the publisher statement explicitly in `manifest_semantic_errors`; the independent Ajv validator independently checks that both documents in every cross-file vector satisfy their respective schemas. Ajv does not claim to independently implement the semantic binding rule.
+- Exact-head contract CI [51975961320](https://github.com/PeareMichael/Syntax/actions/runs/51975961320) passed on `0e7c3a2d6c345f267bd0138c52ee264d72fe08b2`: Python schema/semantic checks and independent Ajv schema/fixture checks all passed.
+- Exact-head Android no-emulator CI [51975961331](https://github.com/PeareMichael/Syntax/actions/runs/51975961331) passed on the same SHA: JDK/SDK, Gradle Wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup passed. No APK assembly, emulator, device or instrumentation execution.
+- The earlier pending note for the upper-bound fixture is superseded by this exact-head successful run. Publisher statements remain shape-only test data; no signature verification, publisher trust, key ownership, package admission or runtime security is established.
