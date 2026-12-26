@@ -1068,3 +1068,11 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Exact-head Android no-emulator CI [51977383417](https://github.com/PeareMichael/Syntax/actions/runs/51977383417) passed: JVM tests, instrumentation-source compilation, JDK/SDK setup, wrapper checksum, report upload and cleanup. Instrumentation sources were compiled, not executed.
 - Exact-head contract CI [51977383513](https://github.com/PeareMichael/Syntax/actions/runs/51977383513) passed Python semantic/schema checks and independent Ajv schema/fixture cross-check.
 - No APK was assembled; no instrumentation/emulator/device test, signing, merge, release, publication or deployment occurred. Runtime installer failure/recovery and rendered visual/TalkBack gates remain outstanding.
+
+## Fast Execution — installer touch-target dimension acceptance (26 December 2026)
+
+- Source review found that the existing installer dashboard acceptance helper asserted only the configured 48dp touch-target height. It did not assert the width dimension, so a narrow control could satisfy the helper despite falling short of Android's 48dp-by-48dp minimum touch-target expectation.
+- Extended the shared installer acceptance helper to assert both dimensions. Fixed-width controls use their configured width; weighted or match-parent controls use their measured width after the Activity has rendered. Existing height validation remains unchanged.
+- Test-only commit: `f233ad427f5309ff9471d4d4b619d1271b58f567`; read-back blob: `e2fdaa8dd52205066a813157c5beca521ca2b504`.
+- This strengthens the acceptance assertion only; it does not change either locked layout or production UI. Exact-head Android no-emulator CI and contract CI are required before claiming compilation/validation for this change. Instrumentation execution and rendered-device/TalkBack acceptance remain outstanding.
+- No APK assembly, emulator/device test, signing, merge, release, publication or deployment.
