@@ -360,7 +360,7 @@ def main() -> int:
                 )
             if family != "manifest":
                 raise ContractError(f"semantic fixture uses unsupported family: {name}")
-            semantic_errors = manifest_semantic_errors(instance, catalogue)
+            semantic_errors = manifest_semantic_errors(instance, catalogue, descriptor)
             if not semantic_errors:
                 raise ContractError(f"semantic-negative fixture unexpectedly passed: {name}")
             print(f"PASS expected semantic rejection: {name}")
