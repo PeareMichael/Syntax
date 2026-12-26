@@ -806,3 +806,14 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Instrumentation tests were compiled, not executed. No emulator, phone test or APK assembly was performed. This test-only work changed no production code or layout resources. Both approved layouts remain unchanged.
 - Progress estimates remain unchanged pending runtime acceptance: overall SYNTAX 0.2.3 **66%**; Installer/updater **83%**; installer lifecycle acceptance **45%**; installer regression coverage **96%**; automated verification **93%**. Source compilation does not count as runtime instrumentation acceptance.
 - No signing, merge, release, publication or deployment was performed.
+
+
+## Cancellation across Activity recreation — source compilation CI verified, 26 December 2026
+
+- Added `cancellationAfterActivityRecreationKeepsPreviousPendingUpdate` to cover cancellation after the active DownloadSession has been retained by a recreated InstallerActivity.
+- The test seeds a prior verified private-cache package, pauses a synthetic replacement download before its persistence gate, recreates the Activity, requests cancellation, and verifies that cancellation wins before persistence: the replacement URI is not published, its uncommitted archive is discarded, prior URI/version/digest metadata and archive remain recoverable, and the recreated Activity renders the previous-package recovery status.
+- Exact source/test commit: `333b50aad840a14b903f1382f7bc8189783fe5b9`; test file blob read-back: `f9623cfd95342060a656811d0f03df6c06e30c75`.
+- Exact-source no-emulator workflow [run 51886218774](https://github.com/PeareMichael/Syntax/actions/runs/51886218774) completed successfully on that SHA. Job `unit-tests` (ID `160417006537`) succeeded. Logs confirm JVM unit tests `BUILD SUCCESSFUL in 19s` and Android instrumentation-source compilation `BUILD SUCCESSFUL in 14s`; SDK platform-only setup, wrapper checksum and report upload also passed.
+- The test is source-compiled, not runtime-executed. No emulator, phone test or APK assembly was performed. No production source or layout resources changed; both approved layouts remain unchanged.
+- Progress estimates remain unchanged pending runtime acceptance: overall SYNTAX 0.2.3 **66%**; Installer/updater **83%**; installer lifecycle acceptance **45%**; installer regression coverage **96%**; automated verification **93%**. CI source compilation does not establish runtime behaviour.
+- No APK build/signing, merge, release, publication or deployment was performed.
