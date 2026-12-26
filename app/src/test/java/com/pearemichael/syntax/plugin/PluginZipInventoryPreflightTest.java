@@ -18,6 +18,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+/** JVM-only package structure and non-admission boundary tests. */
 public class PluginZipInventoryPreflightTest {
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
 
