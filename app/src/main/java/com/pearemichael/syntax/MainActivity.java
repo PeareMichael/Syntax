@@ -121,7 +121,7 @@ public final class MainActivity extends Activity {
   address.setSelectAllOnFocus(true);
   address.setPadding(dp(4),0,dp(6),0);
   address.setBackgroundColor(Color.TRANSPARENT);
-  addressRow.addView(address,new LinearLayout.LayoutParams(0,dp(46),1f));
+  addressRow.addView(address,new LinearLayout.LayoutParams(0,dp(48),1f));
 
   View menuDivider=new View(this);
   menuDivider.setBackgroundColor(GREEN_DARK);
@@ -132,7 +132,7 @@ public final class MainActivity extends Activity {
   Button menu=button("⋮",false);
   menu.setTextSize(27);
   menu.setContentDescription("More browser options");
-  addressRow.addView(menu,new LinearLayout.LayoutParams(dp(42),dp(42)));
+  addressRow.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(48)));
   root.addView(addressRow);
 
   LinearLayout tabControls=new LinearLayout(this);
@@ -142,8 +142,8 @@ public final class MainActivity extends Activity {
   tabsButton.setContentDescription("Show open tabs");
   Button newTab=button("+  New Tab",false);
   newTab.setContentDescription("Open a new tab");
-  tabControls.addView(tabsButton,new LinearLayout.LayoutParams(0,dp(44),1f));
-  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(0,dp(44),1f);
+  tabControls.addView(tabsButton,new LinearLayout.LayoutParams(0,dp(48),1f));
+  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(0,dp(48),1f);
   newTabParams.leftMargin=dp(6);
   tabControls.addView(newTab,newTabParams);
   root.addView(tabControls);
@@ -822,7 +822,7 @@ public final class MainActivity extends Activity {
    Button item=button(action,false);
    item.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
    item.setTextSize(16);
-   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(44));
+   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(48));
    p.topMargin=dp(3);p.bottomMargin=dp(3);
    panel.addView(item,p);
    item.setOnClickListener(v->{dialog.dismiss();runOverflowAction(action);});
@@ -872,11 +872,11 @@ public final class MainActivity extends Activity {
   Button sitePermissions=button("Manage site permissions",false);
   sitePermissions.setTextSize(13);
   sitePermissions.setOnClickListener(v->showSitePermissions());
-  container.addView(sitePermissions,new LinearLayout.LayoutParams(-1,dp(42)));
+  container.addView(sitePermissions,new LinearLayout.LayoutParams(-1,dp(48)));
   Button updates=button("Installer & Updates",false);
   updates.setTextSize(13);
   updates.setOnClickListener(v->startActivity(new Intent(this,InstallerActivity.class)));
-  container.addView(updates,new LinearLayout.LayoutParams(-1,dp(42)));
+  container.addView(updates,new LinearLayout.LayoutParams(-1,dp(48)));
   new AlertDialog.Builder(this)
    .setTitle("Browser settings")
    .setMessage("Home page")
