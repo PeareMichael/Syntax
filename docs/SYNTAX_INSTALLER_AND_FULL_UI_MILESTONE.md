@@ -849,3 +849,13 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Emulator instrumentation is intentionally skipped per owner instruction and must not be scheduled. The owner-run Galaxy A14 test remains pending a separately approved APK build.
 - Rendered visual/accessibility acceptance and production PMS host integration remain open. Both approved layouts remain locked.
 - No APK build/assembly, signing, emulator or phone test, merge, release, publication or deployment was performed.
+
+
+## Latest installer regression checkpoint — 26 December 2026
+
+- Branch head: `b20f882da3c09593d74c1c5c6458bac2450fa9d6`; PR #19 remains draft/open/unmerged.
+- Added `retainedPackageFinalVerificationRejectsDigestMismatchAndUntrustedUri`, covering final installer rejection of a changed retained APK digest and an untrusted FileProvider authority.
+- Exact-head workflow [51969838765](https://github.com/PeareMichael/Syntax/actions/runs/51969838765) completed successfully. Gradle Wrapper checksum verification, JVM unit tests, and Android instrumentation-source compilation passed.
+- The new instrumentation case was compiled, not executed. No emulator, device test, APK assembly or signing was performed.
+- Reconciled stale purple-theme descriptions in README and active roadmap/foundation documents to the approved black-and-green theme. These were documentation-only changes; no browser or installer layout structure was changed.
+- The queue's device-validation/build sequencing is clarified: after source/CI and static review, explicit owner approval is required for one complete candidate APK; the owner personally tests it on the Galaxy A14; the same APK may be delivered after final acceptance if no fixes are required. Any rebuild requires approval.
