@@ -12,8 +12,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.PublicKey;
+import java.security.interfaces.RSAKey;
 import java.security.Signature;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
@@ -50,8 +52,7 @@ public final class LocalPublisherTrustStore implements PluginZipAdmissionVerifie
         validateId(publisherId); validateId(keyId);
         if (x509PublicKey == null || x509PublicKey.length < 256 || x509PublicKey.length > 8192)
             throw new IllegalArgumentException("Invalid publisher public key size");
-        PublicKey key = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(x509PublicKey));
-        if (!"RSA".equals(key.getAlgorithm())) throw new SecurityException("Only RSA publisher keys are supported");
+        PublicKey key = parseRsaPublicKey(x509PublicKey);
         synchronized (LOCK) {
             JSONArray entries = read();
             for (int i=0;i<entries.length();i++) {
@@ -95,10 +96,7 @@ public final class LocalPublisherTrustStore implements PluginZipAdmissionVerifie
                 JSONObject item=entries.getJSONObject(i);
                 if(!publisherId.equals(item.getString("publisherId"))||!keyId.equals(item.getString("keyId"))) continue;
                 if(item.getBoolean("revoked")||!"SHA256withRSA".equals(item.getString("algorithm"))) return false;
-                byte[] encoded=java.util.Base64.getDecoder().decode(item.getString("publicKey"));
-                PublicKey key=KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(encoded));
-                if(!"RSA".equals(key.getAlgorithm()) || ((java.security.interfaces.RSAKey)key).getModulus().bitLength()<2048)
-                    throw new IOException("Publisher RSA key is below minimum strength");
+                PublicKey key=decodeStoredPublicKey(item.getString("publicKey"));
                 Signature verifier=Signature.getInstance("SHA256withRSA");
                 verifier.initVerify(key); verifier.update(payload);
                 return verifier.verify(signatureBytes);
@@ -121,8 +119,7 @@ public final class LocalPublisherTrustStore implements PluginZipAdmissionVerifie
                     ||item.getLong("createdAt")<=0||item.getLong("revokedAt")<0
                     ||(item.getBoolean("revoked")!=(item.getLong("revokedAt")>0)))
                 throw new IOException("Publisher trust store is invalid");
-            byte[] encoded=java.util.Base64.getDecoder().decode(item.getString("publicKey"));
-            if(encoded.length<256||encoded.length>8192) throw new IOException("Publisher key encoding invalid");
+            decodeStoredPublicKey(item.getString("publicKey"));
         }
         return array;
     }
@@ -140,6 +137,26 @@ public final class LocalPublisherTrustStore implements PluginZipAdmissionVerifie
             catch(AtomicMoveNotSupportedException e){Files.move(temp.toPath(),file.toPath(),StandardCopyOption.REPLACE_EXISTING);}
         }finally{Files.deleteIfExists(temp.toPath());}
     }
+    private static PublicKey decodeStoredPublicKey(String value) throws IOException {
+        try {
+            return parseRsaPublicKey(java.util.Base64.getDecoder().decode(value));
+        } catch (IllegalArgumentException | GeneralSecurityException error) {
+            throw new IOException("Publisher RSA key encoding or strength is invalid", error);
+        }
+    }
+
+    private static PublicKey parseRsaPublicKey(byte[] encoded) throws GeneralSecurityException {
+        if (encoded == null || encoded.length < 256 || encoded.length > 8192) {
+            throw new GeneralSecurityException("Publisher key encoding size is invalid");
+        }
+        PublicKey key = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(encoded));
+        if (!"RSA".equals(key.getAlgorithm()) || !(key instanceof RSAKey)
+                || ((RSAKey) key).getModulus().bitLength() < 2048) {
+            throw new GeneralSecurityException("Publisher RSA key must be at least 2048 bits");
+        }
+        return key;
+    }
+
     private void record(String publisher,String key,String action)throws IOException{
         if(audit!=null)audit.record(publisher,key,action,System.currentTimeMillis());
     }
