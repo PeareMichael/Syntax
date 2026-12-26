@@ -314,8 +314,12 @@ public final class InstallerActivityTest {
                 Activity visibleActivity = recreated;
                 instrumentation.runOnMainSync(() -> collectText(
                     visibleActivity.findViewById(android.R.id.content), renderedText));
-                completionRendered = renderedText.stream().anyMatch(
-                    value -> value.contains("Synthetic lifecycle test completed."));
+                for (String value : renderedText) {
+                    if (value.contains("Synthetic lifecycle test completed.")) {
+                        completionRendered = true;
+                        break;
+                    }
+                }
                 if (!completionRendered) Thread.sleep(25L);
             }
             assertTrue("Recreated Activity must render the retained worker's final failure status",
