@@ -187,8 +187,13 @@ public final class InstallerDashboardAcceptanceTest {
     private static void assertMinimumTouchTarget(Context context, View view, String label) {
         assertNotNull(label + " should have layout parameters", view.getLayoutParams());
         int minimum = Math.round(48f * context.getResources().getDisplayMetrics().density);
-        assertTrue(label + " should provide at least a 48dp touch target",
-            view.getLayoutParams().height >= minimum);
+        int configuredHeight = view.getLayoutParams().height;
+        int actualWidth = view.getLayoutParams().width > 0
+            ? view.getLayoutParams().width : view.getMeasuredWidth();
+        assertTrue(label + " should provide at least a 48dp touch-target height",
+            configuredHeight >= minimum);
+        assertTrue(label + " should provide at least a 48dp touch-target width",
+            actualWidth >= minimum);
     }
 
     private static View findViewByDescription(View view, String expected) {
