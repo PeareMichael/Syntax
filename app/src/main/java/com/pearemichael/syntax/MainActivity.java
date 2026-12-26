@@ -31,7 +31,7 @@ import android.widget.Toast;
 
 public final class MainActivity extends Activity {
  private static final int BG=Color.rgb(0,0,0), SURFACE=Color.rgb(8,14,9);
- private static final int GREEN=Color.rgb(57,255,20), GREEN_DARK=Color.rgb(13,92,27), TEXT=Color.rgb(220,255,214);
+ private static final int GREEN=Color.rgb(57,255,20), GREEN_DARK=Color.rgb(25,117,43), TEXT=Color.rgb(220,255,214);
  private EditText address;
  private Button back,forward; // Retained as navigation state references; no main-screen navigation buttons are shown.
  private ProgressBar progress;
