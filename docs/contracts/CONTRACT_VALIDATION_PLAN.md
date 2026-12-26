@@ -155,7 +155,7 @@ CI validates schema files, positive/negative fixtures, capability mapping and th
 - The fixture intentionally keeps the manifest schema-valid; rejection belongs to the semantic compatibility check (`minimum <= host < maximumExclusive`), not JSON Schema.
 - Indexed as the ninth semantic-negative manifest fixture in `contracts/fixtures/fixture-set.json`.
 - The existing positive fixture already exercises equality at the inclusive minimum boundary. Together, the two cases cover inclusive-minimum and exclusive-maximum equality.
-- CI validation for the new fixture is pending. Do not claim this new vector passed until both Python semantic validation and the independent Ajv schema-pass cross-check run on the exact updated fixture-set commit.
+- Exact-head validation subsequently passed: contract CI [51975961320](https://github.com/PeareMichael/Syntax/actions/runs/51975961320) on source/test head `0e7c3a2d6c345f267bd0138c52ee264d72fe08b2` confirms Python semantic rejection and independent Ajv schema acceptance for this fixture. See the exact-head validation section below.
 
 ## Exact-head host API and publisher-binding validation — 26 December 2026
 
