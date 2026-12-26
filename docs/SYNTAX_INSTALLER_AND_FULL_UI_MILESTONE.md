@@ -943,3 +943,15 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Updated `docs/contracts/CONTRACT_VALIDATION_PLAN.md` to distinguish implemented checks from future acceptance work. No Device 2 immutable contract/pin was changed.
 - No production app code, locked UI layout, Android dependency, signing configuration, APK, emulator/device test, merge, release, publication or deployment was changed or performed.
 - PR #19 remains open, draft and unmerged. Owner-run Galaxy A14 validation remains pending explicit approval for one complete APK build and the user's own phone testing.
+
+
+## Fast Execution — portable plugin inventory-path validation (26 December 2026)
+
+- Recovered exact branch head `4ad0f76b60dddb5d62c3734467810fb7e3da5b14`; verified Android no-emulator CI run [51973735708](https://github.com/PeareMichael/Syntax/actions/runs/51973735708) completed successfully on that commit.
+- Tightened `tools/validate_plugin_contract.py` to reject non-ASCII/non-canonical inventory paths, trailing-slash paths, dot/dot-dot/empty segments, trailing-dot/space segments, Windows reserved device-name segments (including extensions), and case-folding path collisions.
+- Added four negative semantic fixtures: trailing slash, trailing dot, reserved device name and case-insensitive collision. The fixture index now contains seven semantic-negative manifest fixtures in total.
+- Validator code commit: `bb1efa7c070fb1bcb8f03c810dcc7436c28d8bab` (blob `d8cae47a35f529cb09eceee9d7abf5131b2ddf7a`). Fixture-set index commit: `bf04f12f3f3df12449be20a7a7709b2433d95f24` (blob `c3e621a502aa2c32f933478930fe403b35811a4f`).
+- Exact-head contract workflow [51974037499](https://github.com/PeareMichael/Syntax/actions/runs/51974037499) passed on `bf04f12f3f3df12449be20a7a7709b2433d95f24`. Exact-head Android no-emulator workflow [51974037498](https://github.com/PeareMichael/Syntax/actions/runs/51974037498) also passed on that SHA: JVM unit tests and instrumentation-source compilation passed; no APK assembly or emulator/device execution.
+- Path portability rules align with Microsoft's documented Windows naming constraints: [Naming Files, Paths, and Namespaces](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file). The repository remains ASCII-only for plugin inventory paths.
+- Updated `docs/contracts/CONTRACT_VALIDATION_PLAN.md` to match the implemented checks. This remains structural/semantic contract validation only; no ZIP parser/corpus execution, publisher trust, package admission, broker/runtime or device validation is claimed.
+- No production Android code, locked browser/Installer & Updates layout, runtime dependency, signing configuration, APK, emulator/device test, merge, release, publication or deployment changed or occurred. PR #19 remains open, draft and unmerged.
