@@ -1034,3 +1034,11 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Fixture commits: `2112f3e3273ae877a4268fb7ef8636c298f8acf8` and `582a0d4e24c135e4458519e2f177d9c17323db33`; fixture-set commit: `0e900c163603fae0559b013303625b03b29657c8`; contract-plan commit: `a76f427a13f78a1fa620f573d334ba9bb32ee0ce`.
 - Exact-head CI for the updated fixture set is pending; no pass is claimed yet. The previous successful exact-head runs do not include these two new fixtures.
 - No production Android code, UI layout, runtime dependency, archive parser, signing or package admission behavior changed. Both approved layouts remain locked; APK build/assembly, signing, emulator/device tests, merge, release, publication and deployment remain approval-gated.
+
+
+## Exact-head queued workflow observation — 26 December 2026
+
+- Contract workflow [51976611773](https://github.com/PeareMichael/Syntax/actions/runs/51976611773) is associated with exact head `87b67f19c1e872c36a09ba83ad6e51bc2ba3daae`. The workflow run API reports `status: pending`, `conclusion: null`; `/actions/runs/51976611773/jobs` and attempt 1 jobs both return `total_count: 0`. The commit's check-runs endpoint contains only the Android `unit-tests` check run; no contract job/check-run exists yet. This is queued/unstarted evidence, not a pass or failure.
+- Android no-emulator workflow [51976611708](https://github.com/PeareMichael/Syntax/actions/runs/51976611708) completed successfully on the same exact head. JDK/SDK setup, wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup passed. No APK assembly or instrumentation/emulator/device execution.
+- Source read-back confirms the Python semantic validator rejects requested capability `(id, version)` pairs absent from the pinned catalogue. The unknown-ID and unsupported-version fixtures are schema-valid test vectors and remain awaiting exact-head contract CI execution.
+- Workflow definition is active, push-triggered on this branch, read-only (`contents: read`), credential-free, and runs Python semantic checks followed by independent Ajv schema/fixture checks. No workflow configuration change or rerun was made; the pending run exposes no job ID to rerun.
