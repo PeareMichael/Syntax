@@ -1026,3 +1026,11 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Cross-file validator implementation commit: `a6fb0a6e8f0d11a40df980efe2c3b3044705d2e9`; publisher fixture index commit: `16f99620ee4dc1d4f8d26170fe5b38d91a02949b`; Ajv fixture-schema check commit: `5017ea68e26791e29cbf4a7d2dd83a306b35a667`; corrected function signature commit: `0e7c3a2d6c345f267bd0138c52ee264d72fe08b2`; validation-plan update commit: `338e98740ae6ce05c8a633df9eb612fa26646e12`.
 - This establishes only schema validity and cross-file identity/version binding. It does not verify manifest byte digests, inventory canonicalization, Ed25519 signatures or publisher trust.
 - No Android production code, locked layouts, APK build/sign, emulator/phone test, PR merge, release, publication or deployment. PR #19 remains open, draft and unmerged.
+
+## Unsupported capability request regressions — 26 December 2026
+
+- Added schema-valid semantic-negative manifest fixtures for an unknown capability ID and a known capability requested at an unsupported version.
+- Indexed as fixtures ten and eleven of the semantic-negative manifest set (11 total). The Python validator checks requested `(id, version)` pairs against the pinned capability catalogue; Ajv independently confirms these fixtures remain schema-valid.
+- Fixture commits: `2112f3e3273ae877a4268fb7ef8636c298f8acf8` and `582a0d4e24c135e4458519e2f177d9c17323db33`; fixture-set commit: `0e900c163603fae0559b013303625b03b29657c8`; contract-plan commit: `a76f427a13f78a1fa620f573d334ba9bb32ee0ce`.
+- Exact-head CI for the updated fixture set is pending; no pass is claimed yet. The previous successful exact-head runs do not include these two new fixtures.
+- No production Android code, UI layout, runtime dependency, archive parser, signing or package admission behavior changed. Both approved layouts remain locked; APK build/assembly, signing, emulator/device tests, merge, release, publication and deployment remain approval-gated.
