@@ -4,7 +4,9 @@
 - `PluginStrictZipArchiveInspector` reads and cross-checks the EOCD, central directory, local file headers, UTF-8/ASCII entry names, flags, methods, CRCs, sizes, data descriptors and local-record boundaries.
 - Multi-disk and ZIP64 archives, encrypted entries, unsupported flags/methods, extra fields, comments on entries, unsafe paths, duplicate/case-colliding paths, file/directory collisions, unreferenced prefix/gap bytes and local/central overlaps are rejected.
 - Stored and raw-DEFLATE payloads are bounded, decompressed, size-checked, CRC-checked and SHA-256 checked against an expected inventory.
-- `PluginPackagePreflightService` links the existing descriptor/record consistency check and whole-archive size/SHA-256 check to the strict ZIP inspector.
+- `PluginPackageManifestValidator` enforces strict UTF-8/no-BOM, duplicate-key rejection, exact manifest fields, plugin identity/version binding, runtime and host API range, host-supplied capability allowlist, empty v1 dependencies, sorted exact payload inventory and entry-point membership.
+- `PluginPublisherStatementValidator` checks exact publisher-statement fields, UTC timestamp shape, Ed25519 profile marker, manifest identity binding, exact raw-manifest SHA-256 and RFC 8785-compatible canonical payload-inventory digest.
+- `PluginPackagePreflightService` links descriptor/record consistency, whole-archive size/SHA-256, manifest semantics, publisher-statement bindings and strict ZIP byte inventory.
 
 ## Hard security boundary
 A successful result means **structure and byte inventory valid only**. It does not mean admitted, trusted, consented, installed or executable. Manifest semantics, publisher signature verification, trust-root policy, explicit user consent, capability grant, atomic installation/rollback, lifecycle/runtime isolation and removal of package bytes remain separate work. The service returns `admitted=false` even on success.
