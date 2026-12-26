@@ -720,3 +720,14 @@ This estimate supersedes the earlier 46% checkpoint above. Percentages are engin
 - Final milestone sign-off: 0%.
 
 The accessibility source changes and their successful no-emulator CI runs are recorded above. The 42dp/44dp control bounds are an open device-usability observation; no layout dimensions were changed. Download, installation, rendered UI and owner phone checks remain grouped at the very end. APK assembly/signing, merge, release, publication and deployment remain approval-gated.
+
+
+## Secondary browser surfaces source-only theme review — 26 December 2026
+
+- Re-read the active-branch `MainActivity.java` and shared `colors.xml` / `styles.xml` resources.
+- Reviewed the existing overflow menu, Settings, Browser Privacy, remembered site permissions, Downloads, Bookmarks and History surfaces, including empty states and item/action dialogs.
+- These surfaces use the shared `AppTheme` / `SyntaxAlertDialogTheme`; the app palette supplies the black background, dark surface, green accent, light primary text and muted secondary text. The existing custom menu/settings buttons use the same green-on-dark control treatment.
+- Confirmed the existing feature entry points and actions are present in source. No missing action or reproducible functional defect was established in this bounded pass.
+- Recorded touch-target observations remain open: several existing controls use 42dp or 44dp bounds. The overflow menu rows are 44dp; Settings includes 42dp site-permission and Installer & Updates controls. Do not resize or rearrange these locked layouts without separate approval; assess practical touch usability during the final owner-run phone check.
+- This is static source inspection only. It cannot establish rendered contrast, clipping, scrolling, dialog sizing, scaling, screen-reader order or real touch usability. Those remain part of final device acceptance.
+- No source code, theme resource or layout was changed. The two approved layouts remain unchanged; emulator testing remains skipped and owner phone validation stays at the end of the checklist.
