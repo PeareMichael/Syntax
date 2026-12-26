@@ -126,15 +126,28 @@ def semver_tuple(value: str) -> tuple[int, int, int]:
     return tuple(int(part) for part in value.split("."))
 
 
-def manifest_semantic_errors(manifest: dict[str, Any], catalogue: dict[str, Any]) -> list[str]:
+def manifest_semantic_errors(
+    manifest: dict[str, Any], catalogue: dict[str, Any], descriptor: dict[str, Any]
+) -> list[str]:
     errors: list[str] = []
     try:
         minimum = semver_tuple(manifest["hostApi"]["minimum"])
         maximum = semver_tuple(manifest["hostApi"]["maximumExclusive"])
         if minimum >= maximum:
             errors.append("hostApi.minimum must be lower than maximumExclusive")
+        host_version = semver_tuple(descriptor["hostApi"]["version"])
+        if not minimum <= host_version < maximum:
+            errors.append("host API version must satisfy minimum <= host < maximumExclusive")
     except (KeyError, TypeError, ValueError) as error:
         errors.append(f"invalid host API range: {error}")
+
+    expected_runtime = descriptor.get("runtime", {})
+    actual_runtime = manifest.get("runtime", {})
+    if (
+        actual_runtime.get("name") != expected_runtime.get("id")
+        or actual_runtime.get("version") != expected_runtime.get("version")
+    ):
+        errors.append("manifest runtime name/version does not match the host contract")
 
     requested = manifest.get("requestedCapabilities", [])
     requested_ids = [item.get("id") for item in requested if isinstance(item, dict)]
@@ -321,7 +334,7 @@ def main() -> int:
             if errors:
                 raise ContractError(f"positive fixture {name} rejected: {'; '.join(errors)}")
             if family == "manifest":
-                semantic_errors = manifest_semantic_errors(instance, catalogue)
+                semantic_errors = manifest_semantic_errors(instance, catalogue, descriptor)
                 if semantic_errors:
                     raise ContractError(
                         f"positive fixture {name} failed semantic checks: {'; '.join(semantic_errors)}"
