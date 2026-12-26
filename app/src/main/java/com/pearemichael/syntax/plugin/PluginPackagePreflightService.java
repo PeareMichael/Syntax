@@ -76,40 +76,50 @@ public final class PluginPackagePreflightService {
             PluginPackageManifestValidator.Result manifest = PluginPackageManifestValidator.validate(
                     manifestBytes, record, supportedCapabilities, hostApiVersion);
             if (!manifest.valid) return new Result(false, manifest.reason);
+            byte[] publisherBytes = readUniqueEntry(archive, "META-INF/syntax/publisher.json",
+                    PluginStrictZipArchiveInspector.MAX_PUBLISHER_BYTES);
+            if (publisherBytes == null) return new Result(false, "publisher-statement-entry-invalid");
+            PluginPublisherStatementValidator.Result publisher =
+                    PluginPublisherStatementValidator.validate(publisherBytes, manifestBytes, manifest);
+            if (!publisher.valid) return new Result(false, publisher.reason);
             PluginStrictZipArchiveInspector.Result zip =
                     PluginStrictZipArchiveInspector.inspect(archive, manifest.inventory);
             if (!zip.valid) return new Result(false, zip.reason);
-            return new Result(true, "manifest-and-structure-valid-pending-publisher-trust-and-user-consent");
+            return new Result(true,
+                    "manifest-and-publisher-statement-bound-pending-signature-verification-and-trust");
         } catch (IOException invalid) {
             return new Result(false, "package-read-failed");
         }
     }
 
     private static byte[] readManifest(File archive) throws IOException {
+        return readUniqueEntry(archive, "manifest.json",
+                PluginStrictZipArchiveInspector.MAX_MANIFEST_BYTES);
+    }
+
+    private static byte[] readUniqueEntry(File archive, String entryName, int maximumBytes)
+            throws IOException {
         try (ZipFile zip = new ZipFile(archive)) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
-            ZipEntry manifest = null;
+            ZipEntry selected = null;
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
-                if ("manifest.json".equals(entry.getName())) {
-                    if (manifest != null || entry.isDirectory()
-                            || entry.getSize() < 0
-                            || entry.getSize() > PluginStrictZipArchiveInspector.MAX_MANIFEST_BYTES) {
-                        return null;
-                    }
-                    manifest = entry;
+                if (entryName.equals(entry.getName())) {
+                    if (selected != null || entry.isDirectory() || entry.getSize() < 0
+                            || entry.getSize() > maximumBytes) return null;
+                    selected = entry;
                 }
             }
-            if (manifest == null) return null;
-            try (InputStream in = zip.getInputStream(manifest);
+            if (selected == null) return null;
+            try (InputStream in = zip.getInputStream(selected);
                     java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
                 byte[] buffer = new byte[4096];
                 int read;
                 while ((read = in.read(buffer)) != -1) {
-                    if (out.size() + read > PluginStrictZipArchiveInspector.MAX_MANIFEST_BYTES) return null;
+                    if (out.size() + read > maximumBytes) return null;
                     out.write(buffer, 0, read);
                 }
-                if (out.size() != manifest.getSize()) return null;
+                if (out.size() != selected.getSize()) return null;
                 return out.toByteArray();
             }
         }
