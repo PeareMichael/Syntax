@@ -1242,3 +1242,13 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Plugin contract validation [run 51997576207](https://github.com/PeareMichael/Syntax/actions/runs/51997576207) completed successfully on the same exact head, including Draft 2020-12 schema/semantic validation and independent Ajv cross-check.
 - An earlier Android attempt on intermediate test commit `bf4c22dcdcd7cd5537b861690a9497fe4e3f0785` was superseded/cancelled after the final test type qualification was pushed. It is not counted as a pass or failure; the successful run above validates the final corrected head.
 - Evidence scope: JVM unit tests ran and Android instrumentation sources compiled; instrumentation tests did not execute on an emulator or physical device. No APK was assembled. This storage recovery does not change either locked browser or Installer & Updates layout. No APK build/assembly, signing, emulator/device testing, merge, release, publication or deployment occurred.
+
+## Installer failed-download retained-state regression — 26 December 2026
+
+- Added `downloadFailureBeforePersistenceKeepsPreviousPendingUpdate` to `app/src/androidTest/java/com/pearemichael/syntax/InstallerActivityTest.java`.
+- The synthetic download operation throws an `IOException` before producing a verified package. The regression verifies the worker reaches its finished failure state, publishes no new verified URI, and preserves the previously verified private archive plus its URI, version code, version name and SHA-256 preference metadata.
+- Test-only commit: `74baace71d0906d1ae8f99bc263d88dabd9bf6bd`; test file blob read-back: `a915c3000bd84affa8f1645d74fe3b16a77a158c`.
+- Android no-emulator workflow [run 52002690031](https://github.com/PeareMichael/Syntax/actions/runs/52002690031) completed successfully on that exact test commit. Job `unit-tests` passed; Android SDK platform-only setup, Gradle Wrapper checksum verification, `testDebugUnitTest`, `compileDebugAndroidTestJavaWithJavac`, JVM report upload and cleanup all succeeded.
+- Independent plugin contract validation [run 52002690041](https://github.com/PeareMichael/Syntax/actions/runs/52002690041) also completed successfully on the same exact commit.
+- Evidence boundary: JVM unit tests executed; Android instrumentation test sources compiled but the new instrumentation test was not executed. No emulator, physical-device test or APK assembly was run.
+- No production code, layout resource, workflow configuration or Device 2 repository was changed. Both approved layouts remain preserved. No APK build/signing, merge, release, publication or deployment occurred.
