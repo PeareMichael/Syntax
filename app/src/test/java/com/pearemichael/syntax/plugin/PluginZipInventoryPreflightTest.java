@@ -220,6 +220,49 @@ public class PluginZipInventoryPreflightTest {
         assertEquals("host-api-incompatible", result.reason);
     }
 
+
+    @Test public void publisherStatementBindsManifestAndInventoryButDoesNotClaimTrust() throws Exception {
+        byte[] payload = "publisher-bound".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        String publisher = publisherJson(manifest, payload);
+        File archive = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0", sha256(java.nio.file.Files.readAllBytes(archive.toPath())),
+                archive.length());
+
+        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
+                .inspectManifestBacked(archive, descriptor, record, Collections.emptyMap(), "1.0.0");
+
+        assertTrue(result.structurallyValid);
+        assertFalse(result.admitted);
+        assertEquals("manifest-and-publisher-statement-bound-pending-signature-verification-and-trust",
+                result.reason);
+    }
+
+    @Test public void publisherStatementRejectsIdentityBindingMismatch() throws Exception {
+        byte[] payload = "publisher-mismatch".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        String publisher = publisherJson(manifest, payload)
+                .replace("\"pluginId\":\"com.example.plugin\"",
+                        "\"pluginId\":\"com.example.other\"");
+        File archive = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0", sha256(java.nio.file.Files.readAllBytes(archive.toPath())),
+                archive.length());
+
+        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
+                .inspectManifestBacked(archive, descriptor, record, Collections.emptyMap(), "1.0.0");
+
+        assertFalse(result.structurallyValid);
+        assertEquals("publisher-manifest-identity-mismatch", result.reason);
+    }
+
     private String manifestJson(byte[] payload) throws Exception {
         return "{"
             + "\"manifestVersion\":1,"
@@ -239,14 +282,35 @@ public class PluginZipInventoryPreflightTest {
 
     private File packageFileWithManifest(String manifest, String payloadName, byte[] payload)
             throws Exception {
+        return packageFileWithMetadata(manifest, "{}", payloadName, payload);
+    }
+
+    private File packageFileWithMetadata(String manifest, String publisher, String payloadName,
+            byte[] payload) throws Exception {
         File file = temporary.newFile("manifest-candidate.zip");
         try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
             put(zip, "manifest.json", manifest.getBytes(StandardCharsets.UTF_8));
-            put(zip, "META-INF/syntax/publisher.json", "{}".getBytes(StandardCharsets.UTF_8));
+            put(zip, "META-INF/syntax/publisher.json", publisher.getBytes(StandardCharsets.UTF_8));
             put(zip, "META-INF/syntax/publisher.sig", new byte[64]);
             if (payloadName != null) put(zip, payloadName, payload);
         }
         return file;
+    }
+
+    private String publisherJson(String manifest, byte[] payload) throws Exception {
+        String inventory = "[{\"path\":\"plugin/main.js\",\"sha256\":\""
+                + sha256(payload) + "\",\"size\":" + payload.length + "}]";
+        return "{"
+            + "\"format\":\"syntax-publisher-statement/1\","
+            + "\"pluginId\":\"com.example.plugin\","
+            + "\"pluginVersion\":\"1.0.0\","
+            + "\"publisherId\":\"com.example.publisher\","
+            + "\"manifestSha256\":\"" + sha256(manifest.getBytes(StandardCharsets.UTF_8)) + "\","
+            + "\"payloadInventorySha256\":\"" + sha256(inventory.getBytes(StandardCharsets.UTF_8)) + "\","
+            + "\"packageFormat\":\"syntax-plugin-zip/1\","
+            + "\"keyId\":\"test-key-not-trusted\","
+            + "\"createdAt\":\"2026-12-26T00:00:00Z\","
+            + "\"signatureAlgorithm\":\"Ed25519\"}";
     }
 
     private File packageFile(String payloadName, byte[] payload) throws Exception {
