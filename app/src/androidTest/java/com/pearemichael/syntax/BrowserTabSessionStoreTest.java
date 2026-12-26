@@ -25,18 +25,31 @@ public final class BrowserTabSessionStoreTest {
     private Context context;
     private SharedPreferences preferences;
     private BrowserTabSessionStore store;
+    private boolean hadTabs;
+    private String originalTabs;
+    private boolean hadSelectedTab;
+    private int originalSelectedTab;
 
     @Before
     public void setUp() {
         context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        preferences.edit().clear().commit();
+        hadTabs = preferences.contains("open_tabs");
+        originalTabs = preferences.getString("open_tabs", null);
+        hadSelectedTab = preferences.contains("selected_tab");
+        originalSelectedTab = preferences.getInt("selected_tab", 0);
+        preferences.edit().remove("open_tabs").remove("selected_tab").commit();
         store = new BrowserTabSessionStore(context);
     }
 
     @After
     public void tearDown() {
-        preferences.edit().clear().commit();
+        SharedPreferences.Editor editor = preferences.edit();
+        if (hadTabs) editor.putString("open_tabs", originalTabs);
+        else editor.remove("open_tabs");
+        if (hadSelectedTab) editor.putInt("selected_tab", originalSelectedTab);
+        else editor.remove("selected_tab");
+        editor.commit();
     }
 
     @Test
