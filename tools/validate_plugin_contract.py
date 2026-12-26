@@ -257,16 +257,16 @@ def main() -> int:
             print(f"PASS positive fixture: {name}")
 
         for name in negatives:
-            instance = load_json(f"contracts/fixtures/{name}")
-            family = schema_for_fixture(name)
+            instance = load_json(name)
+            family = schema_for_fixture(Path(name).name)
             errors = schema_errors(validators[family], instance)
             if not errors:
                 raise ContractError(f"negative schema fixture unexpectedly passed: {name}")
             print(f"PASS expected schema rejection: {name}")
 
         for name in semantic_negatives:
-            instance = load_json(f"contracts/fixtures/{name}")
-            family = schema_for_fixture(name)
+            instance = load_json(name)
+            family = schema_for_fixture(Path(name).name)
             errors = schema_errors(validators[family], instance)
             if errors:
                 raise ContractError(
