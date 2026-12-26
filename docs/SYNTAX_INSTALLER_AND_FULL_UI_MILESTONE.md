@@ -817,3 +817,14 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - The test is source-compiled, not runtime-executed. No emulator, phone test or APK assembly was performed. No production source or layout resources changed; both approved layouts remain unchanged.
 - Progress estimates remain unchanged pending runtime acceptance: overall SYNTAX 0.2.3 **66%**; Installer/updater **83%**; installer lifecycle acceptance **45%**; installer regression coverage **96%**; automated verification **93%**. CI source compilation does not establish runtime behaviour.
 - No APK build/signing, merge, release, publication or deployment was performed.
+
+
+## Fast Execution checkpoint — documentation validation confirmed, 26 December 2026
+
+- Recovered the live pull request and branch before continuing: PR #19 remains open and draft, targeting `feature/installer-full-ui-milestone`; no merge was performed.
+- Current branch head before this checkpoint: `1f85a0a6483be4e7457c7e109e27a247e68236aa`.
+- The milestone document at this branch head was read back and its blob SHA verified as `4a291ed04f6dacfb2a4cd539052379d15b44a8ea`.
+- The documentation commit's no-emulator workflow [run 51886363266](https://github.com/PeareMichael/Syntax/actions/runs/51886363266) completed successfully on the exact head SHA. Job `unit-tests` passed; SDK platform-only setup, Gradle Wrapper checksum verification, JVM unit tests, and Android instrumentation-source compilation all succeeded.
+- The workflow does not execute Android instrumentation tests, assemble APKs, or run emulator/device tests. The successful result confirms JVM tests and instrumentation-source compilation only.
+- Both approved browser and Installer & Updates layouts remain unchanged. No APK build/assembly, signing, emulator/phone test, merge, release, publication or deployment was performed.
+- Remaining dependency gates are unchanged: runtime instrumentation/device acceptance, rendered visual/accessibility acceptance, and a compatible production PMS host integration. The owner's Galaxy A14 test remains pending a separately approved APK build.
