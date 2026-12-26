@@ -64,7 +64,8 @@ public final class BrowserTabSessionStore {
         JSONArray urls = new JSONArray();
         int count = 0;
         int normalizedSelected = -1;
-        for (int i = 0; i < inputUrls.size() && count < MAX_TABS; i++) {
+        for (int i = 0; i < inputUrls.size(); i++) {
+            if (count >= MAX_TABS) break;
             String normalized = BrowserAddressResolver.resolveWebAddress(inputUrls.get(i));
             if (normalized == null) continue;
             urls.put(normalized);
