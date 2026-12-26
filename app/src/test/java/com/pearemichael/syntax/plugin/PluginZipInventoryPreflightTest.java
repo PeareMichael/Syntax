@@ -5,7 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
-import java.io.FileOutputStream;
+import java.io.FileOutputStream;\nimport java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Collections;
@@ -79,6 +79,72 @@ public class PluginZipInventoryPreflightTest {
 
         assertFalse(result.valid);
         assertEquals("unsafe-entry-path", result.reason);
+    }
+
+
+    @Test public void strictInspectorAcceptsMatchingArchiveStructureAndInventory() throws Exception {
+        byte[] payload = "strict-payload".getBytes(StandardCharsets.UTF_8);
+        File archive = packageFile("plugin/main.js", payload);
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                        payload.length, sha256(payload)));
+
+        PluginStrictZipArchiveInspector.Result result =
+                PluginStrictZipArchiveInspector.inspect(archive, expected);
+
+        assertTrue(result.valid);
+        assertEquals("strict-zip-structure-and-inventory-valid-not-admitted", result.reason);
+        assertEquals(1, result.payloadFiles);
+    }
+
+    @Test public void strictInspectorRejectsPayloadDigestMismatch() throws Exception {
+        byte[] payload = "actual".getBytes(StandardCharsets.UTF_8);
+        File archive = packageFile("plugin/main.js", payload);
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                        payload.length, sha256("different".getBytes(StandardCharsets.UTF_8))));
+
+        PluginStrictZipArchiveInspector.Result result =
+                PluginStrictZipArchiveInspector.inspect(archive, expected);
+
+        assertFalse(result.valid);
+        assertEquals("payload-digest-mismatch", result.reason);
+    }
+
+    @Test public void strictInspectorRejectsPrependedData() throws Exception {
+        File archive = packageFile("plugin/main.js", new byte[] {1});
+        byte[] original = java.nio.file.Files.readAllBytes(archive.toPath());
+        try (FileOutputStream out = new FileOutputStream(archive)) {
+            out.write(new byte[] {9, 8, 7});
+            out.write(original);
+        }
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                        1, sha256(new byte[] {1})));
+
+        PluginStrictZipArchiveInspector.Result result =
+                PluginStrictZipArchiveInspector.inspect(archive, expected);
+
+        assertFalse(result.valid);
+        assertEquals("overlapping-or-unreferenced-local-data", result.reason);
+    }
+
+    @Test public void strictInspectorRejectsCorruptCentralDirectory() throws Exception {
+        File archive = packageFile("plugin/main.js", new byte[] {1});
+        try (RandomAccessFile file = new RandomAccessFile(archive, "rw")) {
+            long central = -1;
+            for (long i = 0; i < file.length() - 4; i++) {
+                file.seek(i);
+                if (file.readInt() == 0x504b0102) { central = i; break; }
+            }
+            if (central < 0) throw new AssertionError("central directory not found");
+            file.seek(central);
+            file.write(new byte[] {0, 0, 0, 0});
+        }
+        PluginStrictZipArchiveInspector.Result result =
+                PluginStrictZipArchiveInspector.inspect(archive, Collections.emptyMap());
+
+        assertFalse(result.valid);
     }
 
     private File packageFile(String payloadName, byte[] payload) throws Exception {
