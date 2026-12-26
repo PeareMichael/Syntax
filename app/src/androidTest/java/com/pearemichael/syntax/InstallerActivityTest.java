@@ -554,6 +554,17 @@ public final class InstallerActivityTest {
             });
             assertTrue("Cancellation should be accepted through the recreated dashboard control",
                 session.isCancelRequested());
+            instrumentation.waitForIdleSync();
+            instrumentation.runOnMainSync(() -> {
+                View recreatedRoot = cancellationActivity.findViewById(android.R.id.content);
+                TextView updatedCancelControl = findText(recreatedRoot, "Cancel download");
+                assertNotNull("Recreated dashboard should retain its cancellation control", updatedCancelControl);
+                assertFalse("Cancel control should disable after cancellation is accepted",
+                    updatedCancelControl.isEnabled());
+                TextView cancellationStatus = findText(recreatedRoot, "Cancelling download safely…");
+                assertNotNull("Dashboard should announce that cancellation is in progress",
+                    cancellationStatus);
+            });
             allowOperationToReturn.countDown();
             long deadline = System.currentTimeMillis() + 10000L;
             while (!session.isFinished() && System.currentTimeMillis() < deadline) {
