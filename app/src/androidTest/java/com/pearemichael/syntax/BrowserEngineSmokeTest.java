@@ -137,6 +137,18 @@ public final class BrowserEngineSmokeTest {
             actualWidth >= minimum);
     }
 
+    private static void assertAccessibleBrowserControl(View view, String label) {
+        assertNotNull(label + " should expose a control view", view);
+        assertTrue(label + " should be visible", view.isShown());
+        assertTrue(label + " should be enabled", view.isEnabled());
+        assertTrue(label + " should be clickable", view.isClickable());
+        assertTrue(label + " should be keyboard/accessibility focusable", view.isFocusable());
+        CharSequence description = view.getContentDescription();
+        assertNotNull(label + " should expose an accessibility description", description);
+        assertTrue(label + " accessibility description should not be blank",
+            description.toString().trim().length() > 0);
+    }
+
     @Test
     public void appWebViewUsesRestrictedSettingsAndRendersLocalPage() throws Exception {
         android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
@@ -271,14 +283,18 @@ public final class BrowserEngineSmokeTest {
             instrumentation.runOnMainSync(() -> {
                 try {
                     View root = launched.findViewById(android.R.id.content);
-                    assertMinimumTouchTarget(context,
-                        findViewByDescription(root, "More browser options"), "Browser menu");
-                    assertMinimumTouchTarget(context,
-                        findViewByDescription(root, "Show open tabs"), "Open tabs");
-                    assertMinimumTouchTarget(context,
-                        findViewByDescription(root, "Open a new tab"), "New tab");
-                    assertMinimumTouchTarget(context,
-                        findViewByDescription(root, "Search or enter website"), "Address/search field");
+                    View menu = findViewByDescription(root, "More browser options");
+                    View tabs = findViewByDescription(root, "Show open tabs");
+                    View newTab = findViewByDescription(root, "Open a new tab");
+                    View address = findViewByDescription(root, "Search or enter website");
+                    assertMinimumTouchTarget(context, menu, "Browser menu");
+                    assertMinimumTouchTarget(context, tabs, "Open tabs");
+                    assertMinimumTouchTarget(context, newTab, "New tab");
+                    assertMinimumTouchTarget(context, address, "Address/search field");
+                    assertAccessibleBrowserControl(menu, "Browser menu");
+                    assertAccessibleBrowserControl(tabs, "Open tabs");
+                    assertAccessibleBrowserControl(newTab, "New tab");
+                    assertAccessibleBrowserControl(address, "Address/search field");
                 } catch (Throwable failure) {
                     uiFailure.set(failure);
                 }
