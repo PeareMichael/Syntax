@@ -2,8 +2,8 @@
 
 **Status:** Source implementation and no-emulator validation passing; rendered UI and owner-run device acceptance remain open.  
 **Working branch:** `fix/installer-retained-state-lifecycle`  
-**Latest passing source/test checkpoint:** `471dbc77730b86ae87bf0ba59322c36bf190a7be`  
-**Latest documentation checkpoint:** `7b4cfc5bbdd611f42f191fd78182831e4e563605`  
+**Latest passing source/test checkpoint:** `349018ae4b078ef7660059fe0b05d17b7ccec63f`  
+**Latest documentation checkpoint:** `916252b2ae1987c356d3a69e09140eb6edb9575f`  
 **Pull request:** [#19 — draft, open, unmerged](https://github.com/PeareMichael/Syntax/pull/19)  
 **Device 1:** Host-app updater, installer experience and full-app theme  
 **Device 2:** Independent Plugin Management System (PMS) SDK/contract workstream
@@ -1193,6 +1193,6 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Latest source/test head `349018ae4b078ef7660059fe0b05d17b7ccec63f` was validated by Android no-emulator workflow [run 51994351537](https://github.com/PeareMichael/Syntax/actions/runs/51994351537): Android SDK platform-only setup passed; Gradle wrapper checksum passed; JVM unit tests passed; Android instrumentation test sources compiled; report upload and cleanup passed. No emulator, instrumentation runtime execution or APK assembly was performed.
 - The same head's plugin contract validation [run 51994351461](https://github.com/PeareMichael/Syntax/actions/runs/51994351461) passed Draft 2020-12 semantic/schema validation and the independent Ajv cross-check.
 - The earlier Android run `51994162530` was cancelled during Gradle cache setup and its retry was also cancelled before tests; neither is counted as successful. The completed passing run `51994351537` supersedes those attempts for the current source/test head.
-- Documentation commit for this record: pending final branch read-back; no source/test changes are included in this documentation-only commit.
+- Documentation commit for this record: `916252b2ae1987c356d3a69e09140eb6edb9575f`; milestone document read-back blob `cfbc71a652bac82c6bac379ecb96d07ba0d59d4a` verified from the active branch. This is documentation-only; no source/test changes are included.
 - Progress remains evidence-conservative: overall SYNTAX 0.2.3 66%; Installer/updater 83%; lifecycle acceptance 45%; installer regression coverage 96%; automated verification 95%; runtime acceptance 0%; owner-run phone validation pending.
 - Android instrumentation sources compile, but the instrumentation tests themselves have not been executed. TalkBack and physical-device acceptance remain unverified. No APK assembly, emulator/device test, signing, merge, release, publication or deployment occurred.
