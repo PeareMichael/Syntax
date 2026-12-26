@@ -614,6 +614,51 @@ public final class BrowserEngineSmokeTest {
     }
 
     @Test
+    public void browserDownloadStoreRecoversFromWrongTypedDownloadIdsPreference() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences preferences = context.getSharedPreferences(
+            "syntax_browser_preferences", Context.MODE_PRIVATE);
+        String key = "browser_download_ids";
+        boolean hadOriginal = preferences.contains(key);
+        Object original = preferences.getAll().get(key);
+        try {
+            assertTrue("Wrong-typed download metadata should be written for the recovery test",
+                preferences.edit().putInt(key, 42).commit());
+            BrowserDownloadStore store = new BrowserDownloadStore(context);
+            java.lang.reflect.Method readIds = BrowserDownloadStore.class.getDeclaredMethod("readIds");
+            readIds.setAccessible(true);
+            java.util.List<?> ids = (java.util.List<?>) readIds.invoke(store);
+            assertTrue("Wrong-typed download tracking metadata should fail closed",
+                ids.isEmpty());
+        } finally {
+            SharedPreferences.Editor restore = preferences.edit();
+            if (!hadOriginal) {
+                restore.remove(key);
+            } else if (original instanceof String) {
+                restore.putString(key, (String) original);
+            } else if (original instanceof Integer) {
+                restore.putInt(key, (Integer) original);
+            } else if (original instanceof Long) {
+                restore.putLong(key, (Long) original);
+            } else if (original instanceof Float) {
+                restore.putFloat(key, (Float) original);
+            } else if (original instanceof Boolean) {
+                restore.putBoolean(key, (Boolean) original);
+            } else if (original instanceof java.util.Set<?>) {
+                java.util.Set<String> values = new java.util.HashSet<>();
+                for (Object value : (java.util.Set<?>) original) {
+                    if (value instanceof String) values.add((String) value);
+                }
+                restore.putStringSet(key, values);
+            } else {
+                restore.remove(key);
+            }
+            assertTrue("Original download tracking metadata should be restored",
+                restore.commit());
+        }
+    }
+
+    @Test
     public void downloadFileNamesAreSanitizedAndBounded() {
         assertEquals("_report_.pdf", BrowserDownloadStore.sanitizeFileName("../report?.pdf"));
         assertEquals("folder_file.txt", BrowserDownloadStore.sanitizeFileName("folder\\file.txt"));
