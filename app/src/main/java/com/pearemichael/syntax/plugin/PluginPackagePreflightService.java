@@ -32,7 +32,8 @@ public final class PluginPackagePreflightService {
      * Still preflight only; it does not establish publisher trust or consent.
      */
     private Result inspectManifestBacked(File archive, PluginPackageDescriptor descriptor,
-            PluginRecord record, Map<String, Integer> supportedCapabilities, String hostApiVersion) {
+            PluginRecord record, Map<String, Integer> supportedCapabilities, String hostApiVersion,
+            PluginPublisherTrustStore trustStore) {
         if (archive == null || descriptor == null || record == null || supportedCapabilities == null) {
             return new Result(false, "missing-input");
         }
@@ -57,11 +58,22 @@ public final class PluginPackagePreflightService {
             PluginPublisherStatementValidator.Result publisher =
                     PluginPublisherStatementValidator.validate(publisherBytes, manifestBytes, manifest);
             if (!publisher.valid) return new Result(false, publisher.reason);
+            boolean signatureTrusted = false;
+            if (trustStore != null) {
+                byte[] signatureBytes = readUniqueEntry(archive, "META-INF/syntax/publisher.sig", 64);
+                if (signatureBytes == null) return new Result(false, "publisher-signature-entry-invalid");
+                PluginPublisherSignatureVerifier.Result signature =
+                        PluginPublisherSignatureVerifier.verifyWithTrustStore(publisherBytes,
+                                signatureBytes, manifest.publisherId, trustStore);
+                if (!signature.valid) return new Result(false, signature.reason);
+                signatureTrusted = true;
+            }
             PluginStrictZipArchiveInspector.Result zip =
                     PluginStrictZipArchiveInspector.inspect(archive, manifest.inventory);
             if (!zip.valid) return new Result(false, zip.reason);
-            return new Result(true,
-                    "manifest-and-publisher-statement-bound-pending-signature-verification-and-trust");
+            return new Result(true, signatureTrusted
+                    ? "publisher-signature-valid-user-consent-required"
+                    : "manifest-and-publisher-statement-bound-pending-signature-verification-and-trust");
         } catch (IOException invalid) {
             return new Result(false, "package-read-failed");
         }
@@ -75,6 +87,24 @@ public final class PluginPackagePreflightService {
     public Result inspectManifestBackedFromPrivateStaging(File source, File stagingDirectory,
             PluginPackageDescriptor descriptor, PluginRecord record,
             Map<String, Integer> supportedCapabilities, String hostApiVersion) {
+        return stageAndInspect(source, stagingDirectory, descriptor, record,
+                supportedCapabilities, hostApiVersion, null);
+    }
+
+    /** Same immutable-copy flow, additionally requiring an active host-enrolled publisher key. */
+    public Result inspectManifestBackedWithTrustFromPrivateStaging(File source, File stagingDirectory,
+            PluginPackageDescriptor descriptor, PluginRecord record,
+            Map<String, Integer> supportedCapabilities, String hostApiVersion,
+            PluginPublisherTrustStore trustStore) {
+        if (trustStore == null) return new Result(false, "publisher-trust-store-unavailable");
+        return stageAndInspect(source, stagingDirectory, descriptor, record,
+                supportedCapabilities, hostApiVersion, trustStore);
+    }
+
+    private Result stageAndInspect(File source, File stagingDirectory,
+            PluginPackageDescriptor descriptor, PluginRecord record,
+            Map<String, Integer> supportedCapabilities, String hostApiVersion,
+            PluginPublisherTrustStore trustStore) {
         if (source == null || stagingDirectory == null || descriptor == null || record == null
                 || supportedCapabilities == null) return new Result(false, "missing-input");
         if (!stagingDirectory.isDirectory() || !stagingDirectory.canWrite()
@@ -122,7 +152,7 @@ public final class PluginPackagePreflightService {
                     result = new Result(false, "package-size-or-file-invalid");
                 } else {
                     result = inspectManifestBacked(staged, descriptor, record,
-                            supportedCapabilities, hostApiVersion);
+                            supportedCapabilities, hostApiVersion, trustStore);
                 }
             }
         } catch (IOException | SecurityException failure) {
