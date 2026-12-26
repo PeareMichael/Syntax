@@ -48,7 +48,12 @@ public final class BrowserTabSessionStore {
             // A damaged session is discarded safely; bookmarks and history are unaffected.
         }
         if (urls.isEmpty()) urls.add(fallback);
-        int selected = preferences.getInt(KEY_SELECTED, 0);
+        int selected = 0;
+        try {
+            selected = preferences.getInt(KEY_SELECTED, 0);
+        } catch (ClassCastException ignored) {
+            // A damaged selection value must not prevent safe URL-session recovery.
+        }
         selected = Math.max(0, Math.min(selected, urls.size() - 1));
         return new Session(urls, selected);
     }
