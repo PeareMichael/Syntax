@@ -24,6 +24,18 @@ class ProtocolSimulatorTest {
         int size() { return pending.size(); }
     }
 
+    @Test void pinnedDiagnosticsRequestAndResponseFixturesCorrelate() {
+        var request = PinnedContract.json("contracts/fixtures/protocol.request-diagnostics-report.json");
+        var response = PinnedContract.json("contracts/fixtures/protocol.response-diagnostics-report.json");
+        assertEquals(request.path("id").asText(), response.path("id").asText());
+        assertEquals("diagnostics.report.present", request.path("method").asText());
+        assertEquals("accepted", response.at("/result/presentation").asText());
+        Pending broker = new Pending();
+        broker.send(new Request("fixture-session", request.path("id").asText(), request.path("method").asText()));
+        broker.accept(new Response("fixture-session", response.path("id").asText(), request.path("method").asText()));
+        assertEquals(0, broker.size());
+    }
+
     @Test void correlatesIdMethodAndSessionAndConsumesExactlyOnce() {
         Pending broker = new Pending();
         broker.send(new Request("session-A", "r-1", "diagnostics.report.present"));
