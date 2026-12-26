@@ -2,7 +2,7 @@
 
 **Status:** Phase 1 pre-APK work closed against the documented checklist; Phase 2 runtime/device acceptance awaits an explicitly approved APK build and owner testing.  
 **Working branch:** `fix/installer-retained-state-lifecycle`  
-**Latest verified source/test checkpoint:** `43ab1ff7704232298c1808aeeb53fc9814e6742e` (Android no-emulator CI run `52004929956` and plugin contract validation run `52004929954` both passed).  
+**Latest verified source/test checkpoint:** `43ab1ff7704232298c1808aeeb53fc9814e6742e` (Android no-emulator CI run `52009280108` and plugin contract validation run `52009280109` both passed on documentation head `4279f1a2317a785691188a2d4375fa372391dc54`; source/test commit `43ab1ff` remains unchanged).  
 **Latest documentation checkpoint:** current branch head; verified by GitHub read-back after each update.  
 **Pull request:** [#19 — draft, open, unmerged](https://github.com/PeareMichael/Syntax/pull/19)  
 **Device 1:** Host-app updater, installer experience and full-app theme  
@@ -1390,3 +1390,29 @@ Do not run emulator tests. Do not claim a check passed until the owner records i
 ### Explicit boundaries retained
 
 No APK build/assembly/signing was started or authorised by this checkpoint. No emulator or physical-device testing, merge, release, publication or deployment occurred. Both approved layouts remain locked. Device 2 remains separate and paused. PR #19 remains draft/open/unmerged.
+
+
+## SPEED DEVELOPMENT — CI completion and latest state refresh (26 December 2026, 21:12 UTC)
+
+### Latest authoritative read-back
+
+- Device 1 branch `fix/installer-retained-state-lifecycle` points to `4279f1a2317a785691188a2d4375fa372391dc54`.
+- PR #19 head matches that exact commit; PR #19 remains open, draft and unmerged, targeting `feature/installer-full-ui-milestone`.
+- The commit range from source/test checkpoint `43ab1ff7704232298c1808aeeb53fc9814e6742e` to the current branch head contains documentation-only changes to this milestone record; no production source, dependencies, workflow, settings or build files changed.
+
+### CI completion on latest branch head
+
+- Android no-emulator workflow [run 52009280108](https://github.com/PeareMichael/Syntax/actions/runs/52009280108): **success**. SDK platform-only setup, Gradle Wrapper checksum verification, JVM unit tests and Android instrumentation test-source compilation all completed successfully. No APK assembly and no emulator were run.
+- Plugin contract validation [run 52009280109](https://github.com/PeareMichael/Syntax/actions/runs/52009280109): **success**. Draft 2020-12 schema/semantic validation and independent Ajv cross-check completed successfully.
+- Both workflow runs are tied to the documentation-only head `4279f1a2317a785691188a2d4375fa372391dc54`, whose source/test tree is unchanged from the verified source checkpoint `43ab1ff7704232298c1808aeeb53fc9814e6742e`.
+
+### Refreshed progress
+
+- Phase 1 pre-APK: **100%** — all defined pre-APK checklist items complete; both latest CI workflows passed.
+- Phase 2 post-APK: **0%** — APK production and owner-run runtime/device validation remain unstarted.
+- Overall: **50%** — equal weighting of the two defined phases.
+- No newly evidenced defect or outstanding pre-APK acceptance task was found in this refresh. No source change was warranted.
+
+### Boundaries confirmed again
+
+No APK build/assembly/signing, emulator test, physical-device test, PR merge, release, publication or deployment occurred. Device 2 remains separate and paused. Both approved layouts and existing signing/publisher trust boundaries remain unchanged.
