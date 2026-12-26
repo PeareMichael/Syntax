@@ -51,6 +51,8 @@ class ContractSchemaFixtureTest {
         assertEquals("0.2.0-draft", index.path("contractVersion").asText());
         assertEquals("syntax.plugin/1", index.path("protocol").asText());
         assertEquals("1.1.0", descriptor.path("hostApi").path("version").asText());
+        assertEquals("1.1.0-draft", descriptor.path("capabilityCatalogue").path("version").asText());
+        assertEquals(descriptor.path("capabilityCatalogue").path("version").asText(), catalogue.path("version").asText());
     }
 
     @Test void catalogueSchemaAndExactMethodParity() {
@@ -115,7 +117,12 @@ class ContractSchemaFixtureTest {
             String minimum = value.at("/hostApi/minimum").asText();
             String maximum = value.at("/hostApi/maximumExclusive").asText();
             if (compareSemver(minimum, maximum) >= 0) semanticErrors.add("invalid host API range");
-            assertFalse(semanticErrors.isEmpty(), path + " unexpectedly passed semantic checks");
+            String expectedReason = path.contains("duplicate-capability-id") ? "duplicate capability ID"
+                : path.contains("invalid-api-range") ? "invalid host API range"
+                : path.contains("entry-not-in-inventory") ? "entrypoint not in inventory" : null;
+            assertNotNull(expectedReason, "unrecognised semantic fixture " + path);
+            assertTrue(semanticErrors.contains(expectedReason),
+                path + " did not fail for its intended semantic reason; observed " + semanticErrors);
         }
     }
 
@@ -152,6 +159,13 @@ class ContractSchemaFixtureTest {
     @Test void diagnosticsRequestAndResponseFixturesAreMinimal() {
         JsonNode request = PinnedContract.json("contracts/fixtures/protocol.request-diagnostics-report.json");
         JsonNode response = PinnedContract.json("contracts/fixtures/protocol.response-diagnostics-report.json");
+        assertTrue(protocol.validate(request).isEmpty(), "pinned diagnostics request must satisfy protocol schema");
+        var extraParameter = request.deepCopy();
+        extraParameter.with("params").put("unexpected", true);
+        assertFalse(protocol.validate(extraParameter).isEmpty(), "diagnostics request must reject unknown parameters");
+        var unsupportedLevel = request.deepCopy();
+        unsupportedLevel.with("params").put("detailLevel", "full");
+        assertFalse(protocol.validate(unsupportedLevel).isEmpty(), "diagnostics detail level must be constrained");
         assertEquals("diagnostics.report.present", request.path("method").asText());
         assertTrue(Set.of("overview", "detailed").contains(request.at("/params/detailLevel").asText()));
         assertEquals(Set.of("protocol", "type", "id", "ok", "result"),
