@@ -1,0 +1,129 @@
+package com.pearemichael.syntax;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+@RunWith(AndroidJUnit4.class)
+public final class BrowserTabSessionStoreTest {
+    private static final String PREFS = "syntax_browser_preferences";
+    private Context context;
+    private SharedPreferences preferences;
+    private BrowserTabSessionStore store;
+
+    @Before
+    public void setUp() {
+        context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        preferences.edit().clear().commit();
+        store = new BrowserTabSessionStore(context);
+    }
+
+    @After
+    public void tearDown() {
+        preferences.edit().clear().commit();
+    }
+
+    @Test
+    public void saveAndLoadPreservesUrlsAndSelectedTab() {
+        List<String> urls = Arrays.asList(
+            "https://example.com/one",
+            "https://example.org/two"
+        );
+
+        assertTrue(store.save(urls, 1));
+
+        BrowserTabSessionStore.Session restored = store.load("https://fallback.example");
+        assertEquals(urls, restored.urls);
+        assertEquals(1, restored.selectedIndex);
+    }
+
+    @Test
+    public void loadDiscardsMalformedSessionAndUsesFallback() {
+        preferences.edit().putString("open_tabs", "{not-json")
+            .putInt("selected_tab", 7).commit();
+
+        BrowserTabSessionStore.Session restored = store.load("https://fallback.example");
+
+        assertEquals(Arrays.asList("https://fallback.example"), restored.urls);
+        assertEquals(0, restored.selectedIndex);
+    }
+
+    @Test
+    public void loadFiltersNonWebUrlsAndClampsSelectedIndex() {
+        preferences.edit()
+            .putString("open_tabs",
+                "[\"javascript:alert(1)\",\"https://valid.example/page\"]")
+            .putInt("selected_tab", 9)
+            .commit();
+
+        BrowserTabSessionStore.Session restored = store.load("https://fallback.example");
+
+        assertEquals(Arrays.asList("https://valid.example/page"), restored.urls);
+        assertEquals(0, restored.selectedIndex);
+    }
+
+    @Test
+    public void loadCapsRestoredTabsAtMaximumAndClampsSelection() {
+        List<String> urls = new ArrayList<>();
+        for (int i = 0; i < BrowserTabSessionStore.MAX_TABS + 2; i++) {
+            urls.add("\"https://tab" + i + ".example\"");
+        }
+        preferences.edit().putString("open_tabs", "[" + join(urls) + "]")
+            .putInt("selected_tab", BrowserTabSessionStore.MAX_TABS + 1)
+            .commit();
+
+        BrowserTabSessionStore.Session restored = store.load("https://fallback.example");
+
+        assertEquals(BrowserTabSessionStore.MAX_TABS, restored.urls.size());
+        assertEquals(BrowserTabSessionStore.MAX_TABS - 1, restored.selectedIndex);
+        assertEquals("https://tab7.example", restored.urls.get(7));
+    }
+
+    @Test
+    public void saveFiltersInvalidUrlsAndRemapsSelectedIndex() {
+        List<String> urls = Arrays.asList(
+            "javascript:alert(1)",
+            "https://first.example",
+            "https://selected.example"
+        );
+
+        assertTrue(store.save(urls, 2));
+
+        BrowserTabSessionStore.Session restored = store.load("https://fallback.example");
+        assertEquals(Arrays.asList(
+            "https://first.example",
+            "https://selected.example"
+        ), restored.urls);
+        assertEquals(1, restored.selectedIndex);
+    }
+
+    @Test
+    public void saveRejectsSessionsWithoutAnyValidWebUrl() {
+        assertFalse(store.save(Arrays.asList("javascript:alert(1)", "file:///etc/passwd"), 0));
+    }
+
+    private static String join(List<String> quotedValues) {
+        StringBuilder result = new StringBuilder();
+        for (String value : quotedValues) {
+            if (result.length() > 0) result.append(',');
+            result.append(value);
+        }
+        return result.toString();
+    }
+}
