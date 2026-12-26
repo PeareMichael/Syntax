@@ -699,6 +699,19 @@ public final class BrowserEngineSmokeTest {
                 mistyped.urls.size());
             assertEquals("Fallback selection should be valid", 0, mistyped.selectedIndex);
 
+            assertTrue("Mixed-type JSON entries should be stored for recovery",
+                preferences.edit().putString("open_tabs",
+                    "[\\"https://first.example/\\",123,null,{},\\"https://second.example/\\"]")
+                    .putInt("selected_tab", 4).commit());
+            BrowserTabSessionStore.Session mixedTypes = store.load("https://fallback.example/");
+            assertEquals("Only string URL entries should be restored", 2, mixedTypes.urls.size());
+            assertEquals("First string URL should be retained",
+                "https://first.example/", mixedTypes.urls.get(0));
+            assertEquals("Second string URL should be retained",
+                "https://second.example/", mixedTypes.urls.get(1));
+            assertEquals("Selection should clamp after non-string entries are discarded",
+                1, mixedTypes.selectedIndex);
+
             assertTrue("Valid tab list with invalid selection should be stored",
                 preferences.edit().putString("open_tabs",
                     "[\"https://first.example/\",\"https://second.example/\"]")
