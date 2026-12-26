@@ -171,6 +171,84 @@ public class PluginZipInventoryPreflightTest {
         assertEquals("structure-valid-pending-manifest-trust-and-user-consent", result.reason);
     }
 
+
+    @Test public void manifestBackedPreflightDerivesInventoryAndNeverAdmits() throws Exception {
+        byte[] payload = "manifest-bound".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        File archive = packageFileWithManifest(manifest, "plugin/main.js", payload);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0", sha256(java.nio.file.Files.readAllBytes(archive.toPath())),
+                archive.length());
+
+        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
+                .inspectManifestBacked(archive, descriptor, record, Collections.emptyMap(), "1.0.0");
+
+        assertTrue(result.structurallyValid);
+        assertFalse(result.admitted);
+        assertEquals("manifest-and-structure-valid-pending-publisher-trust-and-user-consent", result.reason);
+    }
+
+    @Test public void manifestValidatorRejectsDuplicateJsonKeys() throws Exception {
+        byte[] payload = "duplicate".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload).replace("\"manifestVersion\":1,",
+                "\"manifestVersion\":1,\"manifestVersion\":1,");
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+
+        PluginPackageManifestValidator.Result result = PluginPackageManifestValidator.validate(
+                manifest.getBytes(StandardCharsets.UTF_8), record, Collections.emptyMap(), "1.0.0");
+
+        assertFalse(result.valid);
+    }
+
+    @Test public void manifestValidatorRejectsHostApiOutsideCurrentContract() throws Exception {
+        byte[] payload = "compatibility".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload).replace("\"minimum\":\"1.0.0\"",
+                "\"minimum\":\"1.1.0\"");
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+
+        PluginPackageManifestValidator.Result result = PluginPackageManifestValidator.validate(
+                manifest.getBytes(StandardCharsets.UTF_8), record, Collections.emptyMap(), "1.0.0");
+
+        assertFalse(result.valid);
+        assertEquals("host-api-incompatible", result.reason);
+    }
+
+    private String manifestJson(byte[] payload) throws Exception {
+        return "{"
+            + "\"manifestVersion\":1,"
+            + "\"id\":\"com.example.plugin\","
+            + "\"version\":\"1.0.0\","
+            + "\"name\":\"Example plugin\","
+            + "\"description\":\"A test plugin\","
+            + "\"publisher\":{\"id\":\"com.example.publisher\",\"displayName\":\"Example publisher\"},"
+            + "\"entry\":\"plugin/main.js\","
+            + "\"runtime\":{\"name\":\"syntax-js-sandbox\",\"version\":\"1\"},"
+            + "\"hostApi\":{\"minimum\":\"1.0.0\",\"maximumExclusive\":\"2.0.0\"},"
+            + "\"requestedCapabilities\":[],\"dependencies\":[],"
+            + "\"files\":[{\"path\":\"plugin/main.js\",\"size\":" + payload.length
+            + ",\"sha256\":\"" + sha256(payload) + "\"}],"
+            + "\"dataSchemaVersion\":1}";
+    }
+
+    private File packageFileWithManifest(String manifest, String payloadName, byte[] payload)
+            throws Exception {
+        File file = temporary.newFile("manifest-candidate.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
+            put(zip, "manifest.json", manifest.getBytes(StandardCharsets.UTF_8));
+            put(zip, "META-INF/syntax/publisher.json", "{}".getBytes(StandardCharsets.UTF_8));
+            put(zip, "META-INF/syntax/publisher.sig", new byte[64]);
+            if (payloadName != null) put(zip, payloadName, payload);
+        }
+        return file;
+    }
+
     private File packageFile(String payloadName, byte[] payload) throws Exception {
         File file = temporary.newFile("candidate.zip");
         try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
