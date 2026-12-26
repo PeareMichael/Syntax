@@ -56,7 +56,7 @@ public final class PluginPackagePreflightService {
      * validates host API/capability compatibility, then runs the independent ZIP byte inspector.
      * Still preflight only; it does not establish publisher trust or consent.
      */
-    public Result inspectManifestBacked(File archive, PluginPackageDescriptor descriptor,
+    private Result inspectManifestBacked(File archive, PluginPackageDescriptor descriptor,
             PluginRecord record, Map<String, Integer> supportedCapabilities, String hostApiVersion) {
         if (archive == null || descriptor == null || record == null || supportedCapabilities == null) {
             return new Result(false, "missing-input");
