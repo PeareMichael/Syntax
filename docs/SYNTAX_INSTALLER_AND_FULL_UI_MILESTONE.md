@@ -2,8 +2,8 @@
 
 **Status:** Source implementation and no-emulator validation passing; rendered UI and owner-run device acceptance remain open.  
 **Working branch:** `fix/installer-retained-state-lifecycle`  
-**Latest passing source/test checkpoint:** `349018ae4b078ef7660059fe0b05d17b7ccec63f`  
-**Latest documentation checkpoint:** `916252b2ae1987c356d3a69e09140eb6edb9575f`  
+**Latest verified source/test checkpoint:** `a1d2d4814752e6186dd3b32be53e85e4a96daeda` (contract validation passed; Android no-emulator workflow was still running at this checkpoint).  
+**Latest documentation checkpoint:** `a1d2d4814752e6186dd3b32be53e85e4a96daeda`.  
 **Pull request:** [#19 — draft, open, unmerged](https://github.com/PeareMichael/Syntax/pull/19)  
 **Device 1:** Host-app updater, installer experience and full-app theme  
 **Device 2:** Independent Plugin Management System (PMS) SDK/contract workstream
@@ -655,9 +655,9 @@ This is a cache lifecycle safety correction only. Both approved layouts and the 
 
 ## Detailed milestone progress estimate — 26 December 2026
 
-This estimate supersedes the earlier 46% checkpoint above and the prior 66% judgement estimate. Percentages are engineering-progress estimates, not acceptance sign-off or a claim that runtime/device checks have passed. The former 66% overall figure was not reproducible from the listed subcomponents. This refresh calculates each workstream as the arithmetic mean of its listed subcomponents, then takes an unweighted mean of the six workstream averages.
+This estimate supersedes the earlier 46% checkpoint above and the prior 66% judgement estimate. Percentages are engineering-progress estimates, not acceptance sign-off or a claim that runtime/device checks have passed. The former 66% overall figure was not reproducible from the listed subcomponents. This refresh calculates each core Device 1 milestone workstream as the arithmetic mean of its listed subcomponents, then takes an unweighted mean of the five core workstream averages. The PMS workstream is a separate Device 2 / host-contract coordination track and is excluded from the SYNTAX 0.2.3 core milestone percentage.
 
-- Overall SYNTAX 0.2.3 milestone: **71% recalculated** (unweighted mean of six workstream averages; 71.00% before rounding).
+- Overall SYNTAX 0.2.3 core milestone: **71% recalculated** (unweighted mean of the five core workstream averages; 71.4% using the displayed rounded averages, approximately 71.45% using unrounded component means, before rounding).
 
 ### Installer and updater — 84% recalculated mean (previous estimate: 83%)
 - Installer dashboard: 95%.
@@ -692,7 +692,7 @@ This estimate supersedes the earlier 46% checkpoint above and the prior 66% judg
 - WebView security review: 80%.
 - Regression acceptance: 75%.
 
-### Plugin Management System — 69% recalculated mean (previous estimate: 75%)
+### Separate PMS coordination workstream — 69% recalculated mean (excluded from the core SYNTAX 0.2.3 percentage)
 - PMS source implementation: 100%.
 - Management interface: 90%.
 - Permission management: 90%.
@@ -721,7 +721,7 @@ This estimate supersedes the earlier 46% checkpoint above and the prior 66% judg
 - Final milestone sign-off: 0%.
 
 
-Calculation details: Installer/updater = 920 ÷ 11 = 83.64% → 84%; UI = 650 ÷ 10 = 65%; browser = 540 ÷ 6 = 90%; PMS = 550 ÷ 8 = 68.75% → 69%; automated verification = 486 ÷ 5 = 97.2% → 97%; final acceptance/delivery = 150 ÷ 7 = 21.43% → 21%. Instrumentation execution and physical-device acceptance remain 0% and are shown separately, not included in the five automated-coverage inputs. The overall 71% is a simple equal-weight mean of these six workstream averages; it is not effort-weighted, and the automated-verification and final-acceptance categories overlap conceptually. Treat it as an indicative engineering-progress measure, not release readiness or milestone acceptance.
+Calculation details: Installer/updater = 920 ÷ 11 = 83.64% → 84%; UI = 650 ÷ 10 = 65%; browser = 540 ÷ 6 = 90%; automated verification = 486 ÷ 5 = 97.2% → 97%; final acceptance/delivery = 150 ÷ 7 = 21.43% → 21%. The separate PMS coordination average is 550 ÷ 8 = 68.75% → 69% and is excluded from the core milestone calculation. The core overall is the equal-weight mean of the five core workstream averages: (84 + 65 + 90 + 97 + 21) ÷ 5 = 71.4% using displayed rounded values; using the unrounded component means gives approximately 71.45%, which rounds to 71%. It is not effort-weighted, and automated verification and final acceptance overlap conceptually. Instrumentation execution and physical-device acceptance remain 0%; they are not inferred from source compilation. Treat 71% as an indicative engineering-progress estimate, not release readiness or milestone acceptance.
 
 The accessibility source changes and their successful no-emulator CI runs are recorded above. The browser source patch raised several existing touch targets from 42dp/44dp/46dp to 48dp (including the address-row menu, tab controls, overflow-menu rows and Settings actions); it retained the existing screen structure, control order, labels and actions. This is a bounded touch-target sizing adjustment, not a redesign. Download, installation, rendered UI and owner phone checks remain grouped at the very end. APK assembly/signing, merge, release, publication and deployment remain approval-gated.
 
@@ -1284,3 +1284,13 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - No new production defect was confirmed by the bounded installer lifecycle source review. The existing retained-session logic uses application context, weak Activity attachment, a shared cancellation/persistence lock, and preserves prior pending metadata on replacement-download failure. Additional runtime proof remains outstanding because instrumentation tests were compiled, not run.
 - The latest verified CI checkpoint is now `c94155f16cf58f0101f420aa882bcfab0b291603`. The last formal arithmetic estimate remains 71% overall; it has not been freshly recalculated from all later source/test changes and must not be presented as a current exact percentage.
 - Remaining gates: complete any remaining source-level installer/updater and UI acceptance gaps; perform owner-approved runtime/visual/accessibility validation without emulator use; obtain explicit owner approval for the complete APK build/signing; user-run Galaxy A14 validation; final acceptance and sign-off. No APK build/signing, emulator/device test, merge, release, publication or deployment occurred in this sprint.
+
+
+## SPEED DEVELOPMENT source audit and progress-scope correction — 26 December 2026
+
+- Recovered branch head `a1d2d4814752e6186dd3b32be53e85e4a96daeda`, PR #19 (open, draft, unmerged), and PR #20 (open, draft, unmerged). Device 2 implementation remains outside this session.
+- On exact head `a1d2d4814752e6186dd3b32be53e85e4a96daeda`, plugin contract validation [run 52004589329](https://github.com/PeareMichael/Syntax/actions/runs/52004589329) completed successfully. Android no-emulator workflow [run 52004589337](https://github.com/PeareMichael/Syntax/actions/runs/52004589337) was still in progress at the time of this audit: JVM unit tests passed; instrumentation-source compilation was running. No final Android workflow conclusion is claimed here.
+- Re-read `InstallerActivity.java`, `BrowserUpdateInstaller.java`, `InstallerActivityTest.java`, `InstallerDashboardAcceptanceTest.java`, `BrowserTabSessionStore.java`, shared theme resources and the manifest. The bounded review did not establish a reproducible new production defect that justified a source change. Existing source handles Activity configuration retention, weak Activity attachment, serialized cancellation/persistence, retained package URI/path validation and digest verification. Instrumentation acceptance tests include selected-tab state, accessible names/live-region status and 48dp bounds for the covered primary installer controls; these sources have not been runtime-executed.
+- Corrected the milestone progress calculation scope: the five core Device 1 milestone workstreams are installer/updater, full UI, browser preservation, automated verification and final acceptance/delivery. The PMS coordination figure is separate and excluded from the core milestone average because production plugin runtime is not one of the three milestone deliverables and Device 2 remains separate. The recalculated core estimate remains approximately 71% (71.4% using displayed rounded workstream means; approximately 71.45% using unrounded component means). This remains an estimate, not acceptance sign-off.
+- Updated the document's top-level checkpoint metadata to the actual verified branch head. No production source change was made in this bounded audit because no new source defect was confirmed. Both approved layouts remain locked.
+- Remaining actual gates: latest Android workflow conclusion; any remaining source-level acceptance evidence; owner-performed runtime/visual/accessibility and installer validation after an explicitly approved APK build; owner Galaxy A14 testing; final sign-off. No APK build/assembly, signing, emulator/device test, merge, release, publication or deployment occurred.
