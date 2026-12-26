@@ -1252,3 +1252,13 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Independent plugin contract validation [run 52002690041](https://github.com/PeareMichael/Syntax/actions/runs/52002690041) also completed successfully on the same exact commit.
 - Evidence boundary: JVM unit tests executed; Android instrumentation test sources compiled but the new instrumentation test was not executed. No emulator, physical-device test or APK assembly was run.
 - No production code, layout resource, workflow configuration or Device 2 repository was changed. Both approved layouts remain preserved. No APK build/signing, merge, release, publication or deployment occurred.
+
+## Installer failed replacement after Activity recreation — 26 December 2026
+
+- Strengthened `activeDownloadWorkerSurvivesActivityConfigurationRecreation` to begin with an existing verified private update, recreate the Activity while a replacement download is in progress, then force the replacement operation to fail.
+- The regression verifies the recreated Activity renders the failure status while the previous archive, FileProvider URI, version code, version name and SHA-256 metadata all remain recoverable.
+- Test commit: `1d00bf036f58264d95f3a96337417054d847a5e1`; test file blob read-back: `4e65e354bda89df23c172602ca965d1a4fbd5459`.
+- Android no-emulator workflow [run 52002997787](https://github.com/PeareMichael/Syntax/actions/runs/52002997787) completed successfully on that exact test commit. Job `unit-tests` passed; JVM unit tests and Android instrumentation-source compilation both returned `BUILD SUCCESSFUL`.
+- Independent plugin contract validation [run 52002997832](https://github.com/PeareMichael/Syntax/actions/runs/52002997832) also completed successfully on the same exact commit.
+- Evidence boundary: JVM unit tests executed; Android instrumentation sources compiled, but the Activity-recreation regression was not executed. No emulator, physical-device runtime or APK assembly was run.
+- No production code or layout resource changed. Both approved layouts remain preserved. No APK build/signing, merge, release, publication or deployment occurred.
