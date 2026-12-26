@@ -139,7 +139,7 @@ public final class LocalPluginPublisherTrustStore implements PluginPublisherTrus
                 }
                 if (encoded.length() > 512) throw new IOException("Public key encoding size limit");
                 decode(encoded);
-                String identity = publisher + "\u0000" + keyId;
+                String identity = publisher.length() + ":" + publisher + keyId;
                 if (!identities.add(identity)) throw new IOException("Duplicate publisher trust identity");
                 entries.add(new Entry(publisher, keyId, encoded, state));
             }
