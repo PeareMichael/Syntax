@@ -248,6 +248,16 @@ public final class InstallerActivityTest {
     public void activeDownloadWorkerSurvivesActivityConfigurationRecreation() throws Exception {
         android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Context context = instrumentation.getTargetContext();
+        java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
+        assertTrue("Private verified-update cache should exist", directory.isDirectory() || directory.mkdirs());
+        java.io.File previousArchive = new java.io.File(directory, "syntax-update-987655-previous.apk");
+        writeTestArchive(previousArchive, new byte[] { 1, 3, 5, 7 });
+        SharedPreferences preferences = context.getSharedPreferences(
+            BrowserUpdateInstaller.PENDING_PREFERENCES, Context.MODE_PRIVATE);
+        Map<String, ?> originalPreferences = snapshotPreferences(preferences);
+        String previousDigest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        android.net.Uri previousUri = androidx.core.content.FileProvider.getUriForFile(
+            context, context.getPackageName() + ".updates", previousArchive);
         android.app.Instrumentation.ActivityMonitor initialMonitor =
             instrumentation.addMonitor(InstallerActivity.class.getName(), null, false);
         Activity initial = null;
@@ -255,6 +265,10 @@ public final class InstallerActivityTest {
         CountDownLatch workerEntered = new CountDownLatch(1);
         CountDownLatch allowWorkerToFinish = new CountDownLatch(1);
         try {
+            assertTrue("Previous verified package should be available before the replacement download",
+                preferences.edit().clear().commit()
+                    && InstallerActivity.persistPendingUpdate(
+                        context, previousUri, 987655L, "0.2.3", previousDigest));
             Intent intent = new Intent(context, InstallerActivity.class).addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             instrumentation.runOnMainSync(() -> context.startActivity(intent));
@@ -331,6 +345,16 @@ public final class InstallerActivityTest {
             }
             assertTrue("Recreated Activity must render the retained worker's final failure status",
                 completionRendered);
+            assertTrue("Previous verified package must survive a failed replacement after recreation",
+                previousArchive.isFile());
+            assertEquals("Previous package URI must remain recoverable after recreation",
+                previousUri.toString(), preferences.getString("pending.uri", null));
+            assertEquals("Previous package version code must remain recoverable",
+                987655L, preferences.getLong("pending.versionCode", 0L));
+            assertEquals("Previous package version name must remain recoverable",
+                "0.2.3", preferences.getString("pending.versionName", null));
+            assertEquals("Previous package digest must remain recoverable",
+                previousDigest, preferences.getString("pending.sha256", null));
         } finally {
             allowWorkerToFinish.countDown();
             if (recreated != null) instrumentation.runOnMainSync(recreated::finish);
@@ -338,6 +362,9 @@ public final class InstallerActivityTest {
                 instrumentation.runOnMainSync(initial::finish);
             }
             instrumentation.removeMonitor(initialMonitor);
+            restorePreferences(preferences, originalPreferences);
+            //noinspection ResultOfMethodCallIgnored
+            previousArchive.delete();
         }
     }
 
