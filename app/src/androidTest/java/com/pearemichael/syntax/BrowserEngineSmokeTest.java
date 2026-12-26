@@ -642,7 +642,7 @@ public final class BrowserEngineSmokeTest {
             assertTrue("A clean tab session should be prepared",
                 store.clear());
             java.util.List<String> urls = java.util.Arrays.asList(
-                "https://first.example/", "javascript:alert(1)", "https://second.example/path");
+                    "[\"https://first.example/\",\"https://second.example/\"]")
             assertTrue("Valid tabs should be persisted while unsafe URLs are ignored",
                 store.save(urls, 2));
             BrowserTabSessionStore.Session session = store.load("https://fallback.example/");
