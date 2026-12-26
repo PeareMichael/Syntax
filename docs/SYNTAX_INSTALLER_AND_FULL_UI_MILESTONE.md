@@ -640,3 +640,13 @@ This is a cache lifecycle safety correction only. Both approved layouts and the 
 - These workflows compile instrumentation source but do not execute it. They do not prove rendered layout, touch target size, contrast, clipping, scrolling, screen-reader behaviour, dialogs or menu presentation.
 - Rendered UI/accessibility acceptance therefore remains OPEN for the final owner-run phone validation. Emulator tests remain prohibited by owner instruction; no APK was assembled or signed, no download/install test was run, and no merge/release/publication/deployment occurred.
 - Download, installation and personal-device checks remain grouped at the very end, after explicit APK-build approval.
+
+
+## Source-only browser and installer UI/accessibility review — 26 December 2026
+
+- Re-read the active-branch browser screen source, installer screen source, shared app/dialog theme and palette after the installer progress/tab accessibility change.
+- Confirmed the browser's address field, overflow control, tabs/new-tab controls, page progress indicator and custom overflow actions have accessible text/descriptions; the shared dark dialog theme applies the green accent, light primary text and muted secondary text.
+- Confirmed the installer return-to-browser control is described, progress has an accessible description and polite status live region, and Overview/Package/Security tabs expose their selected state.
+- Source-level touch-target observation for final device acceptance: several existing controls have explicit 42dp or 44dp bounds (including installer tabs/cancel, browser menu/tab controls, overflow actions and some settings actions), while primary installer actions are 48dp. Do not silently resize or rearrange these controls because the approved layouts are locked. Record physical usability and accessibility impact during the final owner-run device check; any layout/dimension change requires a separate explicit approval.
+- No confirmed colour/theme resource defect was established from source inspection. Static values cannot prove actual rendered contrast, scaling, clipping, dialog appearance, scrolling, screen-reader order or touch usability.
+- No source/layout change was made during this pass. The existing browser and Installer & Updates layouts remain untouched. Final rendered UI/accessibility acceptance remains pending the owner's phone validation at the end of the sequence; emulator testing remains skipped.
