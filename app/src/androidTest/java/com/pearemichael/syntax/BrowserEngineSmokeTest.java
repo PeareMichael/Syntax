@@ -124,6 +124,20 @@ public final class BrowserEngineSmokeTest {
         return null;
     }
 
+    private static View findViewByDescriptionPrefix(View view, String prefix) {
+        if (view == null) return null;
+        CharSequence description = view.getContentDescription();
+        if (description != null && description.toString().startsWith(prefix)) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findViewByDescriptionPrefix(group.getChildAt(i), prefix);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     private static void assertMinimumTouchTarget(Context context, View view, String label) {
         assertNotNull(label + " should be present", view);
         assertNotNull(label + " should have layout parameters", view.getLayoutParams());
@@ -285,7 +299,7 @@ public final class BrowserEngineSmokeTest {
                 try {
                     View root = launched.findViewById(android.R.id.content);
                     View menu = findViewByDescription(root, "More browser options");
-                    View tabs = findViewByDescription(root, "Show open tabs");
+                    View tabs = findViewByDescriptionPrefix(root, "Show ");
                     View newTab = findViewByDescription(root, "Open a new tab");
                     View address = findViewByDescription(root, "Search or enter website");
                     assertMinimumTouchTarget(context, menu, "Browser menu");
@@ -294,6 +308,8 @@ public final class BrowserEngineSmokeTest {
                     assertMinimumTouchTarget(context, address, "Address/search field");
                     assertAccessibleBrowserControl(menu, "Browser menu");
                     assertAccessibleBrowserControl(tabs, "Open tabs");
+                    assertTrue("Open-tabs accessibility label should include the current tab count",
+                        tabs.getContentDescription().toString().matches("Show [1-8] open tabs?"));
                     assertAccessibleBrowserControl(newTab, "New tab");
                     assertAccessibleBrowserControl(address, "Address/search field");
                 } catch (Throwable failure) {
