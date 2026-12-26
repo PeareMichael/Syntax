@@ -1104,3 +1104,16 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Plugin contract CI [run 51992527962](https://github.com/PeareMichael/Syntax/actions/runs/51992527962) completed successfully. Python semantic/schema validation and independent Ajv cross-check passed.
 - Instrumentation tests were compiled, not executed. These results do not prove rendered UI or TalkBack behaviour; those acceptance gates and owner-run physical-device validation remain outstanding.
 - No production UI, locked layout, control order, dependencies or workflow changed. No APK assembly, emulator/device test, signing, merge, release, publication or deployment.
+
+## Installer dashboard accessibility and recreated-UI cancellation acceptance — 26 December 2026
+
+- Expanded `InstallerDashboardAcceptanceTest` to verify accessible names, visibility, focusability, enabled/disabled state and clickability for enabled primary actions, dashboard return navigation and all three tabs. Existing 48dp-by-48dp touch-target checks and disabled-action de-emphasis checks remain in place.
+- Updated `cancellationAfterActivityRecreationKeepsPreviousPendingUpdate` to locate and click the actual visible **Cancel download** control on the recreated Activity. It now verifies the user-facing control dispatches cancellation before checking that the replacement archive is discarded and the previous verified URI, version and digest remain recoverable.
+- Test-only commits:
+  - Dashboard accessibility: `7521f22960911d99e5400fb0af17393a0cae9479`; read-back blob `d0c64e76e59f44aa0105686e67611efcd511c04e`.
+  - Recreated-UI cancellation: `e0a42031a135ea480f04bd8bc10d21ee938d41f8`; read-back blob `73c01c2e525e7139a729883b4888aa2b41eeeb33`.
+- Exact combined source/test head `e0a42031a135ea480f04bd8bc10d21ee938d41f8) passed no-emulator Android CI [run 51992805438](https://github.com/PeareMichael/Syntax/actions/runs/51992805438): SDK platform-only setup, official Gradle Wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup all passed.
+- Plugin contract validation [run 51992805432](https://github.com/PeareMichael/Syntax/actions/runs/51992805432) also passed its semantic/schema validation and independent Ajv cross-check.
+- Important limit: Android instrumentation tests were compiled, not executed. This does not prove runtime TalkBack behaviour, rendered touch-target dimensions, Activity recreation or cancellation on a device. Runtime acceptance and owner-run physical-device validation remain outstanding.
+- No production source, UI resources, control order, dependencies or workflows changed. Both approved browser and Installer & Updates layouts remain locked and unchanged. No APK assembly, emulator/device test, signing, merge, release, publication or deployment.
+- Progress remains evidence-conservative: overall SYNTAX 0.2.3 66%; Installer/updater 83%; lifecycle acceptance 45%; installer regression coverage 96%; automated verification 95%; runtime acceptance 0%; owner phone validation pending.
