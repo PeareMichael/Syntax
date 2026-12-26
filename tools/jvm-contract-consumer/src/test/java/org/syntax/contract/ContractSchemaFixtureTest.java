@@ -1,6 +1,7 @@
 package org.syntax.contract;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.networknt.schema.JsonSchema;
 import com.networknt.schema.JsonSchemaFactory;
 import com.networknt.schema.InputFormat;
@@ -160,10 +161,10 @@ class ContractSchemaFixtureTest {
         JsonNode request = PinnedContract.json("contracts/fixtures/protocol.request-diagnostics-report.json");
         JsonNode response = PinnedContract.json("contracts/fixtures/protocol.response-diagnostics-report.json");
         assertTrue(protocol.validate(request).isEmpty(), "pinned diagnostics request must satisfy protocol schema");
-        var extraParameter = request.deepCopy();
+        ObjectNode extraParameter = (ObjectNode) request.deepCopy();
         extraParameter.with("params").put("unexpected", true);
         assertFalse(protocol.validate(extraParameter).isEmpty(), "diagnostics request must reject unknown parameters");
-        var unsupportedLevel = request.deepCopy();
+        ObjectNode unsupportedLevel = (ObjectNode) request.deepCopy();
         unsupportedLevel.with("params").put("detailLevel", "full");
         assertFalse(protocol.validate(unsupportedLevel).isEmpty(), "diagnostics detail level must be constrained");
         assertEquals("diagnostics.report.present", request.path("method").asText());
