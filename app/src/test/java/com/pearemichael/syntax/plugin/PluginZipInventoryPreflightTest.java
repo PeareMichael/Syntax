@@ -186,7 +186,7 @@ public class PluginZipInventoryPreflightTest {
         PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
                 .inspectManifestBacked(archive, descriptor, record, Collections.emptyMap(), "1.0.0");
 
-        assertTrue(result.structurallyValid);
+        assertTrue(result.reason, result.structurallyValid);
         assertFalse(result.admitted);
         assertEquals("manifest-and-publisher-statement-bound-pending-signature-verification-and-trust", result.reason);
     }
