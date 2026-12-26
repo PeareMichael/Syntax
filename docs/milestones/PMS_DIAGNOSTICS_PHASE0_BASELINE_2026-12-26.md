@@ -121,7 +121,7 @@ Device 2's pinned source commit is `293baa3555d3292b93427fbc203b01d3415c805f`; i
 
 ## Phase 2 — PMS metadata/UI foundation (partial completion)
 
-**Integration commit:** `28ef1c2c0f9c3ecf381ba9ee3a098a5b7babefd3`  
+**Latest source/test commit:** `f0b04a13d0f60ee91020a707d4b649c075df4075`  
 **Draft review:** [PR #22](https://github.com/PeareMichael/Syntax/pull/22) — open, draft, unmerged.  
 **Base:** live PR #19 head `0d3045c28aa98aa54447e26b4c11f8924f8a515a`.
 
@@ -130,7 +130,7 @@ Device 2's pinned source commit is `293baa3555d3292b93427fbc203b01d3415c805f`; i
 - [x] Added native `PluginManagementActivity`, private manifest registration and Plugins menu navigation.
 - [x] Preserved current browser MainActivity implementation and its existing Installer & Updates menu item; only one Plugins action and dispatch were added.
 - [x] Added PMS JVM tests and Android instrumentation source test.
-- [x] Kept fake adapter and descriptor/coordinator path as test-only/reference components; they are not connected to the management UI or a production install route.
+- [x] Moved `PluginInstallAdapter`, `FakePluginInstallAdapter` and `PluginInstallCoordinator` into `app/src/test/java`; the simulated adapter/coordinator are no longer in app source and are not connected to the management UI or a production install route.
 - [ ] Real package-byte admission, ZIP path/size/inventory validation, cryptographic publisher trust and atomic install/rollback.
 - [ ] Host runtime/broker/session wiring and runtime permission enforcement.
 - [ ] Actual plugin install, enable/disable execution semantics, update and uninstall.
@@ -138,12 +138,13 @@ Device 2's pinned source commit is `293baa3555d3292b93427fbc203b01d3415c805f`; i
 
 ### Exact validation evidence
 
-- Android no-emulator workflow [52022043408](https://github.com/PeareMichael/Syntax/actions/runs/52022043408) — **SUCCESS** on exact integration commit `28ef1c2c0f9c3ecf381ba9ee3a098a5b7babefd3`.
+- Initial integration validation: [run 52022043408](https://github.com/PeareMichael/Syntax/actions/runs/52022043408) SUCCESS on `28ef1c2...`.
+- Final post-isolation validation: Android no-emulator workflow [52022286522](https://github.com/PeareMichael/Syntax/actions/runs/52022286522) — **SUCCESS** on exact latest source/test commit `f0b04a13d0f60ee91020a707d4b649c075df4075`.
 - Executed JVM suite: **93 passed, 0 failures, 0 errors, 0 skipped**, including **10 PMS tests** and 83 existing browser/updater tests.
 - Android instrumentation Java test sources compiled successfully; instrumentation tests were **not executed**.
-- Credential-free contract validation [52022043496](https://github.com/PeareMichael/Syntax/actions/runs/52022043496) — **SUCCESS** on the same exact commit.
+- Credential-free contract validation [52022286495](https://github.com/PeareMichael/Syntax/actions/runs/52022286495) — **SUCCESS** on the same exact latest source/test commit.
 - The test workflow uses Android SDK platform/build-tools only. It did not assemble an APK, run an emulator, or run any device task.
-- JVM XML report artifact ID `17941310610`; SHA-256 `c795034ec09b01f031a3e30b68c1e6a5d1aff8f5c7eb6e449f28d7753663fc75`. Read-back confirms the 10-test PMS suite had 0 failures/errors/skips.
+- Final JVM XML report artifact ID `17940208535`; SHA-256 `4ba07c51acb999068d5c03b9366acfeaa75fd946b551c189f6d0710258af0e62`. The artifact was downloaded and read back; the 10-test PMS suite had 0 failures/errors/skips.
 
 ### Phase 2 completion boundary
 
