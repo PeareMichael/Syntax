@@ -114,7 +114,7 @@ No plugin code may execute during package admission. Website JavaScript receives
 - [ ] Threat/privacy review and explicit owner acceptance.
 - [ ] New immutable host contract pin.
 - [x] Isolated JVM contract consumer/simulator prepared against the exact test-harness pin; 19 CI tests pass. This is not production host integration.
-- [x] Initial cross-repository immutable snapshot parity gate: complete `contracts/` and `schemas/` path/blob parity plus selected independent validator/tool blob checks passed in [run 51999876350](https://github.com/PeareMichael/Syntax/actions/runs/51999876350) on PR head `229b078bd9e7428472063ff23595fdd9b6cc2724`.
+- [x] Initial cross-repository immutable snapshot parity gate: complete `contracts/` and `schemas/` path/blob parity plus selected independent validator/tool blob checks passed again in [run 52001497267](https://github.com/PeareMichael/Syntax/actions/runs/52001497267) on PR head `8d40791b5ef939688881546cce1112ade1697344`.
 - [ ] Broader versioned artifact-consumption interface and runtime integration remain future work.
 
 No application source, production dependency, locked UI/layout, signing configuration, immutable Device 2 pin, APK or release artifact was changed. A dedicated read-only CI workflow was added for the isolated JVM test module only. No APK was built; no merge, signing, installation, publication or deployment was performed.
