@@ -658,7 +658,7 @@ This estimate supersedes the earlier 46% checkpoint above. Percentages are engin
 
 - Overall SYNTAX 0.2.3 milestone: **66%**.
 
-### Installer and updater — 82%
+### Installer and updater — 83%
 - Installer dashboard: 95%.
 - Overview panel: 90%.
 - Package panel: 90%.
@@ -669,7 +669,7 @@ This estimate supersedes the earlier 46% checkpoint above. Percentages are engin
 - Cancellation: 85%.
 - Retained-package recovery: 85%.
 - Activity recreation: 85%.
-- Installer lifecycle acceptance: 40%.
+- Installer lifecycle acceptance: 45%.
 
 ### Full black-and-green UI — 65%
 - Main theme foundation: 90%.
@@ -703,7 +703,7 @@ This estimate supersedes the earlier 46% checkpoint above. Percentages are engin
 
 ### Automated verification — 93% (updated estimate)
 - JVM unit tests: 100%.
-- Installer regression coverage: 95%.
+- Installer regression coverage: 96%.
 - PMS regression coverage: 100%.
 - Browser regression coverage: 90%.
 - Android instrumentation source compilation: 100%.
@@ -748,3 +748,20 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Browser preservation remains **90%**; browser regression acceptance increases from 70% to **75%** following the added regression source and successful CI compilation.
 - Automated verification increases from 92% to **93%**. JVM unit tests remain 100%; Android instrumentation source compilation remains 100%; instrumentation execution and physical-device acceptance remain 0%.
 - All runtime, rendered UI/accessibility, PMS host integration and owner-run phone acceptance gates remain open as documented above.
+
+## Installer retained-metadata type recovery — 26 December 2026
+
+- InstallerActivity.loadPending() previously used typed SharedPreferences getters directly. If one retained-update key had been persisted with the wrong value type, Android could throw ClassCastException during dashboard startup and prevent recovery.
+- Reworked loading to inspect the preference map and validate each stored value's runtime type before using it. Invalid or mixed-type metadata now follows the existing safe invalid-state cleanup path.
+- Hardened persistPendingUpdate() rollback snapshots to use the preference map rather than typed getters, and added a type-preserving restore helper for supported SharedPreferences values. Valid new metadata can now replace malformed old values without a ClassCastException.
+- Added instrumentation regression installerRecoversFromWrongTypedRetainedMetadata. It covers dashboard recovery from wrong-typed values and replacing malformed values with a valid retained package record.
+- Source commit: ceea53e3be13c7c1474f14d1de0ad12ca1e9eac9. Regression-test and exact validation commit: bf31c0ab988d65f061f704d62c8bd62eb8122daa.
+- GitHub Actions [run 51882955619](https://github.com/PeareMichael/Syntax/actions/runs/51882955619) completed successfully on the exact source/test commit. JVM unit tests and Android instrumentation-source compilation both passed. The new instrumentation test was compiled, not executed.
+- No APK was assembled, no emulator or device was run, and no approved layout was changed. Merge, signing, release, publication and deployment remain untouched.
+
+### Progress estimate refresh — 26 December 2026
+
+- Overall SYNTAX 0.2.3 remains **66%**; Installer and updater engineering progress is now **83%**.
+- Installer lifecycle acceptance estimate increases from 40% to **45%** and installer regression coverage from 95% to **96%** based on the added recovery path, regression source and successful CI compilation. Runtime execution and owner phone validation remain outstanding.
+- Automated verification remains **93%**; the latest CI run adds another successful JVM and instrumentation-source compilation checkpoint, but does not execute instrumentation tests.
+- All final visual, runtime, PMS host-integration and owner-run phone acceptance gates remain open. Emulator testing remains skipped; APK build and signing remain approval-gated.
