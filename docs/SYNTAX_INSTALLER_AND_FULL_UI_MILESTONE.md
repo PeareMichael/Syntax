@@ -775,3 +775,13 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - No production source or layout resource changed in this test-only commit. The browser and Installer & Updates layouts remain locked and unchanged.
 - Progress estimates remain: overall SYNTAX 0.2.3 **66%**; Installer and updater **83%**; installer lifecycle acceptance **45%**; installer regression coverage **96%**; automated verification **93%**. The additional source-compiled regression improves coverage evidence but does not close runtime acceptance, so no percentage is increased.
 - No APK assembly, signing, emulator/device testing, merge, release, publication or deployment was performed.
+
+
+## Installer lifecycle completion-render assertion — 26 December 2026
+
+- Strengthened `activeDownloadWorkerSurvivesActivityConfigurationRecreation`: after the retained worker finishes, the regression now waits for the recreated InstallerActivity to render the worker's final failure status. Previously the test only proved that the worker completed and retained its failure in the session object; it did not verify that the new Activity received and displayed the completion callback.
+- Test commit: `2548aa35d952ec0cde7e4603c3002db2a27898a6`; test blob read-back: `864269734d248362737be72009f1cb7a5cf39ad6`.
+- The change is test-only and preserves both approved layouts. No production source or UI resources changed.
+- Validation run [51883875132](https://github.com/PeareMichael/Syntax/actions/runs/51883875132) was queued at this checkpoint. Do not count the new assertion as CI-validated until the run completes. The previous wrong-typed cleanup regression passed run [51883311297](https://github.com/PeareMichael/Syntax/actions/runs/51883311297).
+- Current estimates remain overall SYNTAX 0.2.3 **66%**, Installer/updater **83%**, lifecycle acceptance **45%**, installer regression coverage **96%**, automated verification **93%**. Instrumentation remains source-compiled only; no runtime execution or owner phone validation is claimed.
+- No APK assembly, signing, emulator/device testing, merge, release, publication or deployment was performed.
