@@ -73,6 +73,8 @@ public final class PluginZipInventoryPreflight {
         Map<String, ExpectedFile> remaining = new HashMap<>(expected);
         Set<String> names = new HashSet<>();
         Set<String> folded = new HashSet<>();
+        Set<String> filePaths = new HashSet<>();
+        Set<String> directoryPaths = new HashSet<>();
         long payloadBytes = 0;
         int payloadFiles = 0;
         boolean manifest = false, publisher = false, signature = false;
@@ -88,9 +90,9 @@ public final class PluginZipInventoryPreflight {
                     return fail("duplicate-entry-path");
                 }
                 if (entry.isDirectory()) {
-                    if (!name.equals("plugin/") && !name.startsWith("plugin/")) {
-                        return fail("unexpected-directory");
-                    }
+                    if (!name.startsWith("plugin/") || entry.getSize() != 0
+                            || entry.getCompressedSize() != 0) return fail("unexpected-directory");
+                    directoryPaths.add(name.substring(0, name.length() - 1));
                     continue;
                 }
                 if (entry.getMethod() != ZipEntry.STORED && entry.getMethod() != ZipEntry.DEFLATED) {
@@ -120,6 +122,7 @@ public final class PluginZipInventoryPreflight {
                     if (!name.startsWith("plugin/") || name.length() <= "plugin/".length()) {
                         return fail("unexpected-archive-entry");
                     }
+                    filePaths.add(name);
                     ExpectedFile wanted = remaining.remove(name);
                     if (wanted == null) return fail("undeclared-payload-file");
                     if (wanted.size != declaredSize) return fail("payload-size-mismatch");
@@ -135,6 +138,18 @@ public final class PluginZipInventoryPreflight {
                         : name.equals(PUBLISHER) ? MAX_PUBLISHER_BYTES : 64);
             }
             if (!manifest || !publisher || !signature) return fail("required-metadata-missing");
+            for (String filePath : filePaths) {
+                if (directoryPaths.contains(filePath)) return fail("file-directory-collision");
+                int slash = filePath.lastIndexOf('/');
+                while (slash > 0) {
+                    String parent = filePath.substring(0, slash);
+                    if (filePaths.contains(parent)) return fail("file-directory-collision");
+                    slash = parent.lastIndexOf('/');
+                }
+            }
+            for (String directoryPath : directoryPaths) {
+                if (filePaths.contains(directoryPath)) return fail("file-directory-collision");
+            }
             if (!remaining.isEmpty()) return fail("missing-payload-file");
             if (payloadFiles != expected.size()) return fail("payload-inventory-mismatch");
             return new Result(true, "inventory-preflight-only-not-admitted", payloadBytes, payloadFiles);
@@ -184,7 +199,8 @@ public final class PluginZipInventoryPreflight {
                     || segment.endsWith(".") || segment.endsWith(" ")
                     || !segment.matches("[A-Za-z0-9._-]+")) return false;
             String upper = segment.toUpperCase(Locale.ROOT);
-            if (upper.matches("CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]")) return false;
+            String deviceBase = upper.split("\\.", 2)[0];
+            if (deviceBase.matches("CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]")) return false;
         }
         return true;
     }
