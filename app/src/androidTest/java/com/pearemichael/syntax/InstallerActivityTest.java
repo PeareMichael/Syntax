@@ -187,6 +187,64 @@ public final class InstallerActivityTest {
     }
 
     @Test
+    public void installerRecoversFromWrongTypedRetainedMetadata() throws Exception {
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        SharedPreferences preferences = context.getSharedPreferences(
+            BrowserUpdateInstaller.PENDING_PREFERENCES, Context.MODE_PRIVATE);
+        Map<String, ?> original = snapshotPreferences(preferences);
+        java.io.File directory = new java.io.File(context.getCacheDir(), "verified-updates");
+        assertTrue("Private verified-update cache should exist", directory.isDirectory() || directory.mkdirs());
+        java.io.File archive = new java.io.File(directory, "syntax-update-987657-type-recovery.apk");
+        try (java.io.FileOutputStream output = new java.io.FileOutputStream(archive)) {
+            output.write(new byte[] { 5, 6, 7, 8 });
+            output.getFD().sync();
+        }
+
+        Activity activity = null;
+        android.app.Instrumentation.ActivityMonitor monitor =
+            instrumentation.addMonitor(InstallerActivity.class.getName(), null, false);
+        String digest = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789";
+        try {
+            assertTrue("Corrupt retained metadata should be installed for recovery test",
+                preferences.edit().clear()
+                    .putInt("pending.uri", 42)
+                    .putString("pending.versionCode", "not-a-long")
+                    .putBoolean("pending.versionName", true)
+                    .putLong("pending.sha256", 123L)
+                    .commit());
+
+            Intent intent = new Intent(context, InstallerActivity.class).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            instrumentation.runOnMainSync(() -> context.startActivity(intent));
+            activity = monitor.waitForActivityWithTimeout(30000L);
+            assertNotNull("Installer should launch despite wrong-typed retained metadata", activity);
+            assertTrue("Invalid retained metadata should be safely cleared",
+                preferences.getAll().isEmpty());
+
+            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                context, context.getPackageName() + ".updates", archive);
+            assertTrue("A new verified package should replace wrong-typed prior values",
+                preferences.edit().putInt("pending.uri", 42)
+                    .putString("pending.versionCode", "bad")
+                    .putBoolean("pending.versionName", false)
+                    .putFloat("pending.sha256", 1.5f).commit());
+            assertTrue("Persisting valid metadata should not crash on wrong-typed prior values",
+                InstallerActivity.persistPendingUpdate(context, uri, 987657L, "0.2.5", digest));
+            assertEquals(uri.toString(), preferences.getString("pending.uri", null));
+            assertEquals(987657L, preferences.getLong("pending.versionCode", 0L));
+            assertEquals("0.2.5", preferences.getString("pending.versionName", null));
+            assertEquals(digest, preferences.getString("pending.sha256", null));
+        } finally {
+            if (activity != null) instrumentation.runOnMainSync(activity::finish);
+            instrumentation.removeMonitor(monitor);
+            restorePreferences(preferences, original);
+            //noinspection ResultOfMethodCallIgnored
+            archive.delete();
+        }
+    }
+
+    @Test
     public void activeDownloadWorkerSurvivesActivityConfigurationRecreation() throws Exception {
         android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Context context = instrumentation.getTargetContext();
