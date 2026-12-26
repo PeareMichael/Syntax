@@ -28,7 +28,7 @@ Preserve the two owner-approved layouts exactly: the existing browser layout and
 - [x] Source review confirms JavaScript is enabled for normal browsing, local file/content access is disabled, file-origin universal access is disabled, mixed content is blocked, Safe Browsing is enabled, third-party cookies are disabled and no native JavaScript bridge is exposed.
 - [x] Black-and-green theme resources and shared app/dialog theme are present in source.
 - [x] No-emulator JVM and instrumentation-source validation passed on the current checkpoint.
-- [ ] Execute instrumentation tests on an emulator — intentionally skipped by owner instruction; do not schedule.
+- [x] Emulator instrumentation is intentionally skipped by owner instruction; do not schedule. This is not an open acceptance task.
 - [ ] Rendered UI, dialogs, menus, progress and accessibility acceptance — remains unverified without runtime execution.
 - [ ] Owner-run Galaxy A14 Android 15 validation — pending a future APK build explicitly approved by the owner. The assistant must not test on the owner's phone.
 
@@ -859,3 +859,16 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - The new instrumentation case was compiled, not executed. No emulator, device test, APK assembly or signing was performed.
 - Reconciled stale purple-theme descriptions in README and active roadmap/foundation documents to the approved black-and-green theme. These were documentation-only changes; no browser or installer layout structure was changed.
 - The queue's device-validation/build sequencing is clarified: after source/CI and static review, explicit owner approval is required for one complete candidate APK; the owner personally tests it on the Galaxy A14; the same APK may be delivered after final acceptance if no fixes are required. Any rebuild requires approval.
+
+
+## Latest exact-head verification — 26 December 2026
+
+- Recovered branch `fix/installer-retained-state-lifecycle` at exact head `503996c8a2987d76f2539ef9d74468162903e486`; PR #19 remains open, draft and unmerged.
+- Exact-head workflow [51970015260](https://github.com/PeareMichael/Syntax/actions/runs/51970015260) completed successfully on that commit. The `unit-tests` job passed setup, Gradle Wrapper checksum verification, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup.
+- The workflow intentionally uses Android SDK platform-only setup. Instrumentation sources are compiled but not executed; no emulator, APK assembly or device test occurred.
+- Current source review confirms the updater manifest is signature-verified against the pinned RSA publisher key; manifest fields are allow-listed; release asset URLs are constrained to the official SYNTAX GitHub release path; redirects are HTTPS/host/port checked; APK size/digest, package identity, strict version upgrade and signer continuity are checked; retained package hand-off is revalidated against the private FileProvider URI and digest.
+- The focused installer instrumentation suite now includes final retained-package rejection for digest mismatch and untrusted FileProvider authority. The test source compiles in CI but remains runtime-unexecuted.
+- Static review also confirms the Installer dashboard acceptance source asserts safe idle controls, disabled unavailable operations, hidden idle progress, accessible Back action, polite live-region status and selected/unselected Overview/Package/Security tab state. These are source assertions, not rendered-device evidence.
+- Both approved layouts remain locked. Rendered UI/accessibility review and owner-run Galaxy A14 Android 15 acceptance remain open. The owner must explicitly approve one complete APK build before the owner performs phone validation; the assistant must not test on the phone.
+- Production PMS host integration remains blocked on the documented contract mismatch and missing host runtime. No adapter or Device 2 code was imported.
+- No APK build/assembly, signing, emulator or phone test, merge, release, publication or deployment was performed.
