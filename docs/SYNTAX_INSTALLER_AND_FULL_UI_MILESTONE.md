@@ -1059,3 +1059,12 @@ The accessibility source changes and their successful no-emulator CI runs are re
 - Source review confirms `BrowserUpdateInstaller.validateDownloadManifest()` rejects these cases with `GeneralSecurityException`; production implementation was unchanged by this test-only commit.
 - Exact-head Android no-emulator CI [51977383417](https://github.com/PeareMichael/Syntax/actions/runs/51977383417) passed on `aa22f7ca34e020b1c0ce3b62e7737dbb56365a7a`: JVM tests and Android instrumentation-source compilation passed, with setup, wrapper checksum, report upload and cleanup. No APK assembly or runtime instrumentation/emulator/device execution.
 - Exact-head contract CI [51977383513](https://github.com/PeareMichael/Syntax/actions/runs/51977383513) also passed. This test-only addition does not establish Android runtime acceptance; B6, rendered visual/TalkBack, owner phone validation and approval-gated APK steps remain open.
+
+
+## Installer manifest-boundary regression CI — 26 December 2026
+
+- Added JVM policy regression `rejectsMissingOrMalformedVersionMetadataBeforeDownload()` in `app/src/test/java/com/pearemichael/syntax/BrowserUpdateInstallerPolicyTest.java`. It covers null manifest, zero/negative version code, missing/empty/path-like version name, blank asset URL and missing digest. Production installer code and both locked layouts are unchanged.
+- Test commit: `aa22f7ca34e020b1c0ce3b62e7737dbb56365a7a`; read-back verified test-file blob `086dbd1d7aaa8116e6faac914f5f5ab64f906e7d`.
+- Exact-head Android no-emulator CI [51977383417](https://github.com/PeareMichael/Syntax/actions/runs/51977383417) passed: JVM tests, instrumentation-source compilation, JDK/SDK setup, wrapper checksum, report upload and cleanup. Instrumentation sources were compiled, not executed.
+- Exact-head contract CI [51977383513](https://github.com/PeareMichael/Syntax/actions/runs/51977383513) passed Python semantic/schema checks and independent Ajv schema/fixture cross-check.
+- No APK was assembled; no instrumentation/emulator/device test, signing, merge, release, publication or deployment occurred. Runtime installer failure/recovery and rendered visual/TalkBack gates remain outstanding.
