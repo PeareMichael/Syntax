@@ -41,8 +41,8 @@ Each layer must fail closed and produce a bounded, non-sensitive diagnostic code
 ### 2.3 Inventory and paths
 
 - files is sorted by ascending ASCII byte order of canonical path.
-- Paths are ASCII, relative, forward-slash separated, start with plugin/, contain no empty, dot or dot-dot segments, and have no trailing slash, trailing dot/space segment, reserved device-name segment, colon, backslash, control or NUL.
-- Reject duplicate paths after Unicode NFC normalization and case folding even though v1's accepted path alphabet is ASCII.
+- Paths are ASCII, relative, forward-slash separated, start with plugin/, contain no empty, dot or dot-dot segments, and have no trailing slash, trailing dot/space segment, reserved device-name segment, colon, backslash, control or NUL. Reject Windows reserved device stems (CON, PRN, AUX, NUL, COM1–COM9 and LPT1–LPT9), including names followed by extensions; do not assume case-sensitive destination filesystems.
+- Reject duplicate paths after Unicode NFC normalization and case folding even though v1's accepted path alphabet is ASCII. The current validator enforces ASCII before case-fold collision detection, so NFC is not needed for accepted path values.
 - entry exactly equals one declared inventory path.
 - Actual archive payload paths equal the inventory exactly: no missing, extra or duplicate entries.
 - Every file's streamed byte count and SHA-256 equals its inventory record. Per-file, aggregate and compression-ratio ceilings are enforced while streaming.
@@ -131,7 +131,7 @@ Primary implementation currently in the repository:
 - Workflow: `.github/workflows/plugin-contract-validation.yml`, with `contents: read` only and no publisher/signing/publication credentials.
 - Draft 2020-12 schemas are checked against the validator's bundled official meta-schema; the configured date-time format checker is enabled, and the publisher/health schemas additionally enforce UTC-Z timestamps.
 - JSON input is strict UTF-8, BOM-free, rejects duplicate object keys and non-JSON numeric constants, and is bounded by byte and nesting limits.
-- Semantic checks cover capability-ID uniqueness/default-deny, protocol-method and lifecycle-capability mapping, strict API range ordering, capability support, entry/inventory matching, canonical inventory paths, descriptor/catalogue/fixture version references and the 42-case hostile-archive index.
+- Semantic checks cover capability-ID uniqueness/default-deny, protocol-method and lifecycle-capability mapping, strict API range ordering, capability support, entry/inventory matching, canonical portable inventory paths (including trailing slash/dot, reserved device names and case-fold collisions), descriptor/catalogue/fixture version references and the 42-case hostile-archive index. Seven semantic-negative manifest fixtures now exercise the path constraints alongside duplicate capability IDs, API range ordering and entry/inventory mismatch.
 - An independent second validator remains pending. A separate pinned semantic-validator release/version and a pinned ZIP parser/fuzz-corpus toolchain remain future work.
 
 CI validates schema files, positive/negative fixtures, capability mapping and the currently implemented semantic vectors. It receives no publisher keys, signing secrets or publication credentials. The output explicitly says that it establishes schema/fixture semantics only, not package trust or runtime security.
