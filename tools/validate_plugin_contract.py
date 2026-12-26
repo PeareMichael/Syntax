@@ -171,7 +171,9 @@ def manifest_semantic_errors(manifest: dict[str, Any], catalogue: dict[str, Any]
     return errors
 
 
-def catalogue_semantic_errors(catalogue: dict[str, Any]) -> list[str]:
+def catalogue_semantic_errors(
+    catalogue: dict[str, Any], protocol_schema: dict[str, Any]
+) -> list[str]:
     errors: list[str] = []
     ids: set[str] = set()
     methods: set[str] = set()
@@ -187,6 +189,38 @@ def catalogue_semantic_errors(catalogue: dict[str, Any]) -> list[str]:
             if method in methods:
                 errors.append(f"method is assigned more than once: {method}")
             methods.add(method)
+
+    request_methods = set(
+        protocol_schema["$defs"]["request"]["properties"]["method"]["enum"]
+    )
+    if methods != request_methods:
+        errors.append(
+            "catalogue methods and protocol request methods differ: "
+            f"catalogue-only={sorted(methods - request_methods)}, "
+            f"protocol-only={sorted(request_methods - methods)}"
+        )
+
+    event_schemas = protocol_schema["$defs"]["event"]["oneOf"]
+    for event_name, capability_path in (
+        ("lifecycle.start", ("grantedCapabilities", "items", "properties", "id", "enum")),
+        ("lifecycle.permission_changed", ("capabilityId", "enum")),
+    ):
+        event_schema = next(
+            (
+                item for item in event_schemas
+                if item.get("properties", {}).get("event", {}).get("const") == event_name
+            ),
+            None,
+        )
+        if event_schema is None:
+            errors.append(f"protocol schema is missing {event_name}")
+            continue
+        node: Any = event_schema["properties"]["params"]["properties"]
+        for key in capability_path:
+            node = node[key]
+        if set(node) != ids:
+            errors.append(f"{event_name} capability IDs differ from the catalogue")
+
     overlap = ids.intersection(absent)
     if overlap:
         errors.append(f"capabilities are both defined and explicitly absent: {sorted(overlap)}")
@@ -211,7 +245,7 @@ def main() -> int:
         catalogue_errors = schema_errors(validators["catalogue"], catalogue)
         if catalogue_errors:
             raise ContractError("catalogue schema failure: " + "; ".join(catalogue_errors))
-        semantic_catalogue = catalogue_semantic_errors(catalogue)
+        semantic_catalogue = catalogue_semantic_errors(catalogue, schemas["protocol"])
         if semantic_catalogue:
             raise ContractError("catalogue semantic failure: " + "; ".join(semantic_catalogue))
         print("PASS capability catalogue: schema and semantic consistency")
