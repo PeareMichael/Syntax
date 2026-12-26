@@ -188,7 +188,7 @@ public class PluginZipInventoryPreflightTest {
 
         assertTrue(result.structurallyValid);
         assertFalse(result.admitted);
-        assertEquals("manifest-and-structure-valid-pending-publisher-trust-and-user-consent", result.reason);
+        assertEquals("manifest-and-publisher-statement-bound-pending-signature-verification-and-trust", result.reason);
     }
 
     @Test public void manifestValidatorRejectsDuplicateJsonKeys() throws Exception {
