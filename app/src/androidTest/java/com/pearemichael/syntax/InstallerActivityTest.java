@@ -519,10 +519,23 @@ public final class InstallerActivityTest {
             TextView cancelControl = findText(
                 recreated.findViewById(android.R.id.content), "Cancel download");
             assertNotNull("Recreated dashboard should expose its active cancel control", cancelControl);
-            assertTrue("Active cancel control should be enabled", cancelControl.isEnabled());
-            assertTrue("Active cancel control should be clickable", cancelControl.isClickable());
-            instrumentation.runOnMainSync(() -> assertTrue(
-                "Cancel control should dispatch its click", cancelControl.performClick()));
+            instrumentation.runOnMainSync(() -> {
+                int minimumTouchTarget = Math.round(
+                    48f * context.getResources().getDisplayMetrics().density);
+                assertTrue("Active cancel control should be visible", cancelControl.isShown());
+                assertTrue("Active cancel control should be enabled", cancelControl.isEnabled());
+                assertTrue("Active cancel control should be clickable", cancelControl.isClickable());
+                assertTrue("Active cancel control should be keyboard/accessibility focusable",
+                    cancelControl.isFocusable());
+                assertTrue("Active cancel control should expose a non-empty accessible name",
+                    cancelControl.getText() != null
+                        && cancelControl.getText().toString().trim().length() > 0);
+                assertTrue("Rendered cancel control should meet the 48dp touch-target height",
+                    cancelControl.getHeight() >= minimumTouchTarget);
+                assertTrue("Rendered cancel control should meet the 48dp touch-target width",
+                    cancelControl.getWidth() >= minimumTouchTarget);
+                assertTrue("Cancel control should dispatch its click", cancelControl.performClick());
+            });
             assertTrue("Cancellation should be accepted through the recreated dashboard control",
                 session.isCancelRequested());
             allowOperationToReturn.countDown();
