@@ -69,6 +69,28 @@ public final class InstallerDashboardAcceptanceTest {
 
                 Button back = findButtonByDescription(root, "Back to browser");
                 assertNotNull("Dashboard should provide an accessible return-to-browser control", back);
+
+                View progress = findViewByDescription(root, "Update download progress");
+                assertNotNull("Download progress should expose an accessible description", progress);
+                assertEquals("Idle progress should remain hidden", View.GONE, progress.getVisibility());
+                assertNotNull("Download status should announce updates politely to accessibility services",
+                    findViewWithLiveRegion(root, View.ACCESSIBILITY_LIVE_REGION_POLITE));
+
+                Button overviewTab = findButtonByDescription(root, "Overview tab, selected");
+                Button packageTab = findButtonByDescription(root, "Package tab, not selected");
+                Button securityTab = findButtonByDescription(root, "Security tab, not selected");
+                assertNotNull("Overview tab should expose its selected state", overviewTab);
+                assertNotNull("Package tab should expose its unselected state", packageTab);
+                assertNotNull("Security tab should expose its unselected state", securityTab);
+                assertTrue("Overview should be the selected panel initially", overviewTab.isSelected());
+                assertFalse("Package should not be selected initially", packageTab.isSelected());
+                assertFalse("Security should not be selected initially", securityTab.isSelected());
+
+                assertTrue("Package tab should be actionable", packageTab.performClick());
+                Button selectedPackage = findButtonByDescription(
+                    dashboard.findViewById(android.R.id.content), "Package tab, selected");
+                assertNotNull("Selected tab announcement should update after navigation", selectedPackage);
+                assertTrue("Package tab should expose selected state after navigation", selectedPackage.isSelected());
             });
         } finally {
             if (activity != null) {
@@ -95,6 +117,32 @@ public final class InstallerDashboardAcceptanceTest {
             }
             assertTrue("Original installer preferences should be restored", restore.commit());
         }
+    }
+
+    private static View findViewByDescription(View view, String expected) {
+        if (view == null) return null;
+        if (expected.contentEquals(view.getContentDescription())) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findViewByDescription(group.getChildAt(i), expected);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static View findViewWithLiveRegion(View view, int liveRegion) {
+        if (view == null) return null;
+        if (view.getAccessibilityLiveRegion() == liveRegion) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findViewWithLiveRegion(group.getChildAt(i), liveRegion);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static Button findButton(View view, String expected) {
