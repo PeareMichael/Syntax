@@ -1,6 +1,6 @@
 # JVM Host Contract Consumer — Preparation Plan
 
-**Status:** Initial isolated test-only consumer implemented; execution evidence pending  
+**Status:** Isolated JVM consumer CI and independent Device 2 contract validation passed; production host migration remains unaccepted  
 **Selected test-harness pin:** `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`  
 **Contract:** `syntax.plugin-host 0.2.0-draft` / Host API `1.1.0`  
 **Production host migration:** Not accepted; the 0.1.0 host baseline remains unchanged.
@@ -45,6 +45,18 @@ mvn --batch-mode --no-transfer-progress -f tools/jvm-contract-consumer/pom.xml t
 
 The workflow and corrected branch head were read back from GitHub. Run [51999271858](https://github.com/PeareMichael/Syntax/actions/runs/51999271858) completed successfully on head `51c62e8ba625bd290b9d4b098c7e3350906b7360`. Maven compiled the test sources and reported **19 tests passed; 0 failures, 0 errors, 0 skipped** (8 schema/fixture tests, 6 diagnostics capability-simulator tests, 5 protocol-correlation tests). The first run exposed a missing `InputFormat` import in `ContractSchemaFixtureTest`; the import was added in commit `cf624a388f7afc01d13bd1d0f57ee358f13d1199`, and the successful run validates the corrected source. Earlier cancelled runs are not counted.
 
+## Independent Device 2 validation evidence
+
+The canonical Device 2 snapshot is in `PeareMichael/Syntax-plugin-foundation`, branch `contract/0.2.0-draft-snapshot`, exact checked head `1f9d3233befd44851fcf4e8e934891b8f6a022ea`. Its copied contract artifacts match the host authority commit `293baa3555d3292b93427fbc203b01d3415c805f`; the JVM test-harness pin `d2ad1276fc4633f06011c1a1e254c1870d80bc8d` is an earlier exact host commit with the same five blob pins and 44-case fixture snapshot.
+
+- Host authority validation: [run 51708715008](https://github.com/PeareMichael/Syntax/actions/runs/51708715008) passed on `293baa3555d3292b93427fbc203b01d3415c805f`.
+- Device 2 copied-snapshot validation: [run 51709366395](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/51709366395) passed on `1f9d3233befd44851fcf4e8e934891b8f6a022ea`.
+- Python validator: 82 checks passed, including Draft 2020-12 meta-schema checks, semantic/capability/protocol checks, strict JSON parsing, diagnostics data-boundary checks, and RFC 8785 Python reference/number vectors.
+- Independent Ajv: all four Draft 2020-12 meta-schema checks, catalogue schema, 10 positive and 3 negative fixtures passed; Ajv 8.17.1, ajv-formats 3.0.1.
+- RFC 8785: six reference vectors and 26 IEEE-754 number vectors passed in Python and JavaScript; the cross-language canonical output matched between Python rfc8785 0.1.4 and JavaScript canonicalize 5.1.0.
+- Hostile ZIP corpus: all 44 deterministic vectors were generated twice and hash-compared. Commons Compress 1.28.0 structurally rejected 28 cases and deferred 16 to package-stage checks. The package-stage reference validator rejected all 16 deferred cases, including two streaming-stage limits; the positive control passed.
+- These are independent contract/reference checks only. The ZIP probe does not extract files or execute plugins; the package validator uses a test-only signature-verifier stub. No production ZIP parser, cryptographic publisher trust, Android broker/runtime or device acceptance is proven.
+
 ## Minimum acceptance suite
 
 - Exact commit and five blob-pin checks.
@@ -57,8 +69,8 @@ The workflow and corrected branch head were read back from GitHub. Run [51999271
 - Diagnostics request without manifest declaration or explicit grant is denied.
 - Revocation blocks the next dispatch; repeated request in one launch is denied.
 - Response ID, originating method and session must match; duplicate outstanding IDs and cross-session replies are rejected.
-- Fixture index paths resolve; the current test checks the declared hostile-archive and RFC 8785 inventory counts, but does not yet execute the hostile ZIP corpus or compare canonicalization vectors against an implementation.
-- RFC 8785 reference and number vectors match the pinned implementation (still outstanding).
+- Fixture index paths resolve; the independent Device 2 run generated and checked all 44 hostile ZIP vectors, with 28 structural rejections and 16 package-stage reference rejections.
+- Six RFC 8785 reference vectors, 26 number-serialization vectors and the Python/JavaScript cross-language vector passed.
 
 ## Non-goals
 
