@@ -69,6 +69,14 @@ public final class InstallerDashboardAcceptanceTest {
                     install.isEnabled());
                 assertFalse("Retry must remain disabled until a verified package is retained",
                     retry.isEnabled());
+                assertTrue("Available update-check action should remain fully emphasized",
+                    check.getAlpha() >= 0.99f);
+                assertTrue("Unavailable download action should be visibly de-emphasized",
+                    download.getAlpha() <= 0.5f);
+                assertTrue("Unavailable install action should be visibly de-emphasized",
+                    install.getAlpha() <= 0.5f);
+                assertTrue("Unavailable retry action should be visibly de-emphasized",
+                    retry.getAlpha() <= 0.5f);
                 assertEquals("Cancel must stay hidden when no download is active",
                     View.GONE, cancel.getVisibility());
 
