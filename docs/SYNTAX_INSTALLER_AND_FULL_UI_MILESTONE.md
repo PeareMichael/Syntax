@@ -625,3 +625,18 @@ This is a cache lifecycle safety correction only. Both approved layouts and the 
 - The instrumentation source includes assertions for idle update discovery, disabled download/install/retry actions until their prerequisites exist, hidden cancellation while idle, and an accessible return-to-browser control. It restores the original installer preferences after the test.
 - This workflow compiles the instrumentation source only; it does not execute the instrumentation test. Dashboard runtime acceptance remains pending a later user-run phone test.
 - No emulator test, APK assembly/build, signing, release, publication, deployment or merge was performed. Download/install and personal-device checks remain grouped at the end of the acceptance sequence and require the owner's explicit APK-build approval.
+
+
+## Installer dashboard accessibility source acceptance — 26 December 2026
+
+- Recovered the live branch and PR #19 before continuing. Active branch: `fix/installer-retained-state-lifecycle`; PR remains open, draft and unmerged.
+- Source commit `a268fa96c487e4e3020ed702e26fb2789db1b235` (`fix(accessibility): label installer progress and tab state`) adds an accessible description to the download progress indicator, polite live-region announcements for changing download status, and selected/unselected accessibility descriptions plus selected state for the Overview, Package and Security tabs.
+- The source changes preserve the existing Installer & Updates structure, panel order, control inventory and approved layout. No layout resource or browser screen was changed.
+- Regression instrumentation source was extended in commit `b8eb036701c54c03f0709702a38d69bb4cc4a199` (`test(installer): cover accessible progress and tab state`). It checks the progress description and idle visibility, polite live-region presence, initial tab selected states, and selected-state announcement after switching to Package.
+- Exact-source validation [run 51867854478](https://github.com/PeareMichael/Syntax/actions/runs/51867854478) completed successfully on commit `b8eb036701c54c03f0709702a38d69bb4cc4a199`. Job `unit-tests` (ID `160357659408`) completed successfully; logs confirm:
+  - `./gradlew --no-daemon --stacktrace testDebugUnitTest` — `BUILD SUCCESSFUL in 15s`.
+  - `./gradlew --no-daemon --stacktrace compileDebugAndroidTestJavaWithJavac` — `BUILD SUCCESSFUL in 11s`.
+- The preceding source-only accessibility commit `a268fa96c487e4e3020ed702e26fb2789db1b235` also passed [run 51867699498](https://github.com/PeareMichael/Syntax/actions/runs/51867699498), with JVM tests and instrumentation-source compilation successful.
+- These workflows compile instrumentation source but do not execute it. They do not prove rendered layout, touch target size, contrast, clipping, scrolling, screen-reader behaviour, dialogs or menu presentation.
+- Rendered UI/accessibility acceptance therefore remains OPEN for the final owner-run phone validation. Emulator tests remain prohibited by owner instruction; no APK was assembled or signed, no download/install test was run, and no merge/release/publication/deployment occurred.
+- Download, installation and personal-device checks remain grouped at the very end, after explicit APK-build approval.
