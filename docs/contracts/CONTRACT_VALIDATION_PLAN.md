@@ -196,3 +196,12 @@ CI validates schema files, positive/negative fixtures, capability mapping and th
 - Android no-emulator workflow [51977125344](https://github.com/PeareMichael/Syntax/actions/runs/51977125344) completed successfully on the same exact head: JDK/SDK setup, Gradle Wrapper checksum, JVM unit tests, Android instrumentation-source compilation, report upload and cleanup passed.
 - Neither workflow assembled an APK or executed instrumentation, emulator or device tests. Contract evidence is schema/semantic-fixture coverage only; the hostile archive corpus is still not generated/executed, and no ZIP parser, publisher trust, package admission, broker, runtime or device security claim is made.
 - These exact-head runs supersede the earlier queued/pending observation for run `51976611773`. The workflow queue recovered on the documentation follow-up head; no manual rerun or workflow configuration change was required.
+
+
+## Installer manifest-boundary regression CI — 26 December 2026
+
+- Added JVM policy regression `rejectsMissingOrMalformedVersionMetadataBeforeDownload()` in `app/src/test/java/com/pearemichael/syntax/BrowserUpdateInstallerPolicyTest.java`. It rejects null manifest, zero/negative version code, missing/empty/path-like version name, blank asset URL and missing digest before download. Production implementation is unchanged.
+- Test commit: `aa22f7ca34e020b1c0ce3b62e7737dbb56365a7a`; read-back verified test-file blob `086dbd1d7aaa8116e6faac914f5f5ab64f906e7d`.
+- Android no-emulator CI [51977383417](https://github.com/PeareMichael/Syntax/actions/runs/51977383417) passed on exact head `aa22f7ca34e020b1c0ce3b62e7737dbb56365a7a`: JDK/SDK setup, wrapper checksum, JVM unit tests (including the new policy regression), instrumentation-source compilation, report upload and cleanup.
+- Contract CI [51977383513](https://github.com/PeareMichael/Syntax/actions/runs/51977383513) also passed on the same exact head: Python schema/semantic validation and independent Ajv schema/fixture cross-check.
+- No APK assembly, runtime instrumentation, emulator/device test or package/runtime/trust claim. This is source-level regression coverage only.
