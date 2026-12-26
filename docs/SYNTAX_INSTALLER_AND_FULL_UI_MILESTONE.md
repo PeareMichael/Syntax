@@ -3,7 +3,7 @@
 **Status:** Source implementation and no-emulator validation passing; rendered UI and owner-run device acceptance remain open.  
 **Working branch:** `fix/installer-retained-state-lifecycle`  
 **Latest verified source/test checkpoint:** `a1d2d4814752e6186dd3b32be53e85e4a96daeda` (contract validation passed; Android no-emulator workflow was still running at this checkpoint).  
-**Latest documentation checkpoint:** `a1d2d4814752e6186dd3b32be53e85e4a96daeda`.  
+**Latest documentation checkpoint:** `46619f2aeb34b5fbb9e38b17fb7e45d82d510d4e`.  
 **Pull request:** [#19 — draft, open, unmerged](https://github.com/PeareMichael/Syntax/pull/19)  
 **Device 1:** Host-app updater, installer experience and full-app theme  
 **Device 2:** Independent Plugin Management System (PMS) SDK/contract workstream
