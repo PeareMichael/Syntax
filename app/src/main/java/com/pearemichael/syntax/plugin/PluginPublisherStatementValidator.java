@@ -113,12 +113,12 @@ public final class PluginPublisherStatementValidator {
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
             if (c == '"') out.append("\\\"");
-            else if (c == '\\\\') out.append("\\\\\\\\");
-            else if (c == '\\b') out.append("\\b");
-            else if (c == '\\f') out.append("\\f");
-            else if (c == '\\n') out.append("\\n");
-            else if (c == '\\r') out.append("\\r");
-            else if (c == '\\t') out.append("\\t");
+            else if (c == '\\') out.append("\\\\");
+            else if (c == '\b') out.append("\\b");
+            else if (c == '\f') out.append("\\f");
+            else if (c == '\n') out.append("\\n");
+            else if (c == '\r') out.append("\\r");
+            else if (c == '\t') out.append("\\t");
             else if (c < 0x20) {
                 out.append("\\u00").append(hex[(c >>> 4) & 15]).append(hex[c & 15]);
             } else out.append(c);
