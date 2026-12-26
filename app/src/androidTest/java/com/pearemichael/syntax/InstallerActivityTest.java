@@ -479,6 +479,14 @@ public final class InstallerActivityTest {
 
             assertTrue("Cleanup must preserve candidates when pending metadata exists but cannot be trusted",
                 expired.isFile());
+
+            assertTrue("Wrong-typed pending metadata should also be stored",
+                preferences.edit().putInt("pending.uri", 42).commit());
+
+            BrowserUpdateInstaller.removeExpiredVerifiedUpdates(context, directory);
+
+            assertTrue("A wrong-typed pending URI must fail closed without deleting candidate archives",
+                expired.isFile());
         } finally {
             restorePreferences(preferences, originalPreferences);
             //noinspection ResultOfMethodCallIgnored
