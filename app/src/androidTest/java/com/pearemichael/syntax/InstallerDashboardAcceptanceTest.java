@@ -12,6 +12,7 @@ import android.content.SharedPreferences;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -107,6 +108,37 @@ public final class InstallerDashboardAcceptanceTest {
                     dashboard.findViewById(android.R.id.content), "Package tab, selected");
                 assertNotNull("Selected tab announcement should update after navigation", selectedPackage);
                 assertTrue("Package tab should expose selected state after navigation", selectedPackage.isSelected());
+
+                View packageRoot = dashboard.findViewById(android.R.id.content);
+                assertTextPresent(packageRoot, "PACKAGE ID");
+                assertTextPresent(packageRoot, "VERIFIED SHA-256");
+                assertTextPresent(packageRoot, "DOWNLOAD / VERIFICATION");
+
+                Button unselectedSecurity = findButtonByDescription(
+                    packageRoot, "Security tab, not selected");
+                assertNotNull("Security tab should remain available from Package", unselectedSecurity);
+                assertTrue("Security tab should be actionable", unselectedSecurity.performClick());
+
+                View securityRoot = dashboard.findViewById(android.R.id.content);
+                Button selectedSecurity = findButtonByDescription(
+                    securityRoot, "Security tab, selected");
+                assertNotNull("Security tab should announce its selected state", selectedSecurity);
+                assertTrue("Security tab should expose selected state", selectedSecurity.isSelected());
+                assertTextPresent(securityRoot, "PUBLISHER TRUST");
+                assertTextPresent(securityRoot, "APK INTEGRITY");
+                assertTextPresent(securityRoot, "PACKAGE IDENTITY");
+                assertTextPresent(securityRoot, "SIGNING IDENTITY");
+                assertTextPresent(securityRoot, "INSTALL PERMISSION");
+                assertTextPresent(securityRoot, "FINAL INSTALLATION");
+
+                Button backToOverview = findButton(securityRoot, "Back to overview");
+                assertNotNull("Security panel should provide a return path", backToOverview);
+                assertMinimumTouchTarget(context, backToOverview, "Back to overview");
+                assertTrue("Security panel should return to Overview", backToOverview.performClick());
+                Button restoredOverview = findButtonByDescription(
+                    dashboard.findViewById(android.R.id.content), "Overview tab, selected");
+                assertNotNull("Overview selection should be restored after returning", restoredOverview);
+                assertTrue("Overview should be selected after returning", restoredOverview.isSelected());
             });
         } finally {
             if (activity != null) {
@@ -133,6 +165,23 @@ public final class InstallerDashboardAcceptanceTest {
             }
             assertTrue("Original installer preferences should be restored", restore.commit());
         }
+    }
+
+    private static void assertTextPresent(View view, String expected) {
+        assertTrue("Expected installer panel text: " + expected, containsText(view, expected));
+    }
+
+    private static boolean containsText(View view, String expected) {
+        if (view == null) return false;
+        if (view instanceof TextView
+            && expected.contentEquals(((TextView) view).getText())) return true;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (containsText(group.getChildAt(i), expected)) return true;
+            }
+        }
+        return false;
     }
 
     private static void assertMinimumTouchTarget(Context context, View view, String label) {
