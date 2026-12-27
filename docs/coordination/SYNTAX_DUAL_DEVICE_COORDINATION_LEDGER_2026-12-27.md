@@ -369,3 +369,15 @@ DEVICE_2 independently reviews the exact matrix and returns a compatibility disp
 - Device 2 canonical milestone branch independently re-fetched at `ea8e5f31cba3ecaa1ad86d9542a7f109a7bf1ba1`. Producer-side five-cycle audit/H-0004 evidence does not itself constitute Device 1 host lifecycle acceptance.
 - No source, contract, trust, permission, PR, merge, APK, installation or release state changed. Repositories remain separate and no integration was performed.
 - **Shared SM-01: IN PROGRESS / NOT ACCEPTED.** Device 1 Gate A and Device 2 Gate B remain open; SM-02 is NOT STARTED. Next owner: Device 1 continues bounded recovery/error-path review and tests; Device 1 then independently reconciles the latest Device 2 evidence and both gate checklists before any joint integration.
+
+
+## GOVERNANCE DECISION — SWITCH TO SINGLE-DEVICE DEVELOPMENT — 27 December 2026
+
+**Supersedes all earlier instructions in this ledger that require parallel Device 1/Device 2 execution, matched readiness gates, or a Device 2-owned active cycle.**
+
+- Sole active developer: **Device 1**, repository `PeareMichael/Syntax`. All new implementation, integration, test execution, evidence collection, milestone tracking and acceptance are owned by Device 1.
+- Device 2 repository `PeareMichael/Syntax-plugin-foundation` becomes **read-only reference/source archive**. No further parallel development or independent milestone progression. Preserve current commits, PR #4, five-cycle evidence and H-0004 handoff as-is; do not close, merge, rewrite or delete anything under this decision.
+- Device 1 will selectively adopt Device 2's reusable Universal Plugin Foundation assets only after source revision/provenance, licence, security, compatibility and dependency review. Device 2 CI evidence remains evidence about its own source only, not host integration or acceptance.
+- Retire the dual-gate SM-01 completion condition. Replace it with a Device 1-owned sequence: (1) inventory and qualify reusable Device 2 assets, (2) close host security/recovery gaps, (3) selectively consolidate approved assets, (4) execute host/plugin contract, regression and end-to-end tests, (5) record single-device acceptance.
+- All prior approval restrictions remain. This switch does not authorise contract pin/migration, signing, real trust enrollment, APK build/release, install, capability grant, external publication, deployment, merge or irreversible changes.
+- Immediate owner action: Device 1 read-only inventory of Device 2's immutable source and handoff evidence, then a provenance-linked adoption plan. No bulk copy or unreviewed code import.
