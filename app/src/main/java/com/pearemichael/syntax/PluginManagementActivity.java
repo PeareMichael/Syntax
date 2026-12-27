@@ -103,14 +103,17 @@ public final class PluginManagementActivity extends Activity {
                         new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir()));
                 if (rollback.rollbackTransactionsCompleted > 0 || rollback.stagedPackagesRemoved > 0
                         || review.preflightTransitionsRecovered > 0 || review.consentTransitionsRecovered > 0
-                        || review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0) {
-                    showImportStatus("Recovered PMS review state: "
+                        || review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0
+                        || review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
+                    showImportStatus("PMS recovery: "
                         + review.preflightTransitionsRecovered + " preflight transition(s), "
                         + review.consentTransitionsRecovered + " exact-consent transition(s); "
-                        + review.awaitingExplicitConsent + " review(s) still await explicit consent, "
+                        + review.awaitingExplicitConsent + " review(s) await explicit consent, "
                         + review.awaitingHostDecision + " await a separate host decision; "
+                        + review.consentRevalidationFailures + " review(s) need consent revalidation, "
+                        + review.recoveryFailures + " need staged-package/journal review; "
                         + rollback.stagedPackagesRemoved + " rollback package(s) removed. "
-                        + "No package was admitted or installed.");
+                        + "Failed active reviews were preserved. No package was admitted or installed.");
                 }
             } catch (IOException | RuntimeException failure) {
                 showImportStatus("PMS recovery is pending; unverified staged data was not deliberately deleted. "
