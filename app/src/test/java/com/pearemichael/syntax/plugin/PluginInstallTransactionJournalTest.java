@@ -313,5 +313,35 @@ public class PluginInstallTransactionJournalTest {
   catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("record limit"));}
  }
 
+ @Test public void listTransactionsRejectsLinkedJournalRecordAndPreservesTarget()throws Exception{
+  File d=temporary.newFolder("linked-journal-list-recovery");
+  PluginPackageStagingStore.StagedPackage staged=stage(d);
+  PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction tx=j.create(binding(staged));
+  File directory=new File(d,"transactions");
+  File record=new File(directory,"syntax-install-transaction-"+tx.id+".json");
+  File target=new File(directory,"preserved-target.json");
+  byte[] sentinel="do-not-follow-or-delete".getBytes(StandardCharsets.UTF_8);
+  java.nio.file.Files.move(record.toPath(),target.toPath());
+  java.nio.file.Files.write(target.toPath(),sentinel);
+  try{
+   java.nio.file.Files.createSymbolicLink(record.toPath(),target.toPath());
+  }catch(UnsupportedOperationException|java.io.IOException|SecurityException unavailable){
+   org.junit.Assume.assumeNoException("Symbolic links unavailable in this test environment",unavailable);
+  }
+
+  try{
+   journal(d).listTransactions();
+   fail("Startup transaction enumeration must reject linked journal records");
+  }catch(java.io.IOException expected){
+   assertTrue(expected.getMessage().contains("Invalid transaction journal entry"));
+  }
+
+  assertTrue("The suspicious journal link must remain available for investigation",
+          java.nio.file.Files.isSymbolicLink(record.toPath()));
+  assertArrayEquals("Recovery must not follow or mutate the link target",
+          sentinel,java.nio.file.Files.readAllBytes(target.toPath()));
+  assertTrue("A failed journal scan must not clean up staged package evidence",staged.isIntact());
+ }
  private static String repeat(char c,int n){char[] a=new char[n];Arrays.fill(a,c);return new String(a);}
 }
