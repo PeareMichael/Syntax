@@ -61,7 +61,7 @@ public class PluginPackageInstallStoreTest {
         PluginPackageDescriptor descriptor = (PluginPackageDescriptor) values[2];
         PluginRecord record = (PluginRecord) values[3];
         java.nio.file.Files.write(staged.fileForHostInstaller().toPath(),
-                "tampered".getBytes(StandardCharsets.UTF_8));
+                "tamper!".getBytes(StandardCharsets.UTF_8));
         PluginPackageInstallStore store = new PluginPackageInstallStore(new File(root, "installed"));
 
         try {
