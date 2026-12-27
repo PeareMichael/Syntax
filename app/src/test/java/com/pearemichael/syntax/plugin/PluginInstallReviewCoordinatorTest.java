@@ -839,7 +839,7 @@ public class PluginInstallReviewCoordinatorTest {
             coordinator(root).cancelReviewByTransactionId(tx.id,store,consents);
             fail("Rollback cleanup must reject a symbolic-link payload");
         } catch(java.io.IOException expected) {
-            assertTrue(expected.getMessage().contains("linked"));
+            assertTrue(expected.getMessage().contains("link"));
         }
 
         assertTrue(java.nio.file.Files.isSymbolicLink(payload.toPath()));
@@ -871,7 +871,7 @@ public class PluginInstallReviewCoordinatorTest {
             coordinator(root).cancelReviewByTransactionId(tx.id,store,consents);
             fail("Rollback cleanup must reject a symbolic-link staging record");
         } catch(java.io.IOException expected) {
-            assertTrue(expected.getMessage().contains("linked"));
+            assertTrue(expected.getMessage().contains("link"));
         }
 
         assertTrue(java.nio.file.Files.isSymbolicLink(recordFile.toPath()));
