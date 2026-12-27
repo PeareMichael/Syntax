@@ -95,6 +95,44 @@ public class PluginInstallReviewCoordinatorTest {
         assertTrue(staged.isIntact()); // Journal reconciliation does not delete package bytes.
     }
 
+    @Test public void interruptedRollbackCleanupRequiresRollbackAndIsIdempotent() throws Exception {
+        File root=temporary.newFolder("rollback-cleanup");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        try {
+            review.cleanupRolledBackReview(staged.stagingId,store);
+            fail("Active review must not authorize staged-byte cleanup");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("durable rollback"));
+        }
+        // Simulates process death after rollback intent was persisted but before completion.
+        new PluginInstallTransactionJournal(new File(root,"transactions")).requestRollback(tx.id);
+        assertTrue(coordinator(root).cleanupRolledBackReview(staged.stagingId,store));
+        assertFalse(new File(new File(root,"staged"),staged.stagingId).exists());
+        assertFalse(new File(new File(root,"staged"),staged.stagingId+".record").exists());
+        assertFalse(coordinator(root).cleanupRolledBackReview(staged.stagingId,store));
+    }
+
+    @Test public void rollbackCleanupRepairsCrashBetweenPayloadAndRecordDeletion() throws Exception {
+        File root=temporary.newFolder("rollback-partial-cleanup");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        new PluginInstallTransactionJournal(new File(root,"transactions")).requestRollback(tx.id);
+        new PluginInstallTransactionJournal(new File(root,"transactions")).completeRollback(tx.id);
+        File payload=new File(new File(root,"staged"),staged.stagingId);
+        assertTrue(payload.delete()); // Simulates a crash after payload deletion, before record deletion.
+        assertFalse(coordinator(root).cleanupRolledBackReview(staged.stagingId,store));
+        assertFalse(new File(new File(root,"staged"),staged.stagingId+".record").exists());
+    }
+
     @Test public void recoveryDoesNotInventConsentWhenConsentRecordIsAbsent() throws Exception {
         File root=temporary.newFolder("no-consent-recovery");
         PluginPackageStagingStore store=staging(root);
