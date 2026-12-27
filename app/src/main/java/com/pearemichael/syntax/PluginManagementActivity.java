@@ -111,7 +111,7 @@ public final class PluginManagementActivity extends Activity {
                         + review.awaitingExplicitConsent + " review(s) await explicit consent, "
                         + review.awaitingHostDecision + " await a separate host decision; "
                         + review.consentRevalidationFailures + " review(s) need consent revalidation, "
-                        + review.recoveryFailures + " need staged-package/journal review; "
+                        + review.recoveryFailures + " need local evidence/store recovery; "
                         + rollback.stagedPackagesRemoved + " rollback package(s) removed. "
                         + "Failed active reviews were preserved. No package was admitted or installed.");
                     if (review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
