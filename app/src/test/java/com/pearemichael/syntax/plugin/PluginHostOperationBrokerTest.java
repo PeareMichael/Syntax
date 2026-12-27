@@ -392,4 +392,44 @@ public final class PluginHostOperationBrokerTest {
         assertEquals("INTERNAL_ERROR", response.errorCode);
         assertFalse(response.errorMessage.contains("secret"));
     }
+
+    @Test public void concurrentFirstDispatchAndSessionCloseDoNotLeakAdmissionSlots()
+            throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        try {
+            for (int i = 0; i < 64; i++) {
+                PluginCapabilityEnforcer.Session raced = f.enforcer.openSession(ID);
+                assertNotNull(raced);
+                CountDownLatch start = new CountDownLatch(1);
+                final String requestId = "close-race-" + i;
+                Future<PluginHostOperationBroker.Response> dispatch = workers.submit(() -> {
+                    start.await();
+                    return f.broker.dispatch(raced, requestId, CAP, panelParams());
+                });
+                Future<?> close = workers.submit(() -> {
+                    start.await();
+                    f.broker.closeSession(raced);
+                    return null;
+                });
+                start.countDown();
+                dispatch.get(5, TimeUnit.SECONDS);
+                close.get(5, TimeUnit.SECONDS);
+            }
+
+            // All raced sessions are closed. The broker must have reclaimed every slot,
+            // including when close wins between dispatch's outer check and admission lock.
+            for (int i = 0; i < 128; i++) {
+                PluginCapabilityEnforcer.Session admitted = f.enforcer.openSession(ID);
+                assertNotNull(admitted);
+                PluginHostOperationBroker.Response response = f.broker.dispatch(
+                        admitted, "post-race-" + i, CAP, panelParams());
+                assertTrue("Admission slot " + i + " leaked by close race: " + response.errorCode,
+                        response.ok);
+            }
+        } finally {
+            workers.shutdownNow();
+        }
+    }
 }
