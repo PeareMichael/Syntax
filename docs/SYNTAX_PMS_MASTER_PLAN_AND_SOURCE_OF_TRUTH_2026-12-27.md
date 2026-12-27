@@ -1058,3 +1058,140 @@ Workflow correction evidence:
 - Current source version is 4 / 0.2.2. The user's actually installed version and installed signer have not been independently read from the physical device; therefore upgrade-in-place eligibility is NOT YET VERIFIED.
 - Next: finish the release/updater history and owner-install baseline audit; confirm whether this milestone is the bounded personal-use PMS management/review build or whether the user expects full real plugin installation/runtime before APK handoff. Do not expand into production runtime/contract migration without resolving its separate approval and security requirements.
 - **Status:** source/CI baseline and PMS gap audit RECORDED; milestone-branch workflow prepared and read-back verified; release baseline and minimum-scope acceptance remain IN PROGRESS. APK build/signing remains NOT STARTED and requires separate explicit approval.
+
+
+---
+
+## DUAL INSTALL-READINESS PROGRAMME — SYNTAX SELF-UPDATE + PLUGIN INSTALLATION — 27 DECEMBER 2026
+
+**Owner objective confirmed:** SYNTAX must be able to install (A) future SYNTAX application updates through its own built-in updater and (B) compatible plugins through its own Plugin Management System. These are two distinct installation pipelines, developed in parallel under Device 1 and Device 2 ownership, then qualified together where their integration dependencies meet.
+
+This section is an explicit extension and clarification of SM-01 / SM-02. It supersedes any earlier temporary direction that Device 2 is read-only or maintenance-only. It does not erase historical evidence, change repository ownership, or grant any protected-action approval.
+
+### 1. Target end state
+
+**A. SYNTAX self-update pipeline — Device 1 owns**
+
+A future SYNTAX version can be prepared using a repeatable release procedure and then discovered, downloaded, cryptographically verified and offered for installation from the already-installed SYNTAX app. Android remains the final package installer. The update must preserve the established application identity, signing certificate, updater publisher identity, user data/settings and approved browser experience.
+
+**B. Plugin installation pipeline — Device 1 host + Device 2 package**
+
+A plugin built from the reusable Device 2 foundation can be packaged reproducibly, handed off with provenance and digest, discovered/imported by SYNTAX, independently validated and trusted by Device 1, reviewed with the user, and installed/managed by the actual host PMS. Plugin execution is a separate consent/permission-controlled stage and must never be implied by package readiness or installation.
+
+These pipelines share release discipline and evidence standards but are not interchangeable: app updates are Android application packages governed by the SYNTAX updater; plugins are separate packages governed by the host PMS.
+
+### 2. Parallel workstream allocation
+
+| Workstream | Owner | Required deliverable | Completion evidence |
+|---|---|---|---|
+| A1 — Updater source/version baseline | Device 1 | Correct source branch, monotonically increasing version metadata, package identity and update compatibility | Exact source commit and metadata read-back |
+| A2 — Reusable update build procedure | Device 1 | Repeatable workflow that builds APK, checks existing Android signer continuity, validates APK integrity and creates a signed updater manifest | Exact workflow run, APK metadata, signer fingerprint, manifest signature and SHA-256 |
+| A3 — Update publication/discovery readiness | Device 1 | Correctly paired APK + manifest at the release location expected by the installed updater | Published asset URLs and installed-app discovery test; publication only after explicit approval |
+| A4 — In-app update acceptance | Device 1 prepares; user performs device acceptance | Installed SYNTAX discovers, downloads, verifies and offers the new version for Android installation | Exact candidate version, digest/signature checks, user-reported successful update and continuity checks |
+| B1 — Universal foundation and SDK | Device 2 | Reusable plugin template, SDK, lifecycle/protocol conventions and examples | Exact-head plugin-side tests and template conformance |
+| B2 — Installable plugin package | Device 2 | Minimal ordinary test plugin and Universal Diagnostics, both using the same template and accepted package profile | Reproducible package bytes, manifest, inventory, provenance, SHA-256 and negative fixtures |
+| B3 — Contract and interface compatibility | Device 1 leads host contract; Device 2 reviews as consumer | One accepted, pinned host/plugin contract, schemas, capabilities and package profile | Explicit owner decision before production migration; matching version pins and conformance evidence |
+| B4 — Plugin publisher handoff | Device 2 supplies public metadata/proofs; Device 1 owns trust | Complete verifiable publisher statement, signature format and package handoff without transferring private keys | Device 1 verifies publisher identity/signature against host-controlled trust policy |
+| B5 — Host install and runtime | Device 1 | Actual host admission, consent, secure install/rollback, runtime, capability enforcement, lifecycle and removal | Host-side exact-head tests and real host-to-plugin integration evidence |
+
+### 3. Recommended execution sequence
+
+**Track A — Device 1 self-update (parallel critical path)**
+
+1. Re-audit the installed updater's actual manifest schema, release discovery rules, asset naming/location, version comparison, publisher key and Android signer continuity. Preserve existing keys and package identity.
+2. Reconcile the current 0.2.5 preparation branch against the real SYNTAX product source. The recorded preparation checkpoint is branch `device-1/syntax-0.2.5-updater-preparation-2026-12-27`, tip commit `6f5c17ac877c61458fbcda1d03c2aee63fe0c2c7`; it contains versionCode 7 / versionName 0.2.5 and workflow metadata changes. This is a preparation checkpoint only, not a successful build or installable candidate.
+3. Review workflow inputs, source checkout, version assertions, artifact paths, signing checks, manifest generation and failure handling. Correct any discrepancy before dispatch.
+4. Run non-signing/source checks first. APK build/signing remains behind its separate explicit approval checkpoint.
+5. After approval, build and inspect the exact APK and signed manifest. Verify package ID, version, Android signer certificate, updater publisher signature, APK SHA-256 and manifest-to-asset correspondence.
+6. Prepare the release containing both assets. Do not publish it until explicit publication approval is obtained.
+7. Once an approved release exists, test discovery and download from the already-installed SYNTAX updater. Verify all checks occur before Android installation is offered.
+8. User performs installation and reports the result. Verify version increase, app launch, data/settings continuity, browser behaviour and unchanged approved toolbar.
+9. Freeze the proven steps as the **SYNTAX Self-Update Template**: version bump, build inputs, signing continuity checks, manifest generation, asset naming, release layout, discovery test, verification checklist and rollback/recovery notes. Future updates reuse this template and change only versioned release inputs unless a verified defect requires revision.
+
+**Track B — Device 2 plugin readiness (parallel critical path)**
+
+1. Re-audit the live Device 2 branch, all five required cycle records, current template/SDK/Diagnostics sources, CI and package outputs. Re-verify old cycle completion claims against exact commits.
+2. Preserve the completed universal template baseline; continue the active Device 2 workstream rather than redesigning the template without a concrete defect.
+3. Complete SDK lifecycle/protocol hardening and a minimal non-Diagnostics plugin. Complete Universal Diagnostics as an ordinary plugin using the same template.
+4. Align manifests, package layout, archive inventory and version pins with the host package profile. Keep contract-dependent finalisation explicitly blocked until Device 1's production contract is accepted.
+5. Complete report schema, privacy/redaction fixtures, stable result identifiers and host-mediated publisher interface conformance. Plugin code must not receive host trust, storage or publication authority.
+6. Produce deterministic packages and a complete handoff: exact source commit, package version, manifest/schema/contract pins, package SHA-256, provenance, test report, known limitations and negative test fixtures.
+7. Rebuild/revalidate the package after any material source or contract change. Plugin-side simulation is not evidence of host installation or execution.
+
+**Track C — Device 1 host PMS readiness (continues alongside Track B)**
+
+1. Continue Device 1's host-owned admission, publisher trust, explicit consent, installation transaction, rollback, runtime/broker, capability enforcement, lifecycle, Diagnostics dispatch/report validation/storage and removal work.
+2. Resolve the production contract with explicit owner acceptance before changing the host production pin or migrating production code. Device 2 reviews and conforms; it does not control host authority.
+3. Independently inspect and validate Device 2's exact package bytes and metadata. Device 1 alone makes trust, admission, consent, install and execution decisions.
+4. Keep unsupported operations unavailable rather than representing metadata-only state as installed, running or removed.
+
+### 4. Matched readiness and joint integration gates
+
+**SM-01A — Self-update candidate readiness (Device 1):**
+- [ ] Exact source branch/commit and version metadata verified.
+- [ ] Existing package ID, Android signer and updater publisher key continuity preserved.
+- [ ] Workflow source, build inputs and artifact paths reviewed.
+- [ ] APK and signed manifest built only after explicit build/signing approval.
+- [ ] APK signature, certificate fingerprint, manifest signature, package/version and SHA-256 independently checked.
+- [ ] Paired APK/manifest release assets prepared; publication approval remains separate.
+- [ ] In-app discovery/download/verification/Android-install offer tested against an approved candidate.
+- [ ] User-run update-in-place and app/browser/data continuity recorded.
+- [ ] Reusable Self-Update Template documented and read-back verified.
+
+**SM-01B — Plugin-ready package gate (Device 2 with Device 1 contract review):**
+- [ ] Universal template/SDK baseline preserved and exact current state verified.
+- [ ] Minimal non-Diagnostics plugin and Universal Diagnostics conform to the same template.
+- [ ] Five-cycle records reconciled with exact evidence; host-dependent Cycle 3 acceptance remains pending until real host testing.
+- [ ] Accepted contract/package/schema pins applied without unilateral production migration.
+- [ ] Package builder/inspector, deterministic output and hostile/negative fixtures pass.
+- [ ] Publisher interface and report privacy/redaction contracts pass plugin-side conformance.
+- [ ] Exact package artifacts, provenance, SHA-256 and reproducible handoff are complete.
+- [ ] Device 2 exact-head plugin CI passes.
+
+**SM-01C — Host-ready gate (Device 1):**
+- [ ] Host trust, signature verification and fail-closed admission are implemented and tested.
+- [ ] Explicit user consent and host-enforced capability grant/deny/revocation are implemented.
+- [ ] Secure install, atomic activation, rollback, stop, disable and package-byte removal are implemented and tested.
+- [ ] Host-controlled runtime/broker/lifecycle and Diagnostics dispatch are implemented and tested.
+- [ ] Host validates, sanitises and stores reports with provenance.
+- [ ] Exact-head host tests and security regression CI pass.
+- [ ] PMS UI and records represent actual state rather than simulation or metadata-only claims.
+
+**SM-02 — Joint integration and end-to-end qualification:**
+Only after the relevant self-update and plugin/host readiness gates are met:
+1. Freeze exact Device 1 and Device 2 commits and all contract/schema/fixture pins.
+2. Verify Device 2 package provenance and digest independently on Device 1.
+3. Run the real host sequence: intake → package validation → publisher trust → admission → consent → install → start → bounded interaction → Diagnostics → host report validation/storage → stop/disable → removal.
+4. Run negative cases for tampering, invalid/untrusted publisher, unsupported contract, denied/revoked capabilities, malformed messages, timeout, crash/recovery, privacy violations and failed removal.
+5. Run the updater acceptance sequence separately: release discovery → paired asset download → manifest/publisher verification → APK digest and Android signer verification → Android install offer → user-run update → continuity checks.
+6. Record two separate acceptance reports and one combined integration report. Do not conflate app-update success with plugin-install success.
+7. Preserve the approved browser toolbar and existing app data/signing/updater identity throughout.
+
+### 5. Reusable operating templates
+
+After successful evidence-based acceptance, maintain two reusable procedures under Device 1's authoritative project records:
+
+- **SYNTAX Self-Update Template:** repeatable preparation, build, signing verification, manifest, release asset pairing, discovery, download, verification, install and post-update checks.
+- **SYNTAX Plugin Installation Template:** repeatable template-based plugin creation, deterministic packaging, provenance/digest, host contract validation, publisher trust, admission, user consent, install, permissions, runtime, update/rollback where supported, diagnostics and removal.
+
+A template is marked proven only after its complete end-to-end acceptance flow has passed. Until then, label it draft/preparation/partially verified and list the exact unproven steps.
+
+### 6. Governance, sequencing and approval boundaries
+
+- Both workstreams proceed in parallel; do not force equal percentages or block independent work unnecessarily.
+- Device 1 remains the sole owner of the Android host, updater, PMS trust/admission/installation/runtime and host acceptance.
+- Device 2 remains the owner of the universal plugin template, SDK, plugin implementations, package tooling and plugin-side tests/handoff.
+- Keep repositories separate; no wholesale merge or silent copying of unreviewed code.
+- Preserve the approved SYNTAX browser toolbar and installed-app identity/signing/updater keys.
+- No production contract migration, real publisher enrolment/trust-root change, package admission/install, plugin execution/capability grant, APK build/signing, merge, release, deployment or external publication without the applicable separate explicit approval.
+- User performs physical-device installation and acceptance; no emulator testing.
+- Record exact commits, workflow runs, tests, package digests, signatures, approvals, limitations and user-reported outcomes. Read back every saved update before claiming completion.
+
+### 7. Current checkpoint and immediate next actions
+
+- **Device 1 updater preparation:** branch `device-1/syntax-0.2.5-updater-preparation-2026-12-27`, recorded tip `6f5c17ac877c61458fbcda1d03c2aee63fe0c2c7`; version metadata is prepared, but no 0.2.5 build, release publication or in-app update acceptance is evidenced.
+- **Device 1 host PMS:** continues the host-owned SM-01 readiness work. The latest verified host evidence must be rechecked against the live branch before using any test totals or declaring readiness.
+- **Device 2:** the universal template baseline is complete, but Device 2 remains active. The Diagnostics package previously inspected was not host-installable: placeholder signature, publisher trust not evaluated, host test blocked and `hostInstallable=false`; its recorded Host API minimum 1.1.0 does not match the previously audited Device 1 API 1.0.0 baseline. Reconcile live exact heads and obtain the accepted contract before final package qualification.
+- **Immediate next action — both devices:** re-audit exact live branches/commits and outstanding approvals; Device 1 continues updater workflow/source review and host PMS implementation; Device 2 continues the five-cycle closeout, minimal plugin, Diagnostics, package and compatibility preparation. No release, APK build/signing, plugin installation or execution is implied by this plan update.
+
+**Programme completion:** the SYNTAX self-update template and plugin installation template are separately proven, Device 1 and Device 2 readiness gates pass, SM-02 joint integration passes, and the user's physical-device acceptance is separately recorded.
