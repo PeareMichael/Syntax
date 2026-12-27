@@ -87,9 +87,11 @@ public final class LocalPluginInstallConsentStore {
             throw new IOException("Install consent store file invalid");
         }
         if (!dataFile.exists()) return new ArrayList<>();
-        if (!Files.isRegularFile(dataFile.toPath(), LinkOption.NOFOLLOW_LINKS)
-                || dataFile.length() > MAX_FILE_BYTES) {
+        if (!Files.isRegularFile(dataFile.toPath(), LinkOption.NOFOLLOW_LINKS)) {
             throw new IOException("Install consent store file invalid");
+        }
+        if (dataFile.length() > MAX_FILE_BYTES) {
+            throw new IOException("Install consent store size limit exceeded");
         }
         byte[] content;
         try (FileChannel channel = FileChannel.open(dataFile.toPath(),
