@@ -98,6 +98,7 @@ public final class PluginInstallTransactionJournal {
    if(entries.length>MAX_DIRECTORY_ENTRIES)throw new IOException("Transaction journal directory entry limit exceeded");
    List<Transaction> result=new ArrayList<>();
    Set<String> stagedIds=new HashSet<>();
+   Set<String> activePackageIdentities=new HashSet<>();
    for(File entry:entries){
     String name=entry.getName();
     if(!name.startsWith(PREFIX)||!name.endsWith(".json"))continue;
@@ -108,6 +109,9 @@ public final class PluginInstallTransactionJournal {
     Transaction transaction=read(id);
     if(!stagedIds.add(transaction.binding.stagingId))
      throw new IOException("Multiple transactions reference one staged package");
+    if(transaction.state!=State.ROLLED_BACK
+      && !activePackageIdentities.add(packageIdentityKey(transaction.binding)))
+     throw new IOException("Multiple active transactions exist for one exact package identity");
     result.add(transaction);
    }
    return Collections.unmodifiableList(result);
@@ -189,6 +193,10 @@ public final class PluginInstallTransactionJournal {
  private void syncDir()throws IOException{try(FileChannel ch=FileChannel.open(dir.toPath(),StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS)){ch.force(true);}catch(UnsupportedOperationException e){throw new IOException("Durable transaction directory sync unavailable",e);}}
  private File file(String id){return new File(dir,PREFIX+id+".json");}
  private static boolean owner(File f,boolean d){return f.setReadable(false,false)&&f.setWritable(false,false)&&f.setExecutable(false,false)&&f.setReadable(true,true)&&f.setWritable(true,true)&&(!d||f.setExecutable(true,true));}
+ private static String packageIdentityKey(Binding binding){
+  return binding.pluginId+"\\u0000"+binding.publisherId+"\\u0000"+binding.version+"\\u0000"
+   +binding.sha256+"\\u0000"+binding.sizeBytes;
+ }
  private static void validId(String s)throws IOException{if(s==null||!s.matches("[a-f0-9-]{36}"))throw new IOException("Invalid transaction identifier");}
  private static boolean identity(String s){return s!=null&&s.length()<=253&&s.matches("[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*){2,}");}
  private static boolean version(String s){return s!=null&&s.length()<=64&&s.matches("[A-Za-z0-9][A-Za-z0-9.+_-]*");}
