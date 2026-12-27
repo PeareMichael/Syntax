@@ -78,11 +78,13 @@ final class PluginPackageInstallStore {
         if (record == null || descriptor == null || !record.id.equals(descriptor.pluginId)
                 || !record.packageName.equals(descriptor.packageName)
                 || !record.version.equals(descriptor.version)) return false;
+        ensureDirectory();
         File root = directory.getCanonicalFile();
         File file = new File(root, record.id + "-" + record.version + "-" + descriptor.sha256 + ".zip");
         if (!root.equals(file.getCanonicalFile().getParentFile())
                 || Files.isSymbolicLink(file.toPath())
                 || !Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)) return false;
+        if (!ownerOnly(file, false)) throw new IOException("Installed package file is not private");
         verify(file, descriptor);
         return true;
     }

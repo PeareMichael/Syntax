@@ -83,6 +83,26 @@ public final class PluginPackagePreflightService {
         }
     }
 
+    /**
+     * Revalidates a package already in host-private installed storage. This is a read-only
+     * verification path: it never changes package state, grants capabilities, or executes code.
+     */
+    public Result inspectInstalledPackage(File installedArchive, PluginPackageDescriptor descriptor,
+            PluginRecord record, Map<String, Integer> supportedCapabilities,
+            String hostApiVersion, PluginPublisherTrustStore trustStore) {
+        if (installedArchive == null || descriptor == null || record == null
+                || supportedCapabilities == null || trustStore == null) {
+            return new Result(false, "missing-input");
+        }
+        if (java.nio.file.Files.isSymbolicLink(installedArchive.toPath())
+                || !java.nio.file.Files.isRegularFile(installedArchive.toPath(),
+                        java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            return new Result(false, "installed-package-file-invalid");
+        }
+        return inspectManifestBacked(installedArchive, descriptor, record,
+                supportedCapabilities, hostApiVersion, trustStore);
+    }
+
     /** Runs the complete host preflight against an already durable staged package. */
     public Result inspectStagedPackage(PluginPackageStagingStore.StagedPackage staged,
             PluginPackageDescriptor descriptor, PluginRecord record,
