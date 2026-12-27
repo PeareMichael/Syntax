@@ -54,6 +54,24 @@ public final class PluginInstallTransactionJournal {
    return found;
   });}
  }
+ /** Returns a bounded snapshot of every valid durable transaction for startup reconciliation. */
+ public List<Transaction> listTransactions()throws IOException{
+  synchronized(JVM_LOCK){return locked(()->{
+   File[] entries=dir.listFiles();if(entries==null)throw new IOException("Cannot enumerate transaction journal");
+   if(entries.length>512)throw new IOException("Transaction journal record limit exceeded");
+   List<Transaction> result=new ArrayList<>();
+   for(File entry:entries){
+    String name=entry.getName();
+    if(!name.startsWith(PREFIX))continue;
+    if(!name.endsWith(".json"))throw new IOException("Unexpected transaction journal entry");
+    String id=name.substring(PREFIX.length(),name.length()-5);
+    if(!id.matches("[a-f0-9-]{36}")||Files.isSymbolicLink(entry.toPath()))
+     throw new IOException("Invalid transaction journal entry");
+    result.add(read(id));
+   }
+   return Collections.unmodifiableList(result);
+  });}
+ }
  public Transaction markPreflighted(String id)throws IOException{return change(id,State.STAGED,State.PREFLIGHTED);}
  public Transaction recordConsent(String id,LocalPluginInstallConsentStore store)throws IOException{
   if(store==null)throw new IllegalArgumentException("consent store required");validId(id);
