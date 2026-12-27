@@ -5,7 +5,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
 
 public final class PluginRuntimeStartupCancellationTest {
@@ -45,6 +47,34 @@ public final class PluginRuntimeStartupCancellationTest {
         assertTrue(entrypoint.isCancelled());
         assertTrue(bootstrap.isCancelled());
         assertTrue(sandbox.isCancelled());
+    }
+
+    @Test public void cancellingRunningStartupStageInterruptsItsWorker() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch interrupted = new CountDownLatch(1);
+        FutureTask<String> sandbox = new FutureTask<>(() -> {
+            started.countDown();
+            try {
+                new CountDownLatch(1).await();
+            } catch (InterruptedException expected) {
+                interrupted.countDown();
+                throw expected;
+            }
+            return "unexpected completion";
+        });
+        Thread worker = new Thread(sandbox, "startup-cancellation-test");
+        worker.start();
+        try {
+            assertTrue("startup task did not begin", started.await(5, TimeUnit.SECONDS));
+            PluginRuntimeStartupCancellation.cancelPending(sandbox, null, null);
+            assertTrue("cancel(true) did not interrupt the running stage",
+                    interrupted.await(5, TimeUnit.SECONDS));
+            assertTrue(sandbox.isCancelled());
+        } finally {
+            worker.interrupt();
+            worker.join(5000);
+        }
+        assertFalse("startup worker did not terminate", worker.isAlive());
     }
 
     @Test public void cleanupAcceptsMissingStages() {
