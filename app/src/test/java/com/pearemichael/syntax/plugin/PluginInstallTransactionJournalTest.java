@@ -195,6 +195,9 @@ public class PluginInstallTransactionJournalTest {
   }
   assertEquals("512 durable records plus the lock file fit the documented record bound",
           512,j.listTransactions().size());
+  PluginPackageStagingStore.StagedPackage next=stage(d);
+  try{j.create(binding(next));fail("Expected create to enforce the transaction record bound");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("record limit"));}
   String overflowId="00000000-0000-0000-0000-999999999999";
   String overflow=new org.json.JSONObject(json).put("id",overflowId).toString();
   java.nio.file.Files.write(new File(directory,"syntax-install-transaction-"+overflowId+".json").toPath(),
