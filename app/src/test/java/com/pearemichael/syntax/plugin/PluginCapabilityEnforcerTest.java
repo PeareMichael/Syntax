@@ -37,11 +37,16 @@ public class PluginCapabilityEnforcerTest {
     private final MemoryPlugins plugins = new MemoryPlugins();
     private final MemoryPermissions permissions = new MemoryPermissions();
     private final PluginCapabilityEnforcer enforcer;
+    private boolean packageVerified = true;
+    private IOException packageVerifierFailure;
 
     public PluginCapabilityEnforcerTest() {
         plugins.record = record("1.0.0", PluginRecord.State.ENABLED);
         enforcer = new PluginCapabilityEnforcer(plugins, permissions,
-            PluginCapabilityCatalog.supportedVersions());
+            PluginCapabilityCatalog.supportedVersions(), plugin -> {
+                if (packageVerifierFailure != null) throw packageVerifierFailure;
+                return packageVerified;
+            });
     }
 
     private static PluginRecord record(String version, PluginRecord.State state) {
@@ -82,6 +87,21 @@ public class PluginCapabilityEnforcerTest {
         PluginCapabilityEnforcer.Decision result = enforcer.authorize(session(), CAP, 2);
         assertFalse(result.allowed);
         assertEquals(PluginCapabilityEnforcer.Denial.CAPABILITY_UNSUPPORTED, result.denial);
+    }
+
+    @Test public void unverifiedInstalledPackageCannotOpenSession() throws Exception {
+        packageVerified = false;
+        assertNull(enforcer.openSession(ID));
+    }
+
+    @Test public void packageTrustVerificationFailurePropagatesAndCannotOpenSession() throws Exception {
+        packageVerifierFailure = new IOException("trust store unavailable");
+        try {
+            enforcer.openSession(ID);
+            fail("A package/trust verification error must not open a session");
+        } catch (IOException expected) {
+            assertEquals("trust store unavailable", expected.getMessage());
+        }
     }
 
     @Test public void disabledPluginCannotOpenSession() throws Exception {

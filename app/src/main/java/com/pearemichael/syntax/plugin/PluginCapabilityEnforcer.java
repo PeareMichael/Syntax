@@ -47,14 +47,21 @@ public final class PluginCapabilityEnforcer {
         }
     }
 
+    public interface InstalledPackageVerifier {
+        /** Must verify exact installed bytes and the publisher's current trust status. */
+        boolean verifyInstalledPackageAndCurrentPublisherTrust(PluginRecord record) throws IOException;
+    }
+
     private final PluginRepository plugins;
     private final PluginPermissionStore permissions;
     private final Map<String, Integer> supportedCapabilities;
+    private final InstalledPackageVerifier installedPackageVerifier;
 
     public PluginCapabilityEnforcer(PluginRepository plugins, PluginPermissionStore permissions,
-            Map<String, Integer> supportedCapabilities) {
-        if (plugins == null || permissions == null || supportedCapabilities == null) {
-            throw new IllegalArgumentException("Plugin, permission and capability stores are required");
+            Map<String, Integer> supportedCapabilities, InstalledPackageVerifier installedPackageVerifier) {
+        if (plugins == null || permissions == null || supportedCapabilities == null
+                || installedPackageVerifier == null) {
+            throw new IllegalArgumentException("Plugin, permission, capability and package-verifier services are required");
         }
         Map<String, Integer> copy = new LinkedHashMap<>();
         for (Map.Entry<String, Integer> entry : supportedCapabilities.entrySet()) {
@@ -67,12 +74,14 @@ public final class PluginCapabilityEnforcer {
         this.plugins = plugins;
         this.permissions = permissions;
         this.supportedCapabilities = Collections.unmodifiableMap(copy);
+        this.installedPackageVerifier = installedPackageVerifier;
     }
 
     /** Opens a metadata-bound session only for a plugin the user has enabled. */
     public Session openSession(String pluginId) throws IOException {
         PluginRecord record = plugins.get(pluginId);
         if (record == null || record.state != PluginRecord.State.ENABLED) return null;
+        if (!installedPackageVerifier.verifyInstalledPackageAndCurrentPublisherTrust(record)) return null;
         return new Session(record.id, record.version);
     }
 
