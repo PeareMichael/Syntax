@@ -247,7 +247,7 @@ public final class PluginManagementActivity extends Activity {
                                 com.pearemichael.syntax.plugin.PluginHostAdmissionReviewService.Result eligibility =
                                     new com.pearemichael.syntax.plugin.PluginHostAdmissionReviewService().review(
                                         pending, ready, record, consentStore,
-                                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
+                                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(PluginManagementActivity.this),
                                         com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
                                         "1.0.0",
                                         com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION);
