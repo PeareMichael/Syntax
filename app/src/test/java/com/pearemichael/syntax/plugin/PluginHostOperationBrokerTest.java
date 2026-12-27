@@ -379,6 +379,60 @@ public final class PluginHostOperationBrokerTest {
         }
     }
 
+    @Test public void directSessionCloseReclaimsAdmissionSlotAfterInFlightHandlerDrains()
+            throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        PluginHostOperationBroker bounded = new PluginHostOperationBroker(f.enforcer,
+                Collections.singletonMap(CAP, (pluginId, params, cancellation) -> {
+                    if ("hold".equals(params.get("title"))) {
+                        entered.countDown();
+                        if (!release.await(5, TimeUnit.SECONDS)) {
+                            throw new IllegalStateException("test handler release timeout");
+                        }
+                        cancellation.throwIfCancelled();
+                    }
+                    Map<String,Object> result = new HashMap<>();
+                    result.put("panelId", "panel-1");
+                    result.put("presentation", "accepted");
+                    return result;
+                }));
+
+        for (int i = 0; i < 127; i++) {
+            PluginCapabilityEnforcer.Session filler = f.enforcer.openSession(ID);
+            assertTrue(bounded.dispatch(filler, "direct-filler-" + i, CAP, panelParams()).ok);
+        }
+
+        PluginCapabilityEnforcer.Session closing = f.enforcer.openSession(ID);
+        Map<String,Object> heldParams = panelParams();
+        heldParams.put("title", "hold");
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        try {
+            Future<PluginHostOperationBroker.Response> pending = worker.submit(() ->
+                    bounded.dispatch(closing, "direct-close-request", CAP, heldParams));
+            assertTrue("in-flight handler did not start", entered.await(5, TimeUnit.SECONDS));
+
+            // Exercise the public Session.close() path rather than broker.closeSession().
+            closing.close();
+            release.countDown();
+            PluginHostOperationBroker.Response cancelled = pending.get(5, TimeUnit.SECONDS);
+            assertFalse(cancelled.ok);
+            assertEquals("REQUEST_TIMEOUT", cancelled.errorCode);
+
+            PluginCapabilityEnforcer.Session replacement = f.enforcer.openSession(ID);
+            assertNotNull(replacement);
+            PluginHostOperationBroker.Response admitted = bounded.dispatch(
+                    replacement, "direct-close-replacement", CAP, panelParams());
+            assertTrue("directly closed session leaked its broker admission slot", admitted.ok);
+        } finally {
+            release.countDown();
+            bounded.closeSession(closing);
+            worker.shutdownNow();
+        }
+    }
+
     @Test public void handlerExceptionsAreSanitized() throws Exception {
         Fixture f = new Fixture();
         f.permissions.granted = true;
