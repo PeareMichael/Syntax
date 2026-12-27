@@ -1,0 +1,108 @@
+package com.pearemichael.syntax.plugin;
+
+import java.io.IOException;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Fail-closed, per-operation capability decision point for a future isolated plugin host.
+ *
+ * This class does not create a runtime, load plugin code, or prove package integrity. The
+ * runtime composition root must verify the installed package and publisher trust before opening
+ * a session, and must call authorize() for every host operation. No authorization is cached.
+ */
+public final class PluginCapabilityEnforcer {
+    public enum Denial {
+        NONE,
+        SESSION_CLOSED,
+        PLUGIN_UNAVAILABLE,
+        PLUGIN_NOT_ENABLED,
+        PLUGIN_VERSION_CHANGED,
+        CAPABILITY_NOT_DECLARED,
+        CAPABILITY_UNSUPPORTED,
+        PERMISSION_NOT_GRANTED
+    }
+
+    public static final class Session {
+        public final String pluginId;
+        private final String pluginVersion;
+        private volatile boolean closed;
+
+        private Session(String pluginId, String pluginVersion) {
+            this.pluginId = pluginId;
+            this.pluginVersion = pluginVersion;
+        }
+
+        public boolean isClosed() { return closed; }
+        public void close() { closed = true; }
+    }
+
+    public static final class Decision {
+        public final boolean allowed;
+        public final Denial denial;
+        private Decision(boolean allowed, Denial denial) {
+            this.allowed = allowed;
+            this.denial = denial;
+        }
+    }
+
+    private final PluginRepository plugins;
+    private final PluginPermissionStore permissions;
+    private final Map<String, Integer> supportedCapabilities;
+
+    public PluginCapabilityEnforcer(PluginRepository plugins, PluginPermissionStore permissions,
+            Map<String, Integer> supportedCapabilities) {
+        if (plugins == null || permissions == null || supportedCapabilities == null) {
+            throw new IllegalArgumentException("Plugin, permission and capability stores are required");
+        }
+        Map<String, Integer> copy = new LinkedHashMap<>();
+        for (Map.Entry<String, Integer> entry : supportedCapabilities.entrySet()) {
+            if (entry.getKey() == null || !entry.getKey().matches("[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*")
+                    || entry.getValue() == null || entry.getValue() <= 0) {
+                throw new IllegalArgumentException("Invalid host capability catalogue");
+            }
+            copy.put(entry.getKey(), entry.getValue());
+        }
+        this.plugins = plugins;
+        this.permissions = permissions;
+        this.supportedCapabilities = Collections.unmodifiableMap(copy);
+    }
+
+    /** Opens a metadata-bound session only for a plugin the user has enabled. */
+    public Session openSession(String pluginId) throws IOException {
+        PluginRecord record = plugins.get(pluginId);
+        if (record == null || record.state != PluginRecord.State.ENABLED) return null;
+        return new Session(record.id, record.version);
+    }
+
+    /**
+     * Re-reads plugin state and permission storage for every requested operation. Store errors
+     * propagate to the caller; they must never be interpreted as an allow decision.
+     */
+    public Decision authorize(Session session, String capabilityId, int requestedVersion)
+            throws IOException {
+        if (session == null || session.isClosed()) return deny(Denial.SESSION_CLOSED);
+        if (capabilityId == null || capabilityId.trim().isEmpty() || requestedVersion <= 0) {
+            return deny(Denial.CAPABILITY_UNSUPPORTED);
+        }
+
+        PluginRecord record = plugins.get(session.pluginId);
+        if (record == null) return deny(Denial.PLUGIN_UNAVAILABLE);
+        if (!record.version.equals(session.pluginVersion)) return deny(Denial.PLUGIN_VERSION_CHANGED);
+        if (record.state != PluginRecord.State.ENABLED) return deny(Denial.PLUGIN_NOT_ENABLED);
+        if (!record.declaredCapabilities.contains(capabilityId)) {
+            return deny(Denial.CAPABILITY_NOT_DECLARED);
+        }
+        Integer supportedVersion = supportedCapabilities.get(capabilityId);
+        if (supportedVersion == null || supportedVersion != requestedVersion) {
+            return deny(Denial.CAPABILITY_UNSUPPORTED);
+        }
+        PluginPermissionStore.Decision permission = permissions.get(session.pluginId, capabilityId);
+        if (permission == null || !permission.granted) return deny(Denial.PERMISSION_NOT_GRANTED);
+        return allow();
+    }
+
+    private static Decision allow() { return new Decision(true, Denial.NONE); }
+    private static Decision deny(Denial reason) { return new Decision(false, reason); }
+}
