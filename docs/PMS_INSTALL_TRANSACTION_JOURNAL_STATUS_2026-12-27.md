@@ -82,3 +82,19 @@ This increment adds a durable, journal-only package review state machine and a s
 - Exact-head JVM workflow 52041037804: SUCCESS; downloaded XML artifact 17948630565 inspected: 154 tests, 0 failures, 0 errors, 0 skipped (9 review-coordinator tests, 11 journal/admission tests, 10 staging-store tests).
 - Exact-head contract workflow 52041037819: SUCCESS.
 - Android instrumentation test source compilation completed; instrumentation tests were not executed. No APK assembly, emulator, install, admission, enablement, execution, merge or release occurred.
+
+
+## Startup recovery integration and exact-head validation — 27 December 2026
+
+- Startup recovery now enumerates active transaction-journal records and invokes `reconcileInterruptedReview` for each non-rollback transaction.
+- It verifies the recovered staged payload and exact journal binding before reconciling. It can complete the interrupted `STAGED -> PREFLIGHTED` transition and consume only an exact consent record already durably written by the explicit confirmation UI.
+- Missing consent remains `PREFLIGHTED`; revoked consent causes fail-closed recovery. Neither case deletes staged bytes.
+- Rollback cleanup is still performed separately and only after the durable rollback state permits digest/size-bound deletion.
+- Device 1 startup wiring is in `PluginManagementActivity.startStartupRecovery`.
+- Source commit: `3383a8cf3bd7a65d561a5b6b57eab229c510d750`.
+- Regression coverage: three additional startup recovery cases; review coordinator suite now has 21 tests.
+- Exact-head contract workflow #357 / `52052498587`: SUCCESS.
+- Exact-head no-emulator JVM workflow #815 / `52052498611`: SUCCESS. JUnit artifact `17952947350` parsed: 194 tests, 0 failures, 0 errors, 0 skipped (15 XML suites).
+- Instrumentation test source compilation passed; instrumentation tests were not executed. No APK assembly, emulator, physical-device test, admission, installation, enablement, execution, merge or release occurred.
+
+This evidence supersedes earlier pending-validation notes in this status record for the bounded source commit above. It does not close Device 1 runtime/device acceptance or the dual-device SM-01 milestone.
