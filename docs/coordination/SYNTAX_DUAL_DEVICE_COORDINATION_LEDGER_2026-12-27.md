@@ -277,7 +277,7 @@ This ledger is a coordination index, not a progress claim. Its initial state ref
 - Canonical branch: `milestone/device-2-plugin-foundation-autonomous-remaining-work-2026-12-26`.
 - Live canonical branch HEAD: `d0a1bed11df89076cb6d9409a6467d4e2484c26b`.
 - Refreshed audit: `docs/audits/PHASE0_DEVICE2_PLUGIN_FOUNDATION_BASELINE_2026-12-27.md`; fetched from the exact canonical branch; blob SHA `82ed44b867a2d5d549f33832d3de6994530d0546`.
-- Audit commit: `5a2d0f2a57ad93097473b0bec91971ec1f430d79). The canonical branch comparison confirms this report commit is an ancestor of the live canonical HEAD; the only subsequent commit changes the expected pointer file.
+- Audit commit: `5a2d0f2a57ad93097473b0bec91971ec1f430d79`. The canonical branch comparison confirms this report commit is an ancestor of the live canonical HEAD; the only subsequent commit changes the expected pointer file.
 - Refreshed pointer: `docs/handoffs/SYNTAX_MASTER_PLAN_DEVICE_2_WORKING_POINTER_2026-12-27.md`; fetched from the exact canonical branch; blob SHA `282ecdf477a9cec53ac01d05942484a587dcc67d`. It points to the refreshed audit commit/blob and records the producer's pending-consumer state. Both report and pointer were independently fetched after producer publication.
 - Canonical branch compare: prior recorded HEAD `d73642f7176f74fdd2bd74c4462ca52eac712f8e` to live HEAD `d0a1bed11df89076cb6d9409a6467d4e2484c26b` is two commits ahead: the refreshed audit and pointer updates. Compare from audit commit `5a2d0f2a57ad93097473b0bec91971ec1f430d79` to live HEAD is one pointer-only commit.
 
