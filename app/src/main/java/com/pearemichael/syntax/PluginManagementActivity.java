@@ -295,7 +295,7 @@ public final class PluginManagementActivity extends Activity {
         new Thread(() -> {
             try {
                 review.cancelReview(transactionId, staged);
-                staging.delete(staged);
+                review.cleanupRolledBackReview(staged.stagingId, staging);
                 showImportStatus(message + " Review transaction safely rolled back; staged bytes removed.");
             } catch (IOException failure) {
                 showImportStatus(message + " Cleanup requires recovery; no admission or installation occurred.");
