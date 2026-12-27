@@ -205,6 +205,15 @@ public final class PluginHostAdmissionReviewServiceTest {
                 "1.0.0", PluginCapabilityCatalog.VERSION);
         assertTrue(eligible.reason, eligible.eligibleForExplicitHostDecision);
         assertTrue(eligible.reason.contains("no admission occurred"));
+        PluginPackageStagingStore.StagedPackage differentStagingHandle = staging.stage(archive, descriptor);
+        PluginHostAdmissionReviewService.Result wrongStaging = service.review(transaction,
+                differentStagingHandle, record, consents, trust,
+                PluginCapabilityCatalog.supportedVersions(), "1.0.0", PluginCapabilityCatalog.VERSION);
+        assertFalse("Matching bytes under a different staging ID must not be substituted",
+                wrongStaging.eligibleForExplicitHostDecision);
+        assertTrue(wrongStaging.reason.contains("does not match transaction binding"));
+        assertTrue(staged.isIntact());
+        assertTrue(differentStagingHandle.isIntact());
         PluginInstallTransactionJournal journal =
                 new PluginInstallTransactionJournal(new File(root, "transactions"));
         assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
