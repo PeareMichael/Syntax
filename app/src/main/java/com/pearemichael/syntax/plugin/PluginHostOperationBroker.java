@@ -254,18 +254,29 @@ public final class PluginHostOperationBroker {
             return result.keySet().equals(Collections.singleton("found"));
         }
         if("ui.panel.present".equals(method))
-            return result.keySet().equals(Collections.singleton("presented"))&&result.get("presented") instanceof Boolean;
+            return result.keySet().equals(new HashSet<>(java.util.Arrays.asList("panelId","presentation")))
+                &&result.get("panelId") instanceof String&&((String)result.get("panelId")).matches("[A-Za-z0-9._-]{1,64}")
+                &&"accepted".equals(result.get("presentation"));
         if("health.summary.read".equals(method)) {
-            if(!result.keySet().equals(new HashSet<>(java.util.Arrays.asList("available","summary")))
-                    ||!(result.get("available") instanceof Boolean))return false;
-            if(!((Boolean)result.get("available")))return result.get("summary")==null;
-            if(!(result.get("summary") instanceof Map))return false;
-            Map<?,?> summary=(Map<?,?>)result.get("summary");
-            if(!summary.keySet().equals(new HashSet<>(java.util.Arrays.asList("steps","sleepMinutes","activeMinutes"))))return false;
-            for(Object value:summary.values())if(!(value instanceof Integer)||((Integer)value)<0)return false;
-            return true;
+            if(!result.keySet().equals(new HashSet<>(java.util.Arrays.asList("schemaVersion","checkedAt","overallStatus","subsystems")))
+                    ||!Integer.valueOf(1).equals(result.get("schemaVersion"))
+                    ||!(result.get("checkedAt") instanceof String)
+                    ||!((String)result.get("checkedAt")).matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+                    ||!java.util.Arrays.asList("ok","degraded","unavailable","unknown").contains(result.get("overallStatus"))
+                    ||!(result.get("subsystems") instanceof List))return false;
+            Set<String> ids=new HashSet<>();
+            for(Object item:(List<?>)result.get("subsystems")) {
+                if(!(item instanceof Map))return false;
+                Map<?,?> sub=(Map<?,?>)item;
+                if(!sub.keySet().equals(new HashSet<>(java.util.Arrays.asList("id","status")))
+                        ||!(sub.get("id") instanceof String)
+                        ||!java.util.Arrays.asList("browser","update","plugin_runtime","plugin_storage","network").contains(sub.get("id"))
+                        ||!ids.add((String)sub.get("id"))
+                        ||!java.util.Arrays.asList("ok","degraded","unavailable","unknown").contains(sub.get("status")))return false;
+            }
+            return !ids.isEmpty()&&ids.size()<=5;
         }
-        return false;
+
     }
 
     private static boolean validParams(String method, Map<String, Object> params) {

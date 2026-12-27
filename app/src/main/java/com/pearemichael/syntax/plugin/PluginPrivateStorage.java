@@ -28,7 +28,12 @@ final class PluginPrivateStorage {
     }
     synchronized Map<String,Object> put(String plugin,String key,Object value)throws IOException{
         JSONObject data=read(plugin);
-        try{data.put(key,value==null?JSONObject.NULL:value);}catch(JSONException e){throw new IOException("Invalid plugin data",e);}
+        try{
+            if(value!=null && new org.json.JSONArray().put(value).toString().getBytes(StandardCharsets.UTF_8).length>16*1024)
+                throw new IOException("Storage value quota exceeded");
+            if(!data.has(key)&&data.length()>=512)throw new IOException("Storage key quota exceeded");
+            data.put(key,value==null?JSONObject.NULL:value);
+        }catch(JSONException e){throw new IOException("Invalid plugin data",e);}
         write(plugin,data);return Collections.<String,Object>singletonMap("stored",true);
     }
     synchronized Map<String,Object> delete(String plugin,String key)throws IOException{
