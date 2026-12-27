@@ -1,3 +1,7 @@
+> **Historical checkpoint — 25 December 2026.** This evidence predates the current Device 1 PMS/runtime branch and candidate. Retained for audit history only; do not use it as the current acceptance checklist. See [PMS runtime device acceptance](PMS_RUNTIME_DEVICE_ACCEPTANCE.md) and [PR #27](https://github.com/PeareMichael/Syntax/pull/27) for current status.
+
+---
+
 # SYNTAX Goal 0 — Verified Checkpoint (25 December 2026)
 
 **Status:** IN PROGRESS — physical-device acceptance and personal-use release APK remain outstanding.  
