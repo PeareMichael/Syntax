@@ -293,6 +293,35 @@ public final class PluginHostOperationBrokerTest {
         }
     }
 
+
+    @Test public void activeSessionCountIsCappedAndReleasedSlotsCanBeReused() throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        List<PluginCapabilityEnforcer.Session> admitted = new ArrayList<>();
+        for (int i = 0; i < 128; i++) {
+            PluginCapabilityEnforcer.Session session = f.enforcer.openSession(ID);
+            assertNotNull(session);
+            admitted.add(session);
+            PluginHostOperationBroker.Response response = f.broker.dispatch(
+                    session, "session-" + i, CAP, panelParams());
+            assertTrue("Session " + i + " should fit within the host session cap", response.ok);
+        }
+
+        PluginCapabilityEnforcer.Session overflowSession = f.enforcer.openSession(ID);
+        assertNotNull(overflowSession);
+        PluginHostOperationBroker.Response overflow = f.broker.dispatch(
+                overflowSession, "session-overflow", CAP, panelParams());
+        assertFalse(overflow.ok);
+        assertEquals("RESOURCE_LIMIT", overflow.errorCode);
+
+        f.broker.closeSession(admitted.get(0));
+        PluginCapabilityEnforcer.Session replacement = f.enforcer.openSession(ID);
+        assertNotNull(replacement);
+        PluginHostOperationBroker.Response reused = f.broker.dispatch(
+                replacement, "session-replacement", CAP, panelParams());
+        assertTrue(reused.ok);
+    }
+
     @Test public void handlerExceptionsAreSanitized() throws Exception {
         Fixture f = new Fixture();
         f.permissions.granted = true;
