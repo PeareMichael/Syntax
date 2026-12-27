@@ -92,8 +92,9 @@ public final class PluginManagementActivity extends Activity {
                         + result.stagedPackagesRemoved + " staged package(s) removed. "
                         + "No package was admitted or installed.");
                 }
-            } catch (IOException failure) {
-                showImportStatus("Package cleanup recovery is pending; no package was admitted or installed.");
+            } catch (IOException | RuntimeException failure) {
+                showImportStatus("Package cleanup recovery is pending; staged package state requires "
+                    + "rollback-only review. No package was admitted or installed.");
             }
         }, "syntax-pms-rollback-recovery").start();
     }
