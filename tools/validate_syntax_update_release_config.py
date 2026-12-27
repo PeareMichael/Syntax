@@ -35,11 +35,11 @@ def main():
     require(package == "com.pearemichael.syntax", "applicationId matches the installed SYNTAX package")
 
     workflow_package = capture(r'PACKAGE_NAME="([^"]+)"', workflow, "workflow package input")
-    baseline_code = int(capture(r'INSTALLED_BASELINE_VERSION_CODE="(\d+)"', workflow, "installed baseline versionCode"))
-    workflow_code = int(capture(r'VERSION_CODE="(\d+)"', workflow, "workflow versionCode input"))
-    workflow_name = capture(r'VERSION_NAME="([^"]+)"', workflow, "workflow versionName input")
-    workflow_tag = capture(r'RELEASE_TAG="([^"]+)"', workflow, "workflow release tag input")
-    workflow_apk = capture(r'APK_ASSET="([^"]+)"', workflow, "workflow APK asset input")
+    baseline_code = int(capture(r'^\s*INSTALLED_BASELINE_VERSION_CODE="(\d+)"', workflow, "installed baseline versionCode"))
+    workflow_code = int(capture(r'^\s*VERSION_CODE="(\d+)"', workflow, "workflow versionCode input"))
+    workflow_name = capture(r'^\s*VERSION_NAME="([^"]+)"', workflow, "workflow versionName input")
+    workflow_tag = capture(r'^\s*RELEASE_TAG="([^"]+)"', workflow, "workflow release tag input")
+    workflow_apk = capture(r'^\s*APK_ASSET="([^"]+)"', workflow, "workflow APK asset input")
 
     require(workflow_package == package, "workflow package matches Gradle applicationId")
     require(workflow_code == version_code, "workflow versionCode matches Gradle")
@@ -50,7 +50,7 @@ def main():
     resolved_apk = "syntax.apk"
     require(version_code > baseline_code, "candidate versionCode is strictly newer than the declared installed baseline")
 
-    apk_url = capture(r'APK_URL="([^"]+)"', workflow, "workflow signed APK URL")
+    apk_url = capture(r'^\s*APK_URL="([^"]+)"', workflow, "workflow signed APK URL")
     require(apk_url == "https://github.com/PeareMichael/Syntax/releases/download/$RELEASE_TAG/$APK_ASSET",
             "signed APK URL derives from release tag and APK asset inputs")
     require(resolved_tag == "v" + version_name and resolved_apk == "syntax.apk",
