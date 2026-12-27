@@ -12,6 +12,9 @@ import java.util.UUID;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 
 /**
  * Stores a verified, immutable-by-convention copy of an untrusted plugin package in app-private
@@ -40,6 +43,7 @@ public final class PluginPackageStagingStore {
     private static final Object LOCK = new Object();
     private final File directory;
     private final String storeToken = UUID.randomUUID().toString();
+    private static final String LOCK_FILE = ".syntax-plugin-staging.lock";
 
     public PluginPackageStagingStore(Context context) {
         if (context == null) throw new IllegalArgumentException("context is required");
@@ -58,7 +62,10 @@ public final class PluginPackageStagingStore {
      * directly. The final name is unpredictable and the final placement must be atomic.
      */
     public StagedPackage stage(File source, PluginPackageDescriptor descriptor) throws IOException {
-        synchronized (LOCK) { return stageLocked(source, descriptor); }
+        synchronized (LOCK) {
+            ensurePrivateDirectory();
+            return withCrossProcessLock(() -> stageLocked(source, descriptor));
+        }
     }
 
     private StagedPackage stageLocked(File source, PluginPackageDescriptor descriptor) throws IOException {
@@ -125,7 +132,10 @@ public final class PluginPackageStagingStore {
 
     /** Deletes only a staging object issued by this store instance and contained in its directory. */
     public boolean delete(StagedPackage staged) throws IOException {
-        synchronized (LOCK) { return deleteLocked(staged); }
+        synchronized (LOCK) {
+            ensurePrivateDirectory();
+            return withCrossProcessLock(() -> deleteLocked(staged));
+        }
     }
 
     private boolean deleteLocked(StagedPackage staged) throws IOException {
@@ -157,6 +167,38 @@ public final class PluginPackageStagingStore {
         File canonical = directory.getCanonicalFile();
         if (!directory.getAbsoluteFile().toPath().normalize().equals(canonical.toPath())) {
             throw new IOException("Staging directory path is not canonical");
+        }
+    }
+
+    private interface IoOperation<T> { T run() throws IOException; }
+
+    /** Serializes independent app processes and recovers abandoned partial files safely. */
+    private <T> T withCrossProcessLock(IoOperation<T> operation) throws IOException {
+        File lockFile = new File(directory, LOCK_FILE);
+        if (Files.isSymbolicLink(lockFile.toPath())) throw new IOException("Staging lock is a link");
+        try (FileChannel channel = FileChannel.open(lockFile.toPath(),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+            if (!setOwnerOnly(lockFile, false)) throw new IOException("Cannot restrict staging lock permissions");
+            try (FileLock ignored = channel.lock()) {
+                cleanupAbandonedPartFiles();
+                return operation.run();
+            }
+        }
+    }
+
+    /** Only our exact temporary-file prefix/suffix is eligible; called while holding OS lock. */
+    private void cleanupAbandonedPartFiles() throws IOException {
+        File[] entries = directory.listFiles();
+        if (entries == null) throw new IOException("Cannot enumerate staging directory");
+        for (File entry : entries) {
+            String name = entry.getName();
+            if (name.startsWith("syntax-package-") && name.endsWith(".part")) {
+                if (Files.isSymbolicLink(entry.toPath())
+                        || !Files.isRegularFile(entry.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                    throw new IOException("Abandoned staging entry has unexpected file type");
+                }
+                Files.deleteIfExists(entry.toPath());
+            }
         }
     }
 
