@@ -189,7 +189,9 @@ public class PluginInstallTransactionJournalTest {
   String json=new String(java.nio.file.Files.readAllBytes(templateFile.toPath()),StandardCharsets.UTF_8);
   for(int i=1;i<512;i++){
    String id=String.format(java.util.Locale.ROOT,"00000000-0000-0000-0000-%012d",i);
-   String copy=new org.json.JSONObject(json).put("id",id).toString();
+   org.json.JSONObject copiedRecord=new org.json.JSONObject(json).put("id",id);
+   copiedRecord.getJSONObject("binding").put("stagingId",id+".zip");
+   String copy=copiedRecord.toString();
    java.nio.file.Files.write(new File(directory,"syntax-install-transaction-"+id+".json").toPath(),
            copy.getBytes(StandardCharsets.UTF_8));
   }
@@ -199,7 +201,9 @@ public class PluginInstallTransactionJournalTest {
   try{j.create(binding(next));fail("Expected create to enforce the transaction record bound");}
   catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("record limit"));}
   String overflowId="00000000-0000-0000-0000-999999999999";
-  String overflow=new org.json.JSONObject(json).put("id",overflowId).toString();
+  org.json.JSONObject overflowRecord=new org.json.JSONObject(json).put("id",overflowId);
+  overflowRecord.getJSONObject("binding").put("stagingId",overflowId+".zip");
+  String overflow=overflowRecord.toString();
   java.nio.file.Files.write(new File(directory,"syntax-install-transaction-"+overflowId+".json").toPath(),
           overflow.getBytes(StandardCharsets.UTF_8));
   try{j.listTransactions();fail("Expected transaction record bound enforcement");}
