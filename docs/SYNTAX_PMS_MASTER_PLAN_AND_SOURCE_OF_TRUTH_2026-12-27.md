@@ -1413,3 +1413,14 @@ Device 1's self-update and host PMS workstreams remain separate and were not mod
 - Exact-head no-emulator JVM regression workflow: **SUCCESS**, run `52189481642`. JVM unit tests and instrumentation-source compilation passed; report artifact `18007692940`, SHA-256 `a150a294e9cac541eb6b43a8cb42af05956e07cb0836de4d582249cab86cce02`.
 - The template, manifest spec, release workflow and validator were read back. The final checks confirmed the stable APK and manifest upload paths, no job-wide secret environment, manual-only signed workflow, publisher-key continuity checks and updated template checkpoint. The template remains DRAFT pending separately approved signed validation and physical-device acceptance.
 - No APK build/sign, release publication, installation, merge or deployment occurred. Device 2 remains independently active.
+
+
+## DEVICE 1 — CANONICAL PAYLOAD TEST FIX AND EXACT-HEAD VERIFICATION — 27 DECEMBER 2026 23:46 UTC
+
+- The first JVM run after the test/secret separation change exposed one test-only regression: the canonical-payload test expected literal backslash-n characters instead of newline characters. Production `BrowserUpdateManifest.canonicalPayload` already emitted the correct newline-delimited payload.
+- Corrected the test expectation only. No production updater, release workflow, key, signing, or publication behaviour changed.
+- Test-fix source commit: `34f77749e16def8befe8b45d26870f1862603acf`; branch read-back verified.
+- Exact-head Android/JVM workflow [#52189968752](https://github.com/PeareMichael/Syntax/actions/runs/52189968752): **SUCCESS**. JVM unit tests and Android instrumentation-source compilation passed; no APK assembly or emulator/device execution.
+- Downloaded and inspected artifact `18008031812`: 327 tests, 28 XML suites, 0 failures, 0 errors, 0 skipped. SHA-256 `483acc29f4a46bc19d0b25ee9ac2ada5c1bf317ee1c1cc9e539e85408bb6c4f9`.
+- Self-update template updated and read-back verified in commit `6171bad791c6df90028c172905f508e7710b2564`, blob `3bfadee947a23e179e378481cf7f75415e7966c4`, recording the failure cause, narrow correction and exact-head evidence.
+- No signed workflow dispatch, APK build/signing, release publication, device installation, merge or deployment occurred. Approval boundaries remain unchanged. Device 2 remains independent.
