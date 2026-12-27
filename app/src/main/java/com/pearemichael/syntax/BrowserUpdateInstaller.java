@@ -148,10 +148,14 @@ public final class BrowserUpdateInstaller {
     public static void verifyRetainedUpdate(Context context, Uri uri, long versionCode,
                                             String versionName, String expectedSha256)
             throws IOException, GeneralSecurityException {
+        if (context == null || versionName == null
+                || !versionName.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")) {
+            throw new GeneralSecurityException("Retained update context or version metadata is invalid.");
+        }
         String authority = context.getPackageName() + ".updates";
         if (uri == null || !"content".equals(uri.getScheme())
                 || !authority.equals(uri.getAuthority())
-                || versionCode <= 0L || versionName == null
+                || versionCode <= 0L
                 || expectedSha256 == null || !expectedSha256.matches("(?i)[0-9a-f]{64}")) {
             throw new GeneralSecurityException("Retained update metadata is invalid.");
         }
