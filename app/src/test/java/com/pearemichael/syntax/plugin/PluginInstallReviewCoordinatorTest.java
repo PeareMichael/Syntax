@@ -556,6 +556,55 @@ public class PluginInstallReviewCoordinatorTest {
         assertFalse(staged.fileForHostInstaller().exists());
     }
 
+    @Test public void userCancellationRevokesExactConsentBeforeRollbackAndCleanup() throws Exception {
+        File root=temporary.newFolder("cancel-recovered-consent");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator coordinator=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=coordinator.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,staged.sha256,1234L);
+        coordinator.recordExplicitConsent(tx.id,staged,consents);
+        assertTrue(consents.hasConsent(ID,PUB,VER,staged.sha256));
+
+        assertTrue(coordinator.cancelReviewByTransactionId(tx.id,store,consents));
+
+        assertFalse("Cancellation must revoke the exact package consent",consents.hasConsent(ID,PUB,VER,staged.sha256));
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
+        assertFalse(staged.fileForHostInstaller().exists());
+    }
+
+    @Test public void cancellationFailsClosedWhenConsentStoreCannotVerifyRevocation() throws Exception {
+        File root=temporary.newFolder("cancel-corrupt-consent-store");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator coordinator=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=coordinator.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,staged.sha256,1234L);
+        coordinator.recordExplicitConsent(tx.id,staged,consents);
+        File consentFile=new File(root,"consents/syntax_plugin_install_consents.json");
+        java.nio.file.Files.write(consentFile.toPath(),"corrupt".getBytes(StandardCharsets.US_ASCII));
+        byte[] original=java.nio.file.Files.readAllBytes(staged.fileForHostInstaller().toPath());
+
+        try {
+            coordinator.cancelReviewByTransactionId(tx.id,store,consents);
+            fail("Cancellation must not proceed when exact consent withdrawal cannot be verified");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("consent") || expected.getMessage().contains("invalid"));
+        }
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
+        assertArrayEquals(original,java.nio.file.Files.readAllBytes(staged.fileForHostInstaller().toPath()));
+    }
+
     @Test public void userCancellationByTransactionIdPreservesPayloadWhenStagingEvidenceIsCorrupt() throws Exception {
         File root=temporary.newFolder("cancel-corrupt-recovered-review");
         PluginPackageStagingStore store=staging(root);
