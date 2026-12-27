@@ -137,6 +137,23 @@ public final class PluginInstallReviewCoordinator {
         return current;
     }
 
+    /**
+     * Completes interrupted rollback cleanup. Only a durable ROLLBACK_PENDING/ROLLED_BACK
+     * transaction can authorize removal; active review states are never cleaned up here.
+     */
+    public boolean cleanupRolledBackReview(
+            String stagingId, PluginPackageStagingStore stagingStore) throws IOException {
+        if (stagingStore == null) throw new IllegalArgumentException("staging store required");
+        PluginInstallTransactionJournal.Transaction transaction = journal.findByStagingId(stagingId);
+        if (transaction == null) throw new IOException("No transaction is bound to staged package");
+        if (transaction.state == PluginInstallTransactionJournal.State.ROLLBACK_PENDING)
+            transaction = journal.completeRollback(transaction.id);
+        if (transaction.state != PluginInstallTransactionJournal.State.ROLLED_BACK)
+            throw new IOException("Staged package cleanup requires a durable rollback");
+        return stagingStore.deleteAfterRollback(transaction.binding.stagingId,
+                transaction.binding.sha256, transaction.binding.sizeBytes);
+    }
+
     private static void verifyStagedBinding(PluginInstallTransactionJournal.Transaction transaction,
             PluginPackageStagingStore.StagedPackage staged) throws IOException {
         if (transaction == null || !transaction.binding.stagingId.equals(staged.stagingId)
