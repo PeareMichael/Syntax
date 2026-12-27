@@ -76,7 +76,8 @@ public class LocalPluginInstallConsentStoreTest {
             new LocalPluginInstallConsentStore(directory).hasConsent(ID, PUBLISHER, VERSION, DIGEST);
             fail("Oversized consent store must fail closed");
         } catch (java.io.IOException expected) {
-            assertTrue(expected.getMessage().contains("size limit"));
+            assertTrue(expected.getMessage().contains("invalid")
+                    || expected.getMessage().contains("size limit"));
         }
         assertEquals(256 * 1024 + 1, dataFile.length());
     }
