@@ -15,40 +15,47 @@ public final class PluginPermissionManager {
     }
 
     public boolean isGranted(String pluginId, String capability) throws IOException {
-        PluginRecord plugin = plugins.get(pluginId);
-        if (plugin == null || !plugin.declaredCapabilities.contains(capability)) return false;
-        PluginPermissionStore.Decision decision = decisions.get(pluginId, capability);
-        return decision != null && decision.granted;
+        synchronized (PluginPermissionGate.LOCK) {
+            PluginRecord plugin = plugins.get(pluginId);
+            if (plugin == null || !plugin.declaredCapabilities.contains(capability)) return false;
+            PluginPermissionStore.Decision decision = decisions.get(pluginId, capability);
+            return decision != null && decision.granted;
+        }
     }
 
     /** Call only in response to an explicit user Allow or Deny action. */
     public void recordExplicitDecision(String pluginId, String capability, boolean granted)
             throws IOException {
-        PluginRecord plugin = plugins.get(pluginId);
-        if (plugin == null || !plugin.declaredCapabilities.contains(capability)) {
-            throw new IllegalArgumentException("Capability is not declared by this plugin");
+        synchronized (PluginPermissionGate.LOCK) {
+            PluginRecord plugin = plugins.get(pluginId);
+            if (plugin == null || !plugin.declaredCapabilities.contains(capability)) {
+                throw new IllegalArgumentException("Capability is not declared by this plugin");
+            }
+            decisions.put(new PluginPermissionStore.Decision(pluginId, capability, granted,
+                System.currentTimeMillis()));
         }
-        decisions.put(new PluginPermissionStore.Decision(pluginId, capability, granted,
-            System.currentTimeMillis()));
     }
 
     /** Revocation removes the grant; absence returns to deny-by-default. */
     public boolean revoke(String pluginId, String capability) throws IOException {
-        PluginRecord plugin = plugins.get(pluginId);
-        if (plugin == null || !plugin.declaredCapabilities.contains(capability)) {
-            throw new IllegalArgumentException("Capability is not declared by this plugin");
-        }
+        synchronized (PluginPermissionGate.LOCK) {
+            PluginRecord plugin = plugins.get(pluginId);
+            if (plugin == null || !plugin.declaredCapabilities.contains(capability)) {
+                throw new IllegalArgumentException("Capability is not declared by this plugin");
+            }
 
-        // A running/enabled plugin must not remain enabled after one of its required
-        // capability grants is withdrawn. Disable first so a store failure cannot leave
-        // the plugin in an enabled lifecycle state with a partially revoked permission set.
-        if (plugin.state == PluginRecord.State.ENABLED) {
-            plugins.put(plugin.withState(PluginRecord.State.INSTALLED_DISABLED));
+            // Serialize disable-before-revoke with enable's grant-check-and-state-write.
+            // Otherwise enable could publish ENABLED using a grant that revoke just removed.
+            if (plugin.state == PluginRecord.State.ENABLED) {
+                plugins.put(plugin.withState(PluginRecord.State.INSTALLED_DISABLED));
+            }
+            return decisions.remove(pluginId, capability);
         }
-        return decisions.remove(pluginId, capability);
     }
 
     public List<PluginPermissionStore.Decision> decisionsFor(String pluginId) throws IOException {
-        return decisions.list(pluginId);
+        synchronized (PluginPermissionGate.LOCK) {
+            return decisions.list(pluginId);
+        }
     }
 }
