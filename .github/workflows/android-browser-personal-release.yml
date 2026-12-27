@@ -161,7 +161,7 @@ jobs:
         with:
           name: syntax-personal-use-signed-validation-apk
           path: |
-            release-evidence/syntax-0.2.5.apk
+            release-evidence/syntax.apk
             release-evidence/syntax-update.json
             release-evidence/release-evidence.txt
           if-no-files-found: error
