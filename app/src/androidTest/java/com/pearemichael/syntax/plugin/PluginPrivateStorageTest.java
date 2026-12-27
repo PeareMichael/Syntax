@@ -120,4 +120,38 @@ public final class PluginPrivateStorageTest {
         }
     }
 
+    @Test public void keyQuotaRejectsNewKeysButAllowsReplacingExistingValues() throws Exception {
+        for (int i = 0; i < 512; i++) {
+            storage.put(pluginA, String.format(java.util.Locale.US, "key%03d", i), "v");
+        }
+        storage.put(pluginA, "key000", "updated");
+
+        try {
+            storage.put(pluginA, "key512", "must-not-fit");
+            fail("A 513th distinct storage key must be rejected");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("key quota"));
+        }
+
+        assertEquals("updated", storage.get(pluginA, "key000").get("value"));
+        assertEquals(Boolean.FALSE, storage.get(pluginA, "key512").get("found"));
+    }
+
+    @Test public void aggregateStorageQuotaRejectsWriteWithoutLosingExistingValues() throws Exception {
+        String value = new String(new char[15 * 1024]).replace('\0', 'x');
+        for (int i = 0; i < 17; i++) {
+            storage.put(pluginA, String.format(java.util.Locale.US, "bulk%02d", i), value);
+        }
+
+        try {
+            storage.put(pluginA, "bulk17", value);
+            fail("Aggregate storage quota must reject an oversized resulting file");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("quota"));
+        }
+
+        assertEquals(value, storage.get(pluginA, "bulk00").get("value"));
+        assertEquals(Boolean.FALSE, storage.get(pluginA, "bulk17").get("found"));
+    }
+
 }
