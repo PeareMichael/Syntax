@@ -95,8 +95,6 @@ public final class PluginHostAdmissionReviewServiceTest {
                 "Example", descriptor.version, "", "", Collections.emptyList(),
                 PluginRecord.State.AVAILABLE);
         PluginHostAdmissionReviewService service = new PluginHostAdmissionReviewService();
-        PluginInstallTransactionJournal journal =
-                new PluginInstallTransactionJournal(new File(root, "transactions"));
         LocalPluginInstallConsentStore consents =
                 new LocalPluginInstallConsentStore(new File(root, "consents"));
         PluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(new File(root, "trust"));
