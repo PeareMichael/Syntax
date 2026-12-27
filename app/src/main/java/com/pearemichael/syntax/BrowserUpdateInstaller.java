@@ -121,6 +121,12 @@ public final class BrowserUpdateInstaller {
         try {
             File directory = new File(context.getCacheDir(), "verified-updates");
             if (!directory.exists() && !directory.mkdirs()) throw new IOException("Private update cache could not be created.");
+            // Validate before creating any file: cleanup's symlink guard alone is not
+            // sufficient because a redirected directory would otherwise receive the APK.
+            if (!isExpectedVerifiedUpdateDirectory(context.getCacheDir(), directory)) {
+                throw new IOException("Private update cache directory is not the expected app-cache location.");
+            }
+            directory = directory.getCanonicalFile();
             removeExpiredVerifiedUpdates(context, directory);
             archive = File.createTempFile("syntax-update-" + manifest.versionCode + "-", ".apk", directory);
             if (listener != null && listener.isCancelled()) throw new InterruptedException("Update verification cancelled.");
