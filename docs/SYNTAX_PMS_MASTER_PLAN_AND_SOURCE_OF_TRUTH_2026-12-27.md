@@ -705,3 +705,16 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 - Android instrumentation test-source compilation: **SUCCESS**. Instrumentation tests themselves were not executed. No APK assembly/signing, emulator or physical-device test occurred.
 - PR #23 remains open, draft and unmerged. No trust enrollment, production contract pin, admission/install/activation, capability grant, merge or release occurred.
 - Next safe review: verify startup retry is safely repeatable across Activity recreation and confirm recovery result counts remain stable when a transaction changes state concurrently. Then re-run exact-head CI after any justified changes.
+
+
+## Device 1 persisted-review visibility and confirmed cancellation — 27 December 2026
+
+- Plugin Management now exposes a **Review pending package transactions** action for active durable review states (STAGED, PREFLIGHTED, CONSENTED and ADMISSION_REVIEW_PENDING). The list excludes completed rollback records and presents exact plugin/publisher/version/digest/size/state details without granting authority.
+- A user-confirmed cancellation path is available after process restart, when the original in-memory staged handle is gone. It withdraws the exact persisted consent tuple, verifies consent is absent, then records/completes durable rollback and permits only staging-store journal/digest/size-bound cleanup. If consent withdrawal or cleanup cannot be confirmed, staged bytes remain and the UI offers recovery retry. This path does not admit or install packages.
+- Regression tests cover persisted-review cancellation, exact consent withdrawal, rollback state, successful staged payload/record cleanup and preservation when staging evidence is corrupt.
+- Latest exact Device 1 source/test HEAD: `8aaf7ed5a108028f6f0d8675fb71fd580cff95be`. Coordinator source blob: `6ec3574487107cb9281fba9dda3d3d86c5928f6c`; Plugin Management Activity blob: `470d0f0814f38fad68c057e3ae764b3e8d2c8620`; coordinator tests blob: `f52e7b0b6d664db76ad63680fe4e2ac488288a33`.
+- Exact-head JVM workflow [52053356782](https://github.com/PeareMichael/Syntax/actions/runs/52053356782): **SUCCESS**. Artifact ID `17952684689`, SHA-256 `8853e47ab67729137aefd877946123c72c7b8ab03e45fb79a1a38cb8e5fcc2ba`. All 15 JUnit XML suites independently parsed: **202 tests, 0 failures, 0 errors, 0 skipped**. Coordinator suite 29/29; consent store 10/10; transaction journal 18/18.
+- Exact-head contract workflow [52053356829](https://github.com/PeareMichael/Syntax/actions/runs/52053356829) remained pending with no job result at the time of this update. Contract validation is not claimed for this head. The exact-head contract workflow at `3383a8cf3bd7a65d561a5b6b57eab229c510d750` previously succeeded.
+- Android instrumentation test-source compilation: **SUCCESS**. Instrumentation tests themselves were not executed. No APK assembly/signing, emulator or physical-device test occurred.
+- PR #23 remains open, draft and unmerged. No trust enrollment, production contract pin, admission/install/activation, capability grant, merge or release occurred.
+- Next safe action: inspect pending-review list/cancellation behavior for Activity recreation, consent-store failure and races with startup reconciliation; then rerun exact-head CI.
