@@ -1,0 +1,123 @@
+package com.pearemichael.syntax.plugin;
+
+import android.content.Context;
+
+import androidx.javascriptengine.IsolateStartupParameters;
+import androidx.javascriptengine.JavaScriptIsolate;
+import androidx.javascriptengine.JavaScriptSandbox;
+import androidx.javascriptengine.Message;
+import androidx.javascriptengine.MessagePort;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * AndroidX JavaScriptEngine 1.1.1 adapter. A runtime is created only for a host-authenticated
+ * session and only when memory limits, message ports and active-evaluation termination exist.
+ * The entry source remains untrusted and executes only inside the isolated process.
+ */
+public final class AndroidXPluginRuntime implements AutoCloseable {
+    public static final long MAX_HEAP_BYTES = 32L * 1024L * 1024L;
+    public static final int MAX_ENTRY_BYTES = 256 * 1024;
+    private static final String PORT_NAME = "syntaxPluginHostV1";
+    private static final String BOOTSTRAP =
+            "(async function(){const p=await android.getNamedPort('" + PORT_NAME + "');"
+            + "const pending=new Map();let seq=0;"
+            + "p.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}"
+            + "if(m&&typeof m.id==='string'&&pending.has(m.id)){const r=pending.get(m.id);"
+            + "pending.delete(m.id);m.ok?r.resolve(m.result):r.reject(new Error('HOST_OPERATION_FAILED'))}};"
+            + "globalThis.syntaxHost=Object.freeze({request:(method,params)=>new Promise((resolve,reject)=>{"
+            + "const id='js-'+(++seq);pending.set(id,{resolve,reject});"
+            + "p.postMessage(JSON.stringify({id,method,params:params||{}}));})});})();";
+
+    private final JavaScriptSandbox sandbox;
+    private final JavaScriptIsolate isolate;
+    private final MessagePort port;
+    private final PluginCapabilityEnforcer.Session session;
+    private final PluginHostOperationBroker broker;
+    private final ExecutorService callbacks=Executors.newSingleThreadExecutor();
+    private volatile boolean closed;
+
+    private AndroidXPluginRuntime(JavaScriptSandbox sandbox,JavaScriptIsolate isolate,
+            MessagePort port,PluginCapabilityEnforcer.Session session,PluginHostOperationBroker broker){
+        this.sandbox=sandbox;this.isolate=isolate;this.port=port;this.session=session;this.broker=broker;
+    }
+
+    /** Blocking startup intended for a host-owned worker thread, never the UI thread. */
+    public static AndroidXPluginRuntime start(Context context,
+            PluginCapabilityEnforcer.Session authenticatedSession,
+            PluginHostOperationBroker broker,String verifiedEntrySource) throws Exception {
+        if(context==null||authenticatedSession==null||authenticatedSession.isClosed()
+                ||broker==null||verifiedEntrySource==null)throw new IllegalArgumentException("Missing verified runtime inputs");
+        byte[] source=verifiedEntrySource.getBytes(StandardCharsets.UTF_8);
+        if(source.length==0||source.length>MAX_ENTRY_BYTES)throw new IllegalArgumentException("Plugin entrypoint size limit");
+        if(!JavaScriptSandbox.isSupported())throw new IllegalStateException("Isolated JavaScript runtime unsupported");
+        JavaScriptSandbox sandbox=null;JavaScriptIsolate isolate=null;MessagePort port=null;
+        try{
+            sandbox=JavaScriptSandbox.createConnectedInstanceAsync(context.getApplicationContext())
+                    .get(15,TimeUnit.SECONDS);
+            require(sandbox,JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE);
+            require(sandbox,JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION);
+            require(sandbox,JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS);
+            IsolateStartupParameters settings=new IsolateStartupParameters();
+            settings.setMaxHeapSizeBytes(MAX_HEAP_BYTES);
+            isolate=sandbox.createIsolate(settings);
+            final AndroidXPluginRuntime[] holder=new AndroidXPluginRuntime[1];
+            final JavaScriptIsolate activeIsolate=isolate;
+            port=isolate.createMessageChannel(PORT_NAME,java.util.concurrent.Executors.newSingleThreadExecutor(),
+                    message->{
+                        AndroidXPluginRuntime runtime=holder[0];
+                        if(runtime!=null)runtime.onMessage(message);
+                    });
+            AndroidXPluginRuntime runtime=new AndroidXPluginRuntime(sandbox,isolate,port,
+                    authenticatedSession,broker);
+            holder[0]=runtime;
+            isolate.addOnTerminatedCallback(runtime.callbacks,termination->runtime.failClosed());
+            isolate.evaluateJavaScriptAsync(BOOTSTRAP).get(5,TimeUnit.SECONDS);
+            if(runtime.closed||authenticatedSession.isClosed())throw new IllegalStateException("Plugin session closed during startup");
+            isolate.evaluateJavaScriptAsync(verifiedEntrySource).get(10,TimeUnit.SECONDS);
+            return runtime;
+        }catch(Exception failure){
+            if(port!=null)try{port.close();}catch(RuntimeException ignored){}
+            if(isolate!=null)try{isolate.close();}catch(RuntimeException ignored){}
+            if(sandbox!=null)try{sandbox.close();}catch(RuntimeException ignored){}
+            throw failure;
+        }
+    }
+
+    private static void require(JavaScriptSandbox sandbox,String feature){
+        if(!sandbox.isFeatureSupported(feature))throw new IllegalStateException("Required runtime feature unavailable: "+feature);
+    }
+
+    private void onMessage(Message message){
+        if(closed||session.isClosed())return;
+        if(message.getType()!=Message.TYPE_STRING){failClosed();return;}
+        try{
+            String payload=message.getString();
+            byte[] bytes=payload.getBytes(StandardCharsets.UTF_8);
+            PluginProtocolJson.Request request=PluginProtocolJson.parseRequest(bytes);
+            PluginHostOperationBroker.Response response=broker.dispatch(session,request.id,request.method,request.params);
+            String encoded=PluginProtocolJson.encodeResponse(response);
+            if(!closed)port.postMessage(Message.createStringMessage(encoded));
+        }catch(RuntimeException invalid){
+            failClosed();
+        }
+    }
+
+    /** Explicit stop; isolate.close forcibly terminates an in-progress evaluation. */
+    public synchronized void stop(){
+        if(closed)return;closed=true;
+        broker.closeSession(session);
+        try{port.close();}catch(RuntimeException ignored){}
+        try{isolate.close();}catch(RuntimeException ignored){}
+        try{sandbox.close();}catch(RuntimeException ignored){}
+        callbacks.shutdownNow();
+    }
+    private void failClosed(){stop();}
+    @Override public void close(){stop();}
+    public boolean isClosed(){return closed;}
+}
