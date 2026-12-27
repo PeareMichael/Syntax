@@ -63,3 +63,14 @@ Focused JVM tests cover valid inventory, digest mismatch, undeclared/missing fil
 - The consent API is intentionally separate from capability permissions and preflight. Its explicit-record method must only be invoked by a future user-confirmation UI action. It does not itself admit, install or activate packages.
 - Not yet implemented: safe crash-orphan recovery (must avoid deleting active cross-process staging files), a cross-process lock, durable installation transaction journal, and a production UI caller for explicit consent. Source-path replacement races are reduced by no-follow open but still require platform-specific validation on target Android/filesystem.
 - Latest-head tests remain unexecuted unless a matching CI run reports otherwise.
+
+
+## 27 December 2026 — cross-process staging recovery and host consent confirmation
+
+- The persistent staging store now serializes stage/delete operations using both an in-process monitor and an OS file lock in the private staging directory. While holding that lock, each operation recovers abandoned files matching only the store's exact `syntax-package-*.part` temporary naming convention. The lock is released automatically on process termination, so a later operation can safely recover interrupted writes without racing another cooperating process.
+- Added regression coverage proving a stale partial is removed, unrelated files are preserved, and staged bytes can be revalidated before consent. The symlink regression now correctly accepts that early rejection may leave the staging directory uncreated.
+- Staged package handles expose an integrity recheck (regular non-link file, exact length and SHA-256). The host consent confirmation dialog displays plugin ID, publisher, version and digest, rechecks the staged bytes after the user confirms, and persists consent only after that recheck. Cancellation records nothing.
+- Consent persistence now uses an OS file lock, owner-only directory/file/lock permissions, unique synced temporary files, atomic replacement, and lock-protected cleanup of abandoned consent temporary files. Dangling consent-store symlinks fail closed.
+- The confirmation dialog is a host UI boundary for a future package-import/preflight flow. The current PMS screen has no package-import workflow, so there is intentionally no automatic caller yet. Consent remains separate from capability grants and is not admission, installation, activation or execution.
+- Remaining: platform validation of Java NIO no-follow and file-lock behavior on supported Android filesystems; parent-directory fsync durability; explicit package-import/preflight screen wiring; a transaction journal and real host admission/install/rollback implementation. No crash recovery is attempted outside the private staging directory's cooperative file lock.
+- CI must be read against the exact latest commit; no test result is inferred from source edits or compilation.
