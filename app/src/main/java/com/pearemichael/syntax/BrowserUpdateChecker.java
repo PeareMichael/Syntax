@@ -29,6 +29,9 @@ public final class BrowserUpdateChecker {
     /** Returns a verified newer update, or null when no newer official release exists. */
     public static BrowserUpdateManifest checkForUpdate(Context context)
             throws IOException, GeneralSecurityException, org.json.JSONException {
+        if (context == null) {
+            throw new IllegalArgumentException("Application context is required to check for updates.");
+        }
         JSONObject release = new JSONObject(readUrl(RELEASE_API, MAX_RELEASE_BYTES, true));
         JSONArray assets = release.getJSONArray("assets");
         String manifestUrl = null;
