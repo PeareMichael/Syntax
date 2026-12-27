@@ -1,3 +1,7 @@
+> **Architecture reference — not the current implementation status.** This document remains useful for the intended separation of browser APK updates and plugin updates, but its original “foundation design” status and branch metadata are historical. Current implementation and release-validation status are documented in [UPDATE_MANIFEST_SPEC.md](UPDATE_MANIFEST_SPEC.md), [PMS runtime device acceptance](PMS_RUNTIME_DEVICE_ACCEPTANCE.md), and [PR #27](https://github.com/PeareMichael/Syntax/pull/27). This reference does not authorize signing, publication, merge or deployment.
+
+---
+
 # SYNTAX — Browser APK and Plugin Update System
 
 **Status:** Foundation design; not an implementation claim  
