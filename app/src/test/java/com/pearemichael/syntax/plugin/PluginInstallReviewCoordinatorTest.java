@@ -273,6 +273,33 @@ public class PluginInstallReviewCoordinatorTest {
         } catch(java.io.IOException expected) { assertTrue(expected.getMessage().contains("does not support")); }
     }
 
+    @Test public void startupRollbackCleanupRejectsDuplicateTransactionBindingsBeforeDeletingAnything() throws Exception {
+        File root=temporary.newFolder("duplicate-rollback-bindings");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallTransactionJournal journal=new PluginInstallTransactionJournal(new File(root,"transactions"));
+        PluginInstallTransactionJournal.Binding binding=new PluginInstallTransactionJournal.Binding(
+                staged.stagingId,staged.sha256,staged.sizeBytes,ID,PUB,VER,"1.0.0","1.0.0-draft",
+                Arrays.asList("storage.private@1","ui.panel.present@1"));
+        PluginInstallTransactionJournal.Transaction rolledBack=journal.create(binding);
+        journal.requestRollback(rolledBack.id);
+        journal.completeRollback(rolledBack.id);
+        PluginInstallTransactionJournal.Transaction active=journal.create(binding);
+
+        try {
+            coordinator(root).recoverInterruptedRollbackCleanup(store);
+            fail("Duplicate transaction bindings must make startup cleanup ambiguous");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("Multiple transactions"));
+        }
+
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,journal.get(rolledBack.id).state);
+        assertEquals(PluginInstallTransactionJournal.State.STAGED,journal.get(active.id).state);
+        assertTrue("No payload may be deleted while another transaction still references it",
+                staged.fileForHostInstaller().isFile());
+        assertTrue(staged.isIntact());
+    }
+
     @Test public void startupRecoveryPreservesAdmissionPendingPackageAndJournal() throws Exception {
         File root=temporary.newFolder("startup-preserves-admission-pending");
         PluginPackageStagingStore store=staging(root);
