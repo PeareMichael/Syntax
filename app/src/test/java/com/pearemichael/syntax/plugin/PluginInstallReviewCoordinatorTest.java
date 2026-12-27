@@ -42,6 +42,76 @@ public class PluginInstallReviewCoordinatorTest {
         return new PluginInstallReviewCoordinator(new File(root,"transactions"));
     }
 
+    @Test public void startupRecoveryReconcilesPersistedConsentAndPreservesReviewPackage() throws Exception {
+        File root=temporary.newFolder("startup-consent-recovery");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,staged.sha256,1234L);
+
+        PluginInstallReviewCoordinator.StartupReviewRecoveryResult result =
+                coordinator(root).recoverInterruptedReviewStates(store,consents);
+
+        assertEquals(0,result.preflightTransitionsRecovered);
+        assertEquals(1,result.consentTransitionsRecovered);
+        assertEquals(0,result.awaitingExplicitConsent);
+        assertEquals(1,result.awaitingHostDecision);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                coordinator(root).recoverReview(staged.stagingId,store).state);
+        assertTrue("Active review recovery must preserve the staged package",staged.isIntact());
+        assertEquals(tx.id,new PluginInstallTransactionJournal(new File(root,"transactions"))
+                .findByStagingId(staged.stagingId).id);
+    }
+
+    @Test public void startupRecoveryPreservesPreflightedPackageWhenConsentIsAbsent() throws Exception {
+        File root=temporary.newFolder("startup-no-consent");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=new LocalPluginInstallConsentStore(new File(root,"consents"));
+
+        PluginInstallReviewCoordinator.StartupReviewRecoveryResult result =
+                coordinator(root).recoverInterruptedReviewStates(store,consents);
+
+        assertEquals(0,result.consentTransitionsRecovered);
+        assertEquals(1,result.awaitingExplicitConsent);
+        assertEquals(0,result.awaitingHostDecision);
+        assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
+        assertTrue("Missing consent must not trigger cleanup",staged.isIntact());
+    }
+
+    @Test public void startupRecoveryFailsClosedWhenPendingReviewConsentWasRevoked() throws Exception {
+        File root=temporary.newFolder("startup-revoked-consent");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,staged.sha256,1234L);
+        review.recordExplicitConsent(tx.id,staged,consents);
+        assertTrue(consents.revoke(ID,PUB,VER,staged.sha256));
+
+        try {
+            coordinator(root).recoverInterruptedReviewStates(store,consents);
+            fail("Revoked consent must not be accepted during startup recovery");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("consent"));
+        }
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
+        assertTrue("Fail-closed recovery must preserve staged bytes",staged.isIntact());
+    }
+
     @Test public void preflightAndExplicitConsentAdvanceOnlyToAdmissionReviewPending() throws Exception {
         File root=temporary.newFolder("consented-review");
         PluginPackageStagingStore store=staging(root);

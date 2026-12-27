@@ -181,6 +181,64 @@ public final class PluginInstallReviewCoordinator {
                 transaction.binding.sha256, transaction.binding.sizeBytes);
     }
 
+    /** Result of safe startup reconciliation for active review transactions. */
+    public static final class StartupReviewRecoveryResult {
+        public final int preflightTransitionsRecovered;
+        public final int consentTransitionsRecovered;
+        public final int awaitingExplicitConsent;
+        public final int awaitingHostDecision;
+
+        private StartupReviewRecoveryResult(int preflight, int consent, int awaitingConsent,
+                int awaitingDecision) {
+            preflightTransitionsRecovered = preflight;
+            consentTransitionsRecovered = consent;
+            awaitingExplicitConsent = awaitingConsent;
+            awaitingHostDecision = awaitingDecision;
+        }
+    }
+
+    /**
+     * Reconciles active review transactions after process death. Recovery reopens and verifies
+     * each staged package, advances only transitions justified by already-durable evidence, and
+     * never deletes staged bytes or creates consent. Rollback transactions remain the separate
+     * responsibility of recoverInterruptedRollbackCleanup().
+     */
+    public StartupReviewRecoveryResult recoverInterruptedReviewStates(
+            PluginPackageStagingStore stagingStore,
+            LocalPluginInstallConsentStore consentStore) throws IOException {
+        if (stagingStore == null || consentStore == null)
+            throw new IllegalArgumentException("recovery stores required");
+        List<PluginInstallTransactionJournal.Transaction> transactions = journal.listTransactions();
+        java.util.Set<String> stagingIds = new java.util.HashSet<>();
+        for (PluginInstallTransactionJournal.Transaction tx : transactions) {
+            if (!stagingIds.add(tx.binding.stagingId)) {
+                throw new IOException("Multiple transactions reference one staged package; review recovery is ambiguous");
+            }
+        }
+        int preflightRecovered = 0;
+        int consentRecovered = 0;
+        int awaitingConsent = 0;
+        int awaitingDecision = 0;
+        for (PluginInstallTransactionJournal.Transaction tx : transactions) {
+            if (tx.state == PluginInstallTransactionJournal.State.ROLLBACK_PENDING
+                    || tx.state == PluginInstallTransactionJournal.State.ROLLED_BACK) continue;
+            PluginInstallTransactionJournal.Transaction recovered =
+                    reconcileInterruptedReview(tx.binding.stagingId, stagingStore, consentStore);
+            if (tx.state == PluginInstallTransactionJournal.State.STAGED
+                    && recovered.state != PluginInstallTransactionJournal.State.STAGED) {
+                preflightRecovered++;
+            }
+            if (tx.state != PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING
+                    && recovered.state == PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING) {
+                consentRecovered++;
+            }
+            if (recovered.state == PluginInstallTransactionJournal.State.PREFLIGHTED) awaitingConsent++;
+            if (recovered.state == PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING) awaitingDecision++;
+        }
+        return new StartupReviewRecoveryResult(preflightRecovered, consentRecovered,
+                awaitingConsent, awaitingDecision);
+    }
+
     /** Result of bounded startup cleanup; counts are diagnostic only and confer no authority. */
     public static final class StartupRecoveryResult {
         public final int rollbackTransactionsCompleted;

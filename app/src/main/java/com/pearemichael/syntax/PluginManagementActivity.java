@@ -34,7 +34,7 @@ public final class PluginManagementActivity extends Activity {
     private TextView status;
     private static final int REQUEST_PLUGIN_PACKAGE = 7402;
     private PluginRecord pendingImportRecord;
-    private boolean rollbackRecoveryStarted;
+    private boolean startupRecoveryStarted;
     private boolean statusMessageActive;
 
     @Override protected void onCreate(Bundle state) {
@@ -67,7 +67,7 @@ public final class PluginManagementActivity extends Activity {
         root.addView(back, new LinearLayout.LayoutParams(-1, dp(48)));
         setContentView(root);
         refresh();
-        startRollbackRecovery();
+        startStartupRecovery();
     }
 
     @Override protected void onResume() {
@@ -75,28 +75,38 @@ public final class PluginManagementActivity extends Activity {
         if (content != null) refresh();
     }
 
-    /** Runs bounded rollback-only recovery off the UI thread; active reviews are untouched. */
-    private void startRollbackRecovery() {
-        if (rollbackRecoveryStarted) return;
-        rollbackRecoveryStarted = true;
+    /** Runs bounded review reconciliation and rollback-only cleanup off the UI thread. */
+    private void startStartupRecovery() {
+        if (startupRecoveryStarted) return;
+        startupRecoveryStarted = true;
         new Thread(() -> {
             try {
                 com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator coordinator =
                     new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
                         new File(getFilesDir(), "syntax_plugin_install_transactions"));
-                com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator.StartupRecoveryResult result =
-                    coordinator.recoverInterruptedRollbackCleanup(
-                        new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this));
-                if (result.rollbackTransactionsCompleted > 0 || result.stagedPackagesRemoved > 0) {
-                    showImportStatus("Recovered interrupted package cleanup: "
-                        + result.stagedPackagesRemoved + " staged package(s) removed. "
+                com.pearemichael.syntax.plugin.PluginPackageStagingStore staging =
+                    new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
+                com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator.StartupRecoveryResult rollback =
+                    coordinator.recoverInterruptedRollbackCleanup(staging);
+                com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator.StartupReviewRecoveryResult review =
+                    coordinator.recoverInterruptedReviewStates(staging,
+                        new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir()));
+                if (rollback.rollbackTransactionsCompleted > 0 || rollback.stagedPackagesRemoved > 0
+                        || review.preflightTransitionsRecovered > 0 || review.consentTransitionsRecovered > 0
+                        || review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0) {
+                    showImportStatus("Recovered PMS review state: "
+                        + review.preflightTransitionsRecovered + " preflight transition(s), "
+                        + review.consentTransitionsRecovered + " exact-consent transition(s); "
+                        + review.awaitingExplicitConsent + " review(s) still await explicit consent, "
+                        + review.awaitingHostDecision + " await a separate host decision; "
+                        + rollback.stagedPackagesRemoved + " rollback package(s) removed. "
                         + "No package was admitted or installed.");
                 }
             } catch (IOException | RuntimeException failure) {
-                showImportStatus("Package cleanup recovery is pending; staged package state requires "
-                    + "rollback-only review. No package was admitted or installed.");
+                showImportStatus("PMS recovery is pending; unverified staged data was not deliberately deleted. "
+                    + "No package was admitted or installed.");
             }
-        }, "syntax-pms-rollback-recovery").start();
+        }, "syntax-pms-startup-recovery").start();
     }
 
     private void refresh() {
