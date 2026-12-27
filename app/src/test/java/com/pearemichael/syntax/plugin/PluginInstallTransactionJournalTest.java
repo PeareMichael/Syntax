@@ -57,6 +57,22 @@ public class PluginInstallTransactionJournalTest {
   assertEquals(t.id,recovered.get(0).id);
   assertEquals(PluginInstallTransactionJournal.State.STAGED,recovered.get(0).state);
  }
+ @Test public void startupRejectsLinkedAbandonedJournalTemporaryFileWithoutTouchingTarget()throws Exception{
+  File d=temporary.newFolder("linked-abandoned-journal-temp");PluginPackageStagingStore.StagedPackage s=stage(d);
+  PluginInstallTransactionJournal j=journal(d);j.create(binding(s));
+  File dir=new File(d,"transactions"),target=new File(dir,"temp-target");
+  byte[] sentinel="preserve-temp-target".getBytes(StandardCharsets.UTF_8);
+  try(FileOutputStream out=new FileOutputStream(target)){out.write(sentinel);}
+  File linked=new File(dir,"syntax-install-transaction-attacker.tmp");
+  try{java.nio.file.Files.createSymbolicLink(linked.toPath(),target.toPath());}
+  catch(UnsupportedOperationException|java.io.IOException|SecurityException unavailable){
+   org.junit.Assume.assumeNoException("Symbolic links unavailable in this test environment",unavailable);
+  }
+  try{journal(d).listTransactions();fail("Linked temp journal entry must fail closed");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("temporary journal entry"));}
+  assertTrue(java.nio.file.Files.isSymbolicLink(linked.toPath()));
+  assertArrayEquals(sentinel,java.nio.file.Files.readAllBytes(target.toPath()));
+ }
  @Test public void consentMustMatchExactTransactionDigest()throws Exception{
   File d=temporary.newFolder("consent-mismatch");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
   PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
