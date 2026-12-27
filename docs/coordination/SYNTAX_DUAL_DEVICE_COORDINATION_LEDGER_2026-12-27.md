@@ -406,3 +406,24 @@ Acceptance must distinguish PMS UI/records from actual secure package admission,
 - Default-branch release workflow still points at the older non-PMS source; candidate PR workflow has stale 2 / 0.2.0 assertions. Both are explicitly excluded from dispatch.
 - User's installed version/signer remain unverified. Upgrade-in-place cannot yet be claimed.
 - Next: finish release/updater history and owner-install baseline audit, then lock the minimum personal-use scope. Stop for explicit APK build/signing approval.
+
+## PERSONAL PMS APK MILESTONE — OWNER DEVICE FEEDBACK ADDENDUM — 27 DECEMBER 2026
+
+The owner inspected the browser toolbar and built-in Installer & Updates screen on the Samsung Android device after the signed 0.2.3 browser validation candidate was built.
+
+### Additional requirements for the next personal-use PMS-enabled update
+
+1. **Browser address/search field expansion (deferred UI fix).** The compact neon-green toolbar is present on-device and matches the approved control order, but the address/search field does not expand its usable text area as expected while the user focuses/types a long URL. Fix this in the next PMS-enabled personal update. The field must use the available flexible toolbar width and keep the approved SYNTAX mark, Home, new-tab, tab count and overflow controls fixed in position and size. Preserve the approved compact single-row layout, neon-green styling and all existing browser behaviour.
+
+2. **Built-in updater installation/discovery fix.** The on-device Installer & Updates screen showed installed version 0.2.2 (code 4), status 'Update check failed: No published SYNTAX release was found', no verified package waiting, and disabled Download/Install/Retry controls. The signed 0.2.3 (code 5) validation candidate exists as a short-lived CI artifact, but no GitHub release was published. The next PMS-enabled update must make the supported release/manifest discovery and installation path reliable end-to-end: discover the intended release and signed manifest; download the APK; verify manifest signature, APK digest, package identity, version and installed signing-certificate continuity; hand the verified package to Android; preserve Android's user confirmation; and correctly report success, cancellation, retry and failure. Do not weaken verification or bypass Android confirmation.
+
+### Milestone sequencing and evidence
+
+- These two requirements are added to the personal PMS-enabled update scope and acceptance checklist; they are not yet fixed or passed.
+- Preserve the browser toolbar design and existing app identity, signing/updater keys, user data and unrelated screens.
+- Treat the missing published release in the screenshot as an observed current state, not as permission to publish. No release publication is authorised by this addendum.
+- Device 1 remains the sole active developer; Device 2 remains read-only reference.
+- Continue the existing personal PMS APK milestone from its latest verified checkpoint. Audit the exact candidate source and updater/release workflow, then implement/test the minimum safe PMS and updater gaps. Keep APK build/signing, installation, merge, release/publication and deployment behind their existing separate approval gates.
+- No source implementation, workflow dispatch, APK build/signing, release publication, merge, deployment, key/trust change or device installation was performed by this addendum.
+
+**Status:** Scope amendment recorded; both new requirements are OPEN / NOT IMPLEMENTED / NOT DEVICE-VERIFIED.
