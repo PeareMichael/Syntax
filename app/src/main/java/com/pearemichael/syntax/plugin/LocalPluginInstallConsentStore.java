@@ -81,12 +81,14 @@ public final class LocalPluginInstallConsentStore {
     }
 
     private List<Consent> readAll() throws IOException {
-        if (Files.isSymbolicLink(dataFile.toPath())
-                || !Files.isRegularFile(dataFile.toPath(), LinkOption.NOFOLLOW_LINKS)
-                || dataFile.length() > MAX_FILE_BYTES) {
+        if (Files.isSymbolicLink(dataFile.toPath())) {
             throw new IOException("Install consent store file invalid");
         }
         if (!dataFile.exists()) return new ArrayList<>();
+        if (!Files.isRegularFile(dataFile.toPath(), LinkOption.NOFOLLOW_LINKS)
+                || dataFile.length() > MAX_FILE_BYTES) {
+            throw new IOException("Install consent store file invalid");
+        }
         try {
             JSONArray array = new JSONArray(new String(Files.readAllBytes(dataFile.toPath()),
                     StandardCharsets.UTF_8));
