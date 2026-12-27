@@ -941,3 +941,23 @@ Device 1 performs a read-only inventory of the Device 2 repository at its record
 **Status when recorded:** NOT STARTED — milestone priority and execution breakdown recorded only. No source implementation, workflow dispatch, APK build/signing or installation is claimed.
 
 **Immediate action:** Device 1 performs steps 1–3 as a read-only audit, then implements the shortest safe critical path.
+
+## MILESTONE EXECUTION OPERATING STANDARD — FASTEST SAFE, HIGHEST-VERIFIABLE-QUALITY — 27 DECEMBER 2026
+
+This standard governs execution of the next personal-use PMS APK milestone and future work within that milestone. It records the user's requested way of working.
+
+1. **Single active developer:** Device 1 in `PeareMichael/Syntax` is the sole active developer, integrator, test owner and acceptance authority. Device 2 in `PeareMichael/Syntax-plugin-foundation` is read-only reference/source archive only. Preserve its history; do not make parallel changes, bulk-copy code or merge repositories.
+2. **Critical-path priority:** Work in dependency order and address only gaps that block the minimum safe personal-use PMS APK. Defer optional features and polish until the release-critical path is complete.
+3. **Batch and reuse:** Group related read-only audits, implementation work and tests; reuse existing verified components and evidence where the exact source revision still matches. Avoid duplicate work.
+4. **Quality gates throughout:** Review security, compatibility and regression risk before changes; run focused checks after changes and batch the relevant full suite against the exact candidate commit. Repair failures and rerun affected checks.
+5. **Preserve installed-app continuity:** Do not change package identity, signing identity, app data compatibility, browser behaviour, updater protocol or update trust without an explicit approved plan and evidence.
+6. **Evidence-led reporting:** Record exact branch, commit, paths, test commands/counts/results, CI run IDs, artifact identifiers/digests, blockers, decisions and next actions. Classify each acceptance item PASS / FAIL / BLOCKED / NOT RUN. Read back every GitHub record and verify the exact saved branch/path/commit before claiming it is saved.
+7. **Autonomous routine decisions:** The assistant chooses routine technical, architecture, sequencing and test-repair details within the approved scope. Minimise questions and status interruptions; ask only for essential missing input or a genuine blocker.
+8. **Approval boundaries remain binding:** This operating standard is not approval to dispatch a personal release workflow, build or sign an APK, install on a device, publish, deploy, merge, migrate production contracts, enrol trust or perform irreversible/external actions. Stop for the required explicit approval before each gated action.
+9. **Physical-device boundary:** The user performs physical-device installation and acceptance. No emulator testing and no claim that the assistant operated the phone.
+10. **Honest completion:** Optimise for the fastest safe route and the highest verifiable quality. “Perfect” is an aspiration, never a guarantee; report only what exact evidence proves.
+
+**Execution sequence:** baseline audit → PMS gap audit → release workflow/source/version reconciliation → minimum critical implementation → focused and full relevant tests → exact-candidate release validation → explicit APK build/signing approval → user-run device acceptance.
+
+**Current status at entry:** operating standard saved as governance; engineering audit is the next action. No APK build/signing or release operation is authorised by this standard.
+
