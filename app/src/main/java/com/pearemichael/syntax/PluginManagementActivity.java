@@ -265,7 +265,7 @@ public final class PluginManagementActivity extends Activity {
                                         descriptor.version, descriptor.sha256);
                                     consentRemovalVerified = !consentStore.hasConsent(descriptor.pluginId,
                                         result.publisherId, descriptor.version, descriptor.sha256);
-                                } catch (IOException | IllegalArgumentException ignored) {
+                                } catch (IOException | RuntimeException ignored) {
                                     // The status below must not imply that a failed revocation succeeded.
                                 }
                                 String consentStatus = consentRemovalVerified
