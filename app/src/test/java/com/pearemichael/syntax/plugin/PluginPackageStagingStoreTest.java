@@ -136,6 +136,52 @@ public class PluginPackageStagingStoreTest {
         assertTrue(store.delete(staged));
     }
 
+    @Test public void nextOperationPreservesPayloadWhenItsStagingJournalIsMissing() throws Exception {
+        byte[] originalBytes = "transaction-bound-orphan-payload".getBytes(StandardCharsets.UTF_8);
+        File originalSource = temporary.newFile("orphan-payload-source.zip");
+        try (FileOutputStream out = new FileOutputStream(originalSource)) { out.write(originalBytes); }
+        File privateDirectory = new File(temporary.getRoot(), "orphan-payload-stage");
+        PluginPackageStagingStore first = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageStagingStore.StagedPackage original = first.stage(originalSource, descriptor(originalBytes));
+        File originalPayload = original.fileForHostInstaller();
+        assertTrue(new File(privateDirectory, original.stagingId + ".record").delete());
+
+        byte[] nextBytes = "next-package".getBytes(StandardCharsets.UTF_8);
+        File nextSource = temporary.newFile("next-package-source.zip");
+        try (FileOutputStream out = new FileOutputStream(nextSource)) { out.write(nextBytes); }
+        PluginPackageStagingStore afterRestart = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageStagingStore.StagedPackage next = afterRestart.stage(nextSource, descriptor(nextBytes));
+
+        assertTrue("Missing stage metadata must not authorize deletion of a possibly transaction-bound payload",
+                originalPayload.isFile());
+        assertArrayEquals(originalBytes, Files.readAllBytes(originalPayload.toPath()));
+        assertTrue(afterRestart.delete(next));
+        assertTrue(originalPayload.delete());
+    }
+
+    @Test public void nextOperationPreservesOrphanStagingJournalForTransactionAwareRecovery() throws Exception {
+        byte[] originalBytes = "transaction-bound-orphan-record".getBytes(StandardCharsets.UTF_8);
+        File originalSource = temporary.newFile("orphan-record-source.zip");
+        try (FileOutputStream out = new FileOutputStream(originalSource)) { out.write(originalBytes); }
+        File privateDirectory = new File(temporary.getRoot(), "orphan-record-stage");
+        PluginPackageStagingStore first = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageStagingStore.StagedPackage original = first.stage(originalSource, descriptor(originalBytes));
+        File originalPayload = original.fileForHostInstaller();
+        File originalRecord = new File(privateDirectory, original.stagingId + ".record");
+        assertTrue(originalPayload.delete());
+
+        byte[] nextBytes = "next-package".getBytes(StandardCharsets.UTF_8);
+        File nextSource = temporary.newFile("next-record-package-source.zip");
+        try (FileOutputStream out = new FileOutputStream(nextSource)) { out.write(nextBytes); }
+        PluginPackageStagingStore afterRestart = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageStagingStore.StagedPackage next = afterRestart.stage(nextSource, descriptor(nextBytes));
+
+        assertTrue("Orphan staging metadata may still be referenced by a transaction journal",
+                originalRecord.isFile());
+        assertTrue(afterRestart.delete(next));
+        assertTrue(originalRecord.delete());
+    }
+
     @Test public void stagedPackageIntegrityCanBeRecheckedBeforeConsent() throws Exception {
         byte[] bytes = "intact-package".getBytes(StandardCharsets.UTF_8);
         File source = temporary.newFile("intact.zip");
