@@ -74,6 +74,24 @@ public class PluginPackageStagingStoreTest {
         assertEquals(0, privateDirectory.list().length);
     }
 
+    @Test public void stagedHandleCannotBeDeletedByAnotherStoreInstance() throws Exception {
+        byte[] bytes = "owned-staged-package".getBytes(StandardCharsets.UTF_8);
+        File source = temporary.newFile("owned.zip");
+        try (FileOutputStream out = new FileOutputStream(source)) { out.write(bytes); }
+        File privateDirectory = new File(temporary.getRoot(), "owned-stage");
+        PluginPackageStagingStore owner = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageStagingStore other = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageStagingStore.StagedPackage staged = owner.stage(source, descriptor(bytes));
+        try {
+            other.delete(staged);
+            fail("Expected foreign store handle rejection");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("another store"));
+        }
+        assertTrue(staged.fileForHostInstaller().isFile());
+        assertTrue(owner.delete(staged));
+    }
+
     private static PluginPackageDescriptor descriptor(byte[] bytes) throws Exception {
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
         StringBuilder hex = new StringBuilder();
