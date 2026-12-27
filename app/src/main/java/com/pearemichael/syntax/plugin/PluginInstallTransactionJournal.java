@@ -36,6 +36,7 @@ public final class PluginInstallTransactionJournal {
    if(entries==null)throw new IOException("Cannot enumerate transaction journal");
    if(entries.length>MAX_DIRECTORY_ENTRIES)throw new IOException("Transaction journal directory entry limit exceeded");
    int records=0;
+   Set<String> existingStagingIds=new HashSet<>();
    for(File entry:entries){
     String name=entry.getName();
     if(!name.startsWith(PREFIX)||!name.endsWith(".json"))continue;
@@ -44,6 +45,8 @@ public final class PluginInstallTransactionJournal {
     if(!existingId.matches("[a-f0-9-]{36}"))
      throw new IOException("Invalid transaction journal filename");
     Transaction existing=read(existingId);
+    if(!existingStagingIds.add(existing.binding.stagingId))
+     throw new IOException("Multiple transactions reference one staged package");
     if(existing.binding.stagingId.equals(b.stagingId))
      throw new IOException("Staged package already has a transaction journal");
    }
