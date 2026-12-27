@@ -236,6 +236,33 @@ public class PluginInstallReviewCoordinatorTest {
         assertTrue(valid.isIntact());
     }
 
+    @Test public void startupRecoveryClassifiesConsentStoreCorruptionAsRecoveryFailure() throws Exception {
+        File root=temporary.newFolder("startup-corrupt-consent-store");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        File consentDirectory=new File(root,"consents");
+        assertTrue(consentDirectory.mkdirs());
+        File consentFile=new File(consentDirectory,"syntax_plugin_install_consents.json");
+        byte[] corrupt="not-json".getBytes(StandardCharsets.UTF_8);
+        java.nio.file.Files.write(consentFile.toPath(),corrupt);
+        byte[] original=java.nio.file.Files.readAllBytes(staged.fileForHostInstaller().toPath());
+
+        PluginInstallReviewCoordinator.StartupReviewRecoveryResult result =
+                coordinator(root).recoverInterruptedReviewStates(store,
+                        new LocalPluginInstallConsentStore(consentDirectory));
+
+        assertEquals(0,result.consentRevalidationFailures);
+        assertEquals(1,result.recoveryFailures);
+        assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
+        assertArrayEquals(original,java.nio.file.Files.readAllBytes(staged.fileForHostInstaller().toPath()));
+        assertArrayEquals(corrupt,java.nio.file.Files.readAllBytes(consentFile.toPath()));
+    }
+
     @Test public void startupRecoveryContinuesAfterCorruptStagingAndReportsFailure() throws Exception {
         File root=temporary.newFolder("startup-isolated-corrupt-staging");
         PluginPackageStagingStore store=staging(root);
