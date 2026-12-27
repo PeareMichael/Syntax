@@ -1,6 +1,10 @@
 package com.pearemichael.syntax.plugin;
 
 import org.junit.Test;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.FutureTask;
 import static org.junit.Assert.*;
 
@@ -29,7 +33,36 @@ public final class PluginRuntimeStartupCancellationTest {
         assertTrue(pending.isCancelled());
     }
 
+    @Test public void cleanupCancelsInReverseDependencyOrder() {
+        List<String> cancellationOrder = new ArrayList<>();
+        RecordingFuture sandbox = new RecordingFuture("sandbox", cancellationOrder);
+        RecordingFuture bootstrap = new RecordingFuture("bootstrap", cancellationOrder);
+        RecordingFuture entrypoint = new RecordingFuture("entrypoint", cancellationOrder);
+
+        PluginRuntimeStartupCancellation.cancelPending(sandbox, bootstrap, entrypoint);
+
+        assertEquals(Arrays.asList("entrypoint", "bootstrap", "sandbox"), cancellationOrder);
+        assertTrue(entrypoint.isCancelled());
+        assertTrue(bootstrap.isCancelled());
+        assertTrue(sandbox.isCancelled());
+    }
+
     @Test public void cleanupAcceptsMissingStages() {
         PluginRuntimeStartupCancellation.cancelPending(null, null, null);
+    }
+
+    private static final class RecordingFuture extends CompletableFuture<String> {
+        private final String name;
+        private final List<String> order;
+
+        RecordingFuture(String name, List<String> order) {
+            this.name = name;
+            this.order = order;
+        }
+
+        @Override public boolean cancel(boolean mayInterruptIfRunning) {
+            order.add(name);
+            return super.cancel(mayInterruptIfRunning);
+        }
     }
 }
