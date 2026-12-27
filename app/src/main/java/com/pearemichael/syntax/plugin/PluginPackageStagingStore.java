@@ -53,6 +53,7 @@ public final class PluginPackageStagingStore {
     private final File directory;
     private final String storeToken = UUID.randomUUID().toString();
     private static final String LOCK_FILE = ".syntax-plugin-staging.lock";
+    private static final int MAX_DIRECTORY_ENTRIES = 1024;
 
     public PluginPackageStagingStore(Context context) {
         if (context == null) throw new IllegalArgumentException("context is required");
@@ -333,6 +334,8 @@ public final class PluginPackageStagingStore {
         boolean changed = false;
         File[] entries = directory.listFiles();
         if (entries == null) throw new IOException("Cannot enumerate staging directory");
+        if (entries.length > MAX_DIRECTORY_ENTRIES)
+            throw new IOException("Staging directory entry limit exceeded");
         for (File entry : entries) {
             String name = entry.getName();
             if (name.startsWith("syntax-package-") && name.endsWith(".part")) {
