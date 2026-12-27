@@ -34,6 +34,17 @@ public final class PluginPermissionManager {
 
     /** Revocation removes the grant; absence returns to deny-by-default. */
     public boolean revoke(String pluginId, String capability) throws IOException {
+        PluginRecord plugin = plugins.get(pluginId);
+        if (plugin == null || !plugin.declaredCapabilities.contains(capability)) {
+            throw new IllegalArgumentException("Capability is not declared by this plugin");
+        }
+
+        // A running/enabled plugin must not remain enabled after one of its required
+        // capability grants is withdrawn. Disable first so a store failure cannot leave
+        // the plugin in an enabled lifecycle state with a partially revoked permission set.
+        if (plugin.state == PluginRecord.State.ENABLED) {
+            plugins.put(plugin.withState(PluginRecord.State.INSTALLED_DISABLED));
+        }
         return decisions.remove(pluginId, capability);
     }
 
