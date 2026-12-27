@@ -360,9 +360,11 @@ public final class PluginManagementActivity extends Activity {
     /** Called only after the user presses the positive Run once confirmation button. */
     private void startPluginOnce(PluginRecord selected) {
         final com.pearemichael.syntax.plugin.PluginRuntimeCompositionRoot host;
+        final com.pearemichael.syntax.plugin.OneShotPluginRunApproval approval;
         try {
             host = ensureRuntimeRoot();
-            runApproval.issueFromConfirmedRunAction(selected.id, selected.version);
+            approval = runApproval;
+            approval.issueFromConfirmedRunAction(selected.id, selected.version);
         } catch (RuntimeException failure) {
             status.setText("Plugin was not started: host runtime is unavailable.");
             return;
@@ -395,7 +397,7 @@ public final class PluginManagementActivity extends Activity {
                 showImportStatus("Plugin started in the isolated runtime after your one-time Run approval. "
                     + "Use Mark disabled or leave Plugin Management to stop it.");
             } catch (Exception failure) {
-                runApproval.clear(selected.id, selected.version);
+                approval.clear(selected.id, selected.version);
                 String detail = failure.getMessage();
                 showImportStatus("Plugin was not started: "
                     + (detail == null || detail.trim().isEmpty()
@@ -794,12 +796,22 @@ public final class PluginManagementActivity extends Activity {
         }
     }
 
+    @Override protected void onStop() {
+        closeRuntimeHost();
+        super.onStop();
+    }
+
     @Override protected void onDestroy() {
+        closeRuntimeHost();
+        super.onDestroy();
+    }
+
+    private void closeRuntimeHost() {
         if (runtimeRoot != null) {
             runtimeRoot.close();
             runtimeRoot = null;
         }
-        super.onDestroy();
+        runApproval = null;
     }
 
     private TextView text(String value, float size, int color) {
