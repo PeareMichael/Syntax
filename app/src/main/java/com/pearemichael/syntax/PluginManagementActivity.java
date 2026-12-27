@@ -257,10 +257,20 @@ public final class PluginManagementActivity extends Activity {
                                 showImportStatus("Read-only admission review: " + outcome + ". "
                                     + eligibility.reason + ". No admission or installation occurred.");
                             } catch (Exception failure) {
-                                try { consentStore.revoke(descriptor.pluginId, result.publisherId,
-                                    descriptor.version, descriptor.sha256); } catch (IOException ignored) { }
+                                boolean consentRemovalVerified = false;
+                                try {
+                                    consentStore.revoke(descriptor.pluginId, result.publisherId,
+                                        descriptor.version, descriptor.sha256);
+                                    consentRemovalVerified = !consentStore.hasConsent(descriptor.pluginId,
+                                        result.publisherId, descriptor.version, descriptor.sha256);
+                                } catch (IOException | IllegalArgumentException ignored) {
+                                    // The status below must not imply that a failed revocation succeeded.
+                                }
+                                String consentStatus = consentRemovalVerified
+                                    ? "The exact consent record is confirmed absent."
+                                    : "WARNING: exact consent removal could not be verified; consent may remain stored. Do not assume it was withdrawn.";
                                 discardReview(review, transaction.id, staging, ready,
-                                    "Consent was saved but journal confirmation failed; consent was revoked where possible.");
+                                    "Post-consent review failed. " + consentStatus);
                             }
                         }).start();
                     }
@@ -295,10 +305,21 @@ public final class PluginManagementActivity extends Activity {
         new Thread(() -> {
             try {
                 review.cancelReview(transactionId, staged);
+            } catch (IOException rollbackFailure) {
+                showImportStatus(message + " Rollback could not be confirmed for transaction "
+                    + transactionId + "; staged data has not been deliberately deleted. "
+                    + "Do not retry this package until the journal is reviewed. No admission or installation occurred.");
+                return;
+            }
+            try {
                 review.cleanupRolledBackReview(staged.stagingId, staging);
-                showImportStatus(message + " Review transaction safely rolled back; staged bytes removed.");
-            } catch (IOException failure) {
-                showImportStatus(message + " Cleanup requires recovery; no admission or installation occurred.");
+                showImportStatus(message + " Transaction " + transactionId
+                    + " is durably rolled back; staged package data was removed.");
+            } catch (IOException cleanupFailure) {
+                showImportStatus(message + " Transaction " + transactionId
+                    + " is durably rolled back, but staged cleanup remains pending. "
+                    + "Reopen Plugin Management to retry rollback-only startup cleanup. "
+                    + "No admission or installation occurred.");
             }
         }).start();
     }
