@@ -199,6 +199,26 @@ public final class PluginHostOperationBroker {
         }
     }
 
+    /** Lifecycle start payload uses only current host-owned grants; no plugin-supplied identity. */
+    public Map<String,Object> lifecycleStartParams(PluginCapabilityEnforcer.Session session,
+            String hostApiVersion,String sessionContext) throws IOException {
+        if(hostApiVersion==null||!hostApiVersion.matches("[0-9]+\\.[0-9]+\\.[0-9]+")
+                ||sessionContext==null||!sessionContext.matches("[A-Za-z0-9._-]{16,96}"))
+            throw new IllegalArgumentException("Invalid lifecycle context");
+        Map<String,Integer> granted=enforcer.grantedCapabilities(session);
+        List<Map<String,Object>> capabilities=new ArrayList<>();
+        for(Map.Entry<String,Integer> item:granted.entrySet()){
+            Map<String,Object> value=new LinkedHashMap<>();
+            value.put("id",item.getKey());value.put("version",item.getValue());capabilities.add(value);
+        }
+        Map<String,Object> params=new LinkedHashMap<>();
+        params.put("hostApiVersion",hostApiVersion);
+        params.put("pluginVersion",session.getPluginVersion());
+        params.put("grantedCapabilities",capabilities);
+        params.put("sessionContext",sessionContext);
+        return Collections.unmodifiableMap(params);
+    }
+
     /** Closes the host session and marks all cooperative in-flight work cancelled. */
     public void closeSession(PluginCapabilityEnforcer.Session session) {
         if (session == null) return;

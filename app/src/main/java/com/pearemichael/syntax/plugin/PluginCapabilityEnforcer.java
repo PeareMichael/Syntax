@@ -78,6 +78,25 @@ public final class PluginCapabilityEnforcer {
         this.installedPackageVerifier = installedPackageVerifier;
     }
 
+    /** Builds the exact lifecycle.start capability snapshot from current host grants. */
+    public Map<String,Integer> grantedCapabilities(Session session) throws IOException {
+        if(session==null||session.isClosed())throw new IOException("Plugin session closed");
+        PluginRecord record=plugins.get(session.pluginId);
+        if(record==null||record.state!=PluginRecord.State.ENABLED
+                ||!record.version.equals(session.pluginVersion))
+            throw new IOException("Plugin session is no longer current");
+        if(!installedPackageVerifier.verifyInstalledPackageAndCurrentPublisherTrust(record))
+            throw new IOException("Installed package or publisher trust is no longer valid");
+        Map<String,Integer> granted=new LinkedHashMap<>();
+        for(String capability:record.declaredCapabilities){
+            Integer version=supportedCapabilities.get(capability);
+            if(version==null)continue;
+            PluginPermissionStore.Decision permission=permissions.get(session.pluginId,capability);
+            if(permission!=null&&permission.granted)granted.put(capability,version);
+        }
+        return Collections.unmodifiableMap(granted);
+    }
+
     /** Opens a metadata-bound session only for a plugin the user has enabled. */
     public Session openSession(String pluginId) throws IOException {
         PluginRecord record = plugins.get(pluginId);
