@@ -170,5 +170,38 @@ public class PluginInstallTransactionJournalTest {
   catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("size limit"));}
  }
 
+ @Test public void abandonedAtomicWriteTemporaryIsCleanedDuringRecovery()throws Exception{
+  File d=temporary.newFolder("abandoned-temp");PluginPackageStagingStore.StagedPackage s=stage(d);
+  PluginInstallTransactionJournal j=journal(d);PluginInstallTransactionJournal.Transaction tx=j.create(binding(s));
+  File directory=new File(d,"transactions");
+  File abandoned=new File(directory,"syntax-install-transaction-crash.tmp");
+  try(FileOutputStream out=new FileOutputStream(abandoned)){out.write("incomplete".getBytes(StandardCharsets.UTF_8));}
+  assertEquals(1,journal(d).listTransactions().size());
+  assertFalse("A temp file left by process death must be reclaimed under the journal lock",abandoned.exists());
+  assertEquals(tx.id,journal(d).get(tx.id).id);
+ }
+
+ @Test public void transactionLimitCountsRecordsNotTheLockFile()throws Exception{
+  File d=temporary.newFolder("record-limit");PluginPackageStagingStore.StagedPackage s=stage(d);
+  PluginInstallTransactionJournal j=journal(d);PluginInstallTransactionJournal.Transaction template=j.create(binding(s));
+  File directory=new File(d,"transactions");
+  File templateFile=new File(directory,"syntax-install-transaction-"+template.id+".json");
+  String json=new String(java.nio.file.Files.readAllBytes(templateFile.toPath()),StandardCharsets.UTF_8);
+  for(int i=1;i<512;i++){
+   String id=String.format(java.util.Locale.ROOT,"00000000-0000-0000-0000-%012d",i);
+   String copy=new org.json.JSONObject(json).put("id",id).toString();
+   java.nio.file.Files.write(new File(directory,"syntax-install-transaction-"+id+".json").toPath(),
+           copy.getBytes(StandardCharsets.UTF_8));
+  }
+  assertEquals("512 durable records plus the lock file fit the documented record bound",
+          512,j.listTransactions().size());
+  String overflowId="00000000-0000-0000-0000-999999999999";
+  String overflow=new org.json.JSONObject(json).put("id",overflowId).toString();
+  java.nio.file.Files.write(new File(directory,"syntax-install-transaction-"+overflowId+".json").toPath(),
+          overflow.getBytes(StandardCharsets.UTF_8));
+  try{j.listTransactions();fail("Expected transaction record bound enforcement");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("record limit"));}
+ }
+
  private static String repeat(char c,int n){char[] a=new char[n];Arrays.fill(a,c);return new String(a);}
 }
