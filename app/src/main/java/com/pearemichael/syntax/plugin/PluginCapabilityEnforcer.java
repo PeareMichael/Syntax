@@ -1,9 +1,11 @@
 package com.pearemichael.syntax.plugin;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.List;
 
 /**
  * Fail-closed, per-operation capability decision point for a future isolated plugin host.
@@ -28,6 +30,7 @@ public final class PluginCapabilityEnforcer {
         public final String pluginId;
         private final String pluginVersion;
         private volatile boolean closed;
+        private final List<Runnable> closeListeners = new ArrayList<>();
 
         private Session(String pluginId, String pluginVersion) {
             this.pluginId = pluginId;
@@ -39,7 +42,27 @@ public final class PluginCapabilityEnforcer {
         public boolean isBoundTo(String expectedPluginId,String expectedVersion) {
             return !closed && pluginId.equals(expectedPluginId) && pluginVersion.equals(expectedVersion);
         }
-        public void close() { closed = true; }
+        public void close() {
+            List<Runnable> listeners;
+            synchronized (this) {
+                if (closed) return;
+                closed = true;
+                listeners = new ArrayList<>(closeListeners);
+                closeListeners.clear();
+            }
+            for (Runnable listener : listeners) listener.run();
+        }
+
+        /** Registers host cleanup so direct session closure cannot leak broker admission state. */
+        void addCloseListener(Runnable listener) {
+            if (listener == null) throw new IllegalArgumentException("Close listener is required");
+            boolean invokeNow;
+            synchronized (this) {
+                invokeNow = closed;
+                if (!invokeNow) closeListeners.add(listener);
+            }
+            if (invokeNow) listener.run();
+        }
     }
 
     public static final class Decision {
