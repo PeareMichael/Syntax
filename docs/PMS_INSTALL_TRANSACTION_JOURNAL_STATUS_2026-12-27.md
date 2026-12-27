@@ -113,3 +113,14 @@ This evidence supersedes earlier pending-validation notes in this status record 
 - No APK assembly/signing, emulator or physical-device test, admission, install, enablement, execution, capability grant, merge, release or deployment.
 
 This section supersedes the earlier §29–30 test-count and pending-contract checkpoints for the latest source commit above.
+
+
+## Exact-head rollback-link regression and validation — 27 December 2026
+
+- Corrected two test-only assertions in `PluginInstallReviewCoordinatorTest`: they now match the common `link` wording used by both early staging recovery and rollback cleanup. Production security code was not changed by this correction.
+- Exact source/test head: `4ed98415b91c8c0e54d3c867eb1e59ed1f165f81`.
+- Exact-head Android browser unit-test workflow #874 [52055889918](https://github.com/PeareMichael/Syntax/actions/runs/52055889918): **SUCCESS**.
+- Downloaded and inspected JUnit artifact `17954009757`: **215 tests, 0 failures, 0 errors, 0 skipped** across 15 XML suites. Coverage includes 37 review-coordinator tests, 21 transaction-journal tests, 15 staging-store tests, 27 strict ZIP/preflight tests, 5 publisher trust-store tests and 3 publisher fingerprint tests.
+- Exact-head plugin contract validation workflow #416 [52055889926](https://github.com/PeareMichael/Syntax/actions/runs/52055889926): **SUCCESS**; Draft 2020-12 validation, semantic checks and independent Ajv cross-check passed.
+- Android instrumentation test sources compiled successfully. Instrumentation tests were not executed. No APK was assembled; no emulator or physical-device test was run.
+- No package admission, installation, enablement, execution, capability grant, signing, merge, release or deployment occurred.

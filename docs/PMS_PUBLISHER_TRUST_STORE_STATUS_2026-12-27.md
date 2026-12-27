@@ -47,3 +47,12 @@ Continue the host PMS critical path with a reviewed publisher-trust enrollment/r
 - Source commit: `fc4714c9592e58561f4d0f323f811a92ad78f965`; test commit: `3b2f258aea04762030d3ec2ffb3210c44607b885`; design commit: `bcfd25161967fb35e1b813d9f22ff56c05e15ae5`.
 - Files were read back from the branch after creation. Exact-head CI for the new fingerprint tests is **not yet observed**; do not count these tests as passed until a run on the final branch head succeeds and its JVM XML artifact is inspected.
 - No independent identity provider/trust anchor or rotation overlap policy has been approved. No enrollment UI, real key enrollment, package admission, installation, capability grant, APK build/sign, emulator/device test, merge or release occurred.
+
+
+## Exact-head trust and fingerprint regression verification — 27 December 2026
+
+- Exact Device 1 source/test head: `4ed98415b91c8c0e54d3c867eb1e59ed1f165f81`.
+- Android browser unit-test workflow #874 [52055889918](https://github.com/PeareMichael/Syntax/actions/runs/52055889918): **SUCCESS**. Inspected JUnit artifact `17954009757`: **215 tests, 0 failures, 0 errors, 0 skipped** across 15 XML suites.
+- The exact-head suite includes all 5 publisher trust-store tests and all 3 `PluginPublisherKeyFingerprintTest` cases. Fingerprint determinism, distinct-key separation and malformed/non-Ed25519 rejection are now validated on this exact source head.
+- Plugin contract validation workflow #416 [52055889926](https://github.com/PeareMichael/Syntax/actions/runs/52055889926): **SUCCESS**. Android instrumentation test sources compiled; instrumentation tests were not executed.
+- The publisher identity/trust-anchor and rotation-overlap decisions remain unapproved. The trust store remains deny-by-default; no real publisher key was enrolled, rotated, restored or revoked. No enrollment UI, package admission, installation, capability grant, APK build/sign, emulator/device test, merge or release occurred.
