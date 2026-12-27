@@ -8,6 +8,9 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 
 public class PluginLifecycleTest {
@@ -31,10 +34,25 @@ public class PluginLifecycleTest {
 
     private static final class MemoryPermissions implements PluginPermissionStore {
         final Map<String, Decision> decisions = new HashMap<>();
+        volatile CountDownLatch readEntered;
+        volatile CountDownLatch continueRead;
+        volatile boolean blockNextRead;
         private String key(String pluginId, String capability) {
             return pluginId + ":" + capability;
         }
-        @Override public Decision get(String pluginId, String capability) {
+        @Override public Decision get(String pluginId, String capability) throws IOException {
+            if (blockNextRead) {
+                blockNextRead = false;
+                readEntered.countDown();
+                try {
+                    if (!continueRead.await(5, TimeUnit.SECONDS)) {
+                        throw new IOException("Timed out waiting to release permission read");
+                    }
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("Permission read interrupted", interrupted);
+                }
+            }
             return decisions.get(key(pluginId, capability));
         }
         @Override public void put(Decision decision) {
@@ -106,6 +124,62 @@ public class PluginLifecycleTest {
 
         assertFalse(lifecycle.enable(ID));
         assertEquals(PluginRecord.State.INSTALLED_DISABLED, repository.record.state);
+    }
+
+    @Test public void concurrentRevocationCannotRaceWithEnablement() throws Exception {
+        MemoryRepository repository = new MemoryRepository();
+        MemoryPermissions permissions = new MemoryPermissions();
+        repository.put(record(Arrays.asList("storage.private")));
+        permissions.put(new PluginPermissionStore.Decision(ID, "storage.private", true, 10L));
+        permissions.readEntered = new CountDownLatch(1);
+        permissions.continueRead = new CountDownLatch(1);
+        permissions.blockNextRead = true;
+
+        PluginLifecycle lifecycle = new PluginLifecycle(repository, permissions);
+        PluginPermissionManager manager = new PluginPermissionManager(repository, permissions);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        AtomicReference<Boolean> enableResult = new AtomicReference<>();
+        AtomicReference<Boolean> revokeResult = new AtomicReference<>();
+
+        Thread enable = new Thread(() -> {
+            try { enableResult.set(lifecycle.enable(ID)); }
+            catch (Throwable error) { failure.compareAndSet(null, error); }
+        }, "pms-enable-race-test");
+        enable.start();
+        assertTrue("Enable must reach the permission read",
+                permissions.readEntered.await(5, TimeUnit.SECONDS));
+
+        CountDownLatch revokeStarted = new CountDownLatch(1);
+        Thread revoke = new Thread(() -> {
+            revokeStarted.countDown();
+            try { revokeResult.set(manager.revoke(ID, "storage.private")); }
+            catch (Throwable error) { failure.compareAndSet(null, error); }
+        }, "pms-revoke-race-test");
+        revoke.start();
+        assertTrue(revokeStarted.await(5, TimeUnit.SECONDS));
+
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (revoke.getState() != Thread.State.BLOCKED
+                && revoke.getState() != Thread.State.TERMINATED
+                && System.nanoTime() < deadline) {
+            Thread.yield();
+        }
+        assertEquals("Revocation must wait for the atomic enablement check-and-write",
+                Thread.State.BLOCKED, revoke.getState());
+
+        permissions.continueRead.countDown();
+        enable.join(5000);
+        revoke.join(5000);
+        assertFalse("Enable thread must finish", enable.isAlive());
+        assertFalse("Revocation thread must finish", revoke.isAlive());
+        if (failure.get() != null) throw new AssertionError("Concurrent permission operation failed", failure.get());
+
+        assertEquals(Boolean.TRUE, enableResult.get());
+        assertEquals(Boolean.TRUE, revokeResult.get());
+        assertEquals("Revocation must leave the plugin disabled",
+                PluginRecord.State.INSTALLED_DISABLED, repository.record.state);
+        assertNull("Revoked capability must no longer have a stored grant",
+                permissions.get(ID, "storage.private"));
     }
 
     @Test public void pluginWithoutDeclaredCapabilitiesNeedsNoCapabilityGrant() throws Exception {
