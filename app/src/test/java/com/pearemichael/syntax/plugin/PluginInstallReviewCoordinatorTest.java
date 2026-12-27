@@ -65,12 +65,12 @@ public class PluginInstallReviewCoordinatorTest {
         LocalPluginInstallConsentStore consents=
                 new LocalPluginInstallConsentStore(new File(root,"consents"));
 
-        try {
-            coordinator(root).recoverInterruptedReviewStates(store,consents);
-            fail("Corrupt staged evidence must stop startup review recovery");
-        } catch(java.io.IOException expected) {
-            assertTrue(expected.getMessage().contains("record") || expected.getMessage().contains("staged"));
-        }
+        PluginInstallReviewCoordinator.StartupReviewRecoveryResult failed =
+                coordinator(root).recoverInterruptedReviewStates(store,consents);
+        assertEquals("Corrupt staged evidence is isolated to this review",1,failed.recoveryFailures);
+        assertEquals(0,failed.consentRevalidationFailures);
+        assertEquals(0,failed.awaitingExplicitConsent);
+        assertEquals(0,failed.awaitingHostDecision);
         assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,
                 new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
         assertArrayEquals("Failed recovery must preserve package bytes",originalPayload,
