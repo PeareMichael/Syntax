@@ -123,13 +123,15 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             // Promise-return support is mandatory: this waits until getNamedPort and its
             // onmessage handler are installed before any plugin entrypoint is evaluated.
             isolate.evaluateJavaScriptAsync(BOOTSTRAP).get(5,TimeUnit.SECONDS);
-            if(runtime.closed||authenticatedSession.isClosed())throw new IllegalStateException("Plugin session closed during startup");
-            // Recheck package bytes and current publisher trust immediately before executing code.
+            if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
+                throw new IllegalStateException("Plugin session closed during startup");
+            // Recheck package bytes and current publisher trust immediately before execution.
             enforcer.grantedCapabilities(authenticatedSession);
-            isolate.evaluateJavaScriptAsync(verifiedEntrySource).get(10,TimeUnit.SECONDS);
-            if(runtime.closed||authenticatedSession.isClosed())throw new IllegalStateException("Plugin session closed during startup");
             runtime.sendEvent("lifecycle.start",runtime.startParams(enforcer));
-            activeRuntime=runtime;
+            runtime.lifecycleStarted=true;
+            isolate.evaluateJavaScriptAsync(verifiedEntrySource).get(10,TimeUnit.SECONDS);
+            if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
+                throw new IllegalStateException("Plugin session closed during startup");
             return runtime;
         }catch(Exception failure){
             if(port!=null)try{port.close();}catch(RuntimeException ignored){}
