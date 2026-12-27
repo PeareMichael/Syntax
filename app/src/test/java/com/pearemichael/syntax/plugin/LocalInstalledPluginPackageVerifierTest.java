@@ -119,7 +119,12 @@ public final class LocalInstalledPluginPackageVerifierTest {
         try (FileOutputStream out = new FileOutputStream(fixture.archive, false)) {
             out.write("tampered".getBytes(StandardCharsets.UTF_8));
         }
-        assertFalse(fixture.verifier.verifyInstalledPackageAndCurrentPublisherTrust(fixture.record));
+        try {
+            fixture.verifier.verifyInstalledPackageAndCurrentPublisherTrust(fixture.record);
+            fail("Tampered installed bytes must fail closed with an integrity error");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("digest"));
+        }
     }
 
     @Test public void missingInstalledPackageDeniesSessionAdmission() throws Exception {
@@ -138,7 +143,12 @@ public final class LocalInstalledPluginPackageVerifierTest {
         Fixture fixture = new Fixture(temporary.newFolder());
         File duplicate = new File(fixture.directory, PLUGIN + "-" + VERSION + "-" + repeat('f', 64) + ".zip");
         Files.copy(fixture.archive.toPath(), duplicate.toPath());
-        assertFalse(fixture.verifier.verifyInstalledPackageAndCurrentPublisherTrust(fixture.record));
+        try {
+            fixture.verifier.verifyInstalledPackageAndCurrentPublisherTrust(fixture.record);
+            fail("Ambiguous installed package candidates must fail closed");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("More than one"));
+        }
     }
 
     @Test public void symbolicLinkInstalledPackageIsRejected() throws Exception {
