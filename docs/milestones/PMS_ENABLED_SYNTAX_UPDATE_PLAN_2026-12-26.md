@@ -186,3 +186,45 @@ Device 2's Universal Plugin Foundation Template is the standard authoring founda
 Universal Diagnostics is the first reference plugin built on that template. It is also the user-facing system-test orchestrator, but it is not privileged: plugin-local self-checks run within the plugin boundary; PMS/system probes run through the host-owned allowlisted Diagnostics Test Provider. Future plugins may contribute optional self-test descriptors/cases through the shared schema. They do not gain access to arbitrary host internals and Universal Diagnostics does not introspect arbitrary plugin code.
 
 The PMS release acceptance gate must therefore include conformance tests for the shared foundation, not just a one-off Diagnostics integration. Device 1 must publish the accepted host API/contract mapping and a compatibility test suite for Device 2's versioned foundation before future plugins can be treated as supported.
+
+## 10. Priority amendment — next active milestone (owner instruction, 27 December 2026)
+
+**Priority:** The next active SYNTAX milestone is now the **PMS-enabled update with real, secure plugin installation and execution**, followed by two-device integration and owner-run testing of the existing application updater APK. This supersedes the earlier queue ordering that deferred production plugin work behind routine installer/UI polish. It does not waive any security, contract, test or approval gate.
+
+### 10.1 Reuse-first implementation audit — current read-back
+
+The following work already exists and must be reused rather than recreated:
+
+| Area | Existing work found | Correct status / boundary |
+|---|---|---|
+| Device 1 PMS metadata/UI | PR #22: native manager, browser navigation, metadata repository, permission-decision storage, metadata lifecycle and tests | Partial foundation. Enable/disable are metadata-only; removal does not yet remove package bytes. |
+| Device 1 package preflight/trust | PR #23: staged package store, strict ZIP inventory, manifest and publisher-statement validation, payload digest checks, Ed25519 signature verifier, host publisher-trust store, explicit consent store, admission review service and transaction journal | Substantial preflight/review foundation. It does not yet admit or install packages. A valid signature is not itself a complete trust/consent/install decision. |
+| Device 1 lifecycle/permission gate | PR #24: explicit install-review coordination, lifecycle gate and permission manager changes with tests | Partial gate. Permission decisions and metadata lifecycle are not a production execution broker or isolated runtime. |
+| Device 1 contract comparison | PR #20 and Device 2 reconciliation matrix | Comparison/proposal only. Device 1 0.1.0-draft / Host API 1.0.0 and Device 2 0.2.0-draft / Host API 1.1.0 remain incompatible; no production contract migration is accepted. |
+| Device 2 universal foundation | PR #4: reusable SDK, universal template generator/CLI, schema/manifest validation, deterministic package tooling, conformance and fixture tests | Reusable authoring/tooling foundation exists. Package signing is a placeholder/untrusted candidate, not installable publisher trust. |
+| Device 2 Universal Diagnostics | PR #1 / PR #4: Diagnostics source, single diagnostics.report.present@1 request, response validation and local/simulated tests | Reference plugin candidate only. No proof of installation or execution through Device 1 real host. |
+| Production host runtime | No verified production runtime composition root, isolated execution engine, session-bound broker or enforced per-operation capability path established by this audit | Not implemented/verified; build and test in Device 1 after contract decisions. |
+| Physical-device acceptance | User has the previously downloaded SYNTAX APK ready | Not yet tested in this milestone. Preserve that APK and identify/hash it before any updater test. No assistant-operated phone test. |
+
+### 10.2 Ordered critical path
+
+1. Freeze the baseline and contract decision inputs. Refresh exact PR heads, source pins, workflow results and Device 1/Device 2 contract deltas. Keep immutable draft snapshots unchanged. The owner must explicitly accept a production contract/API pin before it is used for package compatibility or runtime calls.
+2. Finish secure package admission. Reuse PR #23 preflight, staging, trust and consent components. Add the missing host-owned admission decision, durable package-byte storage, atomic activation/recovery and uninstall/rollback semantics. Test hostile archives, digest/signature/key mismatch, unknown/revoked publishers, consent mismatch, interrupted writes and prior-version preservation.
+3. Implement the production runtime and broker in Device 1. Select a reviewed Android-supported isolated execution mechanism compatible with the accepted contract. Enforce capability checks for every operation, session binding, foreground/user initiation, quotas, timeout, cancellation, revocation and termination. Do not promote test fakes or claim the SDK transport is a production host bridge.
+4. Connect PMS UI to real services. Wire import, trust review, consent, install, enable, disable, launch, stop, permission review/revocation, update/rollback and uninstall to actual package/runtime state. Preserve the locked browser and Installer & Updates layouts.
+5. Complete Device 2 conformance and Diagnostics. Reuse the Universal Plugin Foundation Template and make Diagnostics a generated/conformant reference package. Resolve the exact contract/schema/package delta against Device 1; do not silently change either immutable contract.
+6. Integrate and verify the vertical slice. Install and invoke Diagnostics through the real host, prove permission denial/revocation and session closure, verify host-generated report privacy, and run cross-repository conformance plus browser/updater regressions. Do not count simulated/local plugin tests as host integration.
+7. Test the already-downloaded app updater candidate. Preserve the exact user-held APK; first establish package/version/signer/hash and compatibility, then provide the owner with a safe test procedure. The user performs the physical Galaxy A14 test. Do not build, sign, install, merge, release or publish without applicable explicit approval.
+8. Final acceptance and approval-gated delivery. Record exact source refs, commits, test results and unresolved limitations. Request APK-build approval only after source/security/CI/visual gates are ready.
+
+### 10.3 Speed and no-duplication rules
+
+- Treat PR #22, #23 and #24 as existing implementation layers; inspect their latest heads and diffs before editing overlapping files.
+- Keep one canonical Device 1 integration branch and one Device 2 foundation branch; avoid duplicate implementations and overlapping concurrent edits.
+- Reuse tests, fixtures, stores, validators and journal code where their guarantees are proven. Extend tests alongside each implementation increment.
+- Mark an item complete only with exact source read-back and relevant passing test/workflow evidence. Source presence, compiled instrumentation source, local simulator or placeholder signature is not runtime acceptance.
+- Advance independent Device 2 conformance work while Device 1 contract/runtime gates are resolved, but never treat it as a substitute for host integration.
+
+### 10.4 Approval and safety boundaries retained
+
+This priority change authorises safe repository inspection, documentation, reversible implementation and tests within existing repository permissions. It does **not** accept the proposed Device 2 contract, authorise signing-key generation/enrolment, APK build/signing, physical installation, merge, release, publication or deployment. The user remains the physical-device acceptance actor. The existing app updater remains separate from the plugin installer.
