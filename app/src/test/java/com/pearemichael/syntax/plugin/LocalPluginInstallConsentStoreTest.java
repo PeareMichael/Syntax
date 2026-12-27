@@ -104,6 +104,29 @@ public class LocalPluginInstallConsentStoreTest {
         assertArrayEquals(sentinel, Files.readAllBytes(target.toPath()));
     }
 
+    @Test public void duplicateExactPackageConsentRecordsFailClosedWithoutMutation() throws Exception {
+        File directory = temporary.newFolder("duplicate-consent-records");
+        File file = new File(directory, "syntax_plugin_install_consents.json");
+        org.json.JSONObject entry = new org.json.JSONObject();
+        entry.put("pluginId", ID);
+        entry.put("publisherId", PUBLISHER);
+        entry.put("version", VERSION);
+        entry.put("sha256", DIGEST);
+        entry.put("decidedAt", 1234L);
+        org.json.JSONArray duplicate = new org.json.JSONArray().put(entry).put(new org.json.JSONObject(entry.toString()));
+        byte[] original = duplicate.toString().getBytes(StandardCharsets.UTF_8);
+        Files.write(file.toPath(), original);
+
+        try {
+            new LocalPluginInstallConsentStore(directory).hasConsent(ID, PUBLISHER, VERSION, DIGEST);
+            fail("Duplicate exact-package consent entries must not be accepted");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("Duplicate"));
+        }
+        assertArrayEquals("Fail-closed reads must not rewrite ambiguous consent evidence",
+                original, Files.readAllBytes(file.toPath()));
+    }
+
     @Test public void invalidIdentityCannotBeRecorded() throws Exception {
         LocalPluginInstallConsentStore store =
                 new LocalPluginInstallConsentStore(temporary.newFolder("invalid-consents"));
