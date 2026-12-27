@@ -147,6 +147,19 @@ public final class PluginInstallReviewCoordinator {
         return cleanupRolledBackReview(staged.stagingId, stagingStore);
     }
 
+    /** Completes the journal only after package bytes and INSTALLED_DISABLED metadata are durable. */
+    public PluginInstallTransactionJournal.Transaction markInstalledDisabled(
+            String transactionId, PluginPackageStagingStore.StagedPackage staged) throws IOException {
+        if (staged == null) throw new IllegalArgumentException("staged package required");
+        PluginInstallTransactionJournal.Transaction current = journal.get(transactionId);
+        verifyStagedBinding(current, staged);
+        if (!staged.isIntact()) throw new IOException("Staged package integrity check failed");
+        if (current.state == PluginInstallTransactionJournal.State.INSTALLED_DISABLED) return current;
+        if (current.state != PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING)
+            throw new IOException("Transaction is not awaiting the final host installation decision");
+        return journal.markInstalledDisabled(transactionId);
+    }
+
     /** Reopens durable records without changing state; retained for read-only inspection. */
     public PluginInstallTransactionJournal.Transaction recoverReview(
             String stagingId, PluginPackageStagingStore stagingStore) throws IOException {
