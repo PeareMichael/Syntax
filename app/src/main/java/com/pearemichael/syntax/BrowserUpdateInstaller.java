@@ -170,7 +170,11 @@ public final class BrowserUpdateInstaller {
         if (!isSafeRetainedFilename(fileName)) {
             throw new GeneralSecurityException("Retained update filename is invalid.");
         }
-        File directory = new File(context.getCacheDir(), "verified-updates").getCanonicalFile();
+        File expectedDirectory = new File(context.getCacheDir(), "verified-updates");
+        if (!isExpectedVerifiedUpdateDirectory(context.getCacheDir(), expectedDirectory)) {
+            throw new IOException("Retained update cache directory is not the expected app-cache location.");
+        }
+        File directory = expectedDirectory.getCanonicalFile();
         File archive = new File(directory, fileName).getCanonicalFile();
         if (!directory.equals(archive.getParentFile()) || !archive.isFile()
                 || !archive.canRead() || !BrowserUpdateManifest.isWithinApkSizeLimit(archive.length())
@@ -221,7 +225,9 @@ public final class BrowserUpdateInstaller {
                 || !(context.getPackageName() + ".updates").equals(uri.getAuthority())
                 || !isSafeRetainedFilename(uri.getLastPathSegment())) return;
         try {
-            File directory = new File(context.getCacheDir(), "verified-updates").getCanonicalFile();
+            File expectedDirectory = new File(context.getCacheDir(), "verified-updates");
+            if (!isExpectedVerifiedUpdateDirectory(context.getCacheDir(), expectedDirectory)) return;
+            File directory = expectedDirectory.getCanonicalFile();
             File archive = new File(directory, uri.getLastPathSegment()).getCanonicalFile();
             if (!directory.equals(archive.getParentFile())) return;
             Uri expected = FileProvider.getUriForFile(context,
