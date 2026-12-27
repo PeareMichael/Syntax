@@ -169,3 +169,71 @@ The two devices are declared ready together only when Gate A and Gate B both pas
 The earlier Device 2 baseline statement that Device 2 should move into maintenance-only mode is superseded by this plan. The completed template remains a fixed foundation baseline; Device 2 itself remains an active development workstream until Gate B and then Gate C are satisfied.
 
 **Current known checkpoint:** Device 2 SDK suite previously passed 99/99 at commit `b8f53aa953c26c10e36617028c460097fee76862`, CI run [52032005841](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/52032005841). This result applies only to that exact tested commit. Re-verify current live branch and CI before claiming present-head status.
+
+
+## 11. Next shared milestone — SM-01: Dual-device matched readiness
+
+**This is the next shared milestone for SYNTAX.** It maps the remaining work in the master roadmap onto both devices in parallel. The milestone is complete only when Device 1 Gate A (host-ready) and Device 2 Gate B (plugin-ready) both pass their evidence checklists. The subsequent shared milestone is SM-02: joint integration, cross-repository review and end-to-end verification (Gate C).
+
+### SM-01 sequence and work mapping
+
+| Step | Master roadmap mapping | Device 1 work | Device 2 work | Dependency / exit evidence |
+|---|---|---|---|---|
+| SM-01.0 — Reconcile baseline | Phase 0 | Re-audit host branch, PRs, files, CI and security foundations | Re-audit foundation branch, PRs, five-cycle records, packages, SDK, Diagnostics and CI | Exact current commits, evidence inventory, blockers and ownership map in both repos |
+| SM-01.1 — Contract decision | Phase 1 | Lead contract comparison, owner decision and authoritative immutable pin | Review compatibility, identify consumer changes, prepare schema/fixture candidates and conformance tests | No production pin or migration until explicit owner acceptance; Device 2 may continue contract-independent work |
+| SM-01.2 — Parallel core completion | Phases 2–4 | Finish PMS persistence/UI, trust/identity, admission, consent, installation/rollback, runtime/broker/capabilities | Preserve template; finish SDK/lifecycle hardening, minimal ordinary plugin, package tooling, deterministic build, compatibility fixtures and handoff | Device 1 owns all host authority; Device 2 supplies client-side implementation and reproducible test inputs |
+| SM-01.3 — Diagnostics readiness | Phase 5 preparation | Implement host adapter/invocation, host report validation, privacy enforcement, provenance and storage | Complete Diagnostics plugin, report schema/redaction contract, semantic validator, positive/negative fixtures and plugin-side tests | Shared interface is reviewed once; Device 2 owns schema/client, Device 1 owns host enforcement/storage |
+| SM-01.4 — Qualification evidence | Phases 2–5 exit evidence | Exact-head host tests/security CI, including failure/recovery cases | Exact-head SDK/package/conformance CI, cycle comparisons, digests and reproducible handoff | Each device's own gate checklist passes; no simulated host result counts as host execution |
+| SM-01.5 — Matched-readiness review | Shared phase exit | Present host-ready evidence and unresolved limitations | Present plugin-ready evidence and unresolved limitations | Both gates pass; freeze exact commits, pins and package digests |
+| SM-02 — Joint integration | Phase 5 full end-to-end | Execute the actual host-controlled install/runtime/Diagnostics/report/remove path | Supply exact pinned packages and diagnose plugin-side failures | Joint positive and negative acceptance report; only begins after SM-01 matched readiness |
+
+### Device 2 five-cycle mapping — preserve the original cycle protocol
+
+The five-cycle plan remains mandatory and is not replaced by this work allocation. Every cycle must retain its own exact version/commit, baseline test, diagnosis, ranked recommendations written before improvements, bounded implementation, next-version retest, comparison, and carry-forward evidence.
+
+| Existing Device 2 cycle | SM-01 mapping | Current treatment for planning |
+|---|---|---|
+| Cycle 1 — Foundation quality (V0.2) | Phase 2 / foundation baseline | Previously recorded as locally completed; re-verify exact cycle record and evidence during SM-01. |
+| Cycle 2 — Packaging reliability (V0.3) | Phase 2 / package tooling | Previously recorded as locally completed; re-verify deterministic package and digest evidence during SM-01. |
+| Cycle 3 — First installable test plugin (V0.4) | SM-01.2 preparation, then SM-02 host test | Device 2 completes the minimal plugin, package and handoff preparation. Actual install/start/interact/diagnose/stop/remove remains BLOCKED until Device 1 host path is ready, then is tested in SM-02. Do not mark the real-host acceptance complete from local simulation. |
+| Cycle 4 — Diagnostics and reusable SDK (V0.5) | Phase 2 and SM-01.3 | Previously recorded as locally completed; re-verify local SDK/Diagnostics evidence. Any new evidence-backed hardening is tracked as bounded follow-up, not by silently reopening the completed cycle. |
+| Cycle 5 — Compatibility and hardening (V0.6) | SM-01.2–SM-01.4 | Active closeout: compatibility matrix, failure recovery, cross-repository automation, onboarding, repeatability and handoff. Host-dependent checks remain blocked until SM-02. |
+
+If the exact cycle evidence does not support a previous completion claim, correct the cycle record transparently rather than preserving an unsupported status. Do not restart a completed cycle without a concrete defect or new compatibility requirement.
+
+### Overlap and sequencing resolution
+
+There is no need to duplicate or transfer ownership of implementation tasks. The apparent overlaps are interface boundaries and must be handled as follows:
+
+1. **Production contract:** Device 1 is the sole authority for proposing and pinning the host production contract after explicit owner acceptance. Device 2 is the consumer reviewer and supplies compatibility analysis, schema/fixture proposals and conformance tests. No parallel competing contract edits.
+2. **Diagnostics:** Device 2 owns the plugin implementation, report schema, redaction contract, semantic validation and plugin-side fixtures. Device 1 owns host invocation, capability enforcement, authoritative privacy filtering, report acceptance/provenance and storage. Agree the interface once; implement each side in its own repository.
+3. **Package validation:** Device 2 owns package creation, deterministic output, inspection tooling and test vectors. Device 1 independently revalidates package bytes and makes the host admission decision. Shared rules are pinned; validation is intentionally performed independently on both sides.
+4. **Publisher identity:** Device 2 may define/test public statement formats and fingerprint vectors. Device 1 alone owns identity proof, trust roots, signature verification and trust decisions. No private keys or publisher credentials move to Device 2.
+5. **Lifecycle/capabilities:** Device 2 implements plugin-side declarations and compliant client behaviour. Device 1 enforces lifecycle, broker/session boundaries, consent and capability grants/denials/revocation. Client declarations are never authority.
+6. **Testing:** Device 2's local harness/simulations test plugin behaviour; Device 1's host tests validate host behaviour; only SM-02 validates the real cross-device flow. Keep result categories distinct.
+
+### Parallel execution rules and critical path
+
+- Device 1 starts with SM-01.0 and the fingerprint test repair already recorded as an outstanding issue; then proceeds through host-owned work without waiting for Device 2's independent tasks.
+- Device 2 starts with SM-01.0 and cycle evidence reconciliation; proceeds on SDK hardening, minimal plugin, package tooling, Diagnostics schema/fixtures and Cycle 5 compatibility while contract-independent.
+- Device 1 publishes contract decisions and interface questions as versioned proposals early. Device 2 responds with consumer impact and tests; only Device 1 publishes the accepted host pin after owner acceptance.
+- Contract-dependent package finalisation is held at a clearly marked compatibility checkpoint until the accepted pin exists. This is a sequencing dependency, not a reason to stop all Device 2 work.
+- Both devices keep a shared dependency ledger with owner, input version, output version, exact commit and acceptance evidence. Changes to shared schemas are proposed once and reviewed by both sides before being pinned.
+- Target matched readiness based on evidence and remaining work, not equal percentages or an artificial deadline. If one side reaches its gate first, it supports the other through review, fixtures and diagnosis without crossing ownership.
+
+### SM-01 completion checklist
+
+- [ ] Both repositories' live branches, HEADs, PRs, working state and CI re-audited.
+- [ ] Device 1 fingerprint test defect repaired and exact-head JVM CI evidence passes.
+- [ ] Production contract delta reviewed by both devices and explicit owner decision recorded; accepted pin published only if approved.
+- [ ] Device 1 host-owned PMS, trust, admission, consent, installation, rollback, runtime, capability enforcement and Diagnostics host work pass their host test gates.
+- [ ] Device 2's minimal plugin and Diagnostics are ordinary template-based plugins with plugin-side conformance evidence.
+- [ ] Device 2 package tooling, compatibility matrix, report schema/privacy fixtures, publisher-interface simulation and reproducible handoff are complete.
+- [ ] Device 2 five-cycle evidence is reconciled; Cycle 3 real-host acceptance remains explicitly blocked until SM-02 if the host path is not ready.
+- [ ] Exact-head CI and test artifacts are inspected on both repositories.
+- [ ] Device 1 Gate A and Device 2 Gate B both pass.
+- [ ] Exact commits, contract/schema/fixture pins, package digests and known limitations are frozen for SM-02.
+
+**SM-01 exit:** both devices are independently ready to integrate.  
+**Next milestone:** SM-02 — joint integration, review and end-to-end verification.  
+**Not included:** APK build/signing, merge, release, deployment, real key enrolment, trust-root changes, or physical-device acceptance; all existing approval gates remain in force.
