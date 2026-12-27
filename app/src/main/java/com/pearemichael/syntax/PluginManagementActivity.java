@@ -224,7 +224,9 @@ public final class PluginManagementActivity extends Activity {
                 com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator coordinator =
                     new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
                         new File(getFilesDir(), "syntax_plugin_install_transactions"));
-                boolean removed = coordinator.cancelReviewByTransactionId(tx.id, staging);
+                com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consents =
+                    new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir());
+                boolean removed = coordinator.cancelReviewByTransactionId(tx.id, staging, consents);
                 showImportStatus("Transaction " + tx.id + " is durably rolled back; "
                     + (removed ? "the matching staged package was removed."
                         : "no matching staged package remains.")
