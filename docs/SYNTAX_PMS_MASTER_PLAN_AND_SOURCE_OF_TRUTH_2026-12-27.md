@@ -1436,3 +1436,16 @@ Device 1's self-update and host PMS workstreams remain separate and were not mod
 - The template's section 11 records the prior test-only failure, narrow correction and preceding exact-head run. The current final template-head run independently confirms the documentation revision and source still pass both workflows.
 - Read-after-write verification of this master-plan update is required before treating this ledger entry as recorded.
 - No signed build workflow was dispatched; no APK was assembled or signed, no release was published, and no physical-device updater flow was executed. Do not cross those gates without the user's separate approvals. Device 2 remains independent.
+
+
+## DEVICE 1 — SIGNED SELF-UPDATE VALIDATION WORKFLOW — 27 DECEMBER 2026 23:51 UTC
+
+- User explicitly approved the manual signed validation workflow using the existing Android and updater signing keys, with the explicit restriction: do not publish or release anything.
+- Manual workflow run [#52190595265](https://github.com/PeareMichael/Syntax/actions/runs/52190595265): **SUCCESS**, workflow `.github/workflows/android-browser-personal-release.yml`, run attempt 1.
+- Exact source branch: `device-1/syntax-0.2.5-updater-preparation-2026-12-27`; exact source commit: `6171bad791c6df90028c172905f508e7710b2564`.
+- All workflow steps succeeded: source checkout, JDK/Gradle/Android SDK setup, Gradle wrapper checksum, existing Android signing identity verification, updater publisher private/public key match, JVM tests, signed APK assembly, APK metadata/alignment/signature/digest verification, signed update manifest generation and signature verification, artifact upload, and temporary keystore cleanup.
+- Artifact [`syntax-personal-use-signed-validation-apk`](https://github.com/PeareMichael/Syntax/actions/runs/52190595265) ID `18008646045`, size 2,628,143 bytes, expires 28 December 2026 23:51 UTC; artifact ZIP SHA-256 `930e49af5712c25eb5ffae39ff2f9690e908b9a62f2759d3718fd66e294c0b09`.
+- Downloaded and inspected artifact contents: `syntax.apk` (2,689,884 bytes), `syntax-update.json` (794 bytes), `release-evidence.txt` (845 bytes). ZIP integrity check passed. APK SHA-256 `370ac4e6a1a3cc2a0ace99ab8e84d1d5643e09be7b22ef88f7857746002a0f5a`, matching the manifest digest and workflow evidence.
+- Candidate APK identity: package `com.pearemichael.syntax`, versionCode 7, versionName `0.2.5`. Existing Android signing certificate fingerprint remains `03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC`; no key generated or rotated.
+- Signed update manifest points to the planned `v0.2.5/syntax.apk` GitHub release asset. This is a validation artifact only: **no GitHub Release was created or published**, no app was installed, no physical-device updater acceptance was performed, and no PR was merged or deployment made.
+- This closes the **manual signed validation workflow gate** only. The overall self-update milestone remains pending separately authorised publication and physical-device updater discovery/update acceptance. Device 2 remains independent and unchanged.
