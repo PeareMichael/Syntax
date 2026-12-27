@@ -39,6 +39,8 @@ public final class PluginManagementActivity extends Activity {
     private boolean statusMessageActive;
     private Button recoveryRetry;
     private Button pendingReviewsButton;
+    private com.pearemichael.syntax.plugin.PluginRuntimeCompositionRoot runtimeRoot;
+    private com.pearemichael.syntax.plugin.OneShotPluginRunApproval runApproval;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -313,7 +315,10 @@ public final class PluginManagementActivity extends Activity {
         }
         if (!record.declaredCapabilities.isEmpty()) actions.add("Manage permissions");
         if (record.state == PluginRecord.State.INSTALLED_DISABLED) actions.add("Mark enabled");
-        else if (record.state == PluginRecord.State.ENABLED) actions.add("Mark disabled");
+        else if (record.state == PluginRecord.State.ENABLED) {
+            actions.add("Mark disabled");
+            actions.add("Run once (explicit approval)");
+        }
         if (record.state != PluginRecord.State.INSTALL_PENDING) actions.add("Remove record");
         actions.add("Close");
 
@@ -332,8 +337,99 @@ public final class PluginManagementActivity extends Activity {
                 else if ("Manage permissions".equals(action)) showPermissionManager(record);
                 else if ("Mark enabled".equals(action)) updateLifecycle(record, true);
                 else if ("Mark disabled".equals(action)) updateLifecycle(record, false);
+                else if ("Run once (explicit approval)".equals(action)) confirmRunOnce(record);
                 else if ("Remove record".equals(action)) confirmRemoveRecord(record);
             }).setNegativeButton("Close", null).show();
+    }
+
+    private void confirmRunOnce(PluginRecord record) {
+        String capabilities = record.declaredCapabilities.isEmpty()
+                ? "No host capabilities are declared."
+                : "Declared host capabilities: " + android.text.TextUtils.join(", ", record.declaredCapabilities)
+                    + ". Only separately granted capabilities will be available.";
+        new AlertDialog.Builder(this).setTitle("Run plugin once?")
+            .setMessage("This will execute the verified plugin entrypoint inside SYNTAX's isolated JavaScript sandbox. "
+                + "It will not receive capabilities that have not been explicitly granted. "
+                + "A fresh one-time approval is required for this run.\n\n"
+                + "Plugin: " + record.displayName + "\nVersion: " + record.version + "\n" + capabilities)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Run once", (dialog, which) -> startPluginOnce(record))
+            .show();
+    }
+
+    /** Called only after the user presses the positive Run once confirmation button. */
+    private void startPluginOnce(PluginRecord selected) {
+        final com.pearemichael.syntax.plugin.PluginRuntimeCompositionRoot host;
+        try {
+            host = ensureRuntimeRoot();
+            runApproval.issueFromConfirmedRunAction(selected.id, selected.version);
+        } catch (RuntimeException failure) {
+            status.setText("Plugin was not started: host runtime is unavailable.");
+            return;
+        }
+        status.setText("Revalidating package, publisher trust and explicit grants…");
+        new Thread(() -> {
+            try {
+                LocalPluginRepository repository = new LocalPluginRepository(this);
+                PluginRecord current = repository.get(selected.id);
+                if (current == null || !current.equals(selected)
+                        || current.state != PluginRecord.State.ENABLED) {
+                    throw new SecurityException("Plugin state changed; reopen its details and confirm Run again");
+                }
+                com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier verifier =
+                    new com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier(
+                        new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                        repository,
+                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
+                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                        "1.0.0");
+                com.pearemichael.syntax.plugin.VerifiedPluginEntrypoint entrypoint =
+                    verifier.loadVerifiedEntrypoint(current);
+                if (entrypoint == null) {
+                    throw new SecurityException("Installed package or publisher trust could not be verified");
+                }
+                host.start(current.id, entrypoint);
+                showImportStatus("Plugin started in the isolated runtime after your one-time Run approval. "
+                    + "Use Mark disabled or leave Plugin Management to stop it.");
+            } catch (Exception failure) {
+                runApproval.clear(selected.id, selected.version);
+                String detail = failure.getMessage();
+                showImportStatus("Plugin was not started: "
+                    + (detail == null || detail.trim().isEmpty()
+                        ? failure.getClass().getSimpleName() : detail));
+            }
+        }, "syntax-pms-explicit-plugin-run").start();
+    }
+
+    private synchronized com.pearemichael.syntax.plugin.PluginRuntimeCompositionRoot ensureRuntimeRoot() {
+        if (runtimeRoot != null) return runtimeRoot;
+        LocalPluginRepository repository = new LocalPluginRepository(this);
+        com.pearemichael.syntax.plugin.LocalPluginPermissionStore permissions =
+            new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir());
+        com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore trust =
+            new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this);
+        com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier verifier =
+            new com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier(
+                new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                repository, trust,
+                com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(), "1.0.0");
+        com.pearemichael.syntax.plugin.PluginCapabilityEnforcer enforcer =
+            new com.pearemichael.syntax.plugin.PluginCapabilityEnforcer(
+                repository, permissions,
+                com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(), verifier);
+        runApproval = new com.pearemichael.syntax.plugin.OneShotPluginRunApproval();
+        runtimeRoot = new com.pearemichael.syntax.plugin.PluginRuntimeCompositionRoot(
+            this, enforcer,
+            new com.pearemichael.syntax.plugin.PluginHostPanelPresenter(this),
+            new com.pearemichael.syntax.plugin.PluginHostHealthSummaryProvider(this),
+            runApproval);
+        return runtimeRoot;
+    }
+
+    /** Keep root-owned session maps in sync; the static fallback covers pre-root sessions. */
+    private void stopPluginRuntime(String pluginId, String reason) {
+        if (runtimeRoot != null) runtimeRoot.stop(pluginId, reason);
+        else com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(pluginId, reason);
     }
 
     private void choosePackageFile(PluginRecord record) {
@@ -634,11 +730,10 @@ public final class PluginManagementActivity extends Activity {
                     savePermissionDecision(record, capability, false);
                 } else {
                     try {
-                        com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(record.id, "permission_revoked");
-                        new com.pearemichael.syntax.plugin.PluginPermissionManager(
+                        new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
                             new LocalPluginRepository(this),
-                            new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()))
-                            .revoke(record.id, capability);
+                            new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                            this::stopPluginRuntime).revoke(record.id, capability);
                         showPermissionManager(record);
                     } catch (IOException error) {
                         status.setText("Could not revoke capability decision");
@@ -649,13 +744,10 @@ public final class PluginManagementActivity extends Activity {
 
     private void savePermissionDecision(PluginRecord record, String capability, boolean granted) {
         try {
-            new com.pearemichael.syntax.plugin.PluginPermissionManager(
+            new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
                 new LocalPluginRepository(this),
-                new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()))
-                .recordExplicitDecision(record.id, capability, granted);
-            if (!granted) {
-                com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(record.id, "permission_revoked");
-            }
+                new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                this::stopPluginRuntime).recordExplicitDecision(record.id, capability, granted);
             showPermissionManager(record);
         } catch (IOException | IllegalArgumentException error) {
             status.setText("Could not save capability decision");
@@ -672,13 +764,11 @@ public final class PluginManagementActivity extends Activity {
 
     private void updateLifecycle(PluginRecord record, boolean enable) {
         try {
-            if (!enable) {
-                com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(record.id, "user_disabled");
-            }
-            com.pearemichael.syntax.plugin.PluginLifecycle lifecycle =
-                new com.pearemichael.syntax.plugin.PluginLifecycle(
+            com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController lifecycle =
+                new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
                     new LocalPluginRepository(this),
-                    new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()));
+                    new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                    this::stopPluginRuntime);
             boolean changed = enable ? lifecycle.enable(record.id) : lifecycle.disable(record.id);
             status.setText(changed ? "Plugin state saved" : "Plugin state was not changed");
             refresh();
@@ -689,16 +779,23 @@ public final class PluginManagementActivity extends Activity {
 
     private void removeRecord(PluginRecord record) {
         try {
-            com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(record.id, "uninstall");
-            boolean removed = new com.pearemichael.syntax.plugin.PluginLifecycle(
+            boolean removed = new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
                 new LocalPluginRepository(this),
-                new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()))
-                .removeRecord(record.id);
+                new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                this::stopPluginRuntime).remove(record.id);
             status.setText(removed ? "Plugin record removed" : "Plugin record was not removed");
             refresh();
         } catch (IOException error) {
             status.setText("Could not remove plugin record");
         }
+    }
+
+    @Override protected void onDestroy() {
+        if (runtimeRoot != null) {
+            runtimeRoot.close();
+            runtimeRoot = null;
+        }
+        super.onDestroy();
     }
 
     private TextView text(String value, float size, int color) {
