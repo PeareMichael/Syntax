@@ -132,7 +132,7 @@ public final class PluginHostOperationBroker {
 
     public Response dispatch(PluginCapabilityEnforcer.Session session, String requestId,
             String method, Map<String, Object> rawParams) {
-        if (session == null || session.isClosed()) return error(requestId, "SESSION_CLOSED",
+        if (session == null) return error(requestId, "SESSION_CLOSED",
                 "The plugin session is closed.");
         if (requestId == null || !requestId.matches("[A-Za-z0-9._-]{1,64}")) {
             return error(requestId, "INVALID_MESSAGE", "The request identifier is invalid.");
@@ -157,6 +157,11 @@ public final class PluginHostOperationBroker {
             // have a single ordering; otherwise a close between the outer check and this
             // block can leave a closed session state permanently occupying an admission slot.
             if (session.isClosed()) {
+                SessionState closedState = sessions.get(session);
+                if (closedState != null) {
+                    closedState.closed = true;
+                    if (closedState.inFlight == 0) sessions.remove(session);
+                }
                 return error(requestId, "SESSION_CLOSED", "The plugin session is closed.");
             }
             state = sessions.get(session);
@@ -206,6 +211,7 @@ public final class PluginHostOperationBroker {
                 state.inFlight--;
                 // A closed session continues consuming its admission slot until all
                 // cooperative in-flight handlers have actually returned.
+                if (session.isClosed()) state.closed = true;
                 if (state.closed && state.inFlight == 0 && sessions.get(session) == state) {
                     sessions.remove(session);
                 }
