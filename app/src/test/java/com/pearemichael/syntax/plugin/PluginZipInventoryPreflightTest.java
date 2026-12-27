@@ -522,10 +522,10 @@ public class PluginZipInventoryPreflightTest {
 
     private String manifestJsonWithCapability(byte[] payload, String capabilityId, int version)
             throws Exception {
-        String request = "[{\\"id\\":\\"" + capabilityId + "\\",\\"version\\":" + version
-                + ",\\"reason\\":\\"Required for the plugin's documented feature.\\"}]";
-        return manifestJson(payload).replace("\\"requestedCapabilities\\":[]",
-                "\\"requestedCapabilities\\":" + request);
+        String request = "[{\"id\":\"" + capabilityId + "\",\"version\":" + version
+                + ",\"reason\":\"Required for the plugin's documented feature.\"}]";
+        return manifestJson(payload).replace("\"requestedCapabilities\":[]",
+                "\"requestedCapabilities\":" + request);
     }
 
     private String manifestJson(byte[] payload) throws Exception {
