@@ -174,6 +174,67 @@ public class PluginZipInventoryPreflightTest {
         assertEquals("manifest-and-publisher-statement-bound-pending-signature-verification-and-trust", result.reason);
     }
 
+    @Test public void manifestValidatorAcceptsCapabilityFromAuthoritativeHostCatalogue() throws Exception {
+        byte[] payload = "supported-capability".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJsonWithCapability(payload, "ui.panel.present", 1);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x",
+                Collections.singletonList("ui.panel.present"), PluginRecord.State.AVAILABLE);
+
+        PluginPackageManifestValidator.Result result = PluginPackageManifestValidator.validate(
+                manifest.getBytes(StandardCharsets.UTF_8), record,
+                PluginCapabilityCatalog.supportedVersions(), "1.0.0");
+
+        assertTrue(result.reason, result.valid);
+        assertEquals(3, PluginCapabilityCatalog.supportedVersions().size());
+        assertFalse(PluginCapabilityCatalog.isSupported("network", 1));
+    }
+
+    @Test public void manifestValidatorRejectsUnknownCapabilityFromHostCatalogue() throws Exception {
+        byte[] payload = "unknown-capability".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJsonWithCapability(payload, "network.access", 1);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x",
+                Collections.singletonList("network.access"), PluginRecord.State.AVAILABLE);
+
+        PluginPackageManifestValidator.Result result = PluginPackageManifestValidator.validate(
+                manifest.getBytes(StandardCharsets.UTF_8), record,
+                PluginCapabilityCatalog.supportedVersions(), "1.0.0");
+
+        assertFalse(result.valid);
+        assertEquals("capability-unsupported", result.reason);
+    }
+
+    @Test public void manifestValidatorRejectsUnsupportedCapabilityVersion() throws Exception {
+        byte[] payload = "unsupported-version".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJsonWithCapability(payload, "storage.private", 2);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x",
+                Collections.singletonList("storage.private"), PluginRecord.State.AVAILABLE);
+
+        PluginPackageManifestValidator.Result result = PluginPackageManifestValidator.validate(
+                manifest.getBytes(StandardCharsets.UTF_8), record,
+                PluginCapabilityCatalog.supportedVersions(), "1.0.0");
+
+        assertFalse(result.valid);
+        assertEquals("capability-unsupported", result.reason);
+    }
+
+    @Test public void manifestValidatorRejectsCapabilitySetDifferentFromHostRecord() throws Exception {
+        byte[] payload = "capability-binding".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJsonWithCapability(payload, "health.summary.read", 1);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+
+        PluginPackageManifestValidator.Result result = PluginPackageManifestValidator.validate(
+                manifest.getBytes(StandardCharsets.UTF_8), record,
+                PluginCapabilityCatalog.supportedVersions(), "1.0.0");
+
+        assertFalse(result.valid);
+        assertEquals("capability-record-binding-mismatch", result.reason);
+    }
+
     @Test public void manifestValidatorRejectsDuplicateJsonKeys() throws Exception {
         byte[] payload = "duplicate".getBytes(StandardCharsets.UTF_8);
         String manifest = manifestJson(payload).replace("\"manifestVersion\":1,",
@@ -413,6 +474,14 @@ public class PluginZipInventoryPreflightTest {
                         Collections.emptyMap(), "1.0.0");
         assertEquals(0, staging.list().length);
         return result;
+    }
+
+    private String manifestJsonWithCapability(byte[] payload, String capabilityId, int version)
+            throws Exception {
+        String request = "[{\\"id\\":\\"" + capabilityId + "\\",\\"version\\":" + version
+                + ",\\"reason\\":\\"Required for the plugin's documented feature.\\"}]";
+        return manifestJson(payload).replace("\\"requestedCapabilities\\":[]",
+                "\\"requestedCapabilities\\":" + request);
     }
 
     private String manifestJson(byte[] payload) throws Exception {
