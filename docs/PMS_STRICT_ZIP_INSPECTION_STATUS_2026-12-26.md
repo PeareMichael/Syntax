@@ -25,3 +25,15 @@ Focused JVM tests cover valid inventory, digest mismatch, undeclared/missing fil
 - Test source was read back from the Device 1 preflight branch after writing.
 - **Validation boundary:** this new test has not yet been executed. The previous 111-test CI result applies to the earlier head `fec1df2bc60f653c30aedbd1cb4a502f59cf50ce` only. Do not count this regression as passed until no-emulator JVM CI runs successfully on the new branch head.
 - This is test-only hardening. It does not enable package admission, trust enrollment UI, installation, runtime, or execution. No production contract migration, key enrollment, APK build, merge, release or device testing was performed.
+
+
+## 27 December 2026 — publisher trust-store bounded reads
+
+- Hardened `LocalPluginPublisherTrustStore.readAll()` against file-growth races: persisted trust data is now streamed through a bounded reader that refuses to consume more than the 256 KiB limit, rather than trusting a prior `File.length()` check followed by an unbounded `readAllBytes()` allocation.
+- Trust-store reads now reject symbolic links and non-regular files rather than following unexpected file types.
+- Added JVM regression coverage for an oversized persisted trust file.
+- Source commit: `9688fc3f8d673035b7afe68dbe1769eef5bac5b1`.
+- Test commit / branch head at this checkpoint: `83df9133ac42b71eb69c98c747858040b28ef915`.
+- Both changed source and test files were written through GitHub; final read-back and exact-head CI are the next verification gates.
+- **Not yet executed:** the oversized-file regression and earlier corrupt-store regression. Previous 111-test evidence remains tied to the earlier source head only.
+- This remains trust-store hardening, not package admission or installation. No APK build, signing, merge, release, contract migration or device test was performed.
