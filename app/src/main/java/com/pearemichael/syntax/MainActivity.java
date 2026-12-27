@@ -99,6 +99,14 @@ public final class MainActivity extends Activity {
   homeParams.rightMargin=dp(6);
   toolbar.addView(home,homeParams);
 
+  ImageView logo=new ImageView(this);
+  logo.setImageResource(R.drawable.syntax_logo_mark);
+  logo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+  logo.setContentDescription("SYNTAX");
+  LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(dp(27),dp(27));
+  logoParams.rightMargin=dp(7);
+  toolbar.addView(logo,logoParams);
+
   LinearLayout addressFrame=new LinearLayout(this);
   addressFrame.setGravity(Gravity.CENTER_VERTICAL);
   addressFrame.setPadding(dp(12),dp(2),dp(8),dp(2));
