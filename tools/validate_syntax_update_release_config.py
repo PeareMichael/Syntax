@@ -35,6 +35,7 @@ def main():
     require(package == "com.pearemichael.syntax", "applicationId matches the installed SYNTAX package")
 
     workflow_package = capture(r'PACKAGE_NAME="([^"]+)"', workflow, "workflow package input")
+    baseline_code = int(capture(r'INSTALLED_BASELINE_VERSION_CODE="(\d+)"', workflow, "installed baseline versionCode"))
     workflow_code = int(capture(r'VERSION_CODE="(\d+)"', workflow, "workflow versionCode input"))
     workflow_name = capture(r'VERSION_NAME="([^"]+)"', workflow, "workflow versionName input")
     workflow_tag = capture(r'RELEASE_TAG="([^"]+)"', workflow, "workflow release tag input")
@@ -47,7 +48,7 @@ def main():
     require(workflow_apk == "syntax.apk", "workflow APK filename matches the installed updater allowlist")
     resolved_tag = "v" + version_name
     resolved_apk = "syntax.apk"
-    require(version_code > 6, "candidate versionCode is newer than the owner-reported 0.2.4 baseline (6)")
+    require(version_code > baseline_code, "candidate versionCode is strictly newer than the declared installed baseline")
 
     apk_url = capture(r'APK_URL="([^"]+)"', workflow, "workflow signed APK URL")
     require(apk_url == "https://github.com/PeareMichael/Syntax/releases/download/$RELEASE_TAG/$APK_ASSET",
