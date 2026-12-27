@@ -192,6 +192,7 @@ public final class PluginManagementActivity extends Activity {
     private void reviewSelectedPackage(Uri uri, PluginRecord record) {
         File source = null;
         com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged = null;
+        com.pearemichael.syntax.plugin.PluginPackageStagingStore stagingStore = null;
         try {
             source = File.createTempFile("syntax-import-", ".zip", getCacheDir());
             long copied = 0L;
@@ -214,9 +215,9 @@ public final class PluginManagementActivity extends Activity {
             com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor =
                 new com.pearemichael.syntax.plugin.PluginPackageDescriptor(record.id,
                     record.packageName, record.version, digest, copied);
-            com.pearemichael.syntax.plugin.PluginPackageStagingStore staging =
-                new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
-            staged = staging.stage(source, descriptor);
+            stagingStore = new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
+            staged = stagingStore.stage(source, descriptor);
+            final com.pearemichael.syntax.plugin.PluginPackageStagingStore staging = stagingStore;
             com.pearemichael.syntax.plugin.PluginPackagePreflightService.Result result =
                 new com.pearemichael.syntax.plugin.PluginPackagePreflightService().inspectStagedPackage(
                     staged, descriptor, record, com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(), "1.0.0",
@@ -293,11 +294,25 @@ public final class PluginManagementActivity extends Activity {
             });
             staged = null;
         } catch (Exception failure) {
-            if (staged != null) {
-                try { new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this).delete(staged); }
-                catch (IOException ignored) { }
+            String failureStatus = "Package review failed closed: " + failure.getMessage();
+            if (staged != null && stagingStore != null) {
+                try {
+                    com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator recovery =
+                        new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
+                            new File(getFilesDir(), "syntax_plugin_install_transactions"));
+                    boolean payloadRemoved =
+                        recovery.rollbackAndCleanupReviewIfPresent(staged, stagingStore);
+                    showImportStatus(failureStatus + (payloadRemoved
+                        ? " Staged payload was safely removed after journal-bound rollback."
+                        : " No staged payload remains; any matching orphan record was cleaned up."));
+                } catch (IOException | RuntimeException cleanupFailure) {
+                    showImportStatus(failureStatus
+                        + " Rollback/cleanup could not be confirmed; staged data is retained for "
+                        + "rollback-only recovery. Do not retry this package until the journal is reviewed.");
+                }
+            } else {
+                showImportStatus(failureStatus);
             }
-            showImportStatus("Package review failed closed: " + failure.getMessage());
         } finally {
             if (source != null) source.delete();
         }
