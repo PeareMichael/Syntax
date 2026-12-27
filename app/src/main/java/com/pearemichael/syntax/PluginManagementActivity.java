@@ -1,6 +1,8 @@
 package com.pearemichael.syntax;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -15,6 +17,12 @@ import com.pearemichael.syntax.plugin.LocalPluginRepository;
 import com.pearemichael.syntax.plugin.PluginRecord;
 
 import java.io.IOException;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.util.Collections;
 import java.util.List;
 
 /** Built-in metadata manager. It does not load, execute or install plugin code. */
@@ -24,6 +32,8 @@ public final class PluginManagementActivity extends Activity {
     private static final int MUTED_GREEN = Color.rgb(145, 190, 140);
     private LinearLayout content;
     private TextView status;
+    private static final int REQUEST_PLUGIN_PACKAGE = 7402;
+    private PluginRecord pendingImportRecord;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -97,6 +107,9 @@ public final class PluginManagementActivity extends Activity {
 
     private void showDetails(PluginRecord record) {
         List<String> actions = new java.util.ArrayList<>();
+        if (record.state == PluginRecord.State.AVAILABLE || record.state == PluginRecord.State.INSTALL_FAILED) {
+            actions.add("Review package and consent");
+        }
         if (!record.declaredCapabilities.isEmpty()) actions.add("Manage permissions");
         if (record.state == PluginRecord.State.INSTALLED_DISABLED) actions.add("Mark enabled");
         else if (record.state == PluginRecord.State.ENABLED) actions.add("Mark disabled");
@@ -114,11 +127,128 @@ public final class PluginManagementActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(record.displayName).setMessage(message)
             .setItems(actions.toArray(new String[0]), (dialog, which) -> {
                 String action = actions.get(which);
-                if ("Manage permissions".equals(action)) showPermissionManager(record);
+                if ("Review package and consent".equals(action)) choosePackageFile(record);
+                else if ("Manage permissions".equals(action)) showPermissionManager(record);
                 else if ("Mark enabled".equals(action)) updateLifecycle(record, true);
                 else if ("Mark disabled".equals(action)) updateLifecycle(record, false);
                 else if ("Remove record".equals(action)) confirmRemoveRecord(record);
             }).setNegativeButton("Close", null).show();
+    }
+
+    private void choosePackageFile(PluginRecord record) {
+        pendingImportRecord = record;
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("application/zip");
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(picker, REQUEST_PLUGIN_PACKAGE);
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            status.setText("No document picker is available");
+            pendingImportRecord = null;
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_PLUGIN_PACKAGE) return;
+        PluginRecord record = pendingImportRecord;
+        pendingImportRecord = null;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null || record == null) {
+            status.setText("Package review cancelled");
+            return;
+        }
+        Uri uri = data.getData();
+        status.setText("Copying package into private staging…");
+        new Thread(() -> reviewSelectedPackage(uri, record)).start();
+    }
+
+    private void reviewSelectedPackage(Uri uri, PluginRecord record) {
+        File source = null;
+        com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged = null;
+        try {
+            source = File.createTempFile("syntax-import-", ".zip", getCacheDir());
+            long copied = 0L;
+            try (InputStream input = getContentResolver().openInputStream(uri);
+                    FileOutputStream output = new FileOutputStream(source, false)) {
+                if (input == null) throw new IOException("Package source unavailable");
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    copied += read;
+                    if (copied > com.pearemichael.syntax.plugin.PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
+                        throw new IOException("Package exceeds host size limit");
+                    }
+                    output.write(buffer, 0, read);
+                }
+                output.flush();
+                output.getFD().sync();
+            }
+            String digest = digest(source);
+            com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor =
+                new com.pearemichael.syntax.plugin.PluginPackageDescriptor(record.id,
+                    record.packageName, record.version, digest, copied);
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore staging =
+                new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
+            staged = staging.stage(source, descriptor);
+            com.pearemichael.syntax.plugin.PluginPackagePreflightService.Result result =
+                new com.pearemichael.syntax.plugin.PluginPackagePreflightService().inspectStagedPackage(
+                    staged, descriptor, record, Collections.emptyMap(), "1.0.0",
+                    new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this));
+            if (!result.structurallyValid || result.admitted || result.publisherId == null) {
+                staging.delete(staged);
+                staged = null;
+                showImportStatus("Package preflight rejected: " + result.reason);
+                return;
+            }
+            final com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage ready = staged;
+            runOnUiThread(() -> PluginInstallConsentConfirmation.show(this, descriptor,
+                result.publisherId, ready,
+                new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir()),
+                new PluginInstallConsentConfirmation.Callback() {
+                    @Override public void onConsentRecorded() {
+                        status.setText("Explicit package consent saved. Admission and installation remain pending.");
+                    }
+                    @Override public void onConsentFailed(String reason) {
+                        status.setText("Consent not saved: " + reason);
+                        try { staging.delete(ready); } catch (IOException ignored) { }
+                    }
+                    @Override public void onConsentCancelled() {
+                        status.setText("Package consent cancelled; no decision was recorded.");
+                        try { staging.delete(ready); } catch (IOException ignored) { }
+                    }
+                }));
+            staged = null;
+        } catch (Exception failure) {
+            if (staged != null) {
+                try { new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this).delete(staged); }
+                catch (IOException ignored) { }
+            }
+            showImportStatus("Package review failed closed: " + failure.getMessage());
+        } finally {
+            if (source != null) source.delete();
+        }
+    }
+
+    private void showImportStatus(String message) {
+        runOnUiThread(() -> status.setText(message));
+    }
+
+    private static String digest(File file) throws IOException {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (FileInputStream input = new FileInputStream(file)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
+            }
+            StringBuilder value = new StringBuilder(64);
+            for (byte item : digest.digest()) value.append(String.format(java.util.Locale.ROOT,
+                    "%02x", item & 255));
+            return value.toString();
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new IOException("SHA-256 unavailable", impossible);
+        }
     }
 
     private void showPermissionManager(PluginRecord record) {
