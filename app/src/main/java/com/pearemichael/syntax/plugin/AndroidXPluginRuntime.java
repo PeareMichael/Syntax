@@ -12,8 +12,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * AndroidX JavaScriptEngine 1.1.1 adapter. A runtime is created only for a host-authenticated
@@ -62,7 +65,17 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         if(source.length==0||source.length>MAX_ENTRY_BYTES)throw new IllegalArgumentException("Plugin entrypoint size limit");
         if(!JavaScriptSandbox.isSupported())throw new IllegalStateException("Isolated JavaScript runtime unsupported");
         JavaScriptSandbox sandbox=null;JavaScriptIsolate isolate=null;MessagePort port=null;
-        ExecutorService callbacks=Executors.newSingleThreadExecutor();
+        AtomicReference<AndroidXPluginRuntime> runtimeRef=new AtomicReference<>();
+        AtomicBoolean callbackOverflow=new AtomicBoolean(false);
+        ExecutorService callbacks=new ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<>(32),task->{
+                    Thread thread=new Thread(task,"syntax-plugin-runtime-callback");
+                    thread.setDaemon(true);return thread;
+                },(task,executor)->{
+                    callbackOverflow.set(true);
+                    AndroidXPluginRuntime active=runtimeRef.get();
+                    if(active!=null)active.failClosed();
+                });
         try{
             sandbox=JavaScriptSandbox.createConnectedInstanceAsync(context.getApplicationContext())
                     .get(15,TimeUnit.SECONDS);
@@ -87,6 +100,8 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             AndroidXPluginRuntime runtime=new AndroidXPluginRuntime(sandbox,isolate,port,
                     authenticatedSession,broker,callbacks);
             holder[0]=runtime;
+            runtimeRef.set(runtime);
+            if(callbackOverflow.get())throw new IllegalStateException("Runtime callback queue overflowed");
             isolate.addOnTerminatedCallback(runtime.callbacks,termination->runtime.failClosed());
             // Promise-return support is mandatory: this waits until getNamedPort and its
             // onmessage handler are installed before any plugin entrypoint is evaluated.
