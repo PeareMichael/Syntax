@@ -1021,3 +1021,40 @@ The current PMS Activity itself describes the screen as a metadata manager that 
 
 **Audit status:** baseline and PMS source gap map RECORDED. Full release/updater history audit and final minimum-scope selection remain IN PROGRESS. No product source was changed by this audit. No APK build/signing approval has been requested or exercised.
 
+
+
+## PERSONAL PMS APK AUDIT REFRESH — EXACT TEST REPORT AND RELEASE WORKFLOW CORRECTION — 27 DECEMBER 2026
+
+This refresh supersedes only the earlier audit statements below where newer exact evidence is now available. It does not change the product scope or approval boundaries.
+
+### Exact-head test report inspected
+
+- Candidate remains Device 1 branch `device-1/package-inventory-preflight-2026-12-26`, exact HEAD `20685da4edbfc4db1288d79d38746616b4f638d0`, PR #23 OPEN / DRAFT / UNMERGED.
+- Unit workflow `52057065627` completed SUCCESS on that exact head. Artifact `17955081351` was downloaded and all 15 XML reports were parsed: **222 tests, 0 failures, 0 errors, 0 skipped**.
+- The same workflow's Android instrumentation test-source compilation step completed SUCCESS. Instrumentation tests themselves were NOT RUN.
+- Contract workflow `52057065616` completed SUCCESS on the same exact head, including Python schema/semantic validation and independent Ajv cross-validation.
+- These are source/CI checks only. No APK assembly/signing, emulator, physical-device test, actual plugin admission/install/runtime or end-to-end Diagnostics execution occurred.
+
+### Release workflow source reconciliation
+
+Three distinct workflow/source states must not be conflated:
+
+1. Default-branch workflow blob `525c0564f48e568f993224c741a938f2fb2d5609` still checks out old source commit `0d3045c28aa98aa54447e26b4c11f8924f8a515a`. That exact source has package `com.pearemichael.syntax`, versionCode 4 / versionName 0.2.2, but it does **not** contain `PluginManagementActivity` and its browser menu has no Plugins action. Do not use this pin for the PMS APK.
+2. The candidate PR-head workflow copy asserts versionCode 2 / versionName 0.2.0 and asset `syntax-0.2.0.apk`, which conflicts with that candidate's actual Gradle metadata versionCode 4 / versionName 0.2.2. Do not dispatch that copy.
+3. The milestone branch workflow has now been corrected to check out the exact PMS-enabled candidate commit `20685da4edbfc4db1288d79d38746616b4f638d0`; its metadata assertions and artifact names remain aligned to versionCode 4 / versionName 0.2.2 and the existing signing/updater public-key checks.
+
+Workflow correction evidence:
+- Path: `.github/workflows/android-browser-personal-release.yml`
+- Branch: `milestone/device-1-host-autonomous-remaining-work-2026-12-26`
+- Commit: `63b85fc824cd6cc42398f2e906309a2cea305b89`
+- Blob SHA read-back verified: `583a2a2d9664ea990c7db93495b0718fba969a9f`
+- Exact source pin and version assertions were re-read and verified.
+- This is a prepared milestone-branch workflow only. The default-branch workflow has not been changed, no workflow was dispatched, and no signing secret was read or modified.
+
+### Current acceptance status and next safe work
+
+- PMS UI/navigation, persistent metadata, bounded private staging, strict package preflight, publisher signature/trust checks, explicit consent records and journal recovery are present in candidate source.
+- Package admission remains read-only; production installer/atomic activation, plugin runtime/broker, enforced capabilities, actual execution, Diagnostics invocation/report storage and package-byte removal are absent or not proven. UI enable/disable and removal remain metadata-only and must continue to be described honestly.
+- Current source version is 4 / 0.2.2. The user's actually installed version and installed signer have not been independently read from the physical device; therefore upgrade-in-place eligibility is NOT YET VERIFIED.
+- Next: finish the release/updater history and owner-install baseline audit; confirm whether this milestone is the bounded personal-use PMS management/review build or whether the user expects full real plugin installation/runtime before APK handoff. Do not expand into production runtime/contract migration without resolving its separate approval and security requirements.
+- **Status:** source/CI baseline and PMS gap audit RECORDED; milestone-branch workflow prepared and read-back verified; release baseline and minimum-scope acceptance remain IN PROGRESS. APK build/signing remains NOT STARTED and requires separate explicit approval.
