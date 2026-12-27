@@ -41,9 +41,15 @@ public final class PluginRuntimeLifecycleController {
     public boolean revoke(String pluginId, String capability) throws IOException {
         stopper.beginTransition(pluginId);
         try {
-            boolean removed = permissions.revoke(pluginId, capability);
-            stopper.stop(pluginId, "permission_revoked");
-            return removed;
+            try {
+                return permissions.revoke(pluginId, capability);
+            } finally {
+                // Even if durable revocation fails, stop the current runtime before
+                // releasing the start fence. Authorization remains fail-closed while
+                // the permission store is unavailable; a later explicit run must
+                // re-read the durable grant state.
+                stopper.stop(pluginId, "permission_revoked");
+            }
         } finally {
             stopper.endTransition(pluginId);
         }
@@ -57,8 +63,12 @@ public final class PluginRuntimeLifecycleController {
         }
         stopper.beginTransition(pluginId);
         try {
-            permissions.recordExplicitDecision(pluginId, capability, false);
-            stopper.stop(pluginId, "permission_revoked");
+            try {
+                permissions.recordExplicitDecision(pluginId, capability, false);
+            } finally {
+                // A failed deny write must not leave an already-running plugin alive.
+                stopper.stop(pluginId, "permission_revoked");
+            }
         } finally {
             stopper.endTransition(pluginId);
         }
