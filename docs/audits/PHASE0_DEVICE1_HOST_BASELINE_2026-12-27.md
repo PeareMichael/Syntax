@@ -98,3 +98,60 @@ Phase 0 is **IN PROGRESS**, not complete. This record is a partial Device 1 audi
 - No release, deployment or external publication was performed.
 
 Next: finish the Device 1 source/test/branch inventory, then complete the independent Device 2 audit. Only after both are reconciled should Phase 0 be closed and Phase 1 contract pinning begin.
+
+
+## 27 December live-state refresh — expanded PR and CI reconciliation
+
+This addendum extends the initial audit above. It does not close Phase 0.
+
+### Current PR metadata re-fetched
+
+- PR #22 remains OPEN, DRAFT, UNMERGED; API-reported head branch `integration/pms-diagnostics-e2e-2026-12-26`, head SHA `7de009992ab123d6a4daccb73d8f0699d3ba9b7a`, base `fix/installer-retained-state-lifecycle` at `0d3045c28aa98aa54447e26b4c11f8924f8a515a`.
+- PR #22 body separately states a later branch head `2ee6e1688102d424902b9763fdbc8b5c38bdacf2` and source/test commit `f0b04a13d0f60ee91020a707d4b649c075df4075`. This does not match the API-reported PR head SHA. Treat the two refs as separate evidence points; do not silently choose one or claim the body SHA is the current PR head.
+- PR #23 remains OPEN, DRAFT, UNMERGED; head branch `device-1/package-inventory-preflight-2026-12-26`, head SHA `fec1df2bc60f653c30aedbd1cb4a502f59cf50ce`, based on PR #22's branch at `7de009992ab123d6a4daccb73d8f0699d3ba9b7a`. It remains stacked and is not integrated into the default branch.
+
+### Changed-file inventory
+
+PR #22 changes:
+- PMS UI/navigation: `PluginManagementActivity.java`, `MainActivity.java`, Android manifest.
+- Host metadata model/storage: `PluginRecord`, `PluginRepository`, `LocalPluginRepository`, `PluginPackageDescriptor`, `PluginPackageValidator`.
+- Permission/lifecycle: `PluginPermissionStore`, `LocalPluginPermissionStore`, `PluginPermissionManager`, `PluginLifecycle`.
+- Test-only installer simulation: `PluginInstallAdapter`, `FakePluginInstallAdapter`, `PluginInstallCoordinator` under `app/src/test/java`.
+- Tests: repository/permission/lifecycle JVM tests and an Android instrumentation source test.
+- Workflows and PMS/update planning documentation.
+
+PR #23 changes:
+- Strict archive/inventory: `PluginStrictZipArchiveInspector`, `PluginZipInventoryPreflight`.
+- Manifest/publisher checks: `PluginPackageManifestValidator`, `PluginPublisherStatementValidator`, `PluginPublisherSignatureVerifier`.
+- Trust/preflight: `PluginPublisherTrustStore`, `LocalPluginPublisherTrustStore`, `PluginPackagePreflightService`.
+- Focused JVM tests, CI workflow entries and strict ZIP status documentation.
+
+### Re-fetched CI evidence
+
+- PR #22 API-reported head `7de009992ab123d6a4daccb73d8f0699d3ba9b7a`: Android no-emulator JVM workflow run `52023332849` SUCCESS; plugin contract validation run `52023332793` SUCCESS.
+- PR #22 body-referenced commit `2ee6e1688102d424902b9763fdbc8b5c38bdacf2`: Android no-emulator JVM workflow run `52022452394` SUCCESS; plugin contract validation run `52022452401` SUCCESS. Its body reports 93 JVM tests (10 PMS + 83 existing browser/updater), but this is evidence for the body-referenced commit, not proof that the API-reported PR head equals that commit.
+- PR #23 head `fec1df2bc60f653c30aedbd1cb4a502f59cf50ce`: Android no-emulator JVM workflow run `52028013711` SUCCESS; plugin contract validation run `52028013714` SUCCESS. PR body reports 111 JVM tests, 0 failures/errors/skipped. Instrumentation sources compiled; instrumentation tests were not executed.
+- No APK build, emulator execution or physical-device validation is established by these workflow results.
+
+### Cross-device live pointer check
+
+- Device 2 PR #4 remains OPEN, DRAFT, UNMERGED. Its API-reported head is `ca0a3a8525b97f8f5af69d820431f4ad97f03179`; the PR body still describes a different earlier documentation head `93bfa3bede64cffff57ae6e5f7be6ab81a7f667c`.
+- A push-triggered Device 2 conformance workflow for API-reported head `ca0a3a8525b97f8f5af69d820431f4ad97f03179` was IN_PROGRESS when checked (run `52030211147`). No result is inferred.
+- The canonical ledger still has no verified Device 2 Phase 0 audit report or accepted handoff. Device 2 PR #4 is implementation/handoff evidence, not the independent Phase 0 audit required for the Phase 0 exit.
+
+### Updated Device 1 audit checklist
+
+- [x] Re-fetch PR #22 and #23 metadata and exact API-reported head/base refs.
+- [x] Enumerate changed paths for PR #22 and #23.
+- [x] Re-fetch push workflow evidence for both PR heads and the separately body-referenced PR #22 commit.
+- [x] Record PR-body/API-head discrepancies rather than treating descriptions as live branch truth.
+- [ ] Resolve exact current branch-head discrepancies through a direct ref/commit read and reconcile the full set of host branches/PRs.
+- [ ] Complete full repository tree/source/test inventory beyond PMS-focused PR paths.
+- [ ] Verify remaining host branch/PR relationships and relevant CI.
+- [ ] Complete Device 2 independent audit and shared cross-device gap matrix.
+
+### Current assessment after refresh
+
+The focused PMS audit is stronger: PR #22 supplies metadata/UI/permission foundations and test-only installer simulation; PR #23 supplies strict package structure, manifest, publisher-signature and trust/preflight foundations. Both remain unmerged. The API/body SHA discrepancies require further reconciliation before treating descriptive PR text as current-head evidence. Production admission, install transaction/rollback, executable host runtime/broker, host Diagnostics dispatch/report handling and physical-device acceptance remain unproven.
+
+Phase 0 remains **IN PROGRESS**. No production source, PR state, contract version, trust root, signing credential, APK, release or deployment was changed by this audit refresh.
