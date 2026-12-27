@@ -208,8 +208,9 @@ public final class PluginManagementActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Package review details").setMessage(message)
             .setPositiveButton("Cancel review and clean",
                 (dialog, which) -> new AlertDialog.Builder(this).setTitle("Cancel package review?")
-                    .setMessage("This records durable rollback first. Staged bytes are deleted only if "
-                        + "the staging record, digest and size still match. If evidence is invalid, "
+                    .setMessage("This first withdraws the exact persisted package consent, then records "
+                        + "durable rollback. Staged bytes are deleted only if the staging record, digest and "
+                        + "size still match. If consent withdrawal or evidence validation fails, "
                         + "the package bytes are preserved.")
                     .setPositiveButton("Confirm cancellation",
                         (confirm, selected) -> cancelOrCleanupPendingReview(tx))
