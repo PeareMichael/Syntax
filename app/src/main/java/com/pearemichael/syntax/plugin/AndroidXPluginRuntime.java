@@ -31,10 +31,6 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     private static final String BOOTSTRAP =
             "(async function(){const p=await android.getNamedPort('" + PORT_NAME + "');"
             + "const pending=new Map();let seq=0;"
-            + "p.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}"
-            + "if(m&&m.type==='response'&&typeof m.id==='string'&&pending.has(m.id)){const r=pending.get(m.id);"
-            + "pending.delete(m.id);m.ok?r.resolve(m.result):r.reject(Object.assign(new Error('HOST_OPERATION_FAILED'),{code:m.error&&m.error.code}));}"
-            + "else if(m&&m.type==='event'&&typeof globalThis.onSyntaxEvent==='function'){globalThis.onSyntaxEvent(m.event,m.params);}};"
             + "const events=new Map();p.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}"
             + "if(m&&m.type==='event'&&typeof m.event==='string'){const f=events.get(m.event);if(f)try{f(m.params||{})}catch(_){ }return}"
             + "if(m&&m.type==='response'&&typeof m.id==='string'&&pending.has(m.id)){const r=pending.get(m.id);"
