@@ -877,7 +877,7 @@ public class PluginInstallReviewCoordinatorTest {
         assertTrue(java.nio.file.Files.isSymbolicLink(recordFile.toPath()));
         assertArrayEquals(targetBytes,java.nio.file.Files.readAllBytes(target.toPath()));
         assertTrue(staged.fileForHostInstaller().isFile());
-        assertArrayEquals(java.nio.file.Files.readAllBytes(staged.fileForHostInstaller().toPath()),
+        assertArrayEquals("validated-package".getBytes(StandardCharsets.UTF_8),
                 java.nio.file.Files.readAllBytes(staged.fileForHostInstaller().toPath()));
     }
 
