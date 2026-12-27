@@ -324,7 +324,7 @@ public final class PluginManagementActivity extends Activity {
             + "\nDescription: " + (record.description.isEmpty() ? "Not specified" : record.description)
             + "\nDeclared capabilities: " + (record.declaredCapabilities.isEmpty()
                 ? "None" : android.text.TextUtils.join(", ", record.declaredCapabilities))
-            + "\n\nCapabilities are denied until explicitly granted. Mark enabled/disabled only changes the PMS metadata flag; no plugin code is started or stopped by this screen.";
+            + "\n\nCapabilities are denied until explicitly granted. Enabling changes metadata only and does not start plugin code. Disabling stops any matching active runtime before changing metadata.";
         new AlertDialog.Builder(this).setTitle(record.displayName).setMessage(message)
             .setItems(actions.toArray(new String[0]), (dialog, which) -> {
                 String action = actions.get(which);
@@ -634,6 +634,7 @@ public final class PluginManagementActivity extends Activity {
                     savePermissionDecision(record, capability, false);
                 } else {
                     try {
+                        com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(record.id, "permission_revoked");
                         new com.pearemichael.syntax.plugin.PluginPermissionManager(
                             new LocalPluginRepository(this),
                             new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()))
@@ -652,6 +653,9 @@ public final class PluginManagementActivity extends Activity {
                 new LocalPluginRepository(this),
                 new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()))
                 .recordExplicitDecision(record.id, capability, granted);
+            if (!granted) {
+                com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(record.id, "permission_revoked");
+            }
             showPermissionManager(record);
         } catch (IOException | IllegalArgumentException error) {
             status.setText("Could not save capability decision");
@@ -668,6 +672,9 @@ public final class PluginManagementActivity extends Activity {
 
     private void updateLifecycle(PluginRecord record, boolean enable) {
         try {
+            if (!enable) {
+                com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(record.id, "user_disabled");
+            }
             com.pearemichael.syntax.plugin.PluginLifecycle lifecycle =
                 new com.pearemichael.syntax.plugin.PluginLifecycle(
                     new LocalPluginRepository(this),
@@ -682,6 +689,7 @@ public final class PluginManagementActivity extends Activity {
 
     private void removeRecord(PluginRecord record) {
         try {
+            com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(record.id, "uninstall");
             boolean removed = new com.pearemichael.syntax.plugin.PluginLifecycle(
                 new LocalPluginRepository(this),
                 new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()))
