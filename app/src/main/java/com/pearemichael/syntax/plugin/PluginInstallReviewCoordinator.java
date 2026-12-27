@@ -114,6 +114,8 @@ public final class PluginInstallReviewCoordinator {
             if (candidate.id.equals(transactionId)) current = candidate;
         }
         if (current == null) throw new IOException("No persisted review transaction exists");
+        if (current.state == PluginInstallTransactionJournal.State.INSTALLED_DISABLED)
+            throw new IOException("An installed-disabled package requires the separate uninstall path, not review cancellation");
         if (current.state != PluginInstallTransactionJournal.State.ROLLED_BACK) {
             consentStore.revoke(current.binding.pluginId, current.binding.publisherId,
                     current.binding.version, current.binding.sha256);
