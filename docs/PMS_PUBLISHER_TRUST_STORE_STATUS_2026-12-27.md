@@ -79,3 +79,16 @@ Continue the host PMS critical path with a reviewed publisher-trust enrollment/r
 - Plugin contract validation workflow #424 [52056453252](https://github.com/PeareMichael/Syntax/actions/runs/52056453252): **SUCCESS** on the same exact head.
 - CI compiled Android instrumentation test sources only; instrumentation tests were not executed. No APK was assembled, signed, installed or device-tested. No production contract migration, package admission, installation, enablement, execution, capability grant, merge or release occurred.
 - This 219-test report supersedes the earlier 216-test evidence for commit `2bfcae8b868a7e957a273a087fb6bc16705633de`.
+
+
+## Exact-head verification update — 27 December 2026
+
+- Exact Device 1 branch head: `541eed34f27ffc0d29e914f5f5e7d4b172f3c8c6`.
+- Android JVM workflow #889 [run 52056750384](https://github.com/PeareMichael/Syntax/actions/runs/52056750384): **SUCCESS** on this exact head.
+- Downloaded and inspected JUnit artifact `17954114236` (`syntax-browser-unit-test-reports`): **220 tests, 0 failures, 0 errors, 0 skipped, across 15 suites**.
+- Suite counts: BrowserAddressResolver 47; BrowserTabSelection 6; BrowserUpdateChecker 8; BrowserUpdateInstallResult 5; BrowserUpdateInstallerPolicy 8; BrowserUpdateManifest 9; LocalPluginInstallConsentStore 10; LocalPluginPublisherTrustStore 6; PluginHostAdmissionReviewService 5; PluginInstallReviewCoordinator 40; PluginInstallTransactionJournal 21; PluginPackageStagingStore 15; PluginPublisherKeyFingerprint 3; PluginRepository 10; PluginZipInventoryPreflight 27.
+- The trust-store suite includes `symbolicLinkTrustStoreFailsClosed`. The implementation opens the trust-store file with `NOFOLLOW_LINKS`, so a symlink cannot be followed during the read operation.
+- Plugin contract validation workflow #431 [run 52056750382](https://github.com/PeareMichael/Syntax/actions/runs/52056750382): **SUCCESS** on the same exact head.
+- Instrumentation test sources compiled only; instrumentation tests were not executed. No APK was assembled, signed, installed or device-tested.
+- No production contract migration, real publisher enrollment, package admission, installation, enablement, execution, capability grant, merge or release occurred.
+- This 220-test report supersedes the 219-test report for commit `e3a900a69f54f86befcc2900e49517557027641c`.
