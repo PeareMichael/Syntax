@@ -7,6 +7,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Build;
+import android.webkit.WebView;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -63,7 +64,12 @@ public final class PluginHostHealthSummaryProvider
     private String browserStatus() {
         try {
             ApplicationInfo info = app.getPackageManager().getApplicationInfo(app.getPackageName(), 0);
-            return info.enabled ? "ok" : "unavailable";
+            if (!info.enabled) return "unavailable";
+            // WebView package presence is a read-only engine availability probe; no page is loaded.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                return WebView.getCurrentWebViewPackage() == null ? "unavailable" : "ok";
+            }
+            return "unknown";
         } catch (PackageManager.NameNotFoundException | RuntimeException failure) {
             return "unavailable";
         }
