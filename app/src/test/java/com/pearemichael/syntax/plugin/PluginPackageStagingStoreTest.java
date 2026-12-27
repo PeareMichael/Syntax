@@ -112,6 +112,21 @@ public class PluginPackageStagingStoreTest {
         assertTrue(store.delete(staged));
     }
 
+    @Test public void stagedPackageIntegrityCanBeRecheckedBeforeConsent() throws Exception {
+        byte[] bytes = "intact-package".getBytes(StandardCharsets.UTF_8);
+        File source = temporary.newFile("intact.zip");
+        try (FileOutputStream out = new FileOutputStream(source)) { out.write(bytes); }
+        PluginPackageStagingStore store =
+                new PluginPackageStagingStore(new File(temporary.getRoot(), "intact-stage"));
+        PluginPackageStagingStore.StagedPackage staged = store.stage(source, descriptor(bytes));
+        assertTrue(staged.isIntact());
+        try (FileOutputStream out = new FileOutputStream(staged.fileForHostInstaller(), false)) {
+            out.write("changed".getBytes(StandardCharsets.UTF_8));
+        }
+        assertFalse(staged.isIntact());
+        assertTrue(store.delete(staged));
+    }
+
     private static PluginPackageDescriptor descriptor(byte[] bytes) throws Exception {
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
         StringBuilder hex = new StringBuilder();
