@@ -7,12 +7,12 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.channels.SeekableByteChannel;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -200,10 +200,13 @@ public final class LocalPluginPublisherTrustStore implements PluginPublisherTrus
         }
         File temporary = new File(parent, FILE_NAME + ".tmp");
         try {
-            try (FileOutputStream out = new FileOutputStream(temporary, false)) {
-                out.write(bytes);
-                out.flush();
-                out.getFD().sync();
+            // CREATE_NEW prevents a pre-existing temporary symlink from redirecting trust data.
+            // NOFOLLOW_LINKS is an additional explicit guard for providers that support it.
+            try (FileChannel out = FileChannel.open(temporary.toPath(),
+                    StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
+                ByteBuffer buffer = ByteBuffer.wrap(bytes);
+                while (buffer.hasRemaining()) out.write(buffer);
+                out.force(true);
             }
             try {
                 Files.move(temporary.toPath(), dataFile.toPath(),
