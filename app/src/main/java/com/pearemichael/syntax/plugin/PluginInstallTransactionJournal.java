@@ -84,6 +84,7 @@ public final class PluginInstallTransactionJournal {
    File[] entries=dir.listFiles();if(entries==null)throw new IOException("Cannot enumerate transaction journal");
    if(entries.length>MAX_DIRECTORY_ENTRIES)throw new IOException("Transaction journal directory entry limit exceeded");
    List<Transaction> result=new ArrayList<>();
+   Set<String> stagedIds=new HashSet<>();
    for(File entry:entries){
     String name=entry.getName();
     if(!name.startsWith(PREFIX)||!name.endsWith(".json"))continue;
@@ -91,7 +92,10 @@ public final class PluginInstallTransactionJournal {
     String id=name.substring(PREFIX.length(),name.length()-5);
     if(!id.matches("[a-f0-9-]{36}")||Files.isSymbolicLink(entry.toPath()))
      throw new IOException("Invalid transaction journal entry");
-    result.add(read(id));
+    Transaction transaction=read(id);
+    if(!stagedIds.add(transaction.binding.stagingId))
+     throw new IOException("Multiple transactions reference one staged package");
+    result.add(transaction);
    }
    return Collections.unmodifiableList(result);
   });}
