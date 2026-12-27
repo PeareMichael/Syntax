@@ -78,8 +78,9 @@ final class PluginPrivateStorage {
             throw new IOException("Cannot restrict private plugin storage directory");
         File target=file(plugin),tmp=new File(root,plugin+".tmp");
         try{
-            if(Files.exists(tmp.toPath(),LinkOption.NOFOLLOW_LINKS))
-                throw new IOException("A pending plugin storage temporary file requires recovery");
+            // Remove only the directory entry; CREATE_NEW + NOFOLLOW_LINKS below
+            // prevents a replacement symlink from being followed during file creation.
+            Files.deleteIfExists(tmp.toPath());
             try(FileChannel channel=FileChannel.open(tmp.toPath(),
                     StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS)){
                 ByteBuffer buffer=ByteBuffer.wrap(bytes);
