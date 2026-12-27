@@ -28,7 +28,18 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     public static final int MAX_ENTRY_BYTES = PluginRuntimeResourcePolicy.MAX_ENTRY_BYTES;
     private static final String PORT_NAME = "syntaxPluginHostV1";
     private static volatile AndroidXPluginRuntime activeRuntime;
-    private static final java.util.Set<String> STOP_REQUESTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final PluginRuntimeStartGate START_GATE = new PluginRuntimeStartGate();
+
+    static long beginStart(String pluginId) { return START_GATE.beginStart(pluginId); }
+    static boolean isStartCurrent(String pluginId, long generation) {
+        return START_GATE.isCurrent(pluginId, generation);
+    }
+    public static void beginLifecycleTransition(String pluginId) {
+        START_GATE.beginLifecycleTransition(pluginId);
+    }
+    public static void endLifecycleTransition(String pluginId) {
+        START_GATE.endLifecycleTransition(pluginId);
+    }
     private static final ScheduledExecutorService TERMINATOR=java.util.concurrent.Executors.newSingleThreadScheduledExecutor(task->{
         Thread thread=new Thread(task,"syntax-plugin-terminator");thread.setDaemon(true);return thread;
     });
@@ -65,10 +76,23 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     public static synchronized AndroidXPluginRuntime start(Context context,
             PluginCapabilityEnforcer enforcer, PluginCapabilityEnforcer.Session authenticatedSession,
             PluginHostOperationBroker broker,VerifiedPluginEntrypoint verifiedEntrypoint) throws Exception {
+        if (authenticatedSession == null) {
+            throw new IllegalArgumentException("Authenticated plugin session is required");
+        }
+        long generation = beginStart(authenticatedSession.pluginId);
+        return start(context, enforcer, authenticatedSession, broker, verifiedEntrypoint, generation);
+    }
+
+    /** Startup carrying the admission token issued by the host composition root. */
+    static synchronized AndroidXPluginRuntime start(Context context,
+            PluginCapabilityEnforcer enforcer, PluginCapabilityEnforcer.Session authenticatedSession,
+            PluginHostOperationBroker broker,VerifiedPluginEntrypoint verifiedEntrypoint,
+            long startGeneration) throws Exception {
         if(activeRuntime!=null)
             throw new IllegalStateException("Only one active plugin runtime is permitted");
-        if(authenticatedSession!=null&&STOP_REQUESTS.contains(authenticatedSession.pluginId))
-            throw new java.util.concurrent.CancellationException("Plugin start was cancelled by a host lifecycle action");
+        if(authenticatedSession!=null
+                && !isStartCurrent(authenticatedSession.pluginId, startGeneration))
+            throw new java.util.concurrent.CancellationException("Plugin start was cancelled by a lifecycle transition");
         if(context==null||enforcer==null||authenticatedSession==null||authenticatedSession.isClosed()
                 ||broker==null||verifiedEntrypoint==null
                 ||!authenticatedSession.isBoundTo(verifiedEntrypoint.pluginId,verifiedEntrypoint.version)
@@ -121,17 +145,17 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             // onmessage handler are installed before any plugin entrypoint is evaluated.
             bootstrapFuture=isolate.evaluateJavaScriptAsync(BOOTSTRAP);
             bootstrapFuture.get(PluginRuntimeResourcePolicy.BOOTSTRAP_TIMEOUT_MS,TimeUnit.MILLISECONDS);
-            if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
+            if(runtime.closed||authenticatedSession.isClosed()||!isStartCurrent(authenticatedSession.pluginId, startGeneration))
                 throw new IllegalStateException("Plugin session closed during startup");
             // Recheck package bytes and current publisher trust immediately before execution.
             enforcer.grantedCapabilities(authenticatedSession);
             runtime.sendEvent("lifecycle.start",runtime.startParams(enforcer));
             runtime.lifecycleStarted=true;
-            if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
+            if(runtime.closed||authenticatedSession.isClosed()||!isStartCurrent(authenticatedSession.pluginId, startGeneration))
                 throw new IllegalStateException("Plugin start cancelled before entrypoint evaluation");
             entrypointFuture=isolate.evaluateJavaScriptAsync(verifiedEntrySource);
             entrypointFuture.get(PluginRuntimeResourcePolicy.ENTRYPOINT_TIMEOUT_MS,TimeUnit.MILLISECONDS);
-            if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
+            if(runtime.closed||authenticatedSession.isClosed()||!isStartCurrent(authenticatedSession.pluginId, startGeneration))
                 throw new IllegalStateException("Plugin session closed during startup");
             return runtime;
         }catch(Exception failure){
@@ -139,7 +163,6 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             AndroidXPluginRuntime active=runtimeRef.get();
             if(active!=null){active.closed=true;broker.closeSession(authenticatedSession);}
             synchronized(AndroidXPluginRuntime.class){if(activeRuntime==active)activeRuntime=null;}
-            STOP_REQUESTS.remove(authenticatedSession.pluginId);
             if(port!=null)try{port.close();}catch(RuntimeException ignored){}
             if(isolate!=null)try{isolate.close();}catch(RuntimeException ignored){}
             if(sandbox!=null)try{sandbox.close();}catch(RuntimeException ignored){}
@@ -196,17 +219,13 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     }
 
     /** Stop is fail-closed: notify, revoke the session immediately, then terminate the process. */
-    /** PMS lifecycle hook: immediately revoke the matching active plugin session. */
-    static void clearStopRequest(String pluginId) {
-        if(pluginId!=null)STOP_REQUESTS.remove(pluginId);
-    }
-
+    /** Invalidate any startup token before stopping a published runtime. */
     public static void stopPlugin(String pluginId,String reason) {
         if(pluginId==null)return;
+        START_GATE.cancel(pluginId);
         AndroidXPluginRuntime current=activeRuntime;
         if(current!=null && current.session!=null && current.session.pluginId.equals(pluginId))
             current.stop(reason);
-        else STOP_REQUESTS.add(pluginId);
     }
 
     public synchronized void stop(){ stop("host_shutdown"); }
@@ -229,7 +248,6 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         try{sandbox.close();}catch(RuntimeException ignored){}
         callbacks.shutdownNow();
         synchronized(AndroidXPluginRuntime.class){if(activeRuntime==this)activeRuntime=null;}
-        STOP_REQUESTS.remove(session.pluginId);
     }
     private void failClosed(){stop("runtime_failure");}
     @Override public void close(){stop();}
