@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.FileOutputStream;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
+import java.nio.ByteBuffer;
 import java.nio.file.StandardOpenOption;
 import java.util.UUID;
 import java.nio.charset.StandardCharsets;
@@ -89,9 +90,20 @@ public final class LocalPluginInstallConsentStore {
                 || dataFile.length() > MAX_FILE_BYTES) {
             throw new IOException("Install consent store file invalid");
         }
+        byte[] content;
+        try (FileChannel channel = FileChannel.open(dataFile.toPath(),
+                java.nio.file.StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)) {
+            ByteBuffer buffer = ByteBuffer.allocate(MAX_FILE_BYTES + 1);
+            while (channel.read(buffer) != -1) {
+                if (buffer.position() > MAX_FILE_BYTES) {
+                    throw new IOException("Install consent store size limit");
+                }
+            }
+            content = new byte[buffer.position()];
+            System.arraycopy(buffer.array(), 0, content, 0, content.length);
+        }
         try {
-            JSONArray array = new JSONArray(new String(Files.readAllBytes(dataFile.toPath()),
-                    StandardCharsets.UTF_8));
+            JSONArray array = new JSONArray(new String(content, StandardCharsets.UTF_8));
             if (array.length() > MAX_RECORDS) throw new IOException("Install consent store record limit");
             List<Consent> result = new ArrayList<>();
             for (int i = 0; i < array.length(); i++) {
