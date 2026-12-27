@@ -33,3 +33,10 @@ This increment adds a durable, journal-only package review state machine and a s
 - Instrumentation sources may compile in CI; instrumentation tests are not executed.
 - No APK assembly/signing, emulator, physical-device validation, production contract migration, PR merge, release, package admission, install, enablement or execution is part of this increment.
 - Android-specific directory-fsync, no-follow and cross-process locking behavior remains unverified on the physical target device.
+
+
+## Follow-up journal-read hardening — 27 December 2026
+
+- Implemented and committed bounded, no-follow journal reads. The reader opens the record itself with `NOFOLLOW_LINKS` and reads at most 16 KiB plus one detection byte; it no longer relies on a check-then-`readAllBytes` sequence.
+- Added JVM regressions for a journal path replaced with a symbolic link and for a record larger than the 16 KiB limit.
+- Source and test changes are committed on the existing draft PR branch. Exact-head CI is required before this hardening can be marked validated; no APK or device work is included.
