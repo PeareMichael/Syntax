@@ -780,3 +780,18 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 - Android instrumentation test-source compilation: **SUCCESS**. Instrumentation tests themselves were not executed. No APK assembly/signing, emulator or physical-device test occurred.
 - PR #23 remains open, draft and unmerged. No trust enrollment, production contract pin, package admission/install/activation, capability grant, merge or release occurred.
 - Next safe review: inspect repeated cancellation when consent has already been revoked, cancellation while startup recovery is concurrently reconciling, and whether all user-visible failure paths preserve the transaction for retry.
+
+
+## Device 1 SM-01 — repeated cancellation and stale-review safety checkpoint — 27 December 2026
+
+- Latest exact source/test head: `8236b8e78ed22cb2bf10ecc663aa393043f6eaab`.
+- The pending-review UI lists only active `STAGED`, `PREFLIGHTED`, `CONSENTED` and `ADMISSION_REVIEW_PENDING` transactions. Completed rollback records are not presented as active reviews.
+- Pending-review details identify plugin, publisher, version, SHA-256, size and durable state. They explain that a fresh review requires cancelling the existing transaction first, then choosing **Review package and consent** from the matching plugin record.
+- Cancellation requires a second explicit confirmation. It withdraws and verifies the exact persisted consent tuple before durable rollback; staged deletion remains conditional on matching staging journal, digest and size. Consent-store corruption or staging-evidence corruption fails closed and preserves the staged payload.
+- Added regression coverage for repeated cancellation after cleanup (idempotent no-op), stale dialog cancellation after rollback has already been recorded (cleanup can safely finish), exact consent withdrawal before cleanup, and failure to cancel when consent withdrawal cannot be verified.
+- Startup recovery isolates independent transactions: revoked exact consent is counted separately from corrupt consent-store/staging/journal evidence; one failed transaction does not block other valid transactions from reconciling. Failed transactions remain durable and staged bytes are preserved. Plugin Management exposes retry and pending-review actions with explicit no-admission/no-install messaging.
+- Exact-head JVM workflow [52053936961](https://github.com/PeareMichael/Syntax/actions/runs/52053936961): **SUCCESS** on `8236b8e78ed22cb2bf10ecc663aa393043f6eaab`. Artifact ID `17953866753`, SHA-256 `0e5837d867d4b1a29e185131016b8297f435e3fdbd5992316bf1ad3eadd65c27`. All 15 JUnit XML suites independently parsed: **207 tests, 0 failures, 0 errors, 0 skipped**. Review coordinator 34/34; consent store 10/10; transaction journal 18/18; staging store 13/13.
+- Exact-head contract workflow [52053936951](https://github.com/PeareMichael/Syntax/actions/runs/52053936951): **SUCCESS**, including Draft 2020-12 schema/fixture validation and independent Ajv cross-check.
+- Android instrumentation test-source compilation: **SUCCESS**; instrumentation tests themselves were not executed. No APK assembly/signing, emulator or physical-device test occurred.
+- PR #23 remains open, draft and unmerged. No trust enrollment, production contract pin, admission/install/activation, capability grant, merge or release occurred.
+- Next safe action: inspect whether duplicate active transactions for the same exact package identity can be created under different staging IDs and ensure cancellation/re-consent semantics remain unambiguous. Keep SM-01 open pending remaining Device 1 acceptance, Device 2 Gate B and joint two-device integration/end-to-end verification.
