@@ -815,6 +815,72 @@ public class PluginInstallReviewCoordinatorTest {
         assertTrue(consents.hasConsent(ID,PUB,VER,staged.sha256));
     }
 
+    @Test public void rollbackCleanupRejectsSymbolicLinkPayloadWithoutTouchingTarget() throws Exception {
+        File root=temporary.newFolder("rollback-symlink-payload");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root,store);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        PluginInstallTransactionJournal journal=new PluginInstallTransactionJournal(new File(root,"transactions"));
+        journal.requestRollback(tx.id);
+        journal.completeRollback(tx.id);
+        File target=temporary.newFile("external-payload-target.zip");
+        byte[] targetBytes="external-payload-must-survive".getBytes(StandardCharsets.UTF_8);
+        try(FileOutputStream out=new FileOutputStream(target)){out.write(targetBytes);}
+        File payload=staged.fileForHostInstaller();
+        java.nio.file.Files.delete(payload.toPath());
+        java.nio.file.Files.createSymbolicLink(payload.toPath(),target.toPath());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+
+        try {
+            coordinator(root).cancelReviewByTransactionId(tx.id,store,consents);
+            fail("Rollback cleanup must reject a symbolic-link payload");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("linked"));
+        }
+
+        assertTrue(java.nio.file.Files.isSymbolicLink(payload.toPath()));
+        assertArrayEquals(targetBytes,java.nio.file.Files.readAllBytes(target.toPath()));
+        assertTrue(new File(new File(root,"staged"),staged.stagingId+".record").isFile());
+    }
+
+    @Test public void rollbackCleanupRejectsSymbolicLinkRecordWithoutTouchingTargetOrPayload() throws Exception {
+        File root=temporary.newFolder("rollback-symlink-record");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root,store);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        PluginInstallTransactionJournal journal=new PluginInstallTransactionJournal(new File(root,"transactions"));
+        journal.requestRollback(tx.id);
+        journal.completeRollback(tx.id);
+        File target=temporary.newFile("external-record-target");
+        byte[] targetBytes="external-record-must-survive".getBytes(StandardCharsets.UTF_8);
+        try(FileOutputStream out=new FileOutputStream(target)){out.write(targetBytes);}
+        File recordFile=new File(new File(root,"staged"),staged.stagingId+".record");
+        java.nio.file.Files.delete(recordFile.toPath());
+        java.nio.file.Files.createSymbolicLink(recordFile.toPath(),target.toPath());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+
+        try {
+            coordinator(root).cancelReviewByTransactionId(tx.id,store,consents);
+            fail("Rollback cleanup must reject a symbolic-link staging record");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("linked"));
+        }
+
+        assertTrue(java.nio.file.Files.isSymbolicLink(recordFile.toPath()));
+        assertArrayEquals(targetBytes,java.nio.file.Files.readAllBytes(target.toPath()));
+        assertTrue(staged.fileForHostInstaller().isFile());
+        assertArrayEquals(java.nio.file.Files.readAllBytes(staged.fileForHostInstaller().toPath()),
+                java.nio.file.Files.readAllBytes(staged.fileForHostInstaller().toPath()));
+    }
+
     @Test public void rollbackCleanupRejectsMismatchedStagingJournalWithoutDeletingPayload() throws Exception {
         File root=temporary.newFolder("rollback-mismatched-staging-journal");
         PluginPackageStagingStore store=staging(root);
