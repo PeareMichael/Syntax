@@ -44,18 +44,26 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
         if(runtimes.containsKey(pluginId)||!starting.add(pluginId))
             throw new IllegalStateException("Plugin runtime is already running or starting");
         PluginCapabilityEnforcer.Session session=null;
+        long startGeneration=-1L;
         try {
-            // Clear stale stop state before consuming this run's fresh explicit approval.
-            AndroidXPluginRuntime.clearStopRequest(pluginId);
+            // Capture a lifecycle generation before reading mutable package/permission state.
+            startGeneration=AndroidXPluginRuntime.beginStart(pluginId);
             if(closed)throw new IllegalStateException("PMS runtime host is closed");
             PluginRecord current=enforcerRecord(pluginId);
             if(current==null||!current.version.equals(entrypoint.version))
                 throw new SecurityException("Verified entrypoint is not the current installed plugin version");
             if(!runAuthorizer.consumeApproval(pluginId,current.version))
                 throw new SecurityException("A fresh explicit user Run approval is required");
+            if(!AndroidXPluginRuntime.isStartCurrent(pluginId,startGeneration))
+                throw new java.util.concurrent.CancellationException("Plugin start was cancelled before session admission");
             session=enforcer.openSession(pluginId);
             if(session==null)throw new SecurityException("Plugin is not currently trusted and enabled");
-            AndroidXPluginRuntime runtime=AndroidXPluginRuntime.start(app,enforcer,session,broker,entrypoint);
+            AndroidXPluginRuntime runtime=AndroidXPluginRuntime.start(
+                    app,enforcer,session,broker,entrypoint,startGeneration);
+            if(!AndroidXPluginRuntime.isStartCurrent(pluginId,startGeneration)) {
+                runtime.stop("permission_revoked");
+                throw new java.util.concurrent.CancellationException("Plugin start was cancelled before publication");
+            }
             if(closed) {
                 runtime.stop("host_shutdown");
                 throw new IllegalStateException("PMS runtime host closed during startup");
