@@ -1,0 +1,68 @@
+package com.pearemichael.syntax.plugin;
+
+import android.content.Context;
+import org.json.JSONException;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Per-plugin app-private JSON storage, bounded to 256 KiB per plugin. */
+final class PluginPrivateStorage {
+    static final int MAX_BYTES=256*1024;
+    private final File root;
+    PluginPrivateStorage(Context context) {
+        if(context==null)throw new IllegalArgumentException("context required");
+        root=new File(context.getApplicationContext().getFilesDir(),"plugin-private-data");
+    }
+    synchronized Map<String,Object> get(String plugin,String key)throws IOException{
+        JSONObject data=read(plugin);
+        if(!data.has(key))return Collections.<String,Object>singletonMap("found",false);
+        try{Map<String,Object> out=new LinkedHashMap<>();out.put("found",true);out.put("value",data.get(key));return out;}
+        catch(JSONException e){throw new IOException("Invalid plugin data",e);}
+    }
+    synchronized Map<String,Object> put(String plugin,String key,Object value)throws IOException{
+        JSONObject data=read(plugin);
+        try{data.put(key,value==null?JSONObject.NULL:value);}catch(JSONException e){throw new IOException("Invalid plugin data",e);}
+        write(plugin,data);return Collections.<String,Object>singletonMap("stored",true);
+    }
+    synchronized Map<String,Object> delete(String plugin,String key)throws IOException{
+        JSONObject data=read(plugin);boolean removed=data.has(key);data.remove(key);
+        if(removed)write(plugin,data);
+        return Collections.<String,Object>singletonMap("deleted",removed);
+    }
+    private JSONObject read(String plugin)throws IOException{
+        File f=file(plugin);if(!f.exists())return new JSONObject();
+        if(Files.isSymbolicLink(f.toPath())||!Files.isRegularFile(f.toPath(),java.nio.file.LinkOption.NOFOLLOW_LINKS)||f.length()>MAX_BYTES)
+            throw new IOException("Plugin storage file invalid or over quota");
+        try{return new JSONObject(new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8));}
+        catch(JSONException e){throw new IOException("Plugin storage corrupt",e);}
+    }
+    private void write(String plugin,JSONObject data)throws IOException{
+        byte[] bytes=data.toString().getBytes(StandardCharsets.UTF_8);
+        if(bytes.length>MAX_BYTES)throw new IOException("Plugin storage quota exceeded");
+        if(Files.isSymbolicLink(root.toPath())||(!root.exists()&&!root.mkdirs()&&!root.isDirectory())||!root.isDirectory())
+            throw new IOException("Private plugin storage unavailable");
+        File target=file(plugin),tmp=new File(root,plugin+".tmp");
+        try{
+            Files.write(tmp.toPath(),bytes);
+            if(!tmp.setReadable(false,false)||!tmp.setWritable(false,false)||!tmp.setReadable(true,true)||!tmp.setWritable(true,true))
+                throw new IOException("Cannot restrict temporary plugin data");
+            try{Files.move(tmp.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
+            catch(java.nio.file.AtomicMoveNotSupportedException e){Files.move(tmp.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);}
+            if(!target.setReadable(false,false)||!target.setWritable(false,false)||!target.setReadable(true,true)||!target.setWritable(true,true))
+                throw new IOException("Cannot restrict plugin data");
+        }finally{Files.deleteIfExists(tmp.toPath());}
+    }
+    private File file(String plugin)throws IOException{
+        if(plugin==null||!plugin.matches("[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*"))throw new IOException("Invalid plugin identity");
+        File f=new File(root,plugin+".json");
+        if(!f.getCanonicalFile().getParentFile().equals(root.getCanonicalFile()))throw new IOException("Storage path escaped");
+        return f;
+    }
+}
