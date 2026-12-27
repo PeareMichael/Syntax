@@ -220,4 +220,31 @@ public class PluginInstallReviewCoordinatorTest {
             fail("Expected unsupported capability rejection");
         } catch(java.io.IOException expected) { assertTrue(expected.getMessage().contains("does not support")); }
     }
+
+    @Test public void startupRecoveryPreservesAdmissionPendingPackageAndJournal() throws Exception {
+        File root=temporary.newFolder("startup-preserves-admission-pending");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction preflighted=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,staged.sha256,1234L);
+        PluginInstallTransactionJournal.Transaction pending=
+                review.recordExplicitConsent(preflighted.id,staged,consents);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,pending.state);
+
+        PluginInstallReviewCoordinator.StartupRecoveryResult result=
+                coordinator(root).recoverInterruptedRollbackCleanup(store);
+
+        assertEquals(0,result.rollbackTransactionsCompleted);
+        assertEquals(0,result.stagedPackagesRemoved);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                coordinator(root).recoverReview(staged.stagingId,store).state);
+        assertTrue(staged.fileForHostInstaller().isFile());
+        assertTrue(staged.isIntact());
+        assertTrue(consents.hasConsent(ID,PUB,VER,staged.sha256));
+    }
 }
