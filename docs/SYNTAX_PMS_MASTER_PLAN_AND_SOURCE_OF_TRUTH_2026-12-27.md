@@ -9,6 +9,8 @@
 
 This document is the single working plan for the SYNTAX PMS completion effort. It consolidates the goal, phases, two-device ownership split, dependencies, milestones, acceptance criteria, governance, evidence rules, progress reporting and next actions. If older planning documents, handoffs or checklists conflict with this document, follow this master plan and record the discrepancy; do not silently discard historical evidence. Supporting documents remain useful for implementation detail and history but are not competing roadmaps.
 
+**Current two-device execution allocation:** follow the companion [SYNTAX Parallel Device Completion & Joint Integration Plan](SYNTAX_PARALLEL_DEVICE_COMPLETION_AND_INTEGRATION_PLAN_2026-12-27.md) for the detailed Device 1 / Device 2 work split, matched-readiness gates and joint integration checklist. This supplement does not change the ownership boundaries or approval gates in this master plan; it supersedes the earlier temporary direction that Device 2 move to maintenance-only mode.
+
 ---
 
 ## 1. One overall goal
