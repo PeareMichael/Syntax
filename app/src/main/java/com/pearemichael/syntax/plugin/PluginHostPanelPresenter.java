@@ -39,7 +39,8 @@ public final class PluginHostPanelPresenter implements PluginHostOperationRegist
                 if (current == null || current.isFinishing() || current.isDestroyed()) {
                     throw new IllegalStateException("PMS panel host is no longer active");
                 }
-                String heading = severity.toUpperCase(java.util.Locale.ROOT) + " · " + title;
+                String heading = "SYNTAX · " + pluginId + " · "
+                        + severity.toUpperCase(java.util.Locale.ROOT) + " · " + title;
                 new AlertDialog.Builder(current)
                         .setTitle(heading)
                         .setMessage(body)
