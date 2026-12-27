@@ -82,8 +82,11 @@ public class PluginInstallTransactionJournalTest {
           "syntax-install-transaction-00000000-0000-0000-0000-000000000002.json").toPath(),
           duplicate.toString().getBytes(StandardCharsets.UTF_8));
   PluginPackageStagingStore.StagedPackage next=stage(d);
+  PluginInstallTransactionJournal.Binding distinctIdentity=new PluginInstallTransactionJournal.Binding(
+          next.stagingId,next.sha256,next.sizeBytes,ID,"org.example.otherpublisher",VER,API,CAT,
+          Arrays.asList("storage.private@1","ui.panel.present@1"));
   try{
-   j.create(binding(next));
+   j.create(distinctIdentity);
    fail("A corrupt journal with duplicate staging bindings must not accept another transaction");
   }catch(java.io.IOException expected){
    assertTrue(expected.getMessage().contains("Multiple transactions"));
@@ -263,6 +266,7 @@ public class PluginInstallTransactionJournalTest {
    String id=String.format(java.util.Locale.ROOT,"00000000-0000-0000-0000-%012d",i);
    org.json.JSONObject copiedRecord=new org.json.JSONObject(json).put("id",id);
    copiedRecord.getJSONObject("binding").put("stagingId",id+".zip");
+   copiedRecord.getJSONObject("binding").put("pluginId","com.example.synthetic");
    String copy=copiedRecord.toString();
    java.nio.file.Files.write(new File(directory,"syntax-install-transaction-"+id+".json").toPath(),
            copy.getBytes(StandardCharsets.UTF_8));
@@ -275,6 +279,7 @@ public class PluginInstallTransactionJournalTest {
   String overflowId="00000000-0000-0000-0000-999999999999";
   org.json.JSONObject overflowRecord=new org.json.JSONObject(json).put("id",overflowId);
   overflowRecord.getJSONObject("binding").put("stagingId",overflowId+".zip");
+  overflowRecord.getJSONObject("binding").put("pluginId","com.example.synthetic");
   String overflow=overflowRecord.toString();
   java.nio.file.Files.write(new File(directory,"syntax-install-transaction-"+overflowId+".json").toPath(),
           overflow.getBytes(StandardCharsets.UTF_8));
