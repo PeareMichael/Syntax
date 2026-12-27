@@ -85,5 +85,26 @@ public class PluginInstallTransactionJournalTest {
   assertTrue(PluginHostAdmissionDecision.evaluate(consented,s,c,true,supported("1"),API,CAT).isEligible());
   assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,j.get(t.id).state);
  }
+ @Test public void linkedJournalFailsClosedWithoutReadingTarget()throws Exception{
+  File d=temporary.newFolder("linked-journal");PluginPackageStagingStore.StagedPackage s=stage(d);
+  PluginInstallTransactionJournal j=journal(d);PluginInstallTransactionJournal.Transaction t=j.create(binding(s));
+  File dir=new File(d,"transactions");
+  File record=new File(dir,"syntax-install-transaction-"+t.id+".json");
+  File target=new File(dir,"outside-record.json");
+  java.nio.file.Files.move(record.toPath(),target.toPath());
+  java.nio.file.Files.createSymbolicLink(record.toPath(),target.toPath());
+  try{journal(d).get(t.id);fail("Expected linked journal rejection");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("unavailable"));}
+ }
+ @Test public void oversizedJournalFailsClosedWithBoundedRead()throws Exception{
+  File d=temporary.newFolder("oversized-journal");PluginPackageStagingStore.StagedPackage s=stage(d);
+  PluginInstallTransactionJournal j=journal(d);PluginInstallTransactionJournal.Transaction t=j.create(binding(s));
+  File record=new File(new File(d,"transactions"),"syntax-install-transaction-"+t.id+".json");
+  byte[] oversized=new byte[16385];Arrays.fill(oversized,(byte)' ');
+  java.nio.file.Files.write(record.toPath(),oversized);
+  try{journal(d).get(t.id);fail("Expected oversized journal rejection");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("size limit"));}
+ }
+
  private static String repeat(char c,int n){char[] a=new char[n];Arrays.fill(a,c);return new String(a);}
 }

@@ -5,6 +5,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.*;
 import java.nio.channels.*;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
@@ -47,11 +48,27 @@ public final class PluginInstallTransactionJournal {
  private Transaction change(String id,State from,State to)throws IOException{validId(id);synchronized(JVM_LOCK){return locked(()->{Transaction t=read(id);if(t.state!=from)throw transition(t.state,to);Transaction n=new Transaction(id,t.binding,to,System.currentTimeMillis());write(n);return n;});}}
  private static IOException transition(State a,State b){return new IOException("Invalid transaction transition: "+a+" -> "+b);}
  private Transaction read(String id)throws IOException{
-  File f=file(id);if(Files.isSymbolicLink(f.toPath())||!Files.isRegularFile(f.toPath(),LinkOption.NOFOLLOW_LINKS)||f.length()>16384)throw new IOException("Transaction journal unavailable or invalid");
-  try{JSONObject j=new JSONObject(new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8));if(!"SYNTAX-INSTALL-TX-1".equals(j.getString("schema"))||!id.equals(j.getString("id")))throw new IOException("Transaction journal identity mismatch");
-   JSONObject b=j.getJSONObject("binding");JSONArray a=b.getJSONArray("requestedCapabilities");List<String> caps=new ArrayList<>();for(int i=0;i<a.length();i++)caps.add(a.getString(i));
-   Binding binding=new Binding(b.getString("stagingId"),b.getString("sha256"),b.getLong("sizeBytes"),b.getString("pluginId"),b.getString("publisherId"),b.getString("version"),b.getString("hostApiVersion"),b.getString("catalogueVersion"),caps);
-   State state=State.valueOf(j.getString("state"));long time=j.getLong("updatedAt");if(time<=0)throw new IOException("Transaction timestamp invalid");return new Transaction(id,binding,state,time);
+  File f=file(id);
+  if(Files.isSymbolicLink(f.toPath())||!Files.isRegularFile(f.toPath(),LinkOption.NOFOLLOW_LINKS))
+   throw new IOException("Transaction journal unavailable or invalid");
+  try(FileChannel channel=FileChannel.open(f.toPath(),StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS)){
+   ByteBuffer bytes=ByteBuffer.allocate(16385);
+   while(channel.read(bytes)!=-1){
+    if(bytes.position()>16384)throw new IOException("Transaction journal size limit exceeded");
+   }
+   if(bytes.position()==0)throw new IOException("Transaction journal is empty");
+   byte[] content=Arrays.copyOf(bytes.array(),bytes.position());
+   JSONObject j=new JSONObject(new String(content,StandardCharsets.UTF_8));
+   if(!"SYNTAX-INSTALL-TX-1".equals(j.getString("schema"))||!id.equals(j.getString("id")))
+    throw new IOException("Transaction journal identity mismatch");
+   JSONObject b=j.getJSONObject("binding");JSONArray a=b.getJSONArray("requestedCapabilities");
+   List<String> caps=new ArrayList<>();for(int i=0;i<a.length();i++)caps.add(a.getString(i));
+   Binding binding=new Binding(b.getString("stagingId"),b.getString("sha256"),b.getLong("sizeBytes"),
+    b.getString("pluginId"),b.getString("publisherId"),b.getString("version"),
+    b.getString("hostApiVersion"),b.getString("catalogueVersion"),caps);
+   State state=State.valueOf(j.getString("state"));long time=j.getLong("updatedAt");
+   if(time<=0)throw new IOException("Transaction timestamp invalid");
+   return new Transaction(id,binding,state,time);
   }catch(JSONException|IllegalArgumentException e){throw new IOException("Transaction journal corrupt",e);}
  }
  private void write(Transaction t)throws IOException{

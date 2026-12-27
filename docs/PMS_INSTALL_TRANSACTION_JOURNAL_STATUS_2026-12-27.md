@@ -8,7 +8,8 @@ This increment adds a durable, journal-only package review state machine and a s
 - Each record is bounded (16 KiB), versioned (`SYNTAX-INSTALL-TX-1`), UUID-addressed and stored in the caller-supplied private directory.
 - Binding includes staging ID, SHA-256, size, plugin ID, publisher ID, version, host API version, capability catalogue version and a sorted unique requested-capability set.
 - Writes use owner-only temporary files, file-descriptor sync, atomic replacement, owner-only final permissions and parent-directory sync. A no-follow OS file lock serializes cross-process access.
-- Recovery reopens and validates the exact record and binding; malformed, linked, oversized, unknown-schema or identity-mismatched records fail closed.
+- Recovery opens records with `NOFOLLOW_LINKS` (not merely a prior link check) and reads through a fixed 16 KiB + 1 byte buffer. This closes the symlink check/open race and prevents a concurrently enlarged record from causing an unbounded allocation. Malformed, linked, oversized, unknown-schema or identity-mismatched records fail closed.
+- Regression tests cover linked journal rejection and oversized-record rejection in addition to corrupt-record handling.
 - Allowed journal transitions: STAGED -> PREFLIGHTED -> CONSENTED -> ADMISSION_REVIEW_PENDING. A journal-only rollback path permits STAGED/PREFLIGHTED/CONSENTED/ADMISSION_REVIEW_PENDING -> ROLLBACK_PENDING -> ROLLED_BACK.
 - Repeated rollback requests are idempotent. A restart can read ROLLBACK_PENDING and resume the journal-only completion. No staged bytes are removed by rollback.
 
