@@ -26,8 +26,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * The entry source remains untrusted and executes only inside the isolated process.
  */
 public final class AndroidXPluginRuntime implements AutoCloseable {
-    public static final long MAX_HEAP_BYTES = 32L * 1024L * 1024L;
-    public static final int MAX_ENTRY_BYTES = 256 * 1024;
+    public static final long MAX_HEAP_BYTES = PluginRuntimeResourcePolicy.MAX_HEAP_BYTES;
+    public static final int MAX_ENTRY_BYTES = PluginRuntimeResourcePolicy.MAX_ENTRY_BYTES;
     private static final String PORT_NAME = "syntaxPluginHostV1";
     private static volatile AndroidXPluginRuntime activeRuntime;
     private static final java.util.Set<String> STOP_REQUESTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -78,13 +78,13 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             throw new IllegalArgumentException("Missing or mismatched verified runtime inputs");
         String verifiedEntrySource=verifiedEntrypoint.sourceForRuntime();
         byte[] source=verifiedEntrySource.getBytes(StandardCharsets.UTF_8);
-        if(source.length==0||source.length>MAX_ENTRY_BYTES)throw new IllegalArgumentException("Plugin entrypoint size limit");
+        if(!PluginRuntimeResourcePolicy.isValidEntryLength(source.length))throw new IllegalArgumentException("Plugin entrypoint size limit");
         if(!JavaScriptSandbox.isSupported())throw new IllegalStateException("Isolated JavaScript runtime unsupported");
         JavaScriptSandbox sandbox=null;JavaScriptIsolate isolate=null;MessagePort port=null;
         AtomicReference<AndroidXPluginRuntime> runtimeRef=new AtomicReference<>();
         AtomicBoolean callbackOverflow=new AtomicBoolean(false);
         ExecutorService callbacks=new ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,
-                new ArrayBlockingQueue<>(32),task->{
+                new ArrayBlockingQueue<>(PluginRuntimeResourcePolicy.MAX_CALLBACK_QUEUE),task->{
                     Thread thread=new Thread(task,"syntax-plugin-runtime-callback");
                     thread.setDaemon(true);return thread;
                 },(task,executor)->{
@@ -94,7 +94,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
                 });
         try{
             sandbox=JavaScriptSandbox.createConnectedInstanceAsync(context.getApplicationContext())
-                    .get(15,TimeUnit.SECONDS);
+                    .get(PluginRuntimeResourcePolicy.SANDBOX_CONNECT_TIMEOUT_MS,TimeUnit.MILLISECONDS);
             java.util.Set<String> features=new java.util.HashSet<>();
             for(String feature:new String[]{JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,
                     JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,
@@ -122,7 +122,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             isolate.addOnTerminatedCallback(runtime.callbacks,termination->runtime.failClosed());
             // Promise-return support is mandatory: this waits until getNamedPort and its
             // onmessage handler are installed before any plugin entrypoint is evaluated.
-            isolate.evaluateJavaScriptAsync(BOOTSTRAP).get(5,TimeUnit.SECONDS);
+            isolate.evaluateJavaScriptAsync(BOOTSTRAP).get(PluginRuntimeResourcePolicy.BOOTSTRAP_TIMEOUT_MS,TimeUnit.MILLISECONDS);
             if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
                 throw new IllegalStateException("Plugin session closed during startup");
             // Recheck package bytes and current publisher trust immediately before execution.
@@ -131,7 +131,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             runtime.lifecycleStarted=true;
             if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
                 throw new IllegalStateException("Plugin start cancelled before entrypoint evaluation");
-            isolate.evaluateJavaScriptAsync(verifiedEntrySource).get(10,TimeUnit.SECONDS);
+            isolate.evaluateJavaScriptAsync(verifiedEntrySource).get(PluginRuntimeResourcePolicy.ENTRYPOINT_TIMEOUT_MS,TimeUnit.MILLISECONDS);
             if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
                 throw new IllegalStateException("Plugin session closed during startup");
             return runtime;

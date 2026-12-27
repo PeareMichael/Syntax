@@ -50,6 +50,28 @@ public final class PluginProtocolJsonTest {
         try { PluginProtocolJson.encodeEvent("lifecycle.unknown",params); fail(); }
         catch(IllegalArgumentException expected) {}
     }
+    @Test public void rejectsNestingBeyondTheProtocolDepthLimit() {
+        StringBuilder value = new StringBuilder();
+        for (int i = 0; i < 18; i++) value.append("{\"x\":");
+        value.append("0");
+        for (int i = 0; i < 18; i++) value.append("}");
+        reject("{\"protocol\":\"syntax.plugin/1\",\"type\":\"request\","
+                + "\"id\":\"r-depth\",\"method\":\"storage.put\","
+                + "\"params\":{\"key\":\"x\",\"value\":" + value + "}}");
+    }
+
+    @Test public void rejectsArraysBeyondTheProtocolMemberLimit() {
+        StringBuilder values = new StringBuilder("[");
+        for (int i = 0; i < 257; i++) {
+            if (i > 0) values.append(',');
+            values.append('0');
+        }
+        values.append(']');
+        reject("{\"protocol\":\"syntax.plugin/1\",\"type\":\"request\","
+                + "\"id\":\"r-array\",\"method\":\"storage.put\","
+                + "\"params\":{\"key\":\"x\",\"value\":" + values + "}}");
+    }
+
     private static void reject(String value) {
         try { PluginProtocolJson.parseRequest(value.getBytes(StandardCharsets.UTF_8)); fail("accepted invalid request"); }
         catch(IllegalArgumentException expected) {}

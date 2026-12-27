@@ -1,0 +1,72 @@
+# SYNTAX PMS isolated-runtime device acceptance plan
+
+Status: **prepared, not executed**. This plan does not build, sign, install, publish or deploy an APK. It does not authorise execution of any plugin.
+
+## Fixed candidate and guardrails
+
+- App package: `com.pearemichael.syntax`
+- Candidate: `0.2.4`, versionCode `6`
+- Plugin protocol contract: `0.1.0-draft`
+- Runtime: AndroidX JavaScriptEngine isolated process; require heap limit, isolate termination, message ports and promise-return support.
+- Fixed host ceilings: 32 MiB isolate heap; 256 KiB plugin entrypoint; 32 queued host callbacks; 64 KiB protocol messages; 16 JSON nesting levels; 256 JSON members; 15 s sandbox connection, 5 s bootstrap and 10 s entrypoint evaluation deadlines.
+- Only one active plugin runtime is admitted by the host.
+- **Never execute a plugin without a separate, explicit user authorisation for that exact plugin.** Enablement, permission grants, app launch, PMS navigation and test preparation are not Run authorisation.
+- Use a synthetic, non-production test plugin with no personal-data capabilities. Do not use personal health, browsing, location, contacts, camera or microphone data in hostile fixtures.
+
+## Pre-device evidence gate
+
+- [ ] Confirm the candidate's package/version and signing identity from an already approved install source. Do not generate or replace signing keys.
+- [ ] Record device model, Android/API level, WebView provider/version and AndroidX JavaScriptEngine support.
+- [ ] Verify all four required sandbox features are available. If any is missing, runtime admission must fail closed.
+- [ ] Confirm the PMS displays the current plugin version and a separate Run once confirmation.
+- [ ] Confirm no plugin is active before starting any test.
+- [ ] Confirm the toolbar remains unchanged.
+
+## Runtime and resource-limit matrix
+
+| ID | Test | Expected result |
+|---|---|---|
+| RT-01 | Sandbox feature unavailable | Plugin start refused; no fallback to in-process JavaScript. |
+| RT-02 | Empty entrypoint | Rejected before sandbox evaluation. |
+| RT-03 | Entrypoint at 256 KiB | Size gate accepts the boundary; continue only with an authorised test fixture. |
+| RT-04 | Entrypoint above 256 KiB | Rejected before sandbox evaluation. |
+| RT-05 | Heap pressure beyond 32 MiB | Isolate terminates or runtime fails closed; host process remains responsive. |
+| RT-06 | Entrypoint evaluation exceeds 10 s | Startup fails closed and isolate resources are closed. |
+| RT-07 | Bootstrap exceeds 5 s | Startup fails closed; plugin entrypoint is not evaluated. |
+| RT-08 | Sandbox connection exceeds 15 s | Startup fails closed; no plugin entrypoint is evaluated. |
+| RT-09 | More than 32 queued callbacks | Runtime fails closed; callback work is not allowed to grow without bound. |
+| RT-10 | Protocol payload exceeds 64 KiB, invalid UTF-8, duplicate keys, depth or member bounds | Request is rejected; malformed protocol input fails closed. |
+| RT-11 | Host operation exceeds its 10 s deadline | Session is cancelled and runtime is stopped. |
+| RT-12 | Repeated request IDs, excessive in-flight requests or session limits | Broker returns bounded resource/protocol errors; no capability bypass. |
+
+## Explicit Run and lifecycle matrix
+
+Each row that requires plugin execution needs its own explicit user approval for the named test plugin. Do not reuse an earlier approval.
+
+| ID | Test | Expected result |
+|---|---|---|
+| PMS-01 | Enable plugin without pressing Run | No plugin code executes. |
+| PMS-02 | Open/reopen PMS or relaunch SYNTAX | No automatic plugin execution. |
+| PMS-03 | Open Run once confirmation and cancel | No approval is issued and no code executes. |
+| PMS-04 | Confirm Run once for the named test plugin | One approval is consumed for the exact plugin/version. |
+| PMS-05 | Attempt a second start with the consumed approval | Rejected; a new direct confirmation is required. |
+| PMS-06 | Attempt with expired approval or changed plugin version | Rejected. |
+| PMS-07 | Background/close PMS during a run | Session is revoked and runtime stops. |
+| PMS-08 | Disable plugin during startup or execution | Startup is cancelled or active runtime stops before metadata transition. |
+| PMS-09 | Revoke or explicitly deny a granted capability | Denial is persisted, session is revoked and runtime stops. |
+| PMS-10 | Remove plugin during startup or execution | Runtime stops before permissions and metadata are removed. |
+| PMS-11 | Force-stop the app or simulate process death | No active runtime is treated as surviving; a fresh explicit Run is required. |
+
+## Device evidence to capture
+
+- [ ] Device model, Android release/API, WebView provider/version and runtime feature support.
+- [ ] App package/version/versionCode and signing-certificate fingerprint (read-only inspection).
+- [ ] Test case ID, timestamp, outcome and exact runtime/host log excerpt.
+- [ ] Confirmation that the app UI remains responsive during resource pressure.
+- [ ] Confirmation that no personal data, plugin source secrets or signing material appear in logs.
+- [ ] Confirmation that the approved browser toolbar is visually unchanged.
+- [ ] Record every failure and repeatability result; do not mark a test passed without direct device evidence.
+
+## Current acceptance boundary
+
+The repository's JVM tests and instrumentation-source compilation are CI evidence only. They do not prove that the sandbox starts or enforces these limits on a physical device. Physical-device acceptance remains **pending** until an approved candidate is installed through the separately authorised process and the user separately authorises any individual test-plugin execution.
