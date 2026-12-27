@@ -36,7 +36,12 @@ public final class PluginPublisherKeyFingerprint {
         } catch (Exception invalid) {
             throw new IllegalArgumentException("Invalid Ed25519 public key encoding", invalid);
         }
-        if (!"Ed25519".equalsIgnoreCase(publicKey.getAlgorithm())) {
+        // Some JCA providers expose a key parsed by the Ed25519 KeyFactory with the
+        // generic algorithm label "EdDSA". The requested factory and successful SPKI
+        // parsing establish the Ed25519 key profile; accept both standard labels.
+        String algorithm = publicKey.getAlgorithm();
+        if (!"Ed25519".equalsIgnoreCase(algorithm)
+                && !"EdDSA".equalsIgnoreCase(algorithm)) {
             throw new IllegalArgumentException("Public key must use Ed25519");
         }
 
