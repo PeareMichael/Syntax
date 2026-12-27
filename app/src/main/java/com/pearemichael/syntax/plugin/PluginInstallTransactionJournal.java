@@ -17,7 +17,7 @@ public final class PluginInstallTransactionJournal {
   public final long sizeBytes; public final List<String> requestedCapabilities;
   public Binding(String sid,String hash,long size,String plugin,String publisher,String ver,String api,String catalog,List<String> caps){
    if(sid==null||!sid.matches("[a-f0-9-]{36}\\.zip")||hash==null||!hash.matches("[a-f0-9]{64}")||size<=0||size>PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES||!identity(plugin)||!identity(publisher)||!version(ver)||!version(api)||!version(catalog)||caps==null||caps.size()>32)throw new IllegalArgumentException("Invalid transaction binding");
-   List<String> copy=new ArrayList<>(); for(String c:caps){if(c==null||!c.matches("[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*)+")||copy.contains(c))throw new IllegalArgumentException("Invalid transaction capability");copy.add(c);} Collections.sort(copy);
+   List<String> copy=new ArrayList<>(); for(String c:caps){if(c==null||!c.matches("[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*)+@[0-9]+")||copy.contains(c))throw new IllegalArgumentException("Invalid transaction capability");copy.add(c);} Collections.sort(copy);
    stagingId=sid;sha256=hash;sizeBytes=size;pluginId=plugin;publisherId=publisher;version=ver;hostApiVersion=api;catalogueVersion=catalog;requestedCapabilities=Collections.unmodifiableList(copy);
   }
  }
