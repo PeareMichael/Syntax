@@ -275,4 +275,38 @@ public class PluginInstallReviewCoordinatorTest {
         assertArrayEquals(original,java.nio.file.Files.readAllBytes(payload.toPath()));
         assertTrue(stagingRecord.isFile());
     }
+
+    @Test public void revokedConsentCannotAdvanceConsentedJournalDuringRetryOrRecovery() throws Exception {
+        File root=temporary.newFolder("revoked-consent-before-admission");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction preflighted=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,staged.sha256,1234L);
+        new PluginInstallTransactionJournal(new File(root,"transactions"))
+                .recordConsent(preflighted.id,consents);
+        assertTrue(consents.revoke(ID,PUB,VER,staged.sha256));
+
+        try {
+            review.recordExplicitConsent(preflighted.id,staged,consents);
+            fail("Revoked exact-package consent must not advance to admission review");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("consent"));
+        }
+        try {
+            coordinator(root).reconcileInterruptedReview(staged.stagingId,store,consents);
+            fail("Recovery must not advance a journal after consent revocation");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("consent"));
+        }
+
+        assertEquals(PluginInstallTransactionJournal.State.CONSENTED,
+                coordinator(root).recoverReview(staged.stagingId,store).state);
+        assertFalse(consents.hasConsent(ID,PUB,VER,staged.sha256));
+        assertTrue("Revocation must not delete or alter staged package bytes",staged.isIntact());
+    }
 }
