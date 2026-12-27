@@ -29,7 +29,28 @@ public final class PluginInstallTransactionJournal {
  private interface Io<T>{T run()throws IOException;}
  private static final Object JVM_LOCK=new Object(); private static final String PREFIX="syntax-install-transaction-",LOCK=".syntax-install-transaction.lock"; private final File dir;
  public PluginInstallTransactionJournal(File privateDir){if(privateDir==null)throw new IllegalArgumentException("directory required");dir=privateDir;}
- public Transaction create(Binding b)throws IOException{if(b==null)throw new IllegalArgumentException("binding required");synchronized(JVM_LOCK){return locked(()->{String id=UUID.randomUUID().toString();Transaction t=new Transaction(id,b,State.STAGED,System.currentTimeMillis());write(t);return t;});}}
+ public Transaction create(Binding b)throws IOException{
+  if(b==null)throw new IllegalArgumentException("binding required");
+  synchronized(JVM_LOCK){return locked(()->{
+   File[] entries=dir.listFiles();
+   if(entries==null)throw new IOException("Cannot enumerate transaction journal");
+   if(entries.length>512)throw new IOException("Transaction journal record limit exceeded");
+   for(File entry:entries){
+    String name=entry.getName();
+    if(!name.startsWith(PREFIX)||!name.endsWith(".json"))continue;
+    String existingId=name.substring(PREFIX.length(),name.length()-5);
+    if(!existingId.matches("[a-f0-9-]{36}"))
+     throw new IOException("Invalid transaction journal filename");
+    Transaction existing=read(existingId);
+    if(existing.binding.stagingId.equals(b.stagingId))
+     throw new IOException("Staged package already has a transaction journal");
+   }
+   String id=UUID.randomUUID().toString();
+   Transaction t=new Transaction(id,b,State.STAGED,System.currentTimeMillis());
+   write(t);
+   return t;
+  });}
+ }
  public Transaction get(String id)throws IOException{validId(id);synchronized(JVM_LOCK){return locked(()->read(id));}}
 
  /** Finds the unique durable transaction bound to one staged package after process restart. */
