@@ -582,3 +582,16 @@ Validation on exact head `e21eaa0f782919aca5f23d47407376464daa9dac`:
 - Earlier exact-head runs on prior commits were cancelled by newer pushes and are not acceptance evidence for this head.
 - Physical-device validation, actual UI presenter integration, concrete health-summary provider integration, runtime host startup from the PMS screen, and full install/enable/execute/revoke/uninstall acceptance remain open.
 - No APK build/signing, physical-device run, merge, publication or deployment.
+
+## Follow-up correction — protocol-v1 response alignment and CI repair
+
+Latest source checkpoint: `b149f01858fd3db747a457f8eb3deb95e035f9af` (branch head read back). The earlier JVM run #52145046517 failed at Java compilation because the newly added response validator lacked its final default `return false`. This was fixed in `b149f01858fd3db747a457f8eb3deb95e035f9af`; the exact-head rerun is #52145195977 and was queued when this note was written.
+
+A protocol review against `docs/contracts/PLUGIN_PROTOCOL.md` and the shared fixtures found two response-shape mismatches in the first implementation. They are corrected:
+- Panel result now follows `{panelId,presentation:"accepted"}`.
+- Health summary now follows the fixed `schemaVersion/checkedAt/overallStatus/subsystems` structure with enumerated IDs/statuses, not an invented aggregate object.
+- Storage values are converted from org.json structures into bounded Java JSON values before broker responses; the per-value serialized ceiling and 512-key ceiling are enforced in addition to the 256 KiB store quota.
+- Broker rejects any unsupported method result shape.
+- Broker test fixture now asserts the exact panel result contract.
+
+Contract validation #52145195943 on the same head was running at record time. Do not treat the preceding JVM failure or earlier cancelled runs as passing evidence. Final acceptance waits for #52145195977 (JVM tests, instrumentation-source compilation and report artifact) to complete successfully.
