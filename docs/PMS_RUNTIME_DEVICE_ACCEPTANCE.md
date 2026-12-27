@@ -40,6 +40,7 @@ Status: **prepared, not executed**. This plan does not build, sign, install, pub
 | RT-12 | Repeated request IDs, excessive in-flight requests or session limits | Broker returns bounded resource/protocol errors; no capability bypass. |
 | RT-13 | Permission is revoked while a cooperative host operation is in flight | The next authorization/cancellation poll stops the handler; broker returns a cancellation error and no successful result is delivered. |
 | RT-14 | Host closes the plugin session while a cooperative host operation is in flight | Session closure is observed by the handler; broker returns a cancellation error and no successful result is delivered. |
+| RT-15 | Close a session while its cooperative handler is still draining, then attempt a replacement session at the 128-session ceiling | The draining session retains its admission slot; replacement is rejected with `RESOURCE_LIMIT`; after the handler exits the slot is reclaimed and replacement admission succeeds. |
 
 ## Explicit Run and lifecycle matrix
 
