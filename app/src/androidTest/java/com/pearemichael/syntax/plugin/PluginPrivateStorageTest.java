@@ -99,4 +99,25 @@ public final class PluginPrivateStorageTest {
         assertNull(reopened.get(pluginA, "nullable").get("value"));
     }
 
+    @Test public void staleTemporarySymlinkIsRemovedWithoutFollowingItsTarget() throws Exception {
+        File root = new File(context.getFilesDir(), "plugin-private-data");
+        assertTrue(root.exists() || root.mkdirs());
+        File temporary = new File(root, pluginA + ".tmp");
+        File outsideTarget = new File(context.getCacheDir(),
+                "plugin-storage-symlink-target-" + UUID.randomUUID());
+        byte[] sentinel = "must-remain-unchanged".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        java.nio.file.Files.write(outsideTarget.toPath(), sentinel);
+        try {
+            java.nio.file.Files.createSymbolicLink(temporary.toPath(), outsideTarget.toPath());
+            storage.put(pluginA, "safe", "value");
+
+            assertArrayEquals(sentinel, java.nio.file.Files.readAllBytes(outsideTarget.toPath()));
+            assertEquals("value", storage.get(pluginA, "safe").get("value"));
+            assertFalse(java.nio.file.Files.isSymbolicLink(temporary.toPath()));
+        } finally {
+            java.nio.file.Files.deleteIfExists(temporary.toPath());
+            java.nio.file.Files.deleteIfExists(outsideTarget.toPath());
+        }
+    }
+
 }
