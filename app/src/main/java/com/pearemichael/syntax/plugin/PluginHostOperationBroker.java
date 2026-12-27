@@ -276,7 +276,7 @@ public final class PluginHostOperationBroker {
             }
             return !ids.isEmpty()&&ids.size()<=5;
         }
-
+        return false;
     }
 
     private static boolean validParams(String method, Map<String, Object> params) {
