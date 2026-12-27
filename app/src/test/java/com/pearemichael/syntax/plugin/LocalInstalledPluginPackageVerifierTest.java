@@ -136,7 +136,7 @@ public final class LocalInstalledPluginPackageVerifierTest {
 
     @Test public void duplicateMatchingInstalledPackagesFailClosed() throws Exception {
         Fixture fixture = new Fixture(temporary.newFolder());
-        File duplicate = new File(fixture.directory, fixture.archive.getName().replace(".zip", "-copy.zip"));
+        File duplicate = new File(fixture.directory, PLUGIN + "-" + VERSION + "-" + repeat('f', 64) + ".zip");
         Files.copy(fixture.archive.toPath(), duplicate.toPath());
         assertFalse(fixture.verifier.verifyInstalledPackageAndCurrentPublisherTrust(fixture.record));
     }
@@ -162,6 +162,9 @@ public final class LocalInstalledPluginPackageVerifierTest {
         StringBuilder out = new StringBuilder();
         for (byte value : digest) out.append(String.format("%02x", value & 255));
         return out.toString();
+    }
+    private static String repeat(char value, int count) {
+        char[] chars = new char[count]; java.util.Arrays.fill(chars, value); return new String(chars);
     }
     private static void ownerOnly(File file, boolean directory) {
         assertTrue(file.setReadable(false, false));
