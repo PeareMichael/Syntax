@@ -56,3 +56,14 @@ Continue the host PMS critical path with a reviewed publisher-trust enrollment/r
 - The exact-head suite includes all 5 publisher trust-store tests and all 3 `PluginPublisherKeyFingerprintTest` cases. Fingerprint determinism, distinct-key separation and malformed/non-Ed25519 rejection are now validated on this exact source head.
 - Plugin contract validation workflow #416 [52055889926](https://github.com/PeareMichael/Syntax/actions/runs/52055889926): **SUCCESS**. Android instrumentation test sources compiled; instrumentation tests were not executed.
 - The publisher identity/trust-anchor and rotation-overlap decisions remain unapproved. The trust store remains deny-by-default; no real publisher key was enrolled, rotated, restored or revoked. No enrollment UI, package admission, installation, capability grant, APK build/sign, emulator/device test, merge or release occurred.
+
+
+## Newer exact-head trust/fingerprint regression verification — 27 December 2026
+
+- Exact Device 1 branch head: `2bfcae8b868a7e957a273a087fb6bc16705633de`.
+- Android JVM workflow #876 [52056152768](https://github.com/PeareMichael/Syntax/actions/runs/52056152768): **SUCCESS**. Inspected JUnit artifact `17954711213`: **216 tests, 0 failures, 0 errors, 0 skipped** across 15 XML suites.
+- All five publisher trust-store tests and all three publisher fingerprint tests passed on this exact head.
+- Plugin contract validation workflow #418 [52056152760](https://github.com/PeareMichael/Syntax/actions/runs/52056152760): **SUCCESS** on the same head.
+- Android instrumentation test sources compiled; instrumentation tests were not executed. Publisher identity/trust-anchor and rotation-overlap decisions remain unapproved. Trust remains deny-by-default; no real publisher key was enrolled, rotated, restored or revoked.
+- No enrollment UI, package admission, installation, capability grant, APK build/sign, emulator/device test, production contract migration, merge or release occurred.
+- This 216-test exact-head report supersedes the preceding 215-test evidence for commit `4ed98415b91c8c0e54d3c867eb1e59ed1f165f81`.
