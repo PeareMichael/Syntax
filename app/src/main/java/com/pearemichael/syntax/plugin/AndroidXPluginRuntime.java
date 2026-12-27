@@ -69,6 +69,8 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             PluginHostOperationBroker broker,VerifiedPluginEntrypoint verifiedEntrypoint) throws Exception {
         if(activeRuntime!=null)
             throw new IllegalStateException("Only one active plugin runtime is permitted");
+        if(authenticatedSession!=null&&STOP_REQUESTS.contains(authenticatedSession.pluginId))
+            throw new java.util.concurrent.CancellationException("Plugin start was cancelled by a host lifecycle action");
         if(context==null||enforcer==null||authenticatedSession==null||authenticatedSession.isClosed()
                 ||broker==null||verifiedEntrypoint==null
                 ||!authenticatedSession.isBoundTo(verifiedEntrypoint.pluginId,verifiedEntrypoint.version)
@@ -115,6 +117,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
                     authenticatedSession,broker,callbacks);
             holder[0]=runtime;
             runtimeRef.set(runtime);
+            activeRuntime=runtime;
             if(callbackOverflow.get())throw new IllegalStateException("Runtime callback queue overflowed");
             isolate.addOnTerminatedCallback(runtime.callbacks,termination->runtime.failClosed());
             // Promise-return support is mandatory: this waits until getNamedPort and its
