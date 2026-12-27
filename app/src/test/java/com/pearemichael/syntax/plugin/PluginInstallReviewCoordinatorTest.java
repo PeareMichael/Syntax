@@ -117,6 +117,54 @@ public class PluginInstallReviewCoordinatorTest {
         assertFalse(coordinator(root).cleanupRolledBackReview(staged.stagingId,store));
     }
 
+    @Test public void failedReviewSetupRollsBackExistingJournalBeforeDeletingPayload() throws Exception {
+        File root=temporary.newFolder("failed-review-setup-cleanup");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+
+        assertTrue(review.rollbackAndCleanupReviewIfPresent(staged,store));
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
+        assertFalse(new File(new File(root,"staged"),staged.stagingId).exists());
+        assertFalse(new File(new File(root,"staged"),staged.stagingId+".record").exists());
+    }
+
+    @Test public void failedReviewSetupDeletesOnlyUnjournalledStoreIssuedStage() throws Exception {
+        File root=temporary.newFolder("failed-review-without-journal");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+
+        assertTrue(coordinator(root).rollbackAndCleanupReviewIfPresent(staged,store));
+        assertFalse(new File(new File(root,"staged"),staged.stagingId).exists());
+        assertFalse(new File(new File(root,"staged"),staged.stagingId+".record").exists());
+    }
+
+    @Test public void failedReviewSetupPreservesPayloadWhenJournalIsCorrupt() throws Exception {
+        File root=temporary.newFolder("failed-review-corrupt-journal");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        File journalFile=new File(new File(root,"transactions"),
+                "syntax-install-transaction-"+tx.id+".json");
+        java.nio.file.Files.write(journalFile.toPath(),"{broken".getBytes(StandardCharsets.UTF_8));
+
+        try {
+            review.rollbackAndCleanupReviewIfPresent(staged,store);
+            fail("Corrupt journal must not authorize staged payload deletion");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("corrupt"));
+        }
+        assertTrue(staged.isIntact());
+        assertTrue(journalFile.isFile());
+    }
+
     @Test public void rollbackCleanupRepairsCrashBetweenPayloadAndRecordDeletion() throws Exception {
         File root=temporary.newFolder("rollback-partial-cleanup");
         PluginPackageStagingStore store=staging(root);
