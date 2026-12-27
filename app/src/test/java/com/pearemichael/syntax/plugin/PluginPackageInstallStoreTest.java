@@ -91,4 +91,24 @@ public class PluginPackageInstallStoreTest {
             assertTrue(expected.getMessage().contains("digest"));
         }
     }
+
+    @Test public void coordinatorRequiresSeparateExplicitHostConfirmation() throws Exception {
+        File root = temporary.newFolder("explicit-host-decision");
+        PluginRepository repository = new PluginRepository() {
+            @Override public void put(PluginRecord record) { }
+            @Override public PluginRecord get(String id) { return null; }
+            @Override public java.util.List<PluginRecord> list() { return java.util.Collections.emptyList(); }
+            @Override public boolean remove(String id) { return false; }
+        };
+        PluginPackageInstallCoordinator coordinator = new PluginPackageInstallCoordinator(
+                new File(root, "installed"), new File(root, "transactions"), repository);
+        try {
+            coordinator.installDisabled(null, null, null, null, null, null, null,
+                    null, null, false);
+            fail("Package consent alone must not authorize host installation");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("explicit host installation confirmation"));
+        }
+        assertFalse(new File(root, "installed").exists());
+    }
 }
