@@ -503,6 +503,30 @@ public class PluginInstallReviewCoordinatorTest {
         assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,coordinator.recoverReview(staged.stagingId,staging(root)).state);
     }
 
+    @Test public void userConfirmedCancellationAfterRestartRollsBackAndRemovesExactStagedPackage() throws Exception {
+        File root=temporary.newFolder("cancel-persisted-review");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,staged.sha256,1234L);
+        review.recordExplicitConsent(tx.id,staged,consents);
+        assertTrue(staged.isIntact());
+
+        boolean removed=coordinator(root).cancelReviewByTransactionId(tx.id,store);
+
+        assertTrue(removed);
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
+        assertFalse(staged.fileForHostInstaller().exists());
+        assertFalse(new File(new File(root,"staged"),staged.stagingId+".record").exists());
+        assertFalse(consents.hasConsent(ID,PUB,VER,staged.sha256));
+    }
+
     @Test public void cancellationClosesReviewWithoutAdmissionOrCapabilityGrant() throws Exception {
         File root=temporary.newFolder("cancel");
         PluginPackageStagingStore.StagedPackage staged=stage(root);
