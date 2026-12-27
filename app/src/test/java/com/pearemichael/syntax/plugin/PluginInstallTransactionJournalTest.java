@@ -83,7 +83,7 @@ public class PluginInstallTransactionJournalTest {
   assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,supported("1"),API,"9.9.9").isEligible());
   assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,supported("2"),API,CAT).isEligible());
   assertTrue(PluginHostAdmissionDecision.evaluate(consented,s,c,true,supported("1"),API,CAT).isEligible());
-  assertEquals(PluginInstallTransactionJournal.State.CONSENTED,j.get(t.id).state);
+  assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,j.get(t.id).state);
  }
  private static String repeat(char c,int n){char[] a=new char[n];Arrays.fill(a,c);return new String(a);}
 }
