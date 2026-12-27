@@ -34,7 +34,8 @@ public final class PluginInstallConsentConfirmation {
         }
         if (!descriptor.sha256.equals(staged.sha256)
                 || descriptor.sizeBytes != staged.sizeBytes
-                || !descriptor.pluginId.matches("[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*){2,}")) {
+                || !descriptor.pluginId.matches("[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*){2,}")
+                || !publisherId.matches("[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*){2,}")) {
             callback.onConsentFailed("Package identity does not match staged bytes");
             return;
         }
