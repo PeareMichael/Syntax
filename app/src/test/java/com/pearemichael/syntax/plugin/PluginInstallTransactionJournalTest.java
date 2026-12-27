@@ -40,6 +40,26 @@ public class PluginInstallTransactionJournalTest {
   assertEquals(original.id,journal(d).findByStagingId(s.stagingId).id);
   assertEquals(PluginInstallTransactionJournal.State.STAGED,journal(d).get(original.id).state);
  }
+ @Test public void listTransactionsRejectsLegacyDuplicateActivePackageIdentitiesBeforeRecovery()throws Exception{
+  File d=temporary.newFolder("legacy-duplicate-active-package");
+  PluginPackageStagingStore.StagedPackage original=stage(d);
+  PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction tx=j.create(binding(original));
+  File directory=new File(d,"transactions");
+  File originalFile=new File(directory,"syntax-install-transaction-"+tx.id+".json");
+  String duplicateId="00000000-0000-0000-0000-000000000003";
+  org.json.JSONObject duplicate=new org.json.JSONObject(
+          new String(java.nio.file.Files.readAllBytes(originalFile.toPath()),StandardCharsets.UTF_8))
+          .put("id",duplicateId);
+  duplicate.getJSONObject("binding").put("stagingId",duplicateId+".zip");
+  java.nio.file.Files.write(new File(directory,"syntax-install-transaction-"+duplicateId+".json").toPath(),
+          duplicate.toString().getBytes(StandardCharsets.UTF_8));
+  try{j.listTransactions();fail("Startup recovery must reject duplicate active package identities");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("Multiple active transactions"));}
+  assertEquals(PluginInstallTransactionJournal.State.STAGED,j.get(tx.id).state);
+  assertEquals(PluginInstallTransactionJournal.State.STAGED,j.get(duplicateId).state);
+ }
+
  @Test public void createRejectsConcurrentReviewForSamePackageIdentityAcrossDifferentStagingIds()throws Exception{
   File d=temporary.newFolder("duplicate-active-package-identity");
   PluginPackageStagingStore.StagedPackage first=stage(d);
