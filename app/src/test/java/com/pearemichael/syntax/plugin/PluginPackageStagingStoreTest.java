@@ -143,6 +143,7 @@ public class PluginPackageStagingStoreTest {
         File privateDirectory = new File(temporary.getRoot(), "orphan-payload-stage");
         PluginPackageStagingStore first = new PluginPackageStagingStore(privateDirectory);
         PluginPackageStagingStore.StagedPackage original = first.stage(originalSource, descriptor(originalBytes));
+        bindToTransaction(original);
         File originalPayload = original.fileForHostInstaller();
         assertTrue(new File(privateDirectory, original.stagingId + ".record").delete());
 
@@ -166,6 +167,7 @@ public class PluginPackageStagingStoreTest {
         File privateDirectory = new File(temporary.getRoot(), "orphan-record-stage");
         PluginPackageStagingStore first = new PluginPackageStagingStore(privateDirectory);
         PluginPackageStagingStore.StagedPackage original = first.stage(originalSource, descriptor(originalBytes));
+        bindToTransaction(original);
         File originalPayload = original.fileForHostInstaller();
         File originalRecord = new File(privateDirectory, original.stagingId + ".record");
         assertTrue(originalPayload.delete());
@@ -263,6 +265,14 @@ public class PluginPackageStagingStoreTest {
             assertFalse("Unexpected staged payload: " + entry.getName(),
                     entry.getName().endsWith(".zip") || entry.getName().endsWith(".part"));
         }
+    }
+
+    private void bindToTransaction(PluginPackageStagingStore.StagedPackage staged) throws Exception {
+        PluginInstallTransactionJournal journal = new PluginInstallTransactionJournal(
+                new File(temporary.getRoot(), "transactions-" + staged.stagingId));
+        journal.create(new PluginInstallTransactionJournal.Binding(staged.stagingId,
+                staged.sha256, staged.sizeBytes, "com.example.plugin", "org.example.publisher",
+                "1.0.0", "1.0.0", "1.0.0", java.util.Collections.emptyList()));
     }
 
     private static PluginPackageDescriptor descriptor(byte[] bytes) throws Exception {
