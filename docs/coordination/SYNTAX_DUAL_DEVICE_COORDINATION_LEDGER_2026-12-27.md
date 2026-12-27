@@ -458,3 +458,15 @@ The owner inspected the browser toolbar and built-in Installer & Updates screen 
 - Device 1 remains the sole active developer; Device 2 remains read-only reference.
 
 **Status:** Disabled-package installation source path implemented but exact-head JVM/contract validation pending. Plugin execution/runtime, capability enforcement, uninstall and device acceptance remain open.
+## PERSONAL PMS UPDATE — EXACT-HEAD VALIDATION RESULT — 27 DECEMBER 2026
+
+- Tested source head: `4be704752907efb6412be3e16fc190ded5ba4f88`.
+- Android no-emulator JVM workflow #52137310016: **SUCCESS**; JVM unit-test task and Android instrumentation test-source compilation passed.
+- Plugin contract validation #52137310028: **SUCCESS** on the same exact source head.
+- Test-report artifact `17987286771` uploaded successfully.
+- Prior test attempt `52137072078` reported 227 tests / 1 failure because the new tamper test changed file size before digest verification. The fixture was corrected to same-length tampering; the latest exact-head run passed.
+- The source checkpoint includes private disabled-package storage, explicit host install confirmation, durable `INSTALLED_DISABLED` transaction state, startup reconciliation and the 0.2.4/code 6 candidate configuration.
+- The latest source-validation runs did not assemble or sign an APK, run emulator/instrumentation tests, publish a release, merge, deploy or install on the physical device.
+- Draft PR #27 remains open and unmerged. Follow-up documentation-only commit records the exact-head validation result.
+
+**Status:** Source/JVM and contract gates pass for the tested source head. Physical-device UI acceptance, updater end-to-end publication/install, plugin runtime execution, capability enforcement and uninstall remain open.
