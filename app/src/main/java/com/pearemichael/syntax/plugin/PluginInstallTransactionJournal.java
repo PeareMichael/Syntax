@@ -37,6 +37,7 @@ public final class PluginInstallTransactionJournal {
    if(entries.length>MAX_DIRECTORY_ENTRIES)throw new IOException("Transaction journal directory entry limit exceeded");
    int records=0;
    Set<String> existingStagingIds=new HashSet<>();
+   boolean activePackageIdentityExists=false;
    for(File entry:entries){
     String name=entry.getName();
     if(!name.startsWith(PREFIX)||!name.endsWith(".json"))continue;
