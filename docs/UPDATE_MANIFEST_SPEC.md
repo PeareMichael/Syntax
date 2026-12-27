@@ -5,7 +5,7 @@
 ## Current personal-use candidate
 
 - Package: `com.pearemichael.syntax`
-- Installed owner-device baseline: `0.2.4` / versionCode `6` (owner-reported).
+- Installed owner-device baseline: `0.2.4` / versionCode `6` (owner-reported; mirrored in the workflow as `INSTALLED_BASELINE_VERSION_CODE`).
 - Current preparation candidate: `0.2.5` / versionCode `7`.
 - Planned release tag: `v0.2.5`.
 - APK asset: `syntax.apk`.
