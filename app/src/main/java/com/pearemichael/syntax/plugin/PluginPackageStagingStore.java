@@ -38,6 +38,13 @@ public final class PluginPackageStagingStore {
 
         /** Package-private access for the future host-owned installer and same-package tests. */
         File fileForHostInstaller() { return file; }
+
+        /** Rechecks staged bytes immediately before a future consent or install action. */
+        public boolean isIntact() throws IOException {
+            return !Files.isSymbolicLink(file.toPath())
+                    && Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)
+                    && file.length() == sizeBytes && sha256(file).equals(sha256);
+        }
     }
 
     private static final Object LOCK = new Object();
@@ -208,6 +215,16 @@ public final class PluginPackageStagingStore {
                 && file.setExecutable(false, false)
                 && file.setReadable(true, true) && file.setWritable(true, true)
                 && (!directory || file.setExecutable(true, true));
+    }
+
+    private static String sha256(File file) throws IOException {
+        MessageDigest digest = sha256Digest();
+        try (InputStream input = Files.newInputStream(file.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
+        }
+        return toHex(digest.digest());
     }
 
     private static MessageDigest sha256Digest() throws IOException {
