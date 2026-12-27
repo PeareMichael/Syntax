@@ -15,3 +15,13 @@ No production install path calls this service yet. No production contract versio
 
 ## Tests and CI
 Focused JVM tests cover valid inventory, digest mismatch, undeclared/missing files, traversal, strict archive acceptance, prepended data rejection, corrupt central-directory rejection and the non-admitting preflight service. Run the existing no-emulator JVM suite and credential-free plugin contract workflow on the final branch head before treating this implementation as verified.
+
+
+## 27 December 2026 — corrupt trust-store regression coverage
+
+- Added a JVM regression test, `corruptPublisherTrustStoreFailsClosedForLookupAndEnrollment`, to verify malformed persisted publisher-trust data fails closed.
+- The test asserts that lookup does not treat corrupt trust data as an empty store, explicit enrollment does not overwrite the corrupt file, and the original bytes remain unchanged.
+- Test commit: `9e7dbb2352aaa24efb848e416dc3c028a8a02dec`.
+- Test source was read back from the Device 1 preflight branch after writing.
+- **Validation boundary:** this new test has not yet been executed. The previous 111-test CI result applies to the earlier head `fec1df2bc60f653c30aedbd1cb4a502f59cf50ce` only. Do not count this regression as passed until no-emulator JVM CI runs successfully on the new branch head.
+- This is test-only hardening. It does not enable package admission, trust enrollment UI, installation, runtime, or execution. No production contract migration, key enrollment, APK build, merge, release or device testing was performed.
