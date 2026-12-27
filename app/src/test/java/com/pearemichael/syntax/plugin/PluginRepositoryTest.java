@@ -158,6 +158,28 @@ public final class PluginRepositoryTest {
         assertFalse(permissions.revoke(plugin.id, "tabs.read"));
     }
 
+    @Test public void revokingCapabilityDisablesAnEnabledPlugin() throws Exception {
+        PluginRecord plugin = record("revoke.reader", PluginRecord.State.INSTALLED_DISABLED);
+        repository.put(plugin);
+        LocalPluginPermissionStore persisted = new LocalPluginPermissionStore(directory);
+        PluginPermissionManager permissions = new PluginPermissionManager(repository, persisted);
+        permissions.recordExplicitDecision(plugin.id, "tabs.read", true);
+        permissions.recordExplicitDecision(plugin.id, "history.read", true);
+
+        PluginLifecycle lifecycle = new PluginLifecycle(repository, persisted);
+        assertTrue(lifecycle.enable(plugin.id));
+        assertEquals(PluginRecord.State.ENABLED, repository.get(plugin.id).state);
+
+        assertTrue(permissions.revoke(plugin.id, "tabs.read"));
+        assertFalse(permissions.isGranted(plugin.id, "tabs.read"));
+        assertEquals("Revoking a required capability must disable the plugin",
+            PluginRecord.State.INSTALLED_DISABLED, repository.get(plugin.id).state);
+        assertTrue("Other independent grants remain recorded",
+            permissions.isGranted(plugin.id, "history.read"));
+        assertFalse("A revoked capability cannot be used to re-enable the plugin",
+            lifecycle.enable(plugin.id));
+    }
+
     @Test public void packageDescriptorAndFakeAdapterCoverInstallOutcomes() throws Exception {
         PluginRecord available = record("package.reader", PluginRecord.State.AVAILABLE);
         repository.put(available);
