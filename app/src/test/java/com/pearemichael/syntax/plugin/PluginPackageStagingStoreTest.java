@@ -50,7 +50,7 @@ public class PluginPackageStagingStoreTest {
         } catch (java.io.IOException expected) {
             assertTrue(expected.getMessage().contains("digest"));
         }
-        assertEquals(0, privateDirectory.list().length);
+        assertTrue(!privateDirectory.exists() || privateDirectory.list().length == 0);
     }
 
     @Test public void rejectsSymbolicLinkSourceWithoutCreatingStagedBytes() throws Exception {
@@ -90,6 +90,26 @@ public class PluginPackageStagingStoreTest {
         }
         assertTrue(staged.fileForHostInstaller().isFile());
         assertTrue(owner.delete(staged));
+    }
+
+    @Test public void nextOperationRecoversOnlyAbandonedPartialFiles() throws Exception {
+        byte[] bytes = "recovery-package".getBytes(StandardCharsets.UTF_8);
+        File source = temporary.newFile("recovery.zip");
+        try (FileOutputStream out = new FileOutputStream(source)) { out.write(bytes); }
+        File privateDirectory = new File(temporary.getRoot(), "recovery-stage");
+        assertTrue(privateDirectory.mkdirs());
+        File orphan = new File(privateDirectory, "syntax-package-abandoned.part");
+        try (FileOutputStream out = new FileOutputStream(orphan)) { out.write("partial".getBytes(StandardCharsets.UTF_8)); }
+        File unrelated = new File(privateDirectory, "keep-me.txt");
+        try (FileOutputStream out = new FileOutputStream(unrelated)) { out.write("keep".getBytes(StandardCharsets.UTF_8)); }
+
+        PluginPackageStagingStore store = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageStagingStore.StagedPackage staged = store.stage(source, descriptor(bytes));
+
+        assertFalse(orphan.exists());
+        assertTrue(unrelated.isFile());
+        assertTrue(staged.fileForHostInstaller().isFile());
+        assertTrue(store.delete(staged));
     }
 
     private static PluginPackageDescriptor descriptor(byte[] bytes) throws Exception {
