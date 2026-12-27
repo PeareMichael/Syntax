@@ -39,7 +39,9 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
             throw new IllegalArgumentException("Plugin identity mismatch");
         if(runtimes.containsKey(pluginId))throw new IllegalStateException("Plugin already running");
         PluginRecord current=enforcerRecord(pluginId);
-        if(current==null||!runAuthorizer.consumeApproval(pluginId,current.version))
+        if(current==null||!current.version.equals(entrypoint.version))
+            throw new SecurityException("Verified entrypoint is not the current installed plugin version");
+        if(!runAuthorizer.consumeApproval(pluginId,current.version))
             throw new SecurityException("A fresh explicit user Run approval is required");
         PluginCapabilityEnforcer.Session session=enforcer.openSession(pluginId);
         if(session==null)throw new SecurityException("Plugin is not currently trusted and enabled");
