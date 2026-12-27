@@ -96,6 +96,7 @@ public final class PluginManagementActivity extends Activity {
         if (startupRecoveryStarted) return;
         startupRecoveryStarted = true;
         if (recoveryRetry != null) recoveryRetry.setVisibility(View.GONE);
+        if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.GONE);
         new Thread(() -> {
             try {
                 com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator coordinator =
@@ -153,7 +154,16 @@ public final class PluginManagementActivity extends Activity {
                     new com.pearemichael.syntax.plugin.PluginInstallTransactionJournal(
                         new File(getFilesDir(), "syntax_plugin_install_transactions"));
                 List<com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction> pending =
-                    new ArrayList<>(journal.listTransactions());
+                    new ArrayList<>();
+                for (com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction tx
+                        : journal.listTransactions()) {
+                    if (tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.STAGED
+                            || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.PREFLIGHTED
+                            || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.CONSENTED
+                            || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING) {
+                        pending.add(tx);
+                    }
+                }
                 runOnUiThread(() -> showPendingReviewTransactionList(pending));
             } catch (IOException | RuntimeException failure) {
                 showImportStatus("Pending review records could not be read. No staged package was changed.");
@@ -193,20 +203,15 @@ public final class PluginManagementActivity extends Activity {
             + "\nSize: " + tx.binding.sizeBytes + " bytes"
             + "\nState: " + tx.state.name()
             + "\n\nNo package is admitted, installed or executed by this review transaction.";
-        boolean rollbackPending = tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLBACK_PENDING
-                || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLED_BACK;
         new AlertDialog.Builder(this).setTitle("Package review details").setMessage(message)
-            .setPositiveButton(rollbackPending ? "Retry rollback cleanup" : "Cancel review and clean",
-                (dialog, which) -> {
-                    if (rollbackPending) cancelOrCleanupPendingReview(tx);
-                    else new AlertDialog.Builder(this).setTitle("Cancel package review?")
-                        .setMessage("This records durable rollback first. Staged bytes are deleted only if "
-                            + "the staging record, digest and size still match. If evidence is invalid, "
-                            + "the package bytes are preserved.")
-                        .setPositiveButton("Confirm cancellation",
-                            (confirm, selected) -> cancelOrCleanupPendingReview(tx))
-                        .setNegativeButton("Keep review", null).show();
-                })
+            .setPositiveButton("Cancel review and clean",
+                (dialog, which) -> new AlertDialog.Builder(this).setTitle("Cancel package review?")
+                    .setMessage("This records durable rollback first. Staged bytes are deleted only if "
+                        + "the staging record, digest and size still match. If evidence is invalid, "
+                        + "the package bytes are preserved.")
+                    .setPositiveButton("Confirm cancellation",
+                        (confirm, selected) -> cancelOrCleanupPendingReview(tx))
+                    .setNegativeButton("Keep review", null).show())
             .setNegativeButton("Close", null).show();
     }
 
