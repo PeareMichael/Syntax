@@ -34,6 +34,7 @@ public final class PluginManagementActivity extends Activity {
     private TextView status;
     private static final int REQUEST_PLUGIN_PACKAGE = 7402;
     private PluginRecord pendingImportRecord;
+    private boolean rollbackRecoveryStarted;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -65,11 +66,35 @@ public final class PluginManagementActivity extends Activity {
         root.addView(back, new LinearLayout.LayoutParams(-1, dp(48)));
         setContentView(root);
         refresh();
+        startRollbackRecovery();
     }
 
     @Override protected void onResume() {
         super.onResume();
         if (content != null) refresh();
+    }
+
+    /** Runs bounded rollback-only recovery off the UI thread; active reviews are untouched. */
+    private void startRollbackRecovery() {
+        if (rollbackRecoveryStarted) return;
+        rollbackRecoveryStarted = true;
+        new Thread(() -> {
+            try {
+                com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator coordinator =
+                    new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
+                        new File(getFilesDir(), "syntax_plugin_install_transactions"));
+                com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator.StartupRecoveryResult result =
+                    coordinator.recoverInterruptedRollbackCleanup(
+                        new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this));
+                if (result.rollbackTransactionsCompleted > 0 || result.stagedPackagesRemoved > 0) {
+                    showImportStatus("Recovered interrupted package cleanup: "
+                        + result.stagedPackagesRemoved + " staged package(s) removed. "
+                        + "No package was admitted or installed.");
+                }
+            } catch (IOException failure) {
+                showImportStatus("Package cleanup recovery is pending; no package was admitted or installed.");
+            }
+        }, "syntax-pms-rollback-recovery").start();
     }
 
     private void refresh() {
