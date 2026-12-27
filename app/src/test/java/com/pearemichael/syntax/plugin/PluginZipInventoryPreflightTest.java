@@ -174,6 +174,44 @@ public class PluginZipInventoryPreflightTest {
         assertEquals("manifest-and-publisher-statement-bound-pending-signature-verification-and-trust", result.reason);
     }
 
+    @Test public void packagePreflightAcceptsHostSupportedCapability() throws Exception {
+        byte[] payload = "supported-package-capability".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJsonWithCapability(payload, "ui.panel.present", 1);
+        String publisher = publisherJson(manifest, payload);
+        File archive = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x",
+                Collections.singletonList("ui.panel.present"), PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0",
+                sha256(java.nio.file.Files.readAllBytes(archive.toPath())), archive.length());
+
+        PluginPackagePreflightService.Result result = preflightWithPrivateStaging(archive,
+                descriptor, record, PluginCapabilityCatalog.supportedVersions());
+
+        assertTrue(result.reason, result.structurallyValid);
+        assertFalse(result.admitted);
+    }
+
+    @Test public void packagePreflightRejectsCapabilityMissingFromHostCatalogue() throws Exception {
+        byte[] payload = "unsupported-package-capability".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJsonWithCapability(payload, "network.access", 1);
+        String publisher = publisherJson(manifest, payload);
+        File archive = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x",
+                Collections.singletonList("network.access"), PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0",
+                sha256(java.nio.file.Files.readAllBytes(archive.toPath())), archive.length());
+
+        PluginPackagePreflightService.Result result = preflightWithPrivateStaging(archive,
+                descriptor, record, PluginCapabilityCatalog.supportedVersions());
+
+        assertFalse(result.structurallyValid);
+        assertEquals("capability-unsupported", result.reason);
+    }
+
     @Test public void manifestValidatorAcceptsCapabilityFromAuthoritativeHostCatalogue() throws Exception {
         byte[] payload = "supported-capability".getBytes(StandardCharsets.UTF_8);
         String manifest = manifestJsonWithCapability(payload, "ui.panel.present", 1);
@@ -468,10 +506,16 @@ public class PluginZipInventoryPreflightTest {
 
     private PluginPackagePreflightService.Result preflightWithPrivateStaging(File archive,
             PluginPackageDescriptor descriptor, PluginRecord record) throws Exception {
+        return preflightWithPrivateStaging(archive, descriptor, record, Collections.emptyMap());
+    }
+
+    private PluginPackagePreflightService.Result preflightWithPrivateStaging(File archive,
+            PluginPackageDescriptor descriptor, PluginRecord record,
+            Map<String, Integer> supportedCapabilities) throws Exception {
         File staging = temporary.newFolder();
         PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
                 .inspectManifestBackedFromPrivateStaging(archive, staging, descriptor, record,
-                        Collections.emptyMap(), "1.0.0");
+                        supportedCapabilities, "1.0.0");
         assertEquals(0, staging.list().length);
         return result;
     }
