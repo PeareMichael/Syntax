@@ -118,6 +118,24 @@ public class LocalPluginInstallConsentStoreTest {
         assertTrue(store.hasConsent(ID, PUBLISHER, VERSION, DIGEST));
     }
 
+    @Test public void consentTempRecoveryFailsClosedBeforeScanningOversizedDirectory() throws Exception {
+        File directory = temporary.newFolder("oversized-consent-recovery");
+        for (int i = 0; i < 1024; i++) {
+            assertTrue(new File(directory, "unrelated-" + i).createNewFile());
+        }
+        File abandoned = new File(directory, "syntax_plugin_install_consents.json-crash.tmp");
+        Files.write(abandoned.toPath(), "partial".getBytes(StandardCharsets.UTF_8));
+
+        try {
+            new LocalPluginInstallConsentStore(directory).hasConsent(ID, PUBLISHER, VERSION, DIGEST);
+            fail("Expected bounded consent recovery to reject an oversized directory");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("directory entry limit"));
+        }
+        assertTrue("Oversized recovery must not delete an abandoned temp before failing closed",
+                abandoned.isFile());
+    }
+
     @Test public void consentStoreRejectsLinkedTemporaryFileWithoutTouchingTarget() throws Exception {
         File directory = temporary.newFolder("linked-consent-temp");
         File target = temporary.newFile("consent-temp-target");
