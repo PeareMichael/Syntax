@@ -256,10 +256,7 @@ public class PluginInstallReviewCoordinatorTest {
         PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
                 new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
                 record(),PUB,"1.0.0","1.0.0-draft",capabilities());
-        PluginInstallTransactionJournal journal=
-                new PluginInstallTransactionJournal(new File(root,"transactions"));
-        journal.requestRollback(tx.id);
-        journal.completeRollback(tx.id);
+        review.cancelReview(tx.id, staged);
 
         File payload=staged.fileForHostInstaller();
         byte[] original=java.nio.file.Files.readAllBytes(payload.toPath());
