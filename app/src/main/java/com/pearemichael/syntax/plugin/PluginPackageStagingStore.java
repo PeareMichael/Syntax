@@ -13,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 
@@ -160,7 +162,7 @@ public final class PluginPackageStagingStore {
                         || journal.length() > 128L) {
                     throw new IOException("Staged package journal or payload unavailable");
                 }
-                String[] fields = new String(Files.readAllBytes(journal.toPath()),
+                String[] fields = new String(readBoundedJournal(journal),
                         java.nio.charset.StandardCharsets.US_ASCII).split("\\n", -1);
                 if (fields.length != 4 || !fields[3].isEmpty()
                         || !"SYNTAX-STAGE-1".equals(fields[0])
@@ -196,6 +198,17 @@ public final class PluginPackageStagingStore {
             syncDirectory(directory);
         } finally {
             Files.deleteIfExists(temporary.toPath());
+        }
+    }
+
+    private static byte[] readBoundedJournal(File journal) throws IOException {
+        try (FileChannel channel = FileChannel.open(journal.toPath(),
+                StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)) {
+            ByteBuffer bytes = ByteBuffer.allocate(129);
+            while (channel.read(bytes) != -1) {
+                if (bytes.position() > 128) throw new IOException("Staging journal size limit exceeded");
+            }
+            return Arrays.copyOf(bytes.array(), bytes.position());
         }
     }
 
@@ -261,7 +274,7 @@ public final class PluginPackageStagingStore {
                 if (!Files.isRegularFile(record.toPath(), LinkOption.NOFOLLOW_LINKS)
                         || record.length() > 128L)
                     throw new IOException("Rollback staging journal is invalid");
-                String[] fields = new String(Files.readAllBytes(record.toPath()),
+                String[] fields = new String(readBoundedJournal(record),
                         java.nio.charset.StandardCharsets.US_ASCII).split("\\n", -1);
                 if (fields.length != 4 || !fields[3].isEmpty()
                         || !"SYNTAX-STAGE-1".equals(fields[0])
