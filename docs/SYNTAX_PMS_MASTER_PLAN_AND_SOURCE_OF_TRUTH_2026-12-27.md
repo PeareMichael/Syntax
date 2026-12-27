@@ -961,3 +961,63 @@ This standard governs execution of the next personal-use PMS APK milestone and f
 
 **Current status at entry:** operating standard saved as governance; engineering audit is the next action. No APK build/signing or release operation is authorised by this standard.
 
+## DEVICE 1 PERSONAL-APK BASELINE AND PMS GAP AUDIT — 27 DECEMBER 2026
+
+**Audit scope:** live Device 1 product candidate, PR #23, PMS source/UI/persistence/review pipeline, release workflow and exact-head CI. Read-only audit only; no product source or release workflow changed.
+
+### Exact baseline
+
+- Candidate source branch: `device-1/package-inventory-preflight-2026-12-26`.
+- Candidate HEAD: `20685da4edbfc4db1288d79d38746616b4f638d0`.
+- PR: [#23 — Draft: PMS package verification, trust and preflight foundation](https://github.com/PeareMichael/Syntax/pull/23), OPEN / DRAFT / UNMERGED; base branch `integration/pms-diagnostics-e2e-2026-12-26`.
+- App identity from this exact source: `com.pearemichael.syntax`, versionCode `4`, versionName `0.2.2`.
+- Manifest registers `PluginManagementActivity` as non-exported. `MainActivity` exposes it through the browser menu's Plugins action.
+- The candidate branch and PR are not merged into the release workflow's pinned source. No branch switch, merge or dispatch was performed.
+
+### PMS gap matrix — source inspection, not device acceptance
+
+| Area | Evidence-based status | Finding |
+|---|---|---|
+| Built-in PMS navigation/UI | **IMPLEMENTED — source only** | Browser menu opens the internal Plugin Management screen. |
+| Persisted plugin records | **IMPLEMENTED — source only** | App-private local repository stores and reads plugin metadata. |
+| Package intake and private staging | **IMPLEMENTED — source only** | Document picker, bounded copy, digest and private staging exist. |
+| Strict archive / manifest preflight | **IMPLEMENTED — source only** | Strict ZIP inventory and manifest validation are connected to package review. |
+| Publisher signature/trust review | **PARTIAL** | Verifier and host-owned trust store exist; no complete user-facing trusted-publisher enrollment/review flow or production trust policy acceptance was established by this audit. |
+| Explicit package consent | **IMPLEMENTED — source only** | Consent is bound to exact package identity/version/digest and persisted. Consent is not admission or installation. |
+| Host admission decision | **PARTIAL / READ-ONLY** | Host review service reports eligibility for a separate decision; it explicitly does not admit or install. |
+| Real package installation / atomic activation / rollback | **ABSENT in production source** | Transaction journal and staging recovery are present, but their own comments and APIs explicitly state they do not install. Install adapter/coordinator found only under test sources. |
+| Plugin execution / runtime / lifecycle dispatch | **ABSENT in production source** | No production plugin runtime/loader/broker or execution dispatcher found in the candidate tree. |
+| Capability permission records | **IMPLEMENTED — source only** | Allow/deny/revoke decisions persist and default to denied. |
+| Runtime capability enforcement | **ABSENT / NOT PROVEN** | No production runtime exists to enforce the stored decisions. UI text correctly says decisions do not execute code. |
+| Enable / disable | **METADATA ONLY** | Current screen explicitly says these actions only change a PMS metadata flag; no plugin code is started or stopped. |
+| Removal | **METADATA ONLY** | Current remove action deletes the PMS record only; it does not remove an installed plugin package. |
+| Diagnostics end-to-end | **NOT IMPLEMENTED / NOT PROVEN** | No ordinary plugin execution and host report path exists in this candidate source. |
+| Startup review/rollback recovery | **IMPLEMENTED — source only** | Bounded journal/recovery and staged-data cleanup logic are connected to PMS startup. |
+
+The current PMS Activity itself describes the screen as a metadata manager that does not load, execute or install plugin code. The current review coordinator and transaction journal likewise explicitly disclaim admission, installation, enablement and execution. These are important honest boundaries, not defects to hide with labels.
+
+### Exact-head verification evidence
+
+- Unit-test workflow [52057065627](https://github.com/PeareMichael/Syntax/actions/runs/52057065627): **SUCCESS** on exact HEAD `20685da4edbfc4db1288d79d38746616b4f638d0`. Job executed `testDebugUnitTest`; 15 XML report files were uploaded as artifact `17955081351`. The report contents/test count were not parsed in this audit, so no test count is asserted.
+- The same workflow compiled Android instrumentation test sources only. **Instrumentation tests were not executed**; no emulator/device was used.
+- Contract-validation workflow [52057065616](https://github.com/PeareMichael/Syntax/actions/runs/52057065616): **SUCCESS** on the same exact HEAD.
+- These runs verify the candidate source/CI checks only; they do not prove rendered UI, actual plugin installation/runtime, or physical-device acceptance.
+
+### Release workflow and compatibility risks
+
+- Existing `.github/workflows/android-browser-personal-release.yml` blob at audit time: `525c0564f48e568f993224c741a938f2fb2d5609`.
+- Workflow checkout is pinned to old source commit `0d3045c28aa98aa54447e26b4c11f8924f8a515a`, not candidate HEAD `20685da4edbfc4db1288d79d38746616b4f638d0`.
+- Workflow hardcodes package `com.pearemichael.syntax`, versionCode `4`, versionName `0.2.2`, and an existing signing certificate/updater public-key continuity check. The Gradle source metadata also says versionCode 4 / versionName 0.2.2.
+- The workflow is therefore a stale source-pin candidate for this milestone and must not be dispatched as-is. An update APK must have a versionCode higher than the version installed on the owner's device; the installed version and signer have not been independently read from that device in this audit.
+- No secret values were read or recorded. No key was generated/changed. No workflow dispatch, APK build/signing, install, publication or release was performed.
+
+### Fastest safe implementation direction
+
+1. Freeze the exact source baseline and preserve PR #23 as an unmerged candidate until its review/branch integration is deliberately resolved.
+2. Complete the release/updater and version-history audit, including the actual release tags/assets and all existing package/update compatibility assumptions.
+3. Split the remaining work into two honest scopes: (A) a personal-use APK that includes the built-in PMS management/review UI with only source-proven supported operations; (B) full secure plugin installation, execution, capability enforcement, Diagnostics and package removal. Scope B is substantially larger and is not present in the audited production source.
+4. Do not label review/consent/metadata toggles as installed, running, enforced or removed plugins. Keep all unavailable runtime operations visibly unavailable until implemented and tested.
+5. Resolve the target scope and exact candidate source/version before any release workflow correction. Then implement only the minimum changes required for the agreed safe personal-use milestone and test the exact candidate.
+
+**Audit status:** baseline and PMS source gap map RECORDED. Full release/updater history audit and final minimum-scope selection remain IN PROGRESS. No product source was changed by this audit. No APK build/signing approval has been requested or exercised.
+
