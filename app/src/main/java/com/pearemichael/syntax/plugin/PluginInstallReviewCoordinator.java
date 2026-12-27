@@ -109,6 +109,11 @@ public final class PluginInstallReviewCoordinator {
         if (stagingStore == null || consentStore == null)
             throw new IllegalArgumentException("staging and consent stores required");
         PluginInstallTransactionJournal.Transaction current = journal.get(transactionId);
+        PluginInstallTransactionJournal.Transaction unique =
+                journal.findByStagingId(current.binding.stagingId);
+        if (unique == null || !unique.id.equals(current.id)) {
+            throw new IOException("Review cancellation is ambiguous for this staged package");
+        }
         consentStore.revoke(current.binding.pluginId, current.binding.publisherId,
                 current.binding.version, current.binding.sha256);
         if (consentStore.hasConsent(current.binding.pluginId, current.binding.publisherId,
