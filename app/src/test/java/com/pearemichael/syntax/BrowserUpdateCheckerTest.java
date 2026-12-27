@@ -38,6 +38,20 @@ public class BrowserUpdateCheckerTest {
     }
 
     @Test
+    public void apiRedirectsMustRemainOnTheExactLatestReleaseEndpoint() {
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://api.github.com/repos/attacker/Syntax/releases/latest", true));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://api.github.com/repos/PeareMichael/Syntax/releases/tags/v1", true));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://api.github.com/repos/PeareMichael/Syntax/releases/latest?per_page=1", true));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://api.github.com/repos/PeareMichael/Syntax/releases/latest#fragment", true));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://api.github.com/redirect", true));
+    }
+
+    @Test
     public void redirectsCannotUseUntrustedHostsOrWrongEndpointClass() {
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl("https://github.example/asset", false));
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl("https://release-assets.githubusercontent.com/asset", true));
