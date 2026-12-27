@@ -1195,3 +1195,90 @@ A template is marked proven only after its complete end-to-end acceptance flow h
 - **Immediate next action — both devices:** re-audit exact live branches/commits and outstanding approvals; Device 1 continues updater workflow/source review and host PMS implementation; Device 2 continues the five-cycle closeout, minimal plugin, Diagnostics, package and compatibility preparation. No release, APK build/signing, plugin installation or execution is implied by this plan update.
 
 **Programme completion:** the SYNTAX self-update template and plugin installation template are separately proven, Device 1 and Device 2 readiness gates pass, SM-02 joint integration passes, and the user's physical-device acceptance is separately recorded.
+
+
+---
+
+## BASELINE CLARIFICATION AND MILESTONE WORK PHASES — 0.2.4 UPDATE + PLUGIN DELIVERABLES — 27 DECEMBER 2026
+
+**Owner clarification (authoritative planning decision):** The user has SYNTAX **0.2.4 installed** and identifies it as the current working baseline. The user reports that this installed version already contains a functioning Plugin Management System and plugin installer. Planning must therefore treat 0.2.4 as the existing host/product baseline, not as an app that needs its PMS or installer rebuilt from scratch. This is an owner-reported physical-device baseline; the assistant has not independently inspected the device. Preserve the installed app identity, signing continuity, data and approved browser UI.
+
+**Corrected responsibility split:**
+- **Device 1 (PeareMichael/Syntax):** create, complete and verify the reusable **SYNTAX Self-Update Template** so future SYNTAX versions are published in the correct format and are discoverable by the updater already present in the installed app. Audit the existing 0.2.4 PMS/installer for compatibility with incoming plugins and fix only demonstrated gaps required for integration; do not rebuild functioning PMS features unnecessarily.
+- **Device 2 (PeareMichael/Syntax-plugin-foundation):** produce two actual plugins using its reusable foundation, in this order: (1) the minimal ordinary test plugin, then (2) the proper Universal Diagnostics plugin. Complete their package artifacts and plugin-side evidence for intake by the existing SYNTAX PMS.
+- **Joint:** integrate and verify both pipelines against the existing 0.2.4 baseline. App self-updates and plugin packages remain distinct installation workflows.
+
+### Milestone SM-01A — Device 1: SYNTAX Self-Update Template
+
+**Purpose:** Make future SYNTAX app updates consistently prepared and discoverable by the updater already contained in the installed 0.2.4 baseline.
+
+**Work phases**
+1. **A1 — Baseline and updater contract audit:** identify the actual updater code and exact manifest schema, discovery endpoint/release lookup, required asset names/locations, version ordering, publisher-key verification, APK digest checks, Android package/signing continuity and failure behaviour. Record the 0.2.4 compatibility baseline. Do not assume a GitHub Release is discoverable until its exact format is proven from source.
+2. **A2 — Template design:** define the repeatable version-bump inputs, release metadata, APK/manifest pairing, asset naming, publication layout, integrity/signature requirements, validation steps and rollback/recovery notes. Keep private signing material out of source and logs.
+3. **A3 — Automation and validation:** implement or adapt the repeatable workflow and template documentation. Add non-signing checks for version consistency, package ID, workflow source pin, asset naming, manifest schema and release pairing. Keep the workflow on the correct candidate branch and do not silently change the default branch.
+4. **A4 — Candidate build evidence:** after separate explicit approval for build/signing, build the exact candidate, verify APK package/version and Android signer continuity, verify updater-manifest signature and APK SHA-256, and preserve the exact workflow run and artifact evidence.
+5. **A5 — Discovery qualification:** after separate explicit publication approval, publish the paired assets in the location expected by the installed updater. Test discovery and download from the existing app; verify signature/digest checks happen before Android installation is offered.
+6. **A6 — Owner update acceptance:** user performs the update on the physical device. Record user-reported install success, version transition, app/data/settings continuity and browser regression checks. No emulator testing.
+7. **A7 — Reusable template closeout:** freeze the exact proven procedure, inputs, workflow, manifest schema, release layout, checks and recovery steps. Mark it PROVEN only after the complete owner-device flow succeeds; otherwise retain DRAFT/PARTIALLY VERIFIED and list the missing evidence.
+
+**SM-01A exit:** reproducible update preparation plus verified in-app discovery/download/verification and user-run update-in-place evidence. A workflow file or successful CI alone does not prove discoverability.
+
+### Milestone SM-01B — Device 2: Actual plugin production
+
+**Purpose:** Deliver both actual plugin products for the existing SYNTAX 0.2.4 Plugin Management System. The minimal test plugin is first; Universal Diagnostics is second. They are both required deliverables.
+
+**Work phases**
+1. **B1 — Source and contract re-audit:** verify exact Device 2 branch/HEAD, universal template and SDK baseline, existing plugin sources, five-cycle records, current Device 1 host contract and package profile. Preserve completed foundation work; do not redesign it without a concrete defect. Resolve compatibility differences explicitly rather than silently changing production contracts.
+2. **B2 — Minimal test plugin implementation:** complete a deliberately small, ordinary non-Diagnostics plugin using the universal template and SDK. Finalise its manifest, entry point, lifecycle behaviour, requested capabilities (minimum necessary), package layout and deterministic build. Keep its behaviour synthetic and bounded. Produce positive and negative plugin-side fixtures.
+3. **B3 — Minimal test plugin qualification:** run template conformance, manifest/schema validation, package inventory/ZIP checks, lifecycle/protocol tests, reproducibility checks and exact-head CI. Produce the package, SHA-256, source commit, contract/schema pins, provenance and a concise handoff. Label it plugin-side ready only; Device 1 must still independently admit and install it.
+4. **B4 — Universal Diagnostics implementation:** complete the proper Diagnostics plugin as an ordinary second plugin built from the same universal template—not a privileged host component. It requests only the accepted diagnostics capability and uses the host-mediated interface. It must not read private host data directly, bypass consent, store or publish reports itself, or receive host trust authority.
+5. **B5 — Diagnostics qualification:** complete report schema/version pins, privacy and redaction fixtures, stable result identifiers, bounded request/response and error handling, package inventory, deterministic build, conformance and negative tests. Produce exact package digest, provenance, source commit, contract pins and test evidence.
+6. **B6 — Reproducible handoff:** deliver both separately versioned packages and complete metadata/evidence to Device 1. Device 2 does not claim Android installation, host trust/admission, permission enforcement, plugin execution or physical-device acceptance.
+
+**SM-01B exit:** both packages exist and pass their plugin-side checks; the minimal plugin is ready before Diagnostics; each handoff is reproducible and pinned. Neither package is called host-installable until Device 1 proves it through the real PMS.
+
+### Milestone SM-01C — Device 1: Existing PMS compatibility and gap-only host preparation
+
+**Purpose:** Use the already-installed 0.2.4 PMS and installer as the starting point. Establish what is already functional, then close only the gaps needed to intake and safely manage the two Device 2 plugins.
+
+**Work phases**
+1. **C1 — 0.2.4 baseline mapping:** map existing PMS screens, package intake, manifest/profile validation, publisher trust, consent, installation transaction, runtime, capability controls, persistence, update/rollback and removal against actual source and available owner evidence. Distinguish user-reported physical-device behaviour from source/CI proof.
+2. **C2 — Compatibility contract:** compare the 0.2.4 host's actual API/package/capability support with Device 2's minimal plugin and Diagnostics requirements. Record exact compatible and incompatible fields. Any production contract migration requires a separate explicit owner decision.
+3. **C3 — Gap-only implementation:** fix only verified host gaps required for safe intake, validation, trust, consent, installation, runtime and removal of the two plugins. Reuse existing working components. Do not replace or duplicate the existing PMS/installer.
+4. **C4 — Host-side tests:** add targeted tests for each identified gap, including invalid package, unsupported API/capability, untrusted publisher, denied permission, interrupted install/rollback and safe removal. Run the relevant exact-head host CI. Instrumentation-source compilation is not an executed device test.
+5. **C5 — Host readiness report:** record the precise baseline, reused components, changed files, tests, known limitations and package-specific readiness. Device 1 alone determines host trust, admission, consent, install and execution eligibility.
+
+**SM-01C exit:** existing 0.2.4 PMS is mapped and preserved; only necessary gaps are repaired and evidenced; host compatibility decisions are explicit. No claim of real plugin acceptance without real host evidence.
+
+### Milestone SM-02 — Joint integration against the 0.2.4 baseline
+
+**Prerequisite:** SM-01A update candidate and template work, SM-01B both plugin packages and SM-01C host compatibility/gap work have reached their applicable readiness gates. Protected actions remain separately approval-gated.
+
+**Work phases**
+1. **I1 — Freeze inputs:** pin Device 1 and Device 2 source commits, package digests, manifests, schemas, SDK/API versions, test fixtures and workflow runs. Independently recompute package digests on the host side.
+2. **I2 — Minimal plugin host intake:** use the existing SYNTAX PMS to import/inspect the minimal test package; verify compatibility and publisher/trust policy; show and obtain required user consent; install only after approval. Verify list/detail/persistence and safe stop/disable/removal.
+3. **I3 — Minimal plugin bounded execution:** only after separate explicit approval for the exact synthetic test plugin execution, verify the approved bounded behaviour, capability denial/allowance, lifecycle, error handling and removal. Each execution test requires fresh explicit approval.
+4. **I4 — Diagnostics host integration:** apply the same independent host validation and consent flow to Universal Diagnostics. After separate explicit approval for its exact execution test, invoke it through the real host runtime/broker, validate the privacy-filtered report in the host and verify report storage/provenance and cleanup.
+5. **I5 — Negative/security qualification:** test tampering, invalid/untrusted publisher, incompatible API/capability, malformed package/message, denied/revoked permission, timeout/crash, interrupted install, rollback and failed removal. Record PASS/FAIL/BLOCKED/NOT RUN with exact evidence.
+6. **I6 — Self-update flow qualification:** separately test approved release discovery, paired asset retrieval, manifest/publisher verification, APK digest and Android signer checks, Android installation offer and user-run update. Keep this workflow distinct from plugin installation.
+7. **I7 — Combined closeout:** issue separate Self-Update and Plugin Integration reports plus a combined milestone report. Record remaining gaps and exact next action; do not collapse source CI, host tests and physical-device acceptance into one status.
+
+**SM-02 exit:** both distinct installation pipelines have evidence-backed end-to-end results against the 0.2.4 baseline, with any protected or user-operated steps separately approved and recorded.
+
+### Milestone SM-03 — Reusable template closeout and future-operation readiness
+
+1. **M1 — Self-Update Template closeout:** document the proven versioning, build, signing verification, manifest, asset pairing, release/discovery, update and recovery procedure. Mark proven only if the full update flow passed.
+2. **M2 — Plugin Installation Template closeout:** document the proven plugin authoring, manifest, deterministic packaging, provenance/digest, compatibility, host trust/admission, consent, installation, execution approval, permissions, lifecycle, update/rollback where supported and removal procedure. Mark proven only after both plugin types have passed the applicable real-host flow.
+3. **M3 — Regression and maintenance rules:** define how future app releases and future plugins reuse the templates, how contract/version changes are reviewed, how signing identity is preserved, and how CI and physical-device evidence are refreshed.
+4. **M4 — Final acceptance record:** publish exact repository branches/commits, package digests, release references, tests, user-reported device outcomes, known limitations and approvals. No release, merge or external publication without its separate approval.
+
+**SM-03 exit:** two separately proven reusable templates (or explicitly labelled partial templates if an acceptance step remains unproven), complete evidence records and a clear repeatable path for future SYNTAX updates and plugins.
+
+### Immediate execution order and status discipline
+
+- Device 1 proceeds with SM-01A and SM-01C in parallel: prioritise the self-update template/discovery path while mapping and preserving the existing 0.2.4 PMS; only implement demonstrated PMS compatibility gaps.
+- Device 2 proceeds with SM-01B in order: minimal test plugin first, then Universal Diagnostics, both using the existing universal foundation.
+- Do not block Device 2's independent plugin-side work while Device 1 resolves a host contract; clearly label any contract-dependent packaging as blocked pending the accepted pin.
+- Do not claim 0.2.4 physical-device behaviour has been independently verified by the assistant. Treat it as the user's stated working baseline until exact source/test/device evidence is recorded.
+- Do not rebuild the existing PMS/installer, change production contracts, build/sign APKs, publish releases, install plugins, execute plugins, grant capabilities, merge or deploy without the applicable explicit approval.
+- On every pause, show the next DEVELOPMENT action and resume from the latest read-back-verified checkpoint.
