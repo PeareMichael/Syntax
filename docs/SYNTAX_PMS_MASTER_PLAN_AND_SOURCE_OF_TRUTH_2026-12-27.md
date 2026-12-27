@@ -1313,3 +1313,23 @@ A template is marked proven only after its complete end-to-end acceptance flow h
 - No APK build/signing, release publication, device install, merge or deployment was run. Device 1 remains in self-update-template qualification; physical-device update acceptance is still pending.
 
 **Next:** continue non-signing audit and add regression coverage for manifest/release metadata pairing where appropriate; then pause for the separate explicit build/signing approval before any signed candidate run. Release publication remains separately approval-gated.
+
+
+---
+
+## Device 2 new minimal host-test plugin and Diagnostics qualification — 27 December 2026
+
+Device 2 has completed a new plugin-side qualification increment under SM-01 without changing Device 1 production code or moving host authority.
+
+- Device 2 exact verified source/test/workflow head: `PeareMichael/Syntax-plugin-foundation@cecd7bd8e71ca5f7bd87f9997852fd292a0c700f`.
+- Exact-head CI #314 [52187847441](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/52187847441): **SUCCESS — 155 passed, 0 failed, 0 skipped**.
+- New minimal non-Diagnostics plugin: `org.example.syntax.host-test` v`0.1.0`; requests only `ui.panel.present@1`; focused injected-client test and universal-template create/validate/package/inspect/blocked-report smoke pass.
+- Minimal test package SHA-256: `2c3596eb262b440e0693a61aed3c1bc0c0e678e0723c473b02e1060adb9ac32e`; byte-for-byte reproduction passed across independent output directories.
+- Universal Diagnostics package smoke also passed on the same exact head; package SHA-256 remains `2da34394159185d7a5c378c7f2c7fabd3f66716a172244eaeca9250964e774da`; report schema/privacy fixtures passed.
+- Both package outputs are test-only: signature `TEST_PLACEHOLDER_NOT_A_SIGNATURE`, publisher trust `NOT_EVALUATED`, host test `BLOCKED`, `hostInstallable=false`. No package was installed or published.
+- Device 2 five-cycle reconciliation: Cycles 1, 2 and 4 are locally verified complete; Cycle 3 local work is complete but real host install/lifecycle remains blocked; Cycle 5 local hardening is complete but host acceptance remains blocked. Device 2 Gate B / matched readiness is not yet complete.
+- Detailed handoff and evidence: [Device 2 Minimal Host-Test Plugin and Diagnostics Handoff](https://github.com/PeareMichael/Syntax-plugin-foundation/blob/device-2/universal-plugin-foundation-2026-12-26/docs/handoffs/DEVICE2_MINIMAL_HOST_TEST_PLUGIN_HANDOFF_2026-12-27.md); Device 2 progress pointer: `docs/DEVICE_2_UNIVERSAL_DIAGNOSTICS_PROGRESS.md` on the same branch.
+
+**Ownership and dependency unchanged:** Device 1 alone owns the accepted production contract, host package profile, trust/admission, consent, installation, runtime, capability enforcement and host report validation/storage. Device 2 remains pinned to contract `0.2.0-draft` / Host API `1.1.0`; Device 1's recorded baseline is `0.1.0-draft` / API `1.0.0`. Owner acceptance and a common immutable contract, plus the real host bridge/test-install route, remain outstanding. No speculative adapter or production contract migration is permitted.
+
+Device 1's self-update and host PMS workstreams remain separate and were not modified by this Device 2 increment. No APK build/signing, trust enrolment, package installation, merge, release, deployment or external publication was performed or authorised.
