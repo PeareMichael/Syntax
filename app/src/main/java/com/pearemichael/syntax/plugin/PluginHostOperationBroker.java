@@ -254,10 +254,17 @@ public final class PluginHostOperationBroker {
             return result.keySet().equals(Collections.singleton("found"));
         }
         if("ui.panel.present".equals(method))
-            return result.keySet().equals(Collections.singleton("presented"))&&Boolean.TRUE.equals(result.get("presented"));
-        if("health.summary.read".equals(method))
-            return result.keySet().equals(Collections.singleton("summary"))
-                    &&result.get("summary") instanceof String&&((String)result.get("summary")).length()<=2048;
+            return result.keySet().equals(Collections.singleton("presented"))&&result.get("presented") instanceof Boolean;
+        if("health.summary.read".equals(method)) {
+            if(!result.keySet().equals(new HashSet<>(java.util.Arrays.asList("available","summary")))
+                    ||!(result.get("available") instanceof Boolean))return false;
+            if(!((Boolean)result.get("available")))return result.get("summary")==null;
+            if(!(result.get("summary") instanceof Map))return false;
+            Map<?,?> summary=(Map<?,?>)result.get("summary");
+            if(!summary.keySet().equals(new HashSet<>(java.util.Arrays.asList("steps","sleepMinutes","activeMinutes"))))return false;
+            for(Object value:summary.values())if(!(value instanceof Integer)||((Integer)value)<0)return false;
+            return true;
+        }
         return false;
     }
 
