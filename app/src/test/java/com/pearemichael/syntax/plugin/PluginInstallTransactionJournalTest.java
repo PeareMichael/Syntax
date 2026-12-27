@@ -198,12 +198,14 @@ public class PluginInstallTransactionJournalTest {
 
  @Test public void journalTempRecoveryFailsClosedBeforeScanningOversizedDirectory()throws Exception{
   File d=temporary.newFolder("oversized-temp-recovery-directory");
+  File journalDirectory=new File(d,"transactions");
+  assertTrue(journalDirectory.mkdirs());
   PluginInstallTransactionJournal j=journal(d);
   for(int i=0;i<1024;i++){
-   File unrelated=new File(d,"unrelated-"+i);
+   File unrelated=new File(journalDirectory,"unrelated-"+i);
    assertTrue(unrelated.createNewFile());
   }
-  File abandoned=new File(d,"syntax-install-transaction-crash.tmp");
+  File abandoned=new File(journalDirectory,"syntax-install-transaction-crash.tmp");
   try(FileOutputStream out=new FileOutputStream(abandoned)){out.write("partial".getBytes(StandardCharsets.UTF_8));}
   try{j.listTransactions();fail("Expected bounded journal directory recovery");}
   catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("directory entry limit"));}
