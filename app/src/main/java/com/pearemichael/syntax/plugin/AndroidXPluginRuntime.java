@@ -24,6 +24,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     public static final long MAX_HEAP_BYTES = 32L * 1024L * 1024L;
     public static final int MAX_ENTRY_BYTES = 256 * 1024;
     private static final String PORT_NAME = "syntaxPluginHostV1";
+    private static volatile AndroidXPluginRuntime activeRuntime;
     private static final String BOOTSTRAP =
             "(async function(){const p=await android.getNamedPort('" + PORT_NAME + "');"
             + "const pending=new Map();let seq=0;"
@@ -50,9 +51,11 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     }
 
     /** Blocking startup intended for a host-owned worker thread, never the UI thread. */
-    public static AndroidXPluginRuntime start(Context context,
+    public static synchronized AndroidXPluginRuntime start(Context context,
             PluginCapabilityEnforcer.Session authenticatedSession,
             PluginHostOperationBroker broker,String verifiedEntrySource) throws Exception {
+        if(activeRuntime!=null&&!activeRuntime.isClosed())
+            throw new IllegalStateException("Only one active plugin runtime is permitted");
         if(context==null||authenticatedSession==null||authenticatedSession.isClosed()
                 ||broker==null||verifiedEntrySource==null)throw new IllegalArgumentException("Missing verified runtime inputs");
         byte[] source=verifiedEntrySource.getBytes(StandardCharsets.UTF_8);
@@ -90,6 +93,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             isolate.evaluateJavaScriptAsync(BOOTSTRAP).get(5,TimeUnit.SECONDS);
             if(runtime.closed||authenticatedSession.isClosed())throw new IllegalStateException("Plugin session closed during startup");
             isolate.evaluateJavaScriptAsync(verifiedEntrySource).get(10,TimeUnit.SECONDS);
+            activeRuntime=runtime;
             return runtime;
         }catch(Exception failure){
             if(port!=null)try{port.close();}catch(RuntimeException ignored){}
@@ -127,6 +131,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         try{isolate.close();}catch(RuntimeException ignored){}
         try{sandbox.close();}catch(RuntimeException ignored){}
         callbacks.shutdownNow();
+        synchronized(AndroidXPluginRuntime.class){if(activeRuntime==this)activeRuntime=null;}
     }
     private void failClosed(){stop();}
     @Override public void close(){stop();}

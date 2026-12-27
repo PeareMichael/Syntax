@@ -94,6 +94,28 @@ public class PluginCapabilityEnforcerTest {
         assertNull(enforcer.openSession(ID));
     }
 
+    @Test public void currentPublisherTrustIsRecheckedForEveryActiveSessionOperation() throws Exception {
+        grant();
+        PluginCapabilityEnforcer.Session session = session();
+        assertTrue(enforcer.authorize(session, CAP, 1).allowed);
+        packageVerified = false;
+        PluginCapabilityEnforcer.Decision result = enforcer.authorize(session, CAP, 1);
+        assertFalse(result.allowed);
+        assertEquals(PluginCapabilityEnforcer.Denial.PLUGIN_UNAVAILABLE, result.denial);
+    }
+
+    @Test public void trustStoreFailureFailsClosedForAnAlreadyOpenSession() throws Exception {
+        grant();
+        PluginCapabilityEnforcer.Session session = session();
+        packageVerifierFailure = new IOException("trust store unavailable");
+        try {
+            enforcer.authorize(session, CAP, 1);
+            fail("An active session must not continue when current publisher trust cannot be checked");
+        } catch (IOException expected) {
+            assertEquals("trust store unavailable", expected.getMessage());
+        }
+    }
+
     @Test public void packageTrustVerificationFailurePropagatesAndCannotOpenSession() throws Exception {
         packageVerifierFailure = new IOException("trust store unavailable");
         try {
