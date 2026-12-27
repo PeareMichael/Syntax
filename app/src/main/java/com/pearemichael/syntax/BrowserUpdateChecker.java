@@ -67,8 +67,14 @@ public final class BrowserUpdateChecker {
             if (apiRequest) return "api.github.com".equalsIgnoreCase(host)
                 && "/repos/PeareMichael/Syntax/releases/latest".equals(uri.getRawPath())
                 && uri.getQuery() == null && uri.getFragment() == null;
-            return "github.com".equalsIgnoreCase(host)
-                || "release-assets.githubusercontent.com".equalsIgnoreCase(host)
+            if ("github.com".equalsIgnoreCase(host)) {
+                String releaseAssetPath = uri.getRawPath();
+                return uri.getQuery() == null && uri.getFragment() == null
+                    && releaseAssetPath != null
+                    && releaseAssetPath.matches(
+                        "/PeareMichael/Syntax/releases/download/[A-Za-z0-9][A-Za-z0-9._-]*/(syntax-update\\.json|syntax\\.apk)");
+            }
+            return "release-assets.githubusercontent.com".equalsIgnoreCase(host)
                 || "objects.githubusercontent.com".equalsIgnoreCase(host);
         } catch (java.net.URISyntaxException ignored) {
             return false;
