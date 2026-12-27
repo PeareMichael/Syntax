@@ -11,6 +11,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.channels.SeekableByteChannel;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
@@ -128,7 +130,10 @@ public final class LocalPluginPublisherTrustStore implements PluginPublisherTrus
         }
         byte[] persisted = readBounded(dataFile);
         try {
-            String json = new String(persisted, StandardCharsets.UTF_8);
+            String json = StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(persisted)).toString();
             JSONArray array = new JSONArray(json);
             if (array.length() > MAX_KEYS) throw new IOException("Publisher trust key limit reached");
             List<Entry> entries = new ArrayList<>();
