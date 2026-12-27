@@ -517,7 +517,7 @@ public class PluginInstallReviewCoordinatorTest {
         review.recordExplicitConsent(tx.id,staged,consents);
         assertTrue(staged.isIntact());
 
-        boolean removed=coordinator(root).cancelReviewByTransactionId(tx.id,store);
+        boolean removed=coordinator(root).cancelReviewByTransactionId(tx.id,store,consents);
 
         assertTrue(removed);
         assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,
