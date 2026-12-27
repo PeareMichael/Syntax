@@ -521,6 +521,14 @@ public final class PluginManagementActivity extends Activity {
     }
 
     private void runOnUiThreadIfAlive(Runnable action) {
+        postToUiIfActive(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            action.run();
+        });
+    }
+
+    /** Drops asynchronous worker results when this Activity has already been destroyed. */
+    private void postToUiIfActive(Runnable action) {
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
             action.run();
