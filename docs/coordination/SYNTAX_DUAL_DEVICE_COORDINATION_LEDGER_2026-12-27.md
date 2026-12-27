@@ -595,3 +595,17 @@ A protocol review against `docs/contracts/PLUGIN_PROTOCOL.md` and the shared fix
 - Broker test fixture now asserts the exact panel result contract.
 
 Contract validation #52145195943 on the same head was running at record time. Do not treat the preceding JVM failure or earlier cancelled runs as passing evidence. Final acceptance waits for #52145195977 (JVM tests, instrumentation-source compilation and report artifact) to complete successfully.
+
+
+## Device 1 PMS follow-up checkpoint — 27 December 2026 (UTC)
+
+- Source branch: `device-1/personal-pms-browser-updater-followup-2026-12-27`
+- Source HEAD read back: `b149f01858fd3db747a457f8eb3deb95e035f9af` (advanced beyond requested checkpoint `4a36df8a60b986626d1951533139f74a808b4f51`). PR #27 head matched at inspection; PR remains open, draft and unmerged.
+- Contract/candidate pins: `0.1.0-draft`; `0.2.4` / versionCode `6` (read from `app/build.gradle`).
+- Android JVM workflow #52145195977: SUCCESS on exact HEAD. Downloaded artifact `17989952859` (`syntax-browser-unit-test-reports`) and inspected all 21 JUnit XML suites: **274 tests, 0 failures, 0 errors, 0 skipped**. Instrumentation test sources compiled; no emulator or device execution.
+- Plugin contract workflow #52145195943: SUCCESS on exact HEAD; Draft 2020-12 schema/fixture/semantic checks and independent Ajv cross-check completed successfully.
+- Production composition gap: `PluginHostCompositionRoot` exists and creates a `PluginHostOperationRegistry` and broker, but source inspection of `PluginManagementActivity` found no reference/instantiation of this root. The screen still updates lifecycle metadata directly and explicitly describes enable/disable as metadata-only; no production PMS-screen runtime startup/stop path is proven.
+- Health-consent gap: the registry accepts an injected `HealthSummaryProvider` and the broker re-authorizes the `health.summary.read` capability per request. The PMS permission UI can explicitly grant/revoke declared capabilities, but no concrete host health provider, health-data source consent adapter, or verified user-consent gate was found in the activity/registry path. Therefore health summary privacy gating is NOT accepted as complete; provider must fail closed until a concrete, separately consent-aware implementation is wired.
+- Duplicate handler implementations exist (`PluginHostHandlerRegistry` and `PluginHostOperationRegistry`); the composition root uses the latter. Avoid treating the former as the production path without evidence.
+- Acceptance remains BLOCKED on actual PMS UI composition-root wiring, concrete consent-gated health provider, runtime lifecycle/revocation integration from screen/store events, and tests for those integrations. No source fix was committed in this checkpoint because the missing host provider and screen wiring require a coherent production integration rather than a misleading test-only claim.
+- No APK build/signing, physical-device execution, merge, publication or deployment. Preserve contract/candidate pins and draft status.
