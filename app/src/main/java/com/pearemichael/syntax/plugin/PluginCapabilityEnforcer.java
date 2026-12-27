@@ -35,6 +35,7 @@ public final class PluginCapabilityEnforcer {
         }
 
         public boolean isClosed() { return closed; }
+        public String getPluginVersion() { return pluginVersion; }
         public void close() { closed = true; }
     }
 
@@ -83,6 +84,22 @@ public final class PluginCapabilityEnforcer {
         if (record == null || record.state != PluginRecord.State.ENABLED) return null;
         if (!installedPackageVerifier.verifyInstalledPackageAndCurrentPublisherTrust(record)) return null;
         return new Session(record.id, record.version);
+    }
+
+    /** Host-owned, current grant snapshot used only to construct lifecycle.start. */
+    public Map<String,Integer> getGrantedCapabilities(Session session) throws IOException {
+        if(session==null || session.isClosed())throw new IOException("Plugin session is closed");
+        PluginRecord record=plugins.get(session.pluginId);
+        if(record==null || record.state!=PluginRecord.State.ENABLED || !record.version.equals(session.pluginVersion))
+            throw new IOException("Plugin session is no longer current");
+        Map<String,Integer> result=new LinkedHashMap<>();
+        for(String id:record.declaredCapabilities) {
+            Integer version=supportedCapabilities.get(id);
+            if(version==null)continue;
+            PluginPermissionStore.Decision grant=permissions.get(session.pluginId,id);
+            if(grant!=null && grant.granted)result.put(id,version);
+        }
+        return Collections.unmodifiableMap(result);
     }
 
     /**

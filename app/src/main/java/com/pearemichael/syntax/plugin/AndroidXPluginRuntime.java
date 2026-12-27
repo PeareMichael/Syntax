@@ -36,7 +36,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             + "pending.delete(m.id);m.ok?r.resolve(m.result):r.reject(new Error('HOST_OPERATION_FAILED'))}};"
             + "globalThis.syntaxHost=Object.freeze({request:(method,params)=>new Promise((resolve,reject)=>{"
             + "const id='js-'+(++seq);pending.set(id,{resolve,reject});"
-            + "p.postMessage(JSON.stringify({id,method,params:params||{}}));})});})();";
+            + "p.postMessage(JSON.stringify({protocol:'syntax.plugin/1',type:'request',id,method,params:params||{}}));})});})();";
 
     private final JavaScriptSandbox sandbox;
     private final JavaScriptIsolate isolate;
@@ -55,11 +55,11 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
 
     /** Blocking startup intended for a host-owned worker thread, never the UI thread. */
     public static synchronized AndroidXPluginRuntime start(Context context,
-            PluginCapabilityEnforcer.Session authenticatedSession,
+            PluginCapabilityEnforcer enforcer, PluginCapabilityEnforcer.Session authenticatedSession,
             PluginHostOperationBroker broker,VerifiedPluginEntrypoint verifiedEntrypoint) throws Exception {
         if(activeRuntime!=null&&!activeRuntime.isClosed())
             throw new IllegalStateException("Only one active plugin runtime is permitted");
-        if(context==null||authenticatedSession==null||authenticatedSession.isClosed()
+        if(context==null||enforcer==null||authenticatedSession==null||authenticatedSession.isClosed()
                 ||broker==null||verifiedEntrypoint==null
                 ||!authenticatedSession.pluginId.equals(verifiedEntrypoint.pluginId))
             throw new IllegalArgumentException("Missing or mismatched verified runtime inputs");
@@ -111,6 +111,8 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             isolate.evaluateJavaScriptAsync(BOOTSTRAP).get(5,TimeUnit.SECONDS);
             if(runtime.closed||authenticatedSession.isClosed())throw new IllegalStateException("Plugin session closed during startup");
             isolate.evaluateJavaScriptAsync(verifiedEntrySource).get(10,TimeUnit.SECONDS);
+            if(runtime.closed||authenticatedSession.isClosed())throw new IllegalStateException("Plugin session closed during startup");
+            runtime.sendEvent("lifecycle.start",runtime.startParams(enforcer));
             activeRuntime=runtime;
             return runtime;
         }catch(Exception failure){
@@ -131,8 +133,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         if(message.getType()!=Message.TYPE_STRING){failClosed();return;}
         try{
             String payload=message.getString();
-            byte[] bytes=payload.getBytes(StandardCharsets.UTF_8);
-            PluginProtocolJson.Request request=PluginProtocolJson.parseRequest(bytes);
+            PluginProtocolJson.Request request=PluginProtocolJson.parseRequest(payload);
             PluginHostOperationBroker.Response response=broker.dispatch(session,request.id,request.method,request.params);
             String encoded=PluginProtocolJson.encodeResponse(response);
             if(!closed)port.postMessage(Message.createStringMessage(encoded));
@@ -141,10 +142,25 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         }
     }
 
+    private Map<String,Object> startParams(PluginCapabilityEnforcer enforcer) throws java.io.IOException {
+        java.util.List<Map<String,Object>> grants=new java.util.ArrayList<>();
+        for(Map.Entry<String,Integer> entry:enforcer.getGrantedCapabilities(session).entrySet()) {
+            Map<String,Object> item=new java.util.LinkedHashMap<>();item.put("id",entry.getKey());item.put("version",entry.getValue());grants.add(item);
+        }
+        Map<String,Object> params=new java.util.LinkedHashMap<>();
+        params.put("hostApiVersion","1.0.0");params.put("pluginVersion",session.getPluginVersion());
+        params.put("grantedCapabilities",grants);params.put("sessionContext",java.util.UUID.randomUUID().toString());
+        return params;
+    }
+    private void sendEvent(String event,Map<String,Object> params) {
+        port.postMessage(Message.createStringMessage(PluginProtocolJson.encodeEvent(event,params)));
+    }
+
     /** Explicit stop; isolate.close forcibly terminates an in-progress evaluation. */
     public synchronized void stop(){
         if(closed)return;closed=true;
         broker.closeSession(session);
+        try{sendEvent("lifecycle.stop",Collections.<String,Object>singletonMap("reason","host_shutdown"));}catch(RuntimeException ignored){}
         try{port.close();}catch(RuntimeException ignored){}
         try{isolate.close();}catch(RuntimeException ignored){}
         try{sandbox.close();}catch(RuntimeException ignored){}

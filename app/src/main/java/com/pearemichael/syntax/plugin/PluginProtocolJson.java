@@ -43,8 +43,10 @@ public final class PluginProtocolJson {
         if(parser.pos!=source.length() || !(root instanceof Map))
             throw new IllegalArgumentException("Invalid request envelope");
         Map<?,?> map=(Map<?,?>)root;
-        if(!map.keySet().equals(new java.util.HashSet<>(java.util.Arrays.asList("id","method","params"))))
+        if(!map.keySet().equals(new java.util.HashSet<>(java.util.Arrays.asList("protocol","type","id","method","params"))))
             throw new IllegalArgumentException("Invalid request fields");
+        if(!"syntax.plugin/1".equals(map.get("protocol")) || !"request".equals(map.get("type")))
+            throw new IllegalArgumentException("Unsupported protocol message");
         Object id=map.get("id"), method=map.get("method"), params=map.get("params");
         if(!(id instanceof String) || !((String)id).matches("[A-Za-z0-9._-]{1,64}")
                 || !(method instanceof String) || !((String)method).matches("[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*")
@@ -55,6 +57,8 @@ public final class PluginProtocolJson {
 
     public static String encodeResponse(PluginHostOperationBroker.Response response) {
         Map<String,Object> root=new LinkedHashMap<>();
+        root.put("protocol","syntax.plugin/1");
+        root.put("type","response");
         root.put("id",response.requestId);
         root.put("ok",response.ok);
         if(response.ok) root.put("result",response.result);
@@ -69,6 +73,26 @@ public final class PluginProtocolJson {
         if(out.toString().getBytes(StandardCharsets.UTF_8).length>MAX_MESSAGE_BYTES)
             throw new IllegalArgumentException("Response size");
         return out.toString();
+    }
+
+    public static String encodeEvent(String event, Map<String,Object> params) {
+        if(event==null || !event.matches("lifecycle\\.(start|stop|permission_changed|host_state_changed|update_pending)") || params==null)
+            throw new IllegalArgumentException("Invalid lifecycle event");
+        Map<String,Object> root=new LinkedHashMap<>();
+        root.put("protocol","syntax.plugin/1");root.put("type","event");
+        root.put("event",event);root.put("params",params);
+        StringBuilder out=new StringBuilder();write(root,out,0,new int[]{0});
+        if(out.toString().getBytes(StandardCharsets.UTF_8).length>MAX_MESSAGE_BYTES)throw new IllegalArgumentException("Event size");
+        return out.toString();
+    }
+
+    public static Request parseRequest(String text) {
+        if(text==null)throw new IllegalArgumentException("Null message");
+        try {
+            java.nio.ByteBuffer encoded=StandardCharsets.UTF_8.newEncoder().onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT).encode(java.nio.CharBuffer.wrap(text));
+            byte[] bytes=new byte[encoded.remaining()];encoded.get(bytes);return parseRequest(bytes);
+        } catch(CharacterCodingException invalid) { throw new IllegalArgumentException("Invalid Unicode message"); }
     }
 
     private static void write(Object value,StringBuilder out,int depth,int[] count) {

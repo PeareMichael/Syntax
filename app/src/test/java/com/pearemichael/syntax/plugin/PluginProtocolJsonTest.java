@@ -35,6 +35,10 @@ public final class PluginProtocolJsonTest {
         reject("{\"id\":\"a\",\"method\":\"storage.put\",\"params\":{\"key\":\"x\",\"value\":1e999}}");
         reject("{\"id\":\"a\",\"method\":\"storage.put\",\"params\":{\"key\":\"x\",\"value\":01}}");
     }
+    @Test public void rejectsWrongProtocolAndMessageType() {
+        reject("{\"protocol\":\"syntax.plugin/2\",\"type\":\"request\",\"id\":\"a\",\"method\":\"storage.get\",\"params\":{}}");
+        reject("{\"protocol\":\"syntax.plugin/1\",\"type\":\"event\",\"id\":\"a\",\"method\":\"storage.get\",\"params\":{}}");
+    }
     private static void reject(String value){
         try{PluginProtocolJson.parseRequest(value.getBytes(StandardCharsets.UTF_8));fail("accepted invalid JSON");}
         catch(IllegalArgumentException expected){}
