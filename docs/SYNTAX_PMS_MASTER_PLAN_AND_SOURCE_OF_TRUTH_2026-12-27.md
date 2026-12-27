@@ -466,3 +466,37 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 - Exact-head contract workflow [52047962096](https://github.com/PeareMichael/Syntax/actions/runs/52047962096): **SUCCESS**, Draft 2020-12 schema/fixture validation and independent Ajv cross-check.
 - No APK assembly/signing, emulator, physical-device test, package admission, installation, activation, execution, capability grant, trust enrollment, production contract pin, PR merge or release occurred.
 - Next action: continue source-only review of consent and rollback recovery, then re-verify Device 2's independent Gate B evidence before planning SM-02. Keep all production authority and owner-approval gates unchanged.
+
+
+## Device 1 consent and rollback recovery UX follow-up; Device 2 Gate B re-verification — 27 December 2026
+
+### Device 1 source/test checkpoint
+
+- Source branch: `device-1/package-inventory-preflight-2026-12-26`.
+- Exact source/test HEAD: `01f187cc60450afbe0d26a0c44818c399536e095`.
+- Activity source blob: `56d7bfbb3b565660a2731d959c4d3588074c999b`.
+- Consent confirmation source blob: `4eb9b3bf98d41c5db6463270b88b51a155d1001e`.
+- Further review found that `cleanupRolledBackReview` returns a boolean indicating whether the staged payload itself was removed. The Activity previously ignored this and always claimed staged data was removed. The status now distinguishes actual payload deletion from the safe already-absent/orphan-record cleanup case.
+- Rollback and cleanup reporting now also contains unexpected runtime exceptions and keeps the actionable recovery message visible across Activity `onResume` metadata refreshes. Recovery remains rollback-only; no active review or admission-pending transaction is cleaned.
+- Exact-head JVM workflow [52049049648](https://github.com/PeareMichael/Syntax/actions/runs/52049049648): **SUCCESS**. Artifact `17951810873`, SHA-256 `473b718666aff262e79c0f8819409a4394248d38f9031506ca27091ce98c8592`. Independently parsed all 15 JUnit XML suites: **170 tests, 0 failures, 0 errors, 0 skipped**.
+- Exact-head contract workflow [52049049681](https://github.com/PeareMichael/Syntax/actions/runs/52049049681): **SUCCESS**.
+- Android instrumentation test-source compilation: **SUCCESS**. Instrumentation tests themselves were not executed. No APK assembly/signing, emulator or physical-device test was run.
+- PR #23 remains open, draft and unmerged.
+
+### Device 2 Gate B evidence re-verification
+
+- Device 2 branch latest read-back: `device-2/universal-plugin-foundation-2026-12-26`, docs/evidence head `b2ce1d65c3bac1c3c5e20475a4789bdfa8c7a057`. The latest documentation-only evidence commit follows the CI-verified plugin source/test head below.
+- Exact plugin source/test HEAD: `ac79241f6ffeaeb64fa6d0e833fb7629bab40f07`.
+- Exact-head CI #270 [52048880212](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/52048880212): **SUCCESS — 140 passed, 0 failed, 0 skipped**. The follow-up docs/evidence head `56145a86d4e5230506fc453fd5f93f0cc49c9aee` also passed exact-branch CI #271 [52049031403](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/52049031403), with 140/140, 0 failures and 0 skips.
+- Provenance record read-back blob: `22f8669c3136689c9749ad8d89a6d993839fe327`; it pins source/test commit `ac79241f6ffeaeb64fa6d0e833fb7629bab40f07`, CI #270 and the exact Foundation Demo / Universal Diagnostics package digests.
+- Foundation Demo SHA-256: `df9658c405aec3ea5c4bf0a7ee041645b6a91bd3802d96658d496f1a0a34165b`. Universal Diagnostics SHA-256: `2da34394159185d7a5c378c7f2c7fabd3f66716a172244eaeca9250964e774da`.
+- D2-05 boundary checks qualify 61 payload files / 64 ZIP entries and the 5 MiB per-file boundary; D2-07 validates eight semantic-negative report fixtures; D2-08 remains simulated reference-model evidence; D2-09 reproducible package digests are recorded. Earlier failed CI #268/#269 defects were corrected and superseded by passing #270/#271.
+- **Gate B is not yet closed.** Plugin-side source, schema, tooling and CI readiness are re-verified, but the actual host install/lifecycle test remains blocked. Publisher signatures are placeholders, trust is not evaluated, `hostInstallable=false`; Device 1 owner acceptance, final package profile, accepted common contract and actual host bridge/test route remain pending. PR #4 remains draft/open/unmerged.
+- The Device 2 0.2.0-draft candidate is not a production contract pin. Do not begin a contract-dependent host adapter or claim matched readiness from these local/CI results.
+
+### SM-01 disposition and next safe work
+
+- Device 1 consent persistence failure now attempts exact-tuple revocation and read-back before claiming the consent record is absent. Ambiguous persistence/revocation is surfaced as uncertain rather than reported as successful withdrawal.
+- Device 1 rollback cleanup reports are now aligned with the actual staging-store boolean and preserve the recovery message through refresh.
+- Continue Device 1 source-only recovery/error-path review and add focused regression coverage where a concrete gap is found. Keep Device 2's independent work on its accepted draft snapshot; do not merge, pin a production contract, build/sign APKs, install packages, enrol trust, grant capabilities, or run device acceptance without explicit approval.
+- SM-01 / Gate A and Gate B matched readiness remain **INCOMPLETE**; SM-02 joint integration remains **NOT STARTED** pending owner contract/interface decisions and host installability evidence.
