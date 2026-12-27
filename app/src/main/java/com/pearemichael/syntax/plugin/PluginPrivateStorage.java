@@ -43,6 +43,21 @@ final class PluginPrivateStorage {
         try{return new JSONObject(new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8));}
         catch(JSONException e){throw new IOException("Plugin storage corrupt",e);}
     }
+    private static Object toJavaValue(Object value)throws JSONException {
+        if(value==JSONObject.NULL)return null;
+        if(value instanceof JSONObject){
+            JSONObject object=(JSONObject)value;Map<String,Object> result=new LinkedHashMap<>();
+            java.util.Iterator<String> keys=object.keys();
+            while(keys.hasNext()){String key=keys.next();result.put(key,toJavaValue(object.get(key)));}
+            return result;
+        }
+        if(value instanceof org.json.JSONArray){
+            org.json.JSONArray array=(org.json.JSONArray)value;java.util.List<Object> result=new java.util.ArrayList<>();
+            for(int i=0;i<array.length();i++)result.add(toJavaValue(array.get(i)));
+            return result;
+        }
+        return value;
+    }
     private void write(String plugin,JSONObject data)throws IOException{
         byte[] bytes=data.toString().getBytes(StandardCharsets.UTF_8);
         if(bytes.length>MAX_BYTES)throw new IOException("Plugin storage quota exceeded");
