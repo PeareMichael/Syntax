@@ -183,7 +183,7 @@ public final class PluginPackageStagingStore {
         try {
             if (!setOwnerOnly(temporary, false)) throw new IOException("Cannot restrict staging journal permissions");
             byte[] bytes = ("SYNTAX-STAGE-1\n" + staged.sha256 + "\n"
-                    + staged.sizeBytes + "\\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+                    + staged.sizeBytes + "\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII);
             try (FileOutputStream output = new FileOutputStream(temporary, false)) {
                 output.write(bytes);
                 output.flush();
