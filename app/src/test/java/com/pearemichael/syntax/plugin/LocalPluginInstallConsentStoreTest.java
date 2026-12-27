@@ -68,6 +68,42 @@ public class LocalPluginInstallConsentStoreTest {
         assertArrayEquals(sentinel, Files.readAllBytes(target.toPath()));
     }
 
+    @Test public void consentStoreReclaimsAbandonedTemporaryFileUnderLock() throws Exception {
+        File directory = temporary.newFolder("abandoned-consent-temp");
+        File abandoned = new File(directory, "syntax_plugin_install_consents.json-crash.tmp");
+        byte[] partial = "partial-consent-json".getBytes(StandardCharsets.UTF_8);
+        Files.write(abandoned.toPath(), partial);
+
+        LocalPluginInstallConsentStore store = new LocalPluginInstallConsentStore(directory);
+        store.recordExplicitConsent(ID, PUBLISHER, VERSION, DIGEST, 1234L);
+
+        assertFalse("A temp file left by process death must be reclaimed under the consent lock",
+                abandoned.exists());
+        assertTrue(store.hasConsent(ID, PUBLISHER, VERSION, DIGEST));
+    }
+
+    @Test public void consentStoreRejectsLinkedTemporaryFileWithoutTouchingTarget() throws Exception {
+        File directory = temporary.newFolder("linked-consent-temp");
+        File target = temporary.newFile("consent-temp-target");
+        byte[] sentinel = "preserve-consent-temp-target".getBytes(StandardCharsets.UTF_8);
+        Files.write(target.toPath(), sentinel);
+        File linked = new File(directory, "syntax_plugin_install_consents.json-attacker.tmp");
+        try {
+            Files.createSymbolicLink(linked.toPath(), target.toPath());
+        } catch (UnsupportedOperationException | java.io.IOException | SecurityException unavailable) {
+            org.junit.Assume.assumeNoException("Symbolic links unavailable in this test environment", unavailable);
+        }
+
+        try {
+            new LocalPluginInstallConsentStore(directory).hasConsent(ID, PUBLISHER, VERSION, DIGEST);
+            fail("Linked consent recovery entry must fail closed");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("recovery entry"));
+        }
+        assertTrue(Files.isSymbolicLink(linked.toPath()));
+        assertArrayEquals(sentinel, Files.readAllBytes(target.toPath()));
+    }
+
     @Test public void invalidIdentityCannotBeRecorded() throws Exception {
         LocalPluginInstallConsentStore store =
                 new LocalPluginInstallConsentStore(temporary.newFolder("invalid-consents"));
