@@ -355,3 +355,15 @@ Cross-device work follows request → producer acceptance → producer handoff �
 At protocol introduction, Phase 0 remains active: Device 1's initial audit record exists but its full audit is not complete; Device 2's independent audit is awaiting a verified report; cross-audit reconciliation is not complete; Phase 1 contract pinning remains gated on Phase 0. The ledger is an initialized coordination index, not evidence that either audit is complete.
 
 This protocol adds coordination mechanics only. It does not change phase order, task ownership, contract authority, security policy or any approval boundary in this master plan.
+
+
+## Device 1 exact-head verification and admission-review regression — 27 December 2026
+
+- Verified source/test head for the fingerprint formatting repair: `68515410803eafe3bb1af9c0c385d18401eae2d1`.
+- JVM workflow [52045891623](https://github.com/PeareMichael/Syntax/actions/runs/52045891623): SUCCESS. Downloaded and inspected artifact `17950950041` (`syntax-browser-unit-test-reports.zip`); parsed all 15 JUnit XML suites: **165 tests, 0 failures, 0 errors, 0 skipped**. The three `PluginPublisherKeyFingerprintTest` cases passed.
+- Contract workflow [52045891620](https://github.com/PeareMichael/Syntax/actions/runs/52045891620): SUCCESS. Both schema/fixture validation and independent Ajv cross-check completed.
+- Android instrumentation source compilation in workflow 52045891623: SUCCESS. Instrumentation tests were not executed. No APK assembly or emulator task ran.
+- Follow-up focused regression added to `app/src/test/java/com/pearemichael/syntax/plugin/PluginHostAdmissionReviewServiceTest.java`: `mismatchedCurrentPluginRecordFailsBeforePublisherTrustReview`. It constructs staged/journal evidence, supplies a different current host plugin record, and asserts fail-closed denial, unchanged journal state, and intact staged bytes.
+- Follow-up test commit: `0b78e0c10db3118eba23fda5adadb0f12e2da5c2`. File read-back verified at blob `f7421127abbd348577a5fe4a2845d5286b2fccce`. Exact-head CI for this new test is **PENDING / NOT YET OBSERVED**; do not count the new test as passed until its own exact-head JVM XML is inspected.
+- PR #23 remains open, draft and unmerged. No publisher key enrollment, admission, installation, enablement, execution, capability grant, APK build/sign, emulator/device test, merge or release occurred.
+- Next action: verify CI for `0b78e0c10db3118eba23fda5adadb0f12e2da5c2`; then continue read-only admission/installer boundary review. Independent publisher identity source/trust anchor and key-rotation/recovery policy remain owner approval gates.
