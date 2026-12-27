@@ -464,4 +464,35 @@ public class PluginZipInventoryPreflightTest {
         for (byte value : digest) hex.append(String.format("%02x", value & 0xff));
         return hex.toString();
     }
+    @Test public void corruptPublisherTrustStoreFailsClosedForLookupAndEnrollment() throws Exception {
+        File trustDirectory = temporary.newFolder("corrupt-trust-store");
+        File trustFile = new File(trustDirectory, "syntax_publisher_trust.json");
+        try (FileOutputStream out = new FileOutputStream(trustFile)) {
+            out.write("{malformed".getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            out.getFD().sync();
+        }
+
+        LocalPluginPublisherTrustStore store = new LocalPluginPublisherTrustStore(trustDirectory);
+        boolean lookupFailedClosed = false;
+        try {
+            store.findTrustedKey("com.example.publisher", "key-1");
+        } catch (java.io.IOException expected) {
+            lookupFailedClosed = true;
+        }
+        assertTrue("Corrupt trust data must not be interpreted as an empty trust store", lookupFailedClosed);
+
+        KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        boolean enrollmentFailedClosed = false;
+        try {
+            store.recordExplicitEnrollment("com.example.publisher", "key-1",
+                    pair.getPublic().getEncoded(), true);
+        } catch (java.io.IOException expected) {
+            enrollmentFailedClosed = true;
+        }
+        assertTrue("Corrupt trust data must not be overwritten during enrollment", enrollmentFailedClosed);
+        assertEquals("{malformed", new String(java.nio.file.Files.readAllBytes(trustFile.toPath()),
+                StandardCharsets.UTF_8));
+    }
+
 }
