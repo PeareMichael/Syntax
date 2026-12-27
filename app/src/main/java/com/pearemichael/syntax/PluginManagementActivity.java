@@ -124,12 +124,12 @@ public final class PluginManagementActivity extends Activity {
                         + "Failed active reviews were preserved. No package was admitted or installed.");
                     if (review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0
                             || review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
-                        runOnUiThread(() -> {
+                        runOnUiThreadIfAlive(() -> {
                             if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.VISIBLE);
                         });
                     }
                     if (review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
-                        runOnUiThread(() -> {
+                        runOnUiThreadIfAlive(() -> {
                             startupRecoveryStarted = false;
                             if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
                         });
@@ -138,7 +138,7 @@ public final class PluginManagementActivity extends Activity {
             } catch (IOException | RuntimeException failure) {
                 showImportStatus("PMS recovery is pending; unverified staged data was not deliberately deleted. "
                     + "No package was admitted or installed.");
-                runOnUiThread(() -> {
+                runOnUiThreadIfAlive(() -> {
                     startupRecoveryStarted = false;
                     if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
                     if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.VISIBLE);
@@ -170,10 +170,10 @@ public final class PluginManagementActivity extends Activity {
                             && staging.hasStagingArtifacts(tx.binding.stagingId));
                     if (activeReview || rollbackCleanupPending) pending.add(tx);
                 }
-                runOnUiThread(() -> showPendingReviewTransactionList(pending));
+                runOnUiThreadIfAlive(() -> showPendingReviewTransactionList(pending));
             } catch (IOException | RuntimeException failure) {
                 showImportStatus("Pending review records could not be read. No staged package was changed.");
-                runOnUiThread(() -> {
+                runOnUiThreadIfAlive(() -> {
                     if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
                 });
             }
@@ -255,12 +255,12 @@ public final class PluginManagementActivity extends Activity {
                     + (removed ? "the matching staged package was removed."
                         : "no matching staged package remains.")
                     + " No package was admitted or installed.");
-                runOnUiThread(() -> showPendingReviewTransactions());
+                runOnUiThreadIfAlive(() -> showPendingReviewTransactions());
             } catch (IOException | RuntimeException failure) {
                 showImportStatus("Transaction " + tx.id + " could not complete journal-bound cleanup. "
                     + "Unverified staged bytes were preserved; retry package recovery after reviewing the evidence. "
                     + "No package was admitted or installed.");
-                runOnUiThread(() -> {
+                runOnUiThreadIfAlive(() -> {
                     if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
                     if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.VISIBLE);
                 });
@@ -408,7 +408,7 @@ public final class PluginManagementActivity extends Activity {
                 review.beginReview(ready, descriptor, record, result.publisherId, "1.0.0",
                     com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION,
                     com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions());
-            runOnUiThread(() -> {
+            runOnUiThreadIfAlive(() -> {
                 try {
                     PluginInstallConsentConfirmation.show(this, descriptor,
                         result.publisherId, ready, consentStore,
@@ -520,8 +520,15 @@ public final class PluginManagementActivity extends Activity {
         }).start();
     }
 
-    private void showImportStatus(String message) {
+    private void runOnUiThreadIfAlive(Runnable action) {
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            action.run();
+        });
+    }
+
+    private void showImportStatus(String message) {
+        runOnUiThreadIfAlive(() -> {
             statusMessageActive = true;
             status.setText(message);
         });
