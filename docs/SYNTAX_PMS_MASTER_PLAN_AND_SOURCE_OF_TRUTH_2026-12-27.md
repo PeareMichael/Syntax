@@ -528,3 +528,13 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 - Prior CI #498 instrumentation-source compilation was blocked by Maven Central HTTP 429 for `kotlinx-coroutines-core-jvm:1.7.1`; this was external dependency throttling. The retry was cancelled when the newer exact-head run was started; the newer run completed successfully.
 - No APK assembly/signing, emulator, physical-device test, package admission, installation, activation, capability grant, trust enrollment, merge or release occurred.
 - Next safe action: continue checking for transaction-bound cleanup through other staging-store entry points and make any remaining orphan cleanup explicitly transaction-aware. Keep SM-01 incomplete until both device gates are matched and owner-approved contract/interface dependencies are resolved.
+
+
+## Device 2 Gate B latest exact-head re-verification — CI #292 — 27 December 2026
+
+- Device 2 plugin source/test head: `9a062b574ace33f7e144c4ef1da487fc620593ab`.
+- Exact-head CI #292 [52050287817](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/52050287817): **SUCCESS — 143 passed, 0 failed, 0 skipped**. The current Device 2 branch's subsequent evidence-only commits are `806bc5b6a9a09b1091e1981a3138cba3cf93417b` (provenance) and `874edf8c3c43a9b3ddcedb57001653ba31dd8caf` (progress report); current branch head read-back: `874edf8c3c43a9b3ddcedb57001653ba31dd8caf`.
+- Latest provenance blob read-back: `78a069862f2971e26b7833d626458a7ce34b02e2`; it pins source/test commit `9a062b574ace33f7e144c4ef1da487fc620593ab`, workflow #292 and 143/143 tests. Latest Device 2 progress report blob: `d232eef2f841c42a84afed8dfa862bf7ccbc17bb`.
+- The package-profile test generator's manifest byte sequence was corrected to match canonical package generation; #292 verifies the exact source/test head. Foundation Demo digest remains `df9658c405aec3ea5c4bf0a7ee041645b6a91bd3802d96658d496f1a0a34165b`; Universal Diagnostics digest remains `2da34394159185d7a5c378c7f2c7fabd3f66716a172244eaeca9250964e774da`.
+- This supersedes Device 2 CI #288/#292? **CI #292 is the latest** and supersedes #288. Gate B plugin-side evidence is re-verified at 143 tests, but Gate B itself remains **INCOMPLETE** because the real host install/lifecycle acceptance is blocked by Device 1; publisher signatures remain placeholders, publisher trust is not evaluated, and `hostInstallable=false`.
+- Device 2 branch/PR #4 remains open, draft and unmerged. The 0.2.0-draft contract is not owner-accepted or production-pinned. No host install, runtime, Android/device acceptance, signing or release is claimed.
