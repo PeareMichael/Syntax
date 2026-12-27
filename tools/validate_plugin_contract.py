@@ -303,7 +303,7 @@ def host_java_catalogue_errors(catalogue: dict[str, Any]) -> list[str]:
     java_entries = {
         capability_id: int(version)
         for capability_id, version in re.findall(
-            r'values\\.put\\("([a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*)+)",\\s*(\\d+)\\);',
+            r'values\.put\("([a-z][a-z0-9]*(?:\.[a-z][a-z0-9-]*)+)",\s*(\d+)\);',
             source,
         )
     }
