@@ -183,3 +183,18 @@ This section supersedes the earlier §29–30 test-count and pending-contract ch
 - Instrumentation sources compiled only; instrumentation tests were not executed. No APK was assembled, signed, installed or device-tested.
 - No real publisher enrollment, production contract migration, package admission, installation, enablement, execution, capability grant, merge or release occurred.
 - This 221-test report supersedes the 220-test report for source commit `541eed34f27ffc0d29e914f5f5e7d4b172f3c8c6`.
+
+
+## Explicit disabled-package installation increment — 27 December 2026
+
+- Added `PluginPackageInstallStore`: copies the exact preflighted staged bytes into app-private installed storage using a temporary file, SHA-256/size recheck, atomic placement, owner-only permissions and final digest verification. It rejects path escape and symbolic-link files.
+- Added `PluginPackageInstallCoordinator`: the final install path requires a separate explicit host confirmation after the existing fresh read-only admission review rechecks staged bytes, publisher signature/current trust, exact package consent, host API and capability catalogue.
+- Successful installation persists the package metadata as `INSTALLED_DISABLED`. Plugin code is not loaded or executed, and no capabilities are granted. The existing permissions store remains deny-by-default.
+- Added durable `INSTALLED_DISABLED` state to the transaction journal. Review cancellation/rollback is rejected for installed packages; they require a separate future uninstall path.
+- Added startup reconciliation for the narrow process-death window between the installed package/metadata write and transaction-journal completion. It repairs only when the exact package digest/size, private installed bytes, metadata state and staging binding match.
+- The Plugin Management UI now presents a distinct **Install disabled** confirmation after eligibility; declining leaves the review pending. It does not silently install on consent alone.
+- Added JVM tests for private package storage, idempotent installation, staged-byte tampering, installed-byte tampering, explicit host-confirmation gating and durable installed-disabled journal state.
+- Candidate app version advanced to `0.2.4 (code 6)` so the next PMS-enabled update does not reuse the 0.2.3 browser validation candidate. The manual signed workflow assertions and artifact name were aligned to 0.2.4. No APK build/signing was triggered.
+- Exact-head CI for the combined source increment is pending. Do not treat earlier contract/JVM runs as validation of these new changes.
+- The implementation remains a disabled package storage/install boundary only. It does not provide a plugin execution runtime, sandbox, capability broker, uninstall workflow or public marketplace. Those remain separate acceptance work.
+- No merge, APK build/signing, release publication, deployment, key/trust change or physical-device test occurred.
