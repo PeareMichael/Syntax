@@ -12,6 +12,7 @@ GRADLE = ROOT / "app/build.gradle"
 WORKFLOW = ROOT / ".github/workflows/android-browser-personal-release.yml"
 SPEC = ROOT / "docs/UPDATE_MANIFEST_SPEC.md"
 TEMPLATE = ROOT / "docs/SYNTAX_SELF_UPDATE_TEMPLATE.md"
+STRINGS = ROOT / "app/src/main/res/values/strings.xml"
 
 def require(condition, message):
     if not condition:
@@ -28,6 +29,7 @@ def main():
     workflow = WORKFLOW.read_text(encoding="utf-8")
     spec = SPEC.read_text(encoding="utf-8")
     template = TEMPLATE.read_text(encoding="utf-8")
+    strings = STRINGS.read_text(encoding="utf-8")
 
     package = capture(r"applicationId\s+['\"]([^'\"]+)['\"]", gradle, "Gradle applicationId")
     version_code = int(capture(r"versionCode\s+(\d+)", gradle, "Gradle versionCode"))
@@ -42,6 +44,15 @@ def main():
     workflow_apk = capture(r'^\s*APK_ASSET="([^"]+)"', workflow, "workflow APK asset input")
 
     require(workflow_package == package, "workflow package matches Gradle applicationId")
+    pinned_key = capture(r'<string name="browser_update_public_key">([^<]+)</string>',
+                         strings, "app-pinned updater publisher public key")
+    workflow_keys = re.findall(r'EXPECTED_UPDATE_PUBLIC_KEY:\\s*"([^"]+)"', workflow)
+    require(len(workflow_keys) == 2 and all(key == pinned_key for key in workflow_keys),
+            "both workflow publisher-key checks match the app-pinned trust anchor")
+    trigger_block = workflow.split("jobs:", 1)[0]
+    require("workflow_dispatch:" in trigger_block
+            and re.search(r"^  (push|pull_request|schedule):", trigger_block, re.MULTILINE) is None,
+            "signed validation workflow is manually triggered only")
     require(workflow_code == version_code, "workflow versionCode matches Gradle")
     require(workflow_name == version_name, "workflow versionName matches Gradle")
     require(workflow_tag == "v$VERSION_NAME", "workflow release tag derives from versionName")
