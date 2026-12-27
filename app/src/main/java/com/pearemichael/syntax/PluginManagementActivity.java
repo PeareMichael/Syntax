@@ -36,6 +36,7 @@ public final class PluginManagementActivity extends Activity {
     private PluginRecord pendingImportRecord;
     private boolean startupRecoveryStarted;
     private boolean statusMessageActive;
+    private Button recoveryRetry;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -56,6 +57,11 @@ public final class PluginManagementActivity extends Activity {
         status = text("", 13, MUTED_GREEN);
         root.addView(status, new LinearLayout.LayoutParams(-1, dp(34)));
 
+        recoveryRetry = button("Retry package recovery");
+        recoveryRetry.setVisibility(View.GONE);
+        recoveryRetry.setOnClickListener(view -> startStartupRecovery());
+        root.addView(recoveryRetry, new LinearLayout.LayoutParams(-1, dp(42)));
+
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -72,13 +78,17 @@ public final class PluginManagementActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (content != null) refresh();
+        if (content != null) {
+            refresh();
+            if (!startupRecoveryStarted) startStartupRecovery();
+        }
     }
 
     /** Runs bounded review reconciliation and rollback-only cleanup off the UI thread. */
     private void startStartupRecovery() {
         if (startupRecoveryStarted) return;
         startupRecoveryStarted = true;
+        if (recoveryRetry != null) recoveryRetry.setVisibility(View.GONE);
         new Thread(() -> {
             try {
                 com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator coordinator =
@@ -105,6 +115,10 @@ public final class PluginManagementActivity extends Activity {
             } catch (IOException | RuntimeException failure) {
                 showImportStatus("PMS recovery is pending; unverified staged data was not deliberately deleted. "
                     + "No package was admitted or installed.");
+                runOnUiThread(() -> {
+                    startupRecoveryStarted = false;
+                    if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
+                });
             }
         }, "syntax-pms-startup-recovery").start();
     }
