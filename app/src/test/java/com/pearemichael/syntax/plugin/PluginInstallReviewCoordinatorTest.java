@@ -556,6 +556,46 @@ public class PluginInstallReviewCoordinatorTest {
         assertFalse(staged.fileForHostInstaller().exists());
     }
 
+    @Test public void recoveredReviewCancellationIsIdempotentAfterCleanup() throws Exception {
+        File root=temporary.newFolder("cancel-recovered-review-idempotent");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator coordinator=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=coordinator.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+
+        assertTrue(coordinator.cancelReviewByTransactionId(tx.id,store,consents));
+        assertFalse("A repeated cancellation must be a no-op after cleanup",
+                coordinator.cancelReviewByTransactionId(tx.id,store,consents));
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
+        assertFalse(staged.fileForHostInstaller().exists());
+    }
+
+    @Test public void stalePendingReviewCancellationCleansAlreadyRolledBackTransaction() throws Exception {
+        File root=temporary.newFolder("cancel-stale-review-dialog");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator coordinator=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=coordinator.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,
+                coordinator.cancelReview(tx.id,staged).state);
+        assertTrue("The original cancellation path intentionally leaves cleanup for recovery",
+                staged.fileForHostInstaller().isFile());
+
+        assertTrue(coordinator.cancelReviewByTransactionId(tx.id,store,consents));
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
+        assertFalse(staged.fileForHostInstaller().exists());
+    }
+
     @Test public void userCancellationRevokesExactConsentBeforeRollbackAndCleanup() throws Exception {
         File root=temporary.newFolder("cancel-recovered-consent");
         PluginPackageStagingStore store=staging(root);
