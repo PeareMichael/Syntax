@@ -328,7 +328,7 @@ public final class PluginPackageStagingStore {
         }
     }
 
-    /** Recover abandoned partials and unpublished/unreferenced final objects under the OS lock. */
+    /** Recover abandoned partial writes under the OS lock; preserve final orphans for transaction-aware review. */
     private void cleanupAbandonedPartFiles() throws IOException {
         boolean changed = false;
         File[] entries = directory.listFiles();
@@ -352,12 +352,19 @@ public final class PluginPackageStagingStore {
                 if (Files.isSymbolicLink(entry.toPath()) || Files.isSymbolicLink(journal.toPath())) {
                     throw new IOException("Staged package recovery entry is a link");
                 }
-                if (!journal.isFile()) changed |= Files.deleteIfExists(entry.toPath());
+                if (!journal.isFile()) {
+                    // A final payload may still be referenced by the transaction journal.
+                    // Only the coordinator can establish that rollback permits deletion.
+                    continue;
+                }
             } else if (name.matches("[a-f0-9-]{36}\\.zip\\.record")) {
                 String packageName = name.substring(0, name.length() - ".record".length());
                 File payload = new File(directory, packageName);
                 if (Files.isSymbolicLink(entry.toPath())) throw new IOException("Staging journal is a link");
-                if (!payload.isFile()) changed |= Files.deleteIfExists(entry.toPath());
+                if (!payload.isFile()) {
+                    // Preserve the orphan record as evidence; transaction-aware recovery owns disposition.
+                    continue;
+                }
             }
         }
         if (changed) syncDirectory(directory);
