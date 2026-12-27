@@ -815,6 +815,43 @@ public class PluginInstallReviewCoordinatorTest {
         assertTrue(consents.hasConsent(ID,PUB,VER,staged.sha256));
     }
 
+    @Test public void startupCleanupRepairsOldRollbackOrphanRecordWithoutRevokingNewReviewConsent() throws Exception {
+        File root=temporary.newFolder("startup-old-rollback-orphan-record");
+        PluginPackageStagingStore store=staging(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        PluginPackageStagingStore.StagedPackage oldStage=stage(root,store);
+        PluginInstallTransactionJournal.Transaction oldTx=review.beginReview(oldStage,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,oldStage.sha256,oldStage.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        consents.recordExplicitConsent(ID,PUB,VER,oldStage.sha256,1234L);
+        review.recordExplicitConsent(oldTx.id,oldStage,consents);
+        PluginInstallTransactionJournal journal=new PluginInstallTransactionJournal(new File(root,"transactions"));
+        journal.requestRollback(oldTx.id);
+        journal.completeRollback(oldTx.id);
+        assertTrue(oldStage.fileForHostInstaller().delete());
+        File oldRecord=new File(new File(root,"staged"),oldStage.stagingId+".record");
+        assertTrue(oldRecord.isFile());
+
+        PluginPackageStagingStore.StagedPackage newStage=stage(root,store);
+        PluginInstallTransactionJournal.Transaction newTx=review.beginReview(newStage,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,newStage.sha256,newStage.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        review.recordExplicitConsent(newTx.id,newStage,consents);
+
+        coordinator(root).recoverInterruptedRollbackCleanup(store);
+        PluginInstallReviewCoordinator.StartupReviewRecoveryResult reviewRecovery=
+                coordinator(root).recoverInterruptedReviewStates(store,consents);
+
+        assertFalse("Startup rollback recovery must remove only the old transaction's orphan record",
+                oldRecord.exists());
+        assertTrue(consents.hasConsent(ID,PUB,VER,newStage.sha256));
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,journal.get(newTx.id).state);
+        assertTrue(newStage.isIntact());
+        assertEquals(1,reviewRecovery.awaitingHostDecision);
+    }
+
     @Test public void rollbackCleanupRejectsSymbolicLinkPayloadWithoutTouchingTarget() throws Exception {
         File root=temporary.newFolder("rollback-symlink-payload");
         PluginPackageStagingStore store=staging(root);
