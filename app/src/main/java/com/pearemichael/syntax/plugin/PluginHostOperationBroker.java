@@ -171,8 +171,13 @@ public final class PluginHostOperationBroker {
                 }
                 state = new SessionState();
                 sessions.put(session, state);
+                session.addCloseListener(() -> closeSession(session));
             }
-            if (state.closed) return error(requestId, "SESSION_CLOSED", "The plugin session is closed.");
+            if (state.closed || session.isClosed()) {
+                state.closed = true;
+                if (state.inFlight == 0 && sessions.get(session) == state) sessions.remove(session);
+                return error(requestId, "SESSION_CLOSED", "The plugin session is closed.");
+            }
             if (state.requestIds.contains(requestId)) {
                 return error(requestId, "INVALID_MESSAGE", "The request identifier has already been used.");
             }
