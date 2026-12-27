@@ -25,7 +25,7 @@ The updater currently:
 
 The release must contain both assets:
 - `syntax-update.json`
-- The exact APK filename referenced by the manifest's `apkUrl` (for the current candidate: `syntax-0.2.5.apk`).
+- The APK asset named exactly `syntax.apk`, matching the installed 0.2.4 updater's redirect allowlist.
 
 ## 3. Per-release inputs
 
@@ -37,7 +37,7 @@ For every future update, record and cross-check these values before building:
 | Installed baseline | `0.2.4 / versionCode 6` |
 | Candidate version | `0.2.5 / versionCode 7` |
 | Release tag | `v0.2.5` |
-| APK asset | `syntax-0.2.5.apk` |
+| APK asset | `syntax.apk` |
 | Manifest asset | `syntax-update.json` |
 | Discovery endpoint | GitHub latest release API for PeareMichael/Syntax |
 | Android signer | Existing approved SYNTAX certificate only |
@@ -81,7 +81,7 @@ Never reuse a versionCode, publish a candidate that is not newer than the instal
 - No 0.2.5 APK build, signed artifact, GitHub Release, updater discovery or physical-device update is evidenced.
 - Secret-free metadata validator added at `tools/validate_syntax_update_release_config.py`; CI workflow `.github/workflows/syntax-update-config-validation.yml` runs it independently of signing/build/release.
 - Exact-head configuration validation run `52187732821` completed SUCCESS on commit `b9b7805f45c8b375d828a7fe3e341180179a6270`; all 19 checks passed, including package/version/tag/asset/manifest consistency and confirmation that the validation workflow does not build, sign or publish.
-- The earlier audit concern about an APK filename restriction was a false alarm: the `syntax.apk` pattern applies to redirect-host classification in `BrowserUpdateChecker`; the actual manifest APK URL validator accepts official release asset filenames ending in `.apk`, including `syntax-0.2.5.apk`. No source change was required for this.
+- The earlier audit concern about an APK filename restriction was a false alarm: the `syntax.apk` pattern applies to redirect-host classification in `BrowserUpdateChecker`; the actual manifest APK URL validator accepts official release asset filenames ending in `.apk`, including `syntax.apk`. No source change was required for this.
 - The template remains DRAFT until the complete owner-device flow in section 4 succeeds.
 
 ## 7. Approval boundaries
