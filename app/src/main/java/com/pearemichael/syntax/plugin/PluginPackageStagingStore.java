@@ -1,0 +1,156 @@
+package com.pearemichael.syntax.plugin;
+
+import android.content.Context;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.UUID;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.StandardCopyOption;
+
+/**
+ * Stores a verified, immutable-by-convention copy of an untrusted plugin package in app-private
+ * storage. This class does not establish publisher trust, user consent, admission or installation.
+ */
+public final class PluginPackageStagingStore {
+    public static final class StagedPackage {
+        public final String stagingId;
+        public final String sha256;
+        public final long sizeBytes;
+        private final File file;
+
+        private StagedPackage(String stagingId, String sha256, long sizeBytes, File file) {
+            this.stagingId = stagingId;
+            this.sha256 = sha256;
+            this.sizeBytes = sizeBytes;
+            this.file = file;
+        }
+
+        /** Package-private access for the future host-owned installer and same-package tests. */
+        File fileForHostInstaller() { return file; }
+    }
+
+    private final File directory;
+
+    public PluginPackageStagingStore(Context context) {
+        if (context == null) throw new IllegalArgumentException("context is required");
+        this.directory = new File(context.getApplicationContext().getFilesDir(),
+                "syntax_plugin_packages/staged");
+    }
+
+    /** Package-private test seam; production must pass an app-private directory. */
+    PluginPackageStagingStore(File directory) {
+        if (directory == null) throw new IllegalArgumentException("directory is required");
+        this.directory = directory;
+    }
+
+    /**
+     * Copies a regular source file to a new private staging object. The source is never installed
+     * directly. The final name is unpredictable and the final placement must be atomic.
+     */
+    public StagedPackage stage(File source, PluginPackageDescriptor descriptor) throws IOException {
+        if (source == null || descriptor == null) throw new IllegalArgumentException("inputs are required");
+        if (Files.isSymbolicLink(source.toPath())
+                || !Files.isRegularFile(source.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Package source must be a regular non-link file");
+        }
+        if (descriptor.sizeBytes > PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
+            throw new IOException("Package exceeds archive size limit");
+        }
+        ensurePrivateDirectory();
+        File root = directory.getCanonicalFile();
+        File temporary = File.createTempFile("syntax-package-", ".part", root);
+        File destination = new File(root, UUID.randomUUID().toString() + ".zip");
+        boolean published = false;
+        try {
+            MessageDigest digest = sha256Digest();
+            long copied = 0L;
+            try (FileInputStream input = new FileInputStream(source);
+                    FileOutputStream output = new FileOutputStream(temporary, false)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    copied += read;
+                    if (copied > descriptor.sizeBytes
+                            || copied > PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
+                        throw new IOException("Package size limit exceeded while staging");
+                    }
+                    digest.update(buffer, 0, read);
+                    output.write(buffer, 0, read);
+                }
+                output.flush();
+                output.getFD().sync();
+            }
+            String actualDigest = toHex(digest.digest());
+            if (copied != descriptor.sizeBytes || temporary.length() != descriptor.sizeBytes) {
+                throw new IOException("Package size does not match descriptor");
+            }
+            if (!descriptor.sha256.equals(actualDigest)) {
+                throw new IOException("Package digest does not match descriptor");
+            }
+            if (!root.equals(temporary.getCanonicalFile().getParentFile())
+                    || !root.equals(destination.getCanonicalFile().getParentFile())) {
+                throw new IOException("Staging path escaped private directory");
+            }
+            // Fail closed when the filesystem cannot guarantee atomic publication.
+            Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            published = true;
+            if (Files.isSymbolicLink(destination.toPath())
+                    || !Files.isRegularFile(destination.toPath(), LinkOption.NOFOLLOW_LINKS)
+                    || destination.length() != descriptor.sizeBytes) {
+                throw new IOException("Published staged package failed final validation");
+            }
+            return new StagedPackage(destination.getName(), actualDigest, copied, destination);
+        } finally {
+            Files.deleteIfExists(temporary.toPath());
+            if (!published || !destination.isFile()) Files.deleteIfExists(destination.toPath());
+        }
+    }
+
+    /** Deletes only a staging object issued by this store instance and contained in its directory. */
+    public boolean delete(StagedPackage staged) throws IOException {
+        if (staged == null) return false;
+        File root = directory.getCanonicalFile();
+        File candidate = staged.fileForHostInstaller().getCanonicalFile();
+        if (!root.equals(candidate.getParentFile())
+                || !candidate.getName().equals(staged.stagingId)
+                || !staged.stagingId.matches("[a-f0-9-]{36}\\.zip")) {
+            throw new IOException("Staged package does not belong to this store");
+        }
+        if (!candidate.exists()) return false;
+        if (Files.isSymbolicLink(candidate.toPath())
+                || !Files.isRegularFile(candidate.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Staged package file type is invalid");
+        }
+        return Files.deleteIfExists(candidate.toPath());
+    }
+
+    private void ensurePrivateDirectory() throws IOException {
+        if (Files.isSymbolicLink(directory.toPath())) throw new IOException("Staging directory is a link");
+        if (!directory.exists() && !directory.mkdirs() && !directory.isDirectory()) {
+            throw new IOException("Cannot create staging directory");
+        }
+        if (!Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS)
+                || !directory.canWrite()) throw new IOException("Staging directory is invalid");
+        File canonical = directory.getCanonicalFile();
+        if (!directory.getAbsoluteFile().toPath().normalize().equals(canonical.toPath())) {
+            throw new IOException("Staging directory path is not canonical");
+        }
+    }
+
+    private static MessageDigest sha256Digest() throws IOException {
+        try { return MessageDigest.getInstance("SHA-256"); }
+        catch (NoSuchAlgorithmException impossible) { throw new IOException("SHA-256 unavailable", impossible); }
+    }
+
+    private static String toHex(byte[] bytes) {
+        StringBuilder value = new StringBuilder(bytes.length * 2);
+        for (byte item : bytes) value.append(String.format("%02x", item & 0xff));
+        return value.toString();
+    }
+}
