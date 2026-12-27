@@ -37,3 +37,11 @@ Focused JVM tests cover valid inventory, digest mismatch, undeclared/missing fil
 - Both changed source and test files were written through GitHub; final read-back and exact-head CI are the next verification gates.
 - **Not yet executed:** the oversized-file regression and earlier corrupt-store regression. Previous 111-test evidence remains tied to the earlier source head only.
 - This remains trust-store hardening, not package admission or installation. No APK build, signing, merge, release, contract migration or device test was performed.
+
+
+## 27 December 2026 — reject linked or special package source files
+
+- The private-staging preflight entry points now reject a symbolic-link source and any source that is not a regular file (checked without following links) before opening it.
+- Added JVM regression coverage confirming a symlink to an otherwise valid package is rejected, no staged file remains, and the result remains non-admitting.
+- This is a source-file boundary hardening step only. It does not close all possible filesystem races on a concurrently mutable source path, and it does not establish admission, consent, installation, rollback or execution.
+- Exact source/test/documentation commits and latest-head CI evidence must be read back before treating this increment as verified.
