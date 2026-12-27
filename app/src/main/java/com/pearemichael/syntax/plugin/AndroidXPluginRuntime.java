@@ -34,7 +34,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             + "p.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}"
             + "if(m&&typeof m.id==='string'&&pending.has(m.id)){const r=pending.get(m.id);"
             + "pending.delete(m.id);m.ok?r.resolve(m.result):r.reject(new Error('HOST_OPERATION_FAILED'))}};"
-            + "globalThis.syntaxHost=Object.freeze({request:(method,params)=>new Promise((resolve,reject)=>{"
+            + "Object.defineProperty(globalThis,'syntaxHost',{value:Object.freeze({request:(method,params)=>new Promise((resolve,reject)=>{"
             + "const id='js-'+(++seq);pending.set(id,{resolve,reject});"
             + "p.postMessage(JSON.stringify({protocol:'syntax.plugin/1',type:'request',id,method,params:params||{}}));})});})();";
 
@@ -61,7 +61,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             throw new IllegalStateException("Only one active plugin runtime is permitted");
         if(context==null||enforcer==null||authenticatedSession==null||authenticatedSession.isClosed()
                 ||broker==null||verifiedEntrypoint==null
-                ||!authenticatedSession.pluginId.equals(verifiedEntrypoint.pluginId))
+                ||!authenticatedSession.isBoundTo(verifiedEntrypoint.pluginId,verifiedEntrypoint.version))
             throw new IllegalArgumentException("Missing or mismatched verified runtime inputs");
         String verifiedEntrySource=verifiedEntrypoint.sourceForRuntime();
         byte[] source=verifiedEntrySource.getBytes(StandardCharsets.UTF_8);

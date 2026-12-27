@@ -57,7 +57,7 @@ public final class LocalInstalledPluginPackageVerifierTest {
             record = new PluginRecord(PLUGIN, PACKAGE, "Example plugin", VERSION, "", "",
                     Collections.emptyList(), PluginRecord.State.ENABLED);
             plugins.record = record;
-            byte[] payload = "export default 1;".getBytes(StandardCharsets.UTF_8);
+            byte[] payload = "globalThis.pluginStarted = true;".getBytes(StandardCharsets.UTF_8);
             String manifest = "{"
                     + "\"manifestVersion\":1,\"id\":\"" + PLUGIN + "\","
                     + "\"version\":\"" + VERSION + "\",\"name\":\"Example plugin\","
@@ -113,7 +113,7 @@ public final class LocalInstalledPluginPackageVerifierTest {
         assertNotNull(entry);
         assertEquals(PLUGIN, entry.pluginId);
         assertEquals(VERSION, entry.version);
-        assertEquals("export default 1;", entry.sourceForRuntime());
+        assertEquals("globalThis.pluginStarted = true;", entry.sourceForRuntime());
         assertTrue(fixture.trust.revoke(PUBLISHER, KEY_ID));
         assertNull(fixture.verifier.loadVerifiedEntrypoint(fixture.record));
     }
