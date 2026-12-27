@@ -126,4 +126,32 @@ public final class PluginRuntimeLifecycleControllerTest {
         controller.recordExplicitDecision(ID, CAP, true);
         assertEquals(Collections.singletonList("permission:true"), events);
     }
+
+    @Test public void disableReleasesStartFenceWhenMetadataPersistenceFails() throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events) {
+            @Override public void put(PluginRecord value) throws java.io.IOException {
+                events.add("metadata:failed");
+                throw new java.io.IOException("simulated metadata persistence failure");
+            }
+        };
+        repo.record = enabled();
+        PluginRuntimeStartGate gate = new PluginRuntimeStartGate();
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { gate.beginLifecycleTransition(id); }
+            @Override public void stop(String id, String reason) { events.add("stop:" + reason); }
+            @Override public void endTransition(String id) { gate.endLifecycleTransition(id); }
+        };
+        PluginRuntimeLifecycleController controller =
+                new PluginRuntimeLifecycleController(repo, new Permissions(events), stopper);
+
+        assertThrows(java.io.IOException.class, () -> controller.disable(ID));
+        assertEquals(PluginRecord.State.ENABLED, repo.record.state);
+        assertEquals(Arrays.asList("stop:user_disabled", "metadata:failed"), events);
+
+        long nextStart = gate.beginStart(ID);
+        assertTrue("failed persistence must not leave future explicit starts permanently fenced",
+                gate.isCurrent(ID, nextStart));
+    }
 }
