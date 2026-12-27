@@ -89,7 +89,7 @@ public final class PluginHostOperationBroker {
     private static final class SessionState {
         final Set<String> requestIds = new HashSet<>();
         int inFlight;
-        boolean closed;
+        volatile boolean closed;
     }
 
     private static final int MAX_SESSIONS = 128;
