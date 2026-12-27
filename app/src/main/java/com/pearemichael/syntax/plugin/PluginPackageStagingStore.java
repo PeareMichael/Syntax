@@ -129,12 +129,73 @@ public final class PluginPackageStagingStore {
             }
             if (!setOwnerOnly(destination, false)) throw new IOException("Cannot restrict published package permissions");
             StagedPackage result = new StagedPackage(destination.getName(), actualDigest, copied, destination, storeToken);
+            writeJournal(result);
             retained = true;
             return result;
         } finally {
             Files.deleteIfExists(temporary.toPath());
-            if (!retained) Files.deleteIfExists(destination.toPath());
+            if (!retained) {
+                Files.deleteIfExists(destination.toPath());
+                Files.deleteIfExists(journalFile(destination.getName()).toPath());
+            }
         }
+    }
+
+    /** Reopens a staged package after process restart using its durable, digest-bound journal. */
+    public StagedPackage recover(String stagingId) throws IOException {
+        if (stagingId == null || !stagingId.matches("[a-f0-9-]{36}\\.zip")) {
+            throw new IOException("Invalid staged package identifier");
+        }
+        synchronized (LOCK) {
+            ensurePrivateDirectory();
+            return withCrossProcessLock(() -> {
+                File packageFile = new File(directory, stagingId);
+                File journal = journalFile(stagingId);
+                if (Files.isSymbolicLink(packageFile.toPath())
+                        || Files.isSymbolicLink(journal.toPath())
+                        || !Files.isRegularFile(packageFile.toPath(), LinkOption.NOFOLLOW_LINKS)
+                        || !Files.isRegularFile(journal.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                    throw new IOException("Staged package journal or payload unavailable");
+                }
+                String[] fields = new String(Files.readAllBytes(journal.toPath()),
+                        java.nio.charset.StandardCharsets.US_ASCII).split("\\n", -1);
+                if (fields.length != 3 || !"SYNTAX-STAGE-1".equals(fields[0])
+                        || !fields[1].matches("[a-f0-9]{64}")) {
+                    throw new IOException("Staged package journal invalid");
+                }
+                long size;
+                try { size = Long.parseLong(fields[2]); }
+                catch (NumberFormatException invalid) { throw new IOException("Staged package journal invalid", invalid); }
+                if (size <= 0 || size > PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES
+                        || packageFile.length() != size || !fields[1].equals(sha256(packageFile))) {
+                    throw new IOException("Staged package journal integrity mismatch");
+                }
+                return new StagedPackage(stagingId, fields[1], size, packageFile, storeToken);
+            });
+        }
+    }
+
+    private void writeJournal(StagedPackage staged) throws IOException {
+        File journal = journalFile(staged.stagingId);
+        File temporary = File.createTempFile("syntax-package-record-", ".part", directory);
+        try {
+            if (!setOwnerOnly(temporary, false)) throw new IOException("Cannot restrict staging journal permissions");
+            byte[] bytes = ("SYNTAX-STAGE-1\\n" + staged.sha256 + "\\n"
+                    + staged.sizeBytes + "\\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            try (FileOutputStream output = new FileOutputStream(temporary, false)) {
+                output.write(bytes);
+                output.flush();
+                output.getFD().sync();
+            }
+            Files.move(temporary.toPath(), journal.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            if (!setOwnerOnly(journal, false)) throw new IOException("Cannot restrict staging journal permissions");
+        } finally {
+            Files.deleteIfExists(temporary.toPath());
+        }
+    }
+
+    private File journalFile(String stagingId) {
+        return new File(directory, stagingId + ".record");
     }
 
     /** Deletes only a staging object issued by this store instance and contained in its directory. */
@@ -160,7 +221,9 @@ public final class PluginPackageStagingStore {
                 || !Files.isRegularFile(candidate.toPath(), LinkOption.NOFOLLOW_LINKS)) {
             throw new IOException("Staged package file type is invalid");
         }
-        return Files.deleteIfExists(candidate.toPath());
+        boolean removed = Files.deleteIfExists(candidate.toPath());
+        Files.deleteIfExists(journalFile(staged.stagingId).toPath());
+        return removed;
     }
 
     private void ensurePrivateDirectory() throws IOException {
@@ -193,7 +256,7 @@ public final class PluginPackageStagingStore {
         }
     }
 
-    /** Only our exact temporary-file prefix/suffix is eligible; called while holding OS lock. */
+    /** Recover abandoned partials and unpublished/unreferenced final objects under the OS lock. */
     private void cleanupAbandonedPartFiles() throws IOException {
         File[] entries = directory.listFiles();
         if (entries == null) throw new IOException("Cannot enumerate staging directory");
@@ -205,6 +268,23 @@ public final class PluginPackageStagingStore {
                     throw new IOException("Abandoned staging entry has unexpected file type");
                 }
                 Files.deleteIfExists(entry.toPath());
+            }
+        }
+        entries = directory.listFiles();
+        if (entries == null) throw new IOException("Cannot enumerate staging directory");
+        for (File entry : entries) {
+            String name = entry.getName();
+            if (name.matches("[a-f0-9-]{36}\\.zip")) {
+                File journal = journalFile(name);
+                if (Files.isSymbolicLink(entry.toPath()) || Files.isSymbolicLink(journal.toPath())) {
+                    throw new IOException("Staged package recovery entry is a link");
+                }
+                if (!journal.isFile()) Files.deleteIfExists(entry.toPath());
+            } else if (name.matches("[a-f0-9-]{36}\\.zip\\.record")) {
+                String packageName = name.substring(0, name.length() - ".record".length());
+                File payload = new File(directory, packageName);
+                if (Files.isSymbolicLink(entry.toPath())) throw new IOException("Staging journal is a link");
+                if (!payload.isFile()) Files.deleteIfExists(entry.toPath());
             }
         }
     }
