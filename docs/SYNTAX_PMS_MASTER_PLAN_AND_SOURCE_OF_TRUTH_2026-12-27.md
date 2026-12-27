@@ -396,3 +396,17 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 - The increment changes tests only; no production admission, trust enrollment, contract pin, installer, activation, runtime or capability-grant code was changed.
 - Approval gates remain unchanged: no publisher trust-root/key enrollment, production contract acceptance/pinning, package admission/installation/activation, APK build/signing, merge, release or physical-device acceptance occurred.
 - Next safe work: continue read-only review of the host admission-to-install boundary and identify further focused fail-closed/recovery regressions; production authority remains blocked pending the named owner approvals.
+
+
+## Device 1 rollback cleanup tamper-resistance regression — 27 December 2026
+
+- Source/test HEAD: `d0c3950348ab7574dc507d6abfaa7ac38e0b886b`; prior test-only attempt `803e3e6e5d9f5231f0510574242167e95c4c1742` was superseded after CI exposed a test-fixture compilation error (undefined `repeat(char,int)`). The fixture was corrected to use a fixed 64-character digest and newline-delimited journal bytes; no production code was changed to address the compile failure.
+- Added `rollbackCleanupRejectsMismatchedStagingJournalWithoutDeletingPayload`: after durable rollback, it corrupts the staging journal's digest and asserts cleanup rejects the mismatch while preserving the original payload bytes and journal file.
+- Corrected test source read-back verified at blob `fc1e9f8ffc4b9b8e1e5bdf61b6575c8465fca37f`.
+- Exact-head JVM workflow [52046552287](https://github.com/PeareMichael/Syntax/actions/runs/52046552287): **SUCCESS**, exact HEAD matched. Downloaded artifact `17949973431`; SHA-256 `75eb9816b32b053c48f6a1a8b660a5f802582199f26a5ff933537c220dd0d8f7`.
+- Parsed all 15 JUnit XML suites: **168 tests, 0 failures, 0 errors, 0 skipped**. `PluginInstallReviewCoordinatorTest`: **12/12 passed**, including both startup preservation and tampered rollback-journal regressions. `PluginHostAdmissionReviewServiceTest`: 3/3; `PluginInstallTransactionJournalTest`: 11/11; `PluginPackageStagingStoreTest`: 10/10; `PluginZipInventoryPreflightTest`: 27/27; `PluginPublisherKeyFingerprintTest`: 3/3.
+- Android instrumentation test sources compiled successfully; instrumentation tests were not executed. No APK assembly, emulator or device test was run.
+- Contract workflow [52046552306](https://github.com/PeareMichael/Syntax/actions/runs/52046552306): **SUCCESS**, Draft 2020-12 schema/fixture validation and independent Ajv cross-check.
+- This increment remains test-only. The failed intermediate commit and its compilation cause are recorded rather than concealed; the corrected exact-head test run and XML report are the accepted evidence.
+- No production admission/installation, trust enrollment, production contract pinning, activation, runtime or capability-grant changes occurred. No APK build/signing, merge, release or physical-device acceptance occurred.
+- Next safe work: continue read-only review and focused fail-closed/recovery coverage at the host admission-to-install boundary. Production authority remains blocked pending the required owner approvals.
