@@ -425,11 +425,19 @@ public final class PluginManagementActivity extends Activity {
                                         com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
                                         "1.0.0",
                                         com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION);
-                                String outcome = eligibility.eligibleForExplicitHostDecision
-                                    ? "ELIGIBLE FOR SEPARATE EXPLICIT HOST DECISION"
-                                    : "NOT ELIGIBLE";
-                                showImportStatus("Read-only admission review: " + outcome + ". "
-                                    + eligibility.reason + ". No admission or installation occurred.");
+                                if (eligibility.eligibleForExplicitHostDecision) {
+                                    showImportStatus("Package passed the fresh read-only admission review. Awaiting a separate host installation decision.");
+                                    runOnUiThreadIfAlive(() -> new AlertDialog.Builder(PluginManagementActivity.this)
+                                        .setTitle("Install plugin disabled?")
+                                        .setMessage("The package, publisher signature, current trust, exact consent, host API and capability catalogue have been rechecked. Install the verified package into SYNTAX private storage as INSTALLED_DISABLED? Plugin code will not execute and all capabilities remain denied until separately granted.")
+                                        .setNegativeButton("Not now", null)
+                                        .setPositiveButton("Install disabled", (confirm, selected) ->
+                                            installReviewedPackage(ready, staging, descriptor, record, consentStore))
+                                        .show());
+                                } else {
+                                    showImportStatus("Read-only admission review: NOT ELIGIBLE. "
+                                        + eligibility.reason + ". No admission or installation occurred.");
+                                }
                             } catch (Exception failure) {
                                 boolean consentRemovalVerified = false;
                                 try {
@@ -488,6 +496,36 @@ public final class PluginManagementActivity extends Activity {
         }
     }
 
+
+    private void installReviewedPackage(
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged,
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore staging,
+            com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor,
+            PluginRecord record,
+            com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consentStore) {
+        new Thread(() -> {
+            try {
+                com.pearemichael.syntax.plugin.PluginPackageInstallCoordinator coordinator =
+                    new com.pearemichael.syntax.plugin.PluginPackageInstallCoordinator(
+                        new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                        new File(getFilesDir(), "syntax_plugin_install_transactions"),
+                        new LocalPluginRepository(this));
+                com.pearemichael.syntax.plugin.PluginPackageInstallCoordinator.Result result =
+                    coordinator.installDisabled(staged, staging, descriptor, record, consentStore,
+                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
+                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                        "1.0.0", com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION, true);
+                showImportStatus("Plugin package installed into private storage as INSTALLED_DISABLED. "
+                    + "Plugin code was not executed; capabilities remain deny-by-default. "
+                    + (result.stagedCopyRemoved ? "Temporary staged copy removed." : "Temporary staged copy cleanup remains pending."));
+                runOnUiThreadIfAlive(this::refresh);
+            } catch (Exception failure) {
+                showImportStatus("Secure plugin installation did not complete: "
+                    + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage())
+                    + ". The package remains disabled; review evidence is preserved for safe retry.");
+            }
+        }, "syntax-pms-install-disabled").start();
+    }
 
     private void discardReview(
             com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator review,
