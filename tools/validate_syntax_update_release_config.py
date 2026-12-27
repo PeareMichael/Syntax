@@ -67,6 +67,12 @@ def main():
             "manifest asset name is documented consistently")
     require(f"versionCode `{version_code}`" in spec and f"`{version_name}`" in spec,
             "manifest specification documents the current candidate")
+    require(re.search(r"^    env:\\s*$", workflow, re.MULTILINE) is None,
+            "release workflow has no job-wide environment (secrets remain step-scoped)")
+    require("SYNTAX_DEV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 }}" in workflow,
+            "Android keystore material is injected only into the identity-verification step")
+    require("SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64: ${{ secrets.SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64 }}" in workflow,
+            "updater private key is injected only into its verification step")
     require(workflow.count("assembleRelease") == 1,
             "signed build command remains isolated to the manual release workflow")
     require("softprops/action-gh-release" not in workflow and "gh release create" not in workflow,
