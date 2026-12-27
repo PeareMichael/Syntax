@@ -57,4 +57,9 @@ public final class OneShotPluginRunApproval
             pending = null;
         }
     }
+
+    /** Withdraw any pending approval when the user disables, revokes or removes this plugin. */
+    public synchronized void clearPlugin(String pluginId) {
+        if (pending != null && pending.pluginId.equals(pluginId)) pending = null;
+    }
 }
