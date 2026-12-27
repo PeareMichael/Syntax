@@ -123,6 +123,18 @@ public final class PluginHostOperationBrokerTest {
                 panelParams()).errorCode);
     }
 
+    @Test public void directlyClosedSessionTakesPrecedenceOverMalformedRequest() throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        f.broker.dispatch(f.session, "admitted-before-close", CAP, panelParams());
+        f.session.close();
+
+        PluginHostOperationBroker.Response response = f.broker.dispatch(
+                f.session, "invalid request id", CAP, Collections.emptyMap());
+        assertFalse(response.ok);
+        assertEquals("SESSION_CLOSED", response.errorCode);
+    }
+
     @Test public void closeSessionDeniesFurtherRequests() throws Exception {
         Fixture f = new Fixture();
         f.permissions.granted = true;
