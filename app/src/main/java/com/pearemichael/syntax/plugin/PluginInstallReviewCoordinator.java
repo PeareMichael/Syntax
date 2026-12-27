@@ -99,6 +99,24 @@ public final class PluginInstallReviewCoordinator {
     }
 
     /**
+     * User-confirmed cancellation for a persisted review when the original in-memory staged
+     * handle is unavailable after process death. Durable rollback is recorded first; the
+     * staging store still verifies its journal, digest and size before deleting any bytes.
+     */
+    public boolean cancelReviewByTransactionId(
+            String transactionId, PluginPackageStagingStore stagingStore) throws IOException {
+        if (stagingStore == null) throw new IllegalArgumentException("staging store required");
+        PluginInstallTransactionJournal.Transaction current = journal.get(transactionId);
+        if (current.state != PluginInstallTransactionJournal.State.ROLLED_BACK) {
+            if (current.state != PluginInstallTransactionJournal.State.ROLLBACK_PENDING) {
+                journal.requestRollback(transactionId);
+            }
+            journal.completeRollback(transactionId);
+        }
+        return cleanupRolledBackReview(current.binding.stagingId, stagingStore);
+    }
+
+    /**
      * Safely discards a staged package after review setup fails. If a transaction was
      * durably created, rollback must complete before digest-bound cleanup; if no transaction
      * exists, only the store-issued staged handle may be deleted. Corrupt/ambiguous journals
