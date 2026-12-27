@@ -28,10 +28,18 @@ public final class PluginRuntimeLifecycleControllerTest {
     private static final class Permissions implements PluginPermissionStore {
         final List<String> events;
         Decision decision;
+        boolean failPut;
+        boolean failRemove;
         Permissions(List<String> events) { this.events = events; }
         @Override public Decision get(String id, String cap) { return decision; }
-        @Override public void put(Decision value) { decision = value; events.add("permission:" + value.granted); }
-        @Override public boolean remove(String id, String cap) { events.add("permission:revoked"); boolean had=decision!=null;decision=null;return had; }
+        @Override public void put(Decision value) throws java.io.IOException {
+            if (failPut) throw new java.io.IOException("simulated permission persistence failure");
+            decision = value; events.add("permission:" + value.granted);
+        }
+        @Override public boolean remove(String id, String cap) throws java.io.IOException {
+            if (failRemove) throw new java.io.IOException("simulated permission removal failure");
+            events.add("permission:revoked"); boolean had=decision!=null;decision=null;return had;
+        }
         @Override public List<Decision> list(String id) { return decision==null?Collections.emptyList():Collections.singletonList(decision); }
         @Override public boolean removeAll(String id) { events.add("permission:removeAll");boolean had=decision!=null;decision=null;return had; }
     }
@@ -119,6 +127,47 @@ public final class PluginRuntimeLifecycleControllerTest {
         assertTrue(controller.revoke(ID, CAP));
         assertEquals(Arrays.asList("transition:begin", "permission:revoked",
                 "stop:permission_revoked", "transition:end"), events);
+    }
+
+    @Test public void revokeStopsRuntimeAndReleasesStartFenceWhenPermissionRemovalFails() throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events); repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        permissions.decision = new PluginPermissionStore.Decision(ID, CAP, true, 1L);
+        permissions.failRemove = true;
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { events.add("transition:begin"); }
+            @Override public void stop(String id, String reason) { events.add("stop:" + reason); }
+            @Override public void endTransition(String id) { events.add("transition:end"); }
+        };
+        PluginRuntimeLifecycleController controller =
+                new PluginRuntimeLifecycleController(repo, permissions, stopper);
+
+        assertThrows(java.io.IOException.class, () -> controller.revoke(ID, CAP));
+        assertEquals(Arrays.asList("transition:begin", "stop:permission_revoked",
+                "transition:end"), events);
+    }
+
+    @Test public void explicitDenialStopsRuntimeAndReleasesStartFenceWhenPersistenceFails()
+            throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events); repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        permissions.failPut = true;
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { events.add("transition:begin"); }
+            @Override public void stop(String id, String reason) { events.add("stop:" + reason); }
+            @Override public void endTransition(String id) { events.add("transition:end"); }
+        };
+        PluginRuntimeLifecycleController controller =
+                new PluginRuntimeLifecycleController(repo, permissions, stopper);
+
+        assertThrows(java.io.IOException.class,
+                () -> controller.recordExplicitDecision(ID, CAP, false));
+        assertEquals(Arrays.asList("transition:begin", "stop:permission_revoked",
+                "transition:end"), events);
     }
 
     @Test public void grantingCapabilityDoesNotStopOrExecutePlugin() throws Exception {
