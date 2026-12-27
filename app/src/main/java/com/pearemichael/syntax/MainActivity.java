@@ -111,14 +111,14 @@ public final class MainActivity extends Activity {
   addressFrame.setGravity(Gravity.CENTER_VERTICAL);
   addressFrame.setPadding(dp(12),dp(2),dp(8),dp(2));
   GradientDrawable addressBackground=rounded(SURFACE,dp(24));
-  addressBackground.setStroke(dp(1),GREEN_DARK);
+  addressBackground.setStroke(dp(1),GREEN);
   addressFrame.setBackground(addressBackground);
 
   address=new EditText(this);
   address.setSingleLine(true);
   address.setTextSize(15);
   address.setTextColor(TEXT);
-  address.setHintTextColor(Color.rgb(112,154,105));
+  address.setHintTextColor(Color.rgb(145,255,120));
   address.setHint(R.string.address_hint);
   address.setContentDescription("Search or enter website");
   address.setImeOptions(EditorInfo.IME_ACTION_GO);
@@ -1057,7 +1057,7 @@ public final class MainActivity extends Activity {
   b.setAllCaps(false);b.setMinHeight(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);
   b.setPadding(dp(10),0,dp(10),0);
   GradientDrawable shape=rounded(primary?GREEN:SURFACE,dp(primary?22:14));
-  if(!primary)shape.setStroke(dp(1),GREEN_DARK);
+  if(!primary)shape.setStroke(dp(1),GREEN);
   b.setBackground(shape);
   if(!primary)b.setStateListAnimator(null);
   return b;
