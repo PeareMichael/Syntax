@@ -121,3 +121,13 @@ No build/signing, release publication, merge, deployment, key change or physical
 - Added regression coverage for the canonical manifest payload's exact field order, lowercase digest and no trailing newline, plus zero, negative and out-of-range version codes.
 - The no-secrets validator now asserts that JVM tests execute without any Android signing environment and that only the dedicated release assembly step receives the three required signing values.
 - These changes remain source-only until the exact-head non-signing CI workflows pass. No signed workflow is dispatched.
+
+
+## 11. Canonical-payload regression test correction — 27 December 2026
+
+- The first JVM run after the least-privilege test separation completed with one failing test: `BrowserUpdateManifestTest.canonicalPayloadUsesExactFieldOrderAndNoTrailingNewline`. The production canonical-payload implementation was correct; the test's expected Java string used escaped backslash-n text rather than newline characters.
+- Corrected only the test expectation to use actual newline escape sequences. No production updater code, release workflow, signing configuration, or runtime behaviour changed in this correction.
+- Exact source commit: `34f77749e16def8befe8b45d26870f1862603acf`; test file blob: `6e94b3d0cf7a9769cb11d1fc6fbcb63349e8a861`.
+- Exact-head Android/JVM workflow [#52189968752](https://github.com/PeareMichael/Syntax/actions/runs/52189968752): **SUCCESS**. JVM unit tests passed; Android instrumentation test sources compiled; no APK was assembled and no emulator/device was run.
+- Downloaded and inspected report artifact `18008031812`: **327 tests across 28 XML suites; 0 failures, 0 errors, 0 skipped**. Artifact SHA-256: `483acc29f4a46bc19d0b25ee9ac2ada5c1bf317ee1c1cc9e539e85408bb6c4f9`.
+- The earlier failed run remains in Actions history as an honest test-failure record; the corrected exact-head run is green. This does not authorise a signed build, release publication, merge, deployment or device installation.
