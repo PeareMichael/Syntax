@@ -1433,3 +1433,35 @@ All evidence below is for source commit `3383a8cf3bd7a65d561a5b6b57eab229c510d75
 No APK build/assembly, APK or plugin signing, emulator/device test, package admission, installation, enablement, execution, capability grant, merge, release or deployment occurred. Existing explicit approval gates remain unchanged.
 
 **Device 1 source/CI checkpoint:** validated for this bounded recovery increment. **SM-01 overall remains open** until the remaining Device 1 acceptance evidence and Device 2 Gate B are completed and the two devices pass joint integration and end-to-end verification.
+
+
+---
+
+## 31. Device 1 SM-01 — recovered transaction inspection and cancellation checkpoint (27 December 2026)
+
+This section supersedes the earlier source/JVM counts in §§29–30 for the latest Device 1 source checkpoint.
+
+### Latest implementation
+
+- Branch: `device-1/package-inventory-preflight-2026-12-26`.
+- Latest tested source commit: `99d0b541dc87797cb0206800e04c299a07c14501`.
+- Startup recovery enumerates active journal transactions, verifies staged payloads and bindings, and advances only transitions supported by durable evidence.
+- Exact consent is never created by recovery. Missing consent remains awaiting explicit consent; revoked consent is reported separately from corrupt consent-store or staged/journal evidence.
+- A failed transaction is isolated so independent transactions continue. Failed evidence is preserved, and retry controls are available.
+- Plugin Management exposes active pending reviews with plugin ID, publisher, version, SHA-256, size and state. The details view explains that a new review requires cancelling the prior transaction first, then choosing **Review package and consent** from the matching plugin record.
+- Cancellation requires a separate explicit confirmation, withdraws the exact package consent tuple, verifies withdrawal, then records durable rollback and permits only transaction-bound, digest/size-checked staging cleanup.
+- If consent withdrawal or staged evidence validation fails, cleanup is not performed; staged bytes remain available for safe retry/investigation.
+
+### Latest exact-head CI evidence
+
+- Android browser unit-test workflow #841 / run `52053656353`: SUCCESS on `99d0b541dc87797cb0206800e04c299a07c14501`.
+- JUnit artifact `17952309938` downloaded and parsed: **204 tests, 0 failures, 0 errors, 0 skipped**, across 15 XML suites.
+- Relevant suites: consent store 10; review coordinator 31; transaction journal 18; staging store 13.
+- Android instrumentation test sources compiled successfully; instrumentation tests themselves were not executed.
+- Plugin contract validation workflow #383 / run `52053656368`: SUCCESS on the same exact source commit. Draft 2020-12 schema/fixture/semantic checks and independent Ajv cross-check both passed.
+
+### Approval and milestone status
+
+No APK assembly/signing, emulator execution, physical-device test, package admission, installation, enablement, plugin execution, capability grant, merge, release or deployment occurred. Existing approval boundaries remain intact.
+
+**Device 1 source/JVM and plugin-contract checkpoint:** passed. **SM-01 overall:** remains open pending remaining Device 1 acceptance, Device 2 Gate B and joint two-device integration/end-to-end verification.

@@ -98,3 +98,18 @@ This increment adds a durable, journal-only package review state machine and a s
 - Instrumentation test source compilation passed; instrumentation tests were not executed. No APK assembly, emulator, physical-device test, admission, installation, enablement, execution, merge or release occurred.
 
 This evidence supersedes earlier pending-validation notes in this status record for the bounded source commit above. It does not close Device 1 runtime/device acceptance or the dual-device SM-01 milestone.
+
+
+## Recovered transaction inspection/cancellation and final exact-head evidence — 27 December 2026
+
+- Latest tested Device 1 source commit: `99d0b541dc87797cb0206800e04c299a07c14501`.
+- Startup review reconciliation is transaction-isolated and fail-closed. Exact consent, corrupt consent-store state, and staged/journal evidence failures are classified separately.
+- Active pending review transactions are visible in Plugin Management. Cancellation requires explicit confirmation, revokes only the exact package consent tuple, verifies revocation, then records rollback and performs staging-ID/digest/size-bound cleanup.
+- If consent withdrawal or staging evidence validation fails, staged bytes are preserved and recovery can be retried.
+- The details view explains the safe restart sequence: cancel the existing transaction first, then choose Review package and consent from the matching plugin record.
+- Exact-head Android browser unit-test workflow #841 / `52053656353`: SUCCESS. JUnit artifact `17952309938`: 204 tests, 0 failures, 0 errors, 0 skipped (15 XML suites). Review coordinator 31; consent store 10; transaction journal 18; staging store 13.
+- Android instrumentation test source compilation passed; instrumentation tests were not executed.
+- Exact-head plugin contract validation workflow #383 / `52053656368`: SUCCESS. Draft 2020-12 schema, fixtures, semantic rules and independent Ajv cross-check passed.
+- No APK assembly/signing, emulator or physical-device test, admission, install, enablement, execution, capability grant, merge, release or deployment.
+
+This section supersedes the earlier §29–30 test-count and pending-contract checkpoints for the latest source commit above.
