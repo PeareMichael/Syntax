@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 
-/** Durable review journal only. No method admits, installs, enables, or executes a package. */
+/** Durable review/install journal. Installed packages remain disabled; no method executes plugin code or grants capabilities. */
 public final class PluginInstallTransactionJournal {
  public enum State { STAGED, PREFLIGHTED, CONSENTED, ADMISSION_REVIEW_PENDING, INSTALLED_DISABLED, ROLLBACK_PENDING, ROLLED_BACK }
  public static final class Binding {
