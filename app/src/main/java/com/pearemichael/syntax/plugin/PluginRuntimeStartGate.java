@@ -20,7 +20,11 @@ public final class PluginRuntimeStartGate {
         if (pluginId == null || pluginId.trim().isEmpty()) {
             throw new IllegalArgumentException("Plugin ID is required");
         }
-        return states.computeIfAbsent(pluginId, ignored -> new State());
+        State state = states.get(pluginId);
+        if (state != null) return state;
+        State candidate = new State();
+        State existing = states.putIfAbsent(pluginId, candidate);
+        return existing == null ? candidate : existing;
     }
 
     /** Issues a fresh token, or rejects admission while a lifecycle transition is active. */
