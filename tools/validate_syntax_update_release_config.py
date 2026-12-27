@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Read-only consistency checks for SYNTAX self-update release metadata.
+
+This validator never reads signing secrets, builds an APK, signs files, or publishes releases.
+"""
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+GRADLE = ROOT / "app/build.gradle"
+WORKFLOW = ROOT / ".github/workflows/android-browser-personal-release.yml"
+SPEC = ROOT / "docs/UPDATE_MANIFEST_SPEC.md"
+TEMPLATE = ROOT / "docs/SYNTAX_SELF_UPDATE_TEMPLATE.md"
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit("FAIL: " + message)
+    print("PASS: " + message)
+
+def capture(pattern, text, label):
+    match = re.search(pattern, text, re.MULTILINE)
+    require(match is not None, label + " is present")
+    return match.group(1)
+
+def main():
+    gradle = GRADLE.read_text(encoding="utf-8")
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    spec = SPEC.read_text(encoding="utf-8")
+    template = TEMPLATE.read_text(encoding="utf-8")
+
+    package = capture(r"applicationId\s+['\"]([^'\"]+)['\"]", gradle, "Gradle applicationId")
+    version_code = int(capture(r"versionCode\s+(\d+)", gradle, "Gradle versionCode"))
+    version_name = capture(r"versionName\s+['\"]([^'\"]+)['\"]", gradle, "Gradle versionName")
+    require(package == "com.pearemichael.syntax", "applicationId matches the installed SYNTAX package")
+
+    workflow_package = capture(r'PACKAGE_NAME="([^"]+)"', workflow, "workflow package input")
+    workflow_code = int(capture(r'VERSION_CODE="(\d+)"', workflow, "workflow versionCode input"))
+    workflow_name = capture(r'VERSION_NAME="([^"]+)"', workflow, "workflow versionName input")
+    workflow_tag = capture(r'RELEASE_TAG="([^"]+)"', workflow, "workflow release tag input")
+    workflow_apk = capture(r'APK_ASSET="([^"]+)"', workflow, "workflow APK asset input")
+
+    require(workflow_package == package, "workflow package matches Gradle applicationId")
+    require(workflow_code == version_code, "workflow versionCode matches Gradle")
+    require(workflow_name == version_name, "workflow versionName matches Gradle")
+    require(workflow_tag == "v" + version_name, "release tag matches versionName")
+    require(workflow_apk == "syntax-" + version_name + ".apk", "APK asset filename matches versionName")
+    require(version_code > 6, "candidate versionCode is newer than the owner-reported 0.2.4 baseline (6)")
+
+    apk_url = capture(r'APK_URL="([^"]+)"', workflow, "workflow signed APK URL")
+    require(apk_url.endswith("/" + workflow_tag + "/" + workflow_apk),
+            "signed APK URL tag and filename match workflow release inputs")
+    require("syntax-update.json" in workflow, "workflow emits the updater's required manifest asset")
+    require("syntax-update.json" in spec and "syntax-update.json" in template,
+            "manifest asset name is documented consistently")
+    require(f"versionCode `{version_code}`" in spec and f"`{version_name}`" in spec,
+            "manifest specification documents the current candidate")
+    require(workflow.count("assembleRelease") == 1,
+            "signed build command remains isolated to the manual release workflow")
+    require("softprops/action-gh-release" not in workflow and "gh release create" not in workflow,
+            "workflow does not publish a GitHub Release")
+    print("All SYNTAX self-update metadata checks passed. No build/sign/publish actions were run.")
+
+if __name__ == "__main__":
+    main()
