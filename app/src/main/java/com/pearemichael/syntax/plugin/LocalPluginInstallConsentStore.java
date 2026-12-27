@@ -31,6 +31,7 @@ public final class LocalPluginInstallConsentStore {
     private static final String LOCK_NAME = ".syntax-plugin-consent.lock";
     private static final int MAX_FILE_BYTES = 256 * 1024;
     private static final int MAX_RECORDS = 512;
+    private static final int MAX_DIRECTORY_ENTRIES = 1024;
     private final File dataFile;
 
     public LocalPluginInstallConsentStore(File privateDirectory) {
@@ -183,6 +184,8 @@ public final class LocalPluginInstallConsentStore {
             try (FileLock ignored = channel.lock()) {
                 File[] files = parent.listFiles();
                 if (files == null) throw new IOException("Cannot enumerate consent directory");
+                if (files.length > MAX_DIRECTORY_ENTRIES)
+                    throw new IOException("Consent directory entry limit exceeded");
                 boolean cleaned = false;
                 for (File candidate : files) {
                     if (candidate.getName().startsWith(FILE_NAME + "-")
