@@ -37,6 +37,32 @@ public class PluginInstallTransactionJournalTest {
   assertEquals(original.id,journal(d).findByStagingId(s.stagingId).id);
   assertEquals(PluginInstallTransactionJournal.State.STAGED,journal(d).get(original.id).state);
  }
+ @Test public void createRejectsPreexistingDuplicateStagingBindingsBeforeAddingAnotherRecord()throws Exception{
+  File d=temporary.newFolder("create-on-ambiguous-journal");
+  PluginPackageStagingStore.StagedPackage original=stage(d);
+  PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction tx=j.create(binding(original));
+  File directory=new File(d,"transactions");
+  File originalFile=new File(directory,"syntax-install-transaction-"+tx.id+".json");
+  org.json.JSONObject duplicate=new org.json.JSONObject(
+          new String(java.nio.file.Files.readAllBytes(originalFile.toPath()),StandardCharsets.UTF_8))
+          .put("id","00000000-0000-0000-0000-000000000002");
+  java.nio.file.Files.write(new File(directory,
+          "syntax-install-transaction-00000000-0000-0000-0000-000000000002.json").toPath(),
+          duplicate.toString().getBytes(StandardCharsets.UTF_8));
+  PluginPackageStagingStore.StagedPackage next=stage(d);
+  try{
+   j.create(binding(next));
+   fail("A corrupt journal with duplicate staging bindings must not accept another transaction");
+  }catch(java.io.IOException expected){
+   assertTrue(expected.getMessage().contains("Multiple transactions"));
+  }
+  assertEquals(2,directory.listFiles((dir,name)->name.startsWith("syntax-install-transaction-")
+          && name.endsWith(".json")).length);
+  try{j.listTransactions();fail("Duplicate staging bindings must remain rejected");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("Multiple transactions"));}
+ }
+
  @Test public void persistsBindingAndRecoversAfterReopen()throws Exception{
   File d=temporary.newFolder("restart");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
   PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
