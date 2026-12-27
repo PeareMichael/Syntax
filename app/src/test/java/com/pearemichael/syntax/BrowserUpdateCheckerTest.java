@@ -64,6 +64,8 @@ public class BrowserUpdateCheckerTest {
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
             "https://github.com/PeareMichael/Syntax/releases/download/v2/other.apk", false));
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v0.2.5/syntax-0.2.5.apk", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
             "https://github.com/PeareMichael/Syntax/releases/download/v2/syntax.apk?download=1", false));
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
             "https://github.com/PeareMichael/Syntax/releases/download/v2/syntax.apk#fragment", false));
