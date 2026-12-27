@@ -1,0 +1,87 @@
+package com.pearemichael.syntax.plugin;
+
+import static org.junit.Assert.*;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Arrays;
+
+public class PluginInstallTransactionJournalTest {
+ @Rule public TemporaryFolder temporary=new TemporaryFolder();
+ private static final String ID="com.example.plugin",PUB="org.example.publisher",VER="1.0.0",API="1.0.0",CAT="1.0.0";
+ private String hash(byte[] bytes)throws Exception{StringBuilder s=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(bytes))s.append(String.format("%02x",b&255));return s.toString();}
+ private PluginPackageStagingStore.StagedPackage stage(File dir)throws Exception{
+  byte[] bytes="transaction-package".getBytes(StandardCharsets.UTF_8);File src=new File(dir,"source.zip");
+  try(FileOutputStream out=new FileOutputStream(src)){out.write(bytes);}
+  return new PluginPackageStagingStore(new File(dir,"staged")).stage(src,
+   new PluginPackageDescriptor(ID,"org.example.plugin",VER,hash(bytes),bytes.length));
+ }
+ private PluginInstallTransactionJournal journal(File dir){return new PluginInstallTransactionJournal(new File(dir,"transactions"));}
+ private PluginInstallTransactionJournal.Binding binding(PluginPackageStagingStore.StagedPackage s){
+  return new PluginInstallTransactionJournal.Binding(s.stagingId,s.sha256,s.sizeBytes,ID,PUB,VER,API,CAT,
+   Arrays.asList("storage.private","ui.panel.present"));
+ }
+ @Test public void persistsBindingAndRecoversAfterReopen()throws Exception{
+  File d=temporary.newFolder("restart");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
+  PluginInstallTransactionJournal.Transaction r=journal(d).get(t.id);
+  assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,r.state);assertEquals(s.sha256,r.binding.sha256);
+  assertEquals(Arrays.asList("storage.private","ui.panel.present"),r.binding.requestedCapabilities);
+ }
+ @Test public void consentMustMatchExactTransactionDigest()throws Exception{
+  File d=temporary.newFolder("consent-mismatch");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
+  LocalPluginInstallConsentStore c=new LocalPluginInstallConsentStore(new File(d,"consents"));
+  c.recordExplicitConsent(ID,PUB,VER,repeat('b',64),1234L);
+  try{j.recordConsent(t.id,c);fail("Expected digest binding rejection");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("Exact package consent"));}
+  assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,j.get(t.id).state);
+ }
+ @Test public void exactConsentAdvancesOnlyToReviewPending()throws Exception{
+  File d=temporary.newFolder("consent-match");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
+  LocalPluginInstallConsentStore c=new LocalPluginInstallConsentStore(new File(d,"consents"));c.recordExplicitConsent(ID,PUB,VER,s.sha256,1234L);
+  assertEquals(PluginInstallTransactionJournal.State.CONSENTED,j.recordConsent(t.id,c).state);
+  assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,j.requestAdmissionReview(t.id).state);
+ }
+ @Test public void rejectsOutOfOrderTransition()throws Exception{
+  File d=temporary.newFolder("invalid-transition");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction t=j.create(binding(s));
+  try{j.requestAdmissionReview(t.id);fail("Expected transition rejection");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("Invalid transaction transition"));}
+  assertEquals(PluginInstallTransactionJournal.State.STAGED,j.get(t.id).state);
+ }
+ @Test public void rollbackIsIdempotentAndCrashRecoverable()throws Exception{
+  File d=temporary.newFolder("rollback-recovery");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
+  assertEquals(PluginInstallTransactionJournal.State.ROLLBACK_PENDING,j.requestRollback(t.id).state);
+  assertEquals(PluginInstallTransactionJournal.State.ROLLBACK_PENDING,journal(d).get(t.id).state);
+  assertEquals(PluginInstallTransactionJournal.State.ROLLBACK_PENDING,j.requestRollback(t.id).state);
+  assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,j.completeRollback(t.id).state);
+  assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,journal(d).get(t.id).state);
+ }
+ @Test public void corruptJournalFailsClosed()throws Exception{
+  File d=temporary.newFolder("corrupt-journal");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction t=j.create(binding(s));
+  File f=new File(new File(d,"transactions"),"syntax-install-transaction-"+t.id+".json");
+  java.nio.file.Files.write(f.toPath(),"{broken".getBytes(StandardCharsets.UTF_8));
+  try{journal(d).get(t.id);fail("Expected corrupt journal rejection");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("corrupt"));}
+ }
+ @Test public void admissionBoundaryChecksTrustApiCatalogueAndConsentWithoutAdmitting()throws Exception{
+  File d=temporary.newFolder("admission-boundary");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
+  LocalPluginInstallConsentStore c=new LocalPluginInstallConsentStore(new File(d,"consents"));c.recordExplicitConsent(ID,PUB,VER,s.sha256,1234L);
+  PluginInstallTransactionJournal.Transaction consented=j.recordConsent(t.id,c);
+  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,false,API,CAT).isEligible());
+  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,"9.9.9",CAT).isEligible());
+  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,API,"9.9.9").isEligible());
+  assertTrue(PluginHostAdmissionDecision.evaluate(consented,s,c,true,API,CAT).isEligible());
+  assertEquals(PluginInstallTransactionJournal.State.CONSENTED,j.get(t.id).state);
+ }
+ private static String repeat(char c,int n){char[] a=new char[n];Arrays.fill(a,c);return new String(a);}
+}
