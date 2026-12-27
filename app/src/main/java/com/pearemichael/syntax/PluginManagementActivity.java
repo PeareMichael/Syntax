@@ -22,6 +22,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -37,6 +38,7 @@ public final class PluginManagementActivity extends Activity {
     private boolean startupRecoveryStarted;
     private boolean statusMessageActive;
     private Button recoveryRetry;
+    private Button pendingReviewsButton;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -61,6 +63,11 @@ public final class PluginManagementActivity extends Activity {
         recoveryRetry.setVisibility(View.GONE);
         recoveryRetry.setOnClickListener(view -> startStartupRecovery());
         root.addView(recoveryRetry, new LinearLayout.LayoutParams(-1, dp(42)));
+
+        pendingReviewsButton = button("Review pending package transactions");
+        pendingReviewsButton.setVisibility(View.GONE);
+        pendingReviewsButton.setOnClickListener(view -> showPendingReviewTransactions());
+        root.addView(pendingReviewsButton, new LinearLayout.LayoutParams(-1, dp(42)));
 
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
@@ -114,6 +121,12 @@ public final class PluginManagementActivity extends Activity {
                         + review.recoveryFailures + " need local evidence/store recovery; "
                         + rollback.stagedPackagesRemoved + " rollback package(s) removed. "
                         + "Failed active reviews were preserved. No package was admitted or installed.");
+                    if (review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0
+                            || review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
+                        runOnUiThread(() -> {
+                            if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.VISIBLE);
+                        });
+                    }
                     if (review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
                         runOnUiThread(() -> {
                             startupRecoveryStarted = false;
@@ -127,9 +140,101 @@ public final class PluginManagementActivity extends Activity {
                 runOnUiThread(() -> {
                     startupRecoveryStarted = false;
                     if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
+                    if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.VISIBLE);
                 });
             }
         }, "syntax-pms-startup-recovery").start();
+    }
+
+    private void showPendingReviewTransactions() {
+        new Thread(() -> {
+            try {
+                com.pearemichael.syntax.plugin.PluginInstallTransactionJournal journal =
+                    new com.pearemichael.syntax.plugin.PluginInstallTransactionJournal(
+                        new File(getFilesDir(), "syntax_plugin_install_transactions"));
+                List<com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction> pending =
+                    new ArrayList<>(journal.listTransactions());
+                runOnUiThread(() -> showPendingReviewTransactionList(pending));
+            } catch (IOException | RuntimeException failure) {
+                showImportStatus("Pending review records could not be read. No staged package was changed.");
+                runOnUiThread(() -> {
+                    if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
+                });
+            }
+        }, "syntax-pms-pending-review-list").start();
+    }
+
+    private void showPendingReviewTransactionList(
+            List<com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction> transactions) {
+        if (transactions.isEmpty()) {
+            if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.GONE);
+            new AlertDialog.Builder(this).setTitle("Pending package reviews")
+                .setMessage("No package review transactions remain.")
+                .setPositiveButton("Close", null).show();
+            return;
+        }
+        String[] labels = new String[transactions.size()];
+        for (int i = 0; i < transactions.size(); i++) {
+            com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction tx = transactions.get(i);
+            labels[i] = tx.binding.pluginId + " · " + tx.binding.version + " · "
+                + tx.state.name().replace('_', ' ');
+        }
+        new AlertDialog.Builder(this).setTitle("Package review transactions")
+            .setItems(labels, (dialog, which) -> showPendingReviewTransactionDetails(transactions.get(which)))
+            .setNegativeButton("Close", null).show();
+    }
+
+    private void showPendingReviewTransactionDetails(
+            com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction tx) {
+        String message = "Plugin: " + tx.binding.pluginId
+            + "\nPublisher: " + tx.binding.publisherId
+            + "\nVersion: " + tx.binding.version
+            + "\nSHA-256: " + tx.binding.sha256
+            + "\nSize: " + tx.binding.sizeBytes + " bytes"
+            + "\nState: " + tx.state.name()
+            + "\n\nNo package is admitted, installed or executed by this review transaction.";
+        boolean rollbackPending = tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLBACK_PENDING
+                || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLED_BACK;
+        new AlertDialog.Builder(this).setTitle("Package review details").setMessage(message)
+            .setPositiveButton(rollbackPending ? "Retry rollback cleanup" : "Cancel review and clean",
+                (dialog, which) -> {
+                    if (rollbackPending) cancelOrCleanupPendingReview(tx);
+                    else new AlertDialog.Builder(this).setTitle("Cancel package review?")
+                        .setMessage("This records durable rollback first. Staged bytes are deleted only if "
+                            + "the staging record, digest and size still match. If evidence is invalid, "
+                            + "the package bytes are preserved.")
+                        .setPositiveButton("Confirm cancellation",
+                            (confirm, selected) -> cancelOrCleanupPendingReview(tx))
+                        .setNegativeButton("Keep review", null).show();
+                })
+            .setNegativeButton("Close", null).show();
+    }
+
+    private void cancelOrCleanupPendingReview(
+            com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction tx) {
+        new Thread(() -> {
+            try {
+                com.pearemichael.syntax.plugin.PluginPackageStagingStore staging =
+                    new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
+                com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator coordinator =
+                    new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
+                        new File(getFilesDir(), "syntax_plugin_install_transactions"));
+                boolean removed = coordinator.cancelReviewByTransactionId(tx.id, staging);
+                showImportStatus("Transaction " + tx.id + " is durably rolled back; "
+                    + (removed ? "the matching staged package was removed."
+                        : "no matching staged package remains.")
+                    + " No package was admitted or installed.");
+                runOnUiThread(() -> showPendingReviewTransactions());
+            } catch (IOException | RuntimeException failure) {
+                showImportStatus("Transaction " + tx.id + " could not complete journal-bound cleanup. "
+                    + "Unverified staged bytes were preserved; retry package recovery after reviewing the evidence. "
+                    + "No package was admitted or installed.");
+                runOnUiThread(() -> {
+                    if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
+                    if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.VISIBLE);
+                });
+            }
+        }, "syntax-pms-review-cancellation").start();
     }
 
     private void refresh() {
