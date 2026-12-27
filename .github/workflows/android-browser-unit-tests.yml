@@ -9,6 +9,7 @@ on:
       - feature/installer-full-ui-milestone
       - fix/installer-retained-state-lifecycle
       - integration/pms-diagnostics-e2e-2026-12-26
+      - fix/browser-toolbar-update-0.2.3
 
 permissions:
   contents: read

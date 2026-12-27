@@ -89,64 +89,67 @@ public final class MainActivity extends Activity {
    return insets;
   });
 
-  LinearLayout addressRow=new LinearLayout(this);
-  addressRow.setGravity(Gravity.CENTER_VERTICAL);
-  addressRow.setPadding(dp(8),dp(4),dp(6),dp(4));
-  GradientDrawable addressFrame=rounded(SURFACE,dp(24));
-  addressFrame.setStroke(dp(1),GREEN);
-  addressRow.setBackground(addressFrame);
+  LinearLayout toolbar=new LinearLayout(this);
+  toolbar.setGravity(Gravity.CENTER_VERTICAL);
 
   ImageView logo=new ImageView(this);
   logo.setImageResource(R.drawable.syntax_logo_mark);
-  logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-  logo.setContentDescription("SYNTAX logo");
-  addressRow.addView(logo,new LinearLayout.LayoutParams(dp(58),dp(38)));
+  logo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+  logo.setContentDescription("SYNTAX");
+  LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(dp(24),dp(24));
+  logoParams.rightMargin=dp(5);
+  toolbar.addView(logo,logoParams);
 
-  View logoDivider=new View(this);
-  logoDivider.setBackgroundColor(GREEN_DARK);
-  LinearLayout.LayoutParams dividerParams=new LinearLayout.LayoutParams(dp(1),dp(28));
-  dividerParams.leftMargin=dp(6);
-  dividerParams.rightMargin=dp(8);
-  addressRow.addView(logoDivider,dividerParams);
+  Button home=button("⌂",false);
+  home.setTextSize(20);
+  home.setContentDescription("Go to home page");
+  LinearLayout.LayoutParams homeParams=new LinearLayout.LayoutParams(dp(38),dp(42));
+  homeParams.rightMargin=dp(6);
+  toolbar.addView(home,homeParams);
+
+  LinearLayout addressFrame=new LinearLayout(this);
+  addressFrame.setGravity(Gravity.CENTER_VERTICAL);
+  addressFrame.setPadding(dp(12),dp(2),dp(8),dp(2));
+  GradientDrawable addressBackground=rounded(SURFACE,dp(24));
+  addressBackground.setStroke(dp(1),GREEN);
+  addressFrame.setBackground(addressBackground);
 
   address=new EditText(this);
   address.setSingleLine(true);
-  address.setTextSize(16);
+  address.setTextSize(15);
   address.setTextColor(TEXT);
-  address.setHintTextColor(Color.rgb(112,154,105));
+  address.setHintTextColor(Color.rgb(145,255,120));
   address.setHint(R.string.address_hint);
   address.setContentDescription("Search or enter website");
   address.setImeOptions(EditorInfo.IME_ACTION_GO);
   address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
   address.setSelectAllOnFocus(true);
-  address.setPadding(dp(4),0,dp(6),0);
+  address.setPadding(0,0,dp(4),0);
   address.setBackgroundColor(Color.TRANSPARENT);
-  addressRow.addView(address,new LinearLayout.LayoutParams(0,dp(48),1f));
+  addressFrame.addView(address,new LinearLayout.LayoutParams(-1,dp(44)));
+  LinearLayout.LayoutParams addressParams=new LinearLayout.LayoutParams(0,dp(48),1f);
+  addressParams.rightMargin=dp(6);
+  toolbar.addView(addressFrame,addressParams);
 
-  View menuDivider=new View(this);
-  menuDivider.setBackgroundColor(GREEN_DARK);
-  LinearLayout.LayoutParams menuDividerParams=new LinearLayout.LayoutParams(dp(1),dp(28));
-  menuDividerParams.leftMargin=dp(4);
-  menuDividerParams.rightMargin=dp(4);
-  addressRow.addView(menuDivider,menuDividerParams);
-  Button menu=button("⋮",false);
-  menu.setTextSize(27);
-  menu.setContentDescription("More browser options");
-  addressRow.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(48)));
-  root.addView(addressRow);
-
-  LinearLayout tabControls=new LinearLayout(this);
-  tabControls.setGravity(Gravity.CENTER_VERTICAL);
-  tabControls.setPadding(0,dp(8),0,dp(6));
-  tabsButton=button("New Tab 1",false);
-  tabsButton.setContentDescription("Show open tabs");
-  Button newTab=button("+  New Tab",false);
+  Button newTab=button("+",false);
+  newTab.setTextSize(23);
   newTab.setContentDescription("Open a new tab");
-  tabControls.addView(tabsButton,new LinearLayout.LayoutParams(0,dp(48),1f));
-  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(0,dp(48),1f);
-  newTabParams.leftMargin=dp(6);
-  tabControls.addView(newTab,newTabParams);
-  root.addView(tabControls);
+  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(dp(40),dp(46));
+  newTabParams.rightMargin=dp(4);
+  toolbar.addView(newTab,newTabParams);
+
+  tabsButton=button("1",false);
+  tabsButton.setTextSize(14);
+  tabsButton.setContentDescription("Show open tabs");
+  LinearLayout.LayoutParams tabsParams=new LinearLayout.LayoutParams(dp(40),dp(46));
+  tabsParams.rightMargin=dp(4);
+  toolbar.addView(tabsButton,tabsParams);
+
+  Button menu=button("⋮",false);
+  menu.setTextSize(25);
+  menu.setContentDescription("More browser options");
+  toolbar.addView(menu,new LinearLayout.LayoutParams(dp(40),dp(46)));
+  root.addView(toolbar);
 
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
   progress.setMax(100);
@@ -160,6 +163,9 @@ public final class MainActivity extends Activity {
   root.addView(browserContainer,new LinearLayout.LayoutParams(-1,0,1f));
   setContentView(root);
 
+  home.setOnClickListener(v->{
+   if(browser!=null)browser.loadUrl(BrowserPreferences.getHomePage(this));
+  });
   menu.setOnClickListener(v->showOverflowMenu());
   address.setOnEditorActionListener((v,id,event)->{
    boolean enter=event!=null&&event.getKeyCode()==KeyEvent.KEYCODE_ENTER
@@ -663,8 +669,9 @@ public final class MainActivity extends Activity {
  }
  private void updateTabCount(){
   if(tabsButton!=null){
-   tabsButton.setText("New Tab "+(selectedTab+1));
-   tabsButton.setContentDescription("Show "+tabs.size()+(tabs.size()==1?" open tab":" open tabs"));
+   tabsButton.setText(String.valueOf(tabs.size()));
+   tabsButton.setContentDescription("Show "+tabs.size()+(tabs.size()==1?" open tab":" open tabs")
+       +". Current tab "+(selectedTab+1));
   }
  }
  private void saveTabSession(){
@@ -1050,7 +1057,7 @@ public final class MainActivity extends Activity {
   b.setAllCaps(false);b.setMinHeight(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);
   b.setPadding(dp(10),0,dp(10),0);
   GradientDrawable shape=rounded(primary?GREEN:SURFACE,dp(primary?22:14));
-  if(!primary)shape.setStroke(dp(1),GREEN_DARK);
+  if(!primary)shape.setStroke(dp(1),GREEN);
   b.setBackground(shape);
   if(!primary)b.setStateListAnimator(null);
   return b;
