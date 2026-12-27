@@ -44,7 +44,7 @@ def main():
     require(workflow_code == version_code, "workflow versionCode matches Gradle")
     require(workflow_name == version_name, "workflow versionName matches Gradle")
     require(workflow_tag == "v$VERSION_NAME", "workflow release tag derives from versionName")
-    require(workflow_apk == "syntax-$VERSION_NAME.apk", "workflow APK filename derives from versionName")
+    require(workflow_apk == "syntax.apk", "workflow APK filename matches the installed updater allowlist")
     resolved_tag = "v" + version_name
     resolved_apk = "syntax.apk"
     require(version_code > 6, "candidate versionCode is newer than the owner-reported 0.2.4 baseline (6)")
