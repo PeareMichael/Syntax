@@ -222,9 +222,9 @@ public final class PluginManagementActivity extends Activity {
                 + "staging record, digest and size match. If consent withdrawal or evidence validation fails, "
                 + "package bytes are preserved."
             : rollbackComplete
-                ? "This transaction is already durably rolled back. The app will withdraw any remaining exact "
-                    + "package consent, then remove staged bytes only if the staging record, digest and size match. "
-                    + "If consent withdrawal or evidence validation fails, package bytes are preserved."
+                ? "This transaction is already durably rolled back. This retry only removes this transaction's "
+                    + "remaining staged bytes and preserves exact package consent that may now belong to a newer "
+                    + "active review. Staged bytes are removed only if the staging record, digest and size match."
                 : "This first withdraws the exact persisted package consent, then records durable rollback. "
                     + "Staged bytes are deleted only if the staging record, digest and size still match. "
                     + "If consent withdrawal or evidence validation fails, the package bytes are preserved.";
