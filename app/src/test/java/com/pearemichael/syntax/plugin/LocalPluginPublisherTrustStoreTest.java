@@ -87,6 +87,22 @@ public final class LocalPluginPublisherTrustStoreTest {
         }
     }
 
+    @Test public void malformedUtf8TrustStoreFailsClosed() throws Exception {
+        File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
+        try {
+            Files.write(new File(directory, "syntax_publisher_trust.json").toPath(),
+                    new byte[] {'[', (byte) 0xC3, (byte) 0x28, ']'});
+            try {
+                new LocalPluginPublisherTrustStore(directory).findTrustedKey(PUBLISHER, KEY_ID);
+                fail("Malformed UTF-8 trust data must be rejected, not replacement-decoded");
+            } catch (IOException expected) {
+                // Expected: trust records must be valid UTF-8.
+            }
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
     @Test public void malformedTrustEntryFailsClosed() throws Exception {
         File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
         try {
