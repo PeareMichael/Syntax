@@ -187,13 +187,17 @@ public final class PluginInstallReviewCoordinator {
         public final int consentTransitionsRecovered;
         public final int awaitingExplicitConsent;
         public final int awaitingHostDecision;
+        public final int consentRevalidationFailures;
+        public final int recoveryFailures;
 
         private StartupReviewRecoveryResult(int preflight, int consent, int awaitingConsent,
-                int awaitingDecision) {
+                int awaitingDecision, int consentFailures, int failures) {
             preflightTransitionsRecovered = preflight;
             consentTransitionsRecovered = consent;
             awaitingExplicitConsent = awaitingConsent;
             awaitingHostDecision = awaitingDecision;
+            consentRevalidationFailures = consentFailures;
+            recoveryFailures = failures;
         }
     }
 
@@ -219,11 +223,25 @@ public final class PluginInstallReviewCoordinator {
         int consentRecovered = 0;
         int awaitingConsent = 0;
         int awaitingDecision = 0;
+        int consentFailures = 0;
+        int recoveryFailures = 0;
         for (PluginInstallTransactionJournal.Transaction tx : transactions) {
             if (tx.state == PluginInstallTransactionJournal.State.ROLLBACK_PENDING
                     || tx.state == PluginInstallTransactionJournal.State.ROLLED_BACK) continue;
-            PluginInstallTransactionJournal.Transaction recovered =
-                    reconcileInterruptedReview(tx.binding.stagingId, stagingStore, consentStore);
+            PluginInstallTransactionJournal.Transaction recovered;
+            try {
+                recovered = reconcileInterruptedReview(tx.binding.stagingId, stagingStore, consentStore);
+            } catch (IOException failure) {
+                String message = failure.getMessage();
+                if (message != null && message.toLowerCase(java.util.Locale.ROOT).contains("consent")) {
+                    consentFailures++;
+                } else {
+                    recoveryFailures++;
+                }
+                // A single unavailable/revoked review must not prevent independent transactions
+                // from reconciling. The failed transaction remains in its durable state.
+                continue;
+            }
             if (tx.state == PluginInstallTransactionJournal.State.STAGED
                     && recovered.state != PluginInstallTransactionJournal.State.STAGED) {
                 preflightRecovered++;
@@ -236,7 +254,7 @@ public final class PluginInstallReviewCoordinator {
             if (recovered.state == PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING) awaitingDecision++;
         }
         return new StartupReviewRecoveryResult(preflightRecovered, consentRecovered,
-                awaitingConsent, awaitingDecision);
+                awaitingConsent, awaitingDecision, consentFailures, recoveryFailures);
     }
 
     /** Result of bounded startup cleanup; counts are diagnostic only and confer no authority. */
