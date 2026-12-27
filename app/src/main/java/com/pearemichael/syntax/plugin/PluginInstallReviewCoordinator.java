@@ -64,7 +64,10 @@ public final class PluginInstallReviewCoordinator {
         PluginInstallTransactionJournal.Transaction current = journal.get(transactionId);
         verifyStagedBinding(current, staged);
         if (!staged.isIntact()) throw new IOException("Staged package integrity check failed");
-        if (current.state == PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING) return current;
+        if (current.state == PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING) {
+            requireExactConsent(current, consentStore);
+            return current;
+        }
         if (current.state == PluginInstallTransactionJournal.State.PREFLIGHTED) {
             current = journal.recordConsent(transactionId, consentStore);
         }
@@ -154,6 +157,9 @@ public final class PluginInstallReviewCoordinator {
         if (current.state == PluginInstallTransactionJournal.State.CONSENTED) {
             requireExactConsent(current, consentStore);
             current = journal.requestAdmissionReview(current.id);
+        }
+        if (current.state == PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING) {
+            requireExactConsent(current, consentStore);
         }
         return current;
     }
