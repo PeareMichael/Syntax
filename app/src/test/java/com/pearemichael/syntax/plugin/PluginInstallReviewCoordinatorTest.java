@@ -133,6 +133,36 @@ public class PluginInstallReviewCoordinatorTest {
         assertFalse(new File(new File(root,"staged"),staged.stagingId+".record").exists());
     }
 
+    @Test public void startupRecoveryCleansOnlyDurablyRolledBackPackages() throws Exception {
+        File root=temporary.newFolder("startup-rollback-recovery");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage active=stage(root);
+        PluginPackageStagingStore.StagedPackage cancelled=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction activeTx=review.beginReview(active,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,active.sha256,active.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        PluginInstallTransactionJournal.Transaction rollbackTx=review.beginReview(cancelled,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,cancelled.sha256,cancelled.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        new PluginInstallTransactionJournal(new File(root,"transactions")).requestRollback(rollbackTx.id);
+
+        PluginInstallReviewCoordinator.StartupRecoveryResult result =
+                coordinator(root).recoverInterruptedRollbackCleanup(store);
+
+        assertEquals(1,result.rollbackTransactionsCompleted);
+        assertEquals(1,result.stagedPackagesRemoved);
+        assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,
+                coordinator(root).recoverReview(active.stagingId,store).state);
+        assertTrue(active.isIntact());
+        assertFalse(new File(new File(root,"staged"),cancelled.stagingId).exists());
+        assertFalse(new File(new File(root,"staged"),cancelled.stagingId+".record").exists());
+        PluginInstallReviewCoordinator.StartupRecoveryResult repeated =
+                coordinator(root).recoverInterruptedRollbackCleanup(store);
+        assertEquals(0,repeated.rollbackTransactionsCompleted);
+        assertEquals(0,repeated.stagedPackagesRemoved);
+    }
+
     @Test public void recoveryDoesNotInventConsentWhenConsentRecordIsAbsent() throws Exception {
         File root=temporary.newFolder("no-consent-recovery");
         PluginPackageStagingStore store=staging(root);
