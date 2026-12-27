@@ -1369,3 +1369,28 @@ Device 1's self-update and host PMS workstreams remain separate and were not mod
 - The intermediate validator failure on `219267f1d2dbd36d7791e4a1dbf70b40b335917f` is retained in Actions history; final corrected validation on the later exact head passed.
 - Device 1 branch head at this checkpoint: `c63b666bdb177185b9050f22fa93754107a581c1`.
 - Still no APK build/signing, no release publication, no app install, no physical-device update acceptance, no merge or deployment. The template remains DRAFT pending the approval-gated signed validation and owner-device discovery/update test. Device 2 remains independent and active.
+
+
+## DEVICE 1 — SELF-UPDATE TEMPLATE HARDENING CLOSEOUT CHECKPOINT — 27 DECEMBER 2026 23:40 UTC
+
+**Scope:** Non-signing source audit, regression coverage and reusable template hardening only. Device 2 remains independently active; no Device 2 branch or files were changed.
+
+**Source audit findings corrected:**
+1. Existing updater release redirect allowlist accepts the literal APK filename `syntax.apk`; release workflow and template now preserve that exact stable asset name.
+2. The release workflow previously copied the APK to `release-evidence/syntax.apk` but still uploaded the stale `release-evidence/syntax-0.2.5.apk` path. Corrected the upload to include the actual `syntax.apk` alongside `syntax-update.json` and `release-evidence.txt`.
+3. Signing credentials were originally declared in the release job's global environment. Moved them to the specific steps that need them: Android keystore Base64/password/alias for identity verification, password/alias for the Gradle signing step, and updater private-key secrets only for publisher-key verification. No signing secrets are in a job-wide environment or passed to checkout, Gradle cache setup or artifact upload actions.
+4. Expanded the no-secrets validator to enforce candidate versionCode greater than declared installed baseline, stable APK allowlist name, release URL derivation, unique upload step and exact APK/manifest artifact paths, absence of stale versioned APK path, absence of job-wide environment, publisher public-key equality between the app resource and both workflow key declarations, and manual-only trigger for the signed workflow.
+5. Added/retained regression coverage for rejected versioned APK paths, URL/authority edge cases, manifest signature, digest, package, integer versionCode, key strength and size limits.
+
+**Final exact-head evidence:**
+- Device 1 branch: `device-1/syntax-0.2.5-updater-preparation-2026-12-27`.
+- Latest source/doc branch head: `37f9782e533bf24c661f8f26abbfdb39848ba53e`.
+- Secret-free metadata/config validation: **SUCCESS**, run `52189156434`, exact latest head.
+- No-emulator Android JVM workflow: **SUCCESS**, run `52189156436`, exact latest head. JVM unit tests passed, instrumentation test sources compiled, report artifact ID `18006404836`, SHA-256 `88cb0ed10339078c12819d2f6cae7bb4d8f94dc7b4913750afaf309cd9b9a2bc`.
+- Earlier exact-head test evidence on source commit `d9a3d0c30d800c14b908fc908ab320f168ab3c50`: config run `52189005344` and JVM run `52189005360` both succeeded. The final doc-only template update was revalidated at head `37f9782e533bf24c661f8f26abbfdb39848ba53e` by both workflows.
+
+**Audit/debug history retained:** The stale artifact upload path was a real defect and was corrected before any signed workflow execution. Intermediate validator failures came from validator implementation mistakes (literal-vs-variable upload path assumption, then over-escaped regex) and were corrected. The final latest-head validator and JVM workflow both pass.
+
+**Approval boundaries preserved:** No signed APK build, APK signing, release publication, app install, physical-device update acceptance, merge or deployment occurred. The signed release workflow was not dispatched. The template remains DRAFT until a separately approved signed validation and subsequent physical-device acceptance. No keys were generated, rotated or exposed. Device 2 remains independent.
+
+**Next Device 1 gate:** The non-signing source/template audit is complete for this pass. Remaining end-to-end proof requires explicit user approval for the manual signed validation workflow, then separate approval for publication, followed by owner-device update acceptance. Do not infer those approvals from this checkpoint.
