@@ -95,6 +95,44 @@ public class BrowserUpdateCheckerTest {
     }
 
     @Test
+    public void manifestAndApkAssetsRejectAuthorityAndSuffixConfusion() throws Exception {
+        String manifestPrefix = "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax-update.json";
+        String apkPrefix = "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax.apk";
+
+        for (String suffix : new String[] {
+                "?download=1", "#fragment", ":444", "@evil.example",
+                ".evil.example", "%2e%2e/syntax-update.json"
+        }) {
+            String manifestUrl = suffix.startsWith("@")
+                    ? "https://github.com" + suffix + "/PeareMichael/Syntax/releases/download/v1/syntax-update.json"
+                    : suffix.startsWith(".")
+                        ? "https://github.com" + suffix + "/PeareMichael/Syntax/releases/download/v1/syntax-update.json"
+                        : suffix.equals("%2e%2e/syntax-update.json")
+                            ? "https://github.com/PeareMichael/Syntax/releases/download/v1/" + suffix
+                            : manifestPrefix + suffix;
+            assertThrows("Manifest URL must reject " + suffix,
+                    java.security.GeneralSecurityException.class,
+                    () -> BrowserUpdateChecker.validateManifestAssetUrl(manifestUrl));
+
+            String apkUrl = suffix.startsWith("@")
+                    ? "https://github.com" + suffix + "/PeareMichael/Syntax/releases/download/v1/syntax.apk"
+                    : suffix.startsWith(".")
+                        ? "https://github.com" + suffix + "/PeareMichael/Syntax/releases/download/v1/syntax.apk"
+                        : suffix.equals("%2e%2e/syntax-update.json")
+                            ? "https://github.com/PeareMichael/Syntax/releases/download/v1/" + suffix
+                            : apkPrefix + suffix;
+            assertThrows("APK URL must reject " + suffix,
+                    java.security.GeneralSecurityException.class,
+                    () -> BrowserUpdateManifest.validateReleaseUrl(apkUrl));
+        }
+
+        BrowserUpdateChecker.validateManifestAssetUrl(
+                "https://github.com:443/PeareMichael/Syntax/releases/download/v1/syntax-update.json");
+        BrowserUpdateManifest.validateReleaseUrl(
+                "https://github.com:443/PeareMichael/Syntax/releases/download/v1/syntax.apk");
+    }
+
+    @Test
     public void apkSizeLimitIsInclusiveAndRejectsOversizedOrNegativeValues() {
         assertTrue(BrowserUpdateManifest.isWithinApkSizeLimit(0L));
         assertTrue(BrowserUpdateManifest.isWithinApkSizeLimit(
