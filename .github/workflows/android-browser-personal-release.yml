@@ -87,13 +87,16 @@ jobs:
           ACTUAL="$(openssl pkey -in "$KEY" -pubout -outform DER | base64 -w0)"
           test "$ACTUAL" = "$EXPECTED_UPDATE_PUBLIC_KEY"
           echo 'Updater signing key matches the app-pinned public key.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Run JVM tests and assemble signed release APK
+      - name: Run JVM unit tests without signing credentials
+        shell: bash
+        run: ./gradlew --no-daemon clean testDebugUnitTest
+      - name: Assemble signed release APK with minimum required credentials
         shell: bash
         env:
           SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD }}
           SYNTAX_DEV_ANDROID_KEY_ALIAS: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_ALIAS }}
           SYNTAX_DEV_ANDROID_KEY_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon clean testDebugUnitTest assembleRelease
+        run: ./gradlew --no-daemon assembleRelease
       - name: Verify release APK metadata, alignment, signature and digest
         shell: bash
         env:
