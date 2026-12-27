@@ -244,8 +244,18 @@ public final class PluginManagementActivity extends Activity {
                             try {
                                 com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction pending =
                                     review.recordExplicitConsent(transaction.id, ready, consentStore);
-                                showImportStatus("Consent recorded. Transaction " + pending.id
-                                    + " is awaiting a separate host admission decision. No installation occurred.");
+                                com.pearemichael.syntax.plugin.PluginHostAdmissionReviewService.Result eligibility =
+                                    new com.pearemichael.syntax.plugin.PluginHostAdmissionReviewService().review(
+                                        pending, ready, record, consentStore,
+                                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
+                                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                                        "1.0.0",
+                                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION);
+                                String outcome = eligibility.eligibleForExplicitHostDecision
+                                    ? "ELIGIBLE FOR SEPARATE EXPLICIT HOST DECISION"
+                                    : "NOT ELIGIBLE";
+                                showImportStatus("Read-only admission review: " + outcome + ". "
+                                    + eligibility.reason + ". No admission or installation occurred.");
                             } catch (Exception failure) {
                                 try { consentStore.revoke(descriptor.pluginId, result.publisherId,
                                     descriptor.version, descriptor.sha256); } catch (IOException ignored) { }
