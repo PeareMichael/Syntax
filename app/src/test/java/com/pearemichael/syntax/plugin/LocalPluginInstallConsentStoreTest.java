@@ -45,6 +45,42 @@ public class LocalPluginInstallConsentStoreTest {
         assertArrayEquals(corrupt, Files.readAllBytes(file.toPath()));
     }
 
+    @Test public void consentStoreRejectsSymbolicLinkDataFileWithoutTouchingTarget() throws Exception {
+        File directory = temporary.newFolder("linked-consent-data");
+        File target = temporary.newFile("consent-data-target");
+        byte[] sentinel = "preserve-consent-data-target".getBytes(StandardCharsets.UTF_8);
+        Files.write(target.toPath(), sentinel);
+        File dataFile = new File(directory, "syntax_plugin_install_consents.json");
+        try {
+            Files.createSymbolicLink(dataFile.toPath(), target.toPath());
+        } catch (UnsupportedOperationException | java.io.IOException | SecurityException unavailable) {
+            org.junit.Assume.assumeNoException("Symbolic links unavailable in this test environment", unavailable);
+        }
+
+        try {
+            new LocalPluginInstallConsentStore(directory).hasConsent(ID, PUBLISHER, VERSION, DIGEST);
+            fail("Linked consent data file must fail closed");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("invalid"));
+        }
+        assertTrue(Files.isSymbolicLink(dataFile.toPath()));
+        assertArrayEquals(sentinel, Files.readAllBytes(target.toPath()));
+    }
+
+    @Test public void oversizedConsentDataFileFailsClosedBeforeParsing() throws Exception {
+        File directory = temporary.newFolder("oversized-consent-data");
+        File dataFile = new File(directory, "syntax_plugin_install_consents.json");
+        byte[] oversized = new byte[256 * 1024 + 1];
+        Files.write(dataFile.toPath(), oversized);
+        try {
+            new LocalPluginInstallConsentStore(directory).hasConsent(ID, PUBLISHER, VERSION, DIGEST);
+            fail("Oversized consent store must fail closed");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("size limit"));
+        }
+        assertEquals(256 * 1024 + 1, dataFile.length());
+    }
+
     @Test public void consentStoreRejectsSymbolicLinkLockWithoutTouchingTarget() throws Exception {
         File directory = temporary.newFolder("linked-consent-lock");
         File target = temporary.newFile("consent-lock-target");
