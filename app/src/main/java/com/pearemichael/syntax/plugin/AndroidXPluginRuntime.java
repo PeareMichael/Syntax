@@ -30,6 +30,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     public static final int MAX_ENTRY_BYTES = 256 * 1024;
     private static final String PORT_NAME = "syntaxPluginHostV1";
     private static volatile AndroidXPluginRuntime activeRuntime;
+    private static final java.util.Set<String> STOP_REQUESTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final ScheduledExecutorService TERMINATOR=java.util.concurrent.Executors.newSingleThreadScheduledExecutor(task->{
         Thread thread=new Thread(task,"syntax-plugin-terminator");thread.setDaemon(true);return thread;
     });
@@ -53,6 +54,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     private final PluginHostOperationBroker broker;
     private final ExecutorService callbacks;
     private volatile boolean closed;
+    private volatile boolean lifecycleStarted;
 
     private AndroidXPluginRuntime(JavaScriptSandbox sandbox,JavaScriptIsolate isolate,
             MessagePort port,PluginCapabilityEnforcer.Session session,PluginHostOperationBroker broker,
