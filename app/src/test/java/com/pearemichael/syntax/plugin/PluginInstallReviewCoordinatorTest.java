@@ -919,6 +919,53 @@ public class PluginInstallReviewCoordinatorTest {
         assertEquals(1,reviewRecovery.awaitingHostDecision);
     }
 
+    @Test public void startupRollbackCleanupContinuesPastOneDamagedPackageAndRetriesIt() throws Exception {
+        File root=temporary.newFolder("startup-rollback-continues-after-damage");
+        PluginPackageStagingStore store=staging(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginPackageStagingStore.StagedPackage damaged=stage(root,store,"first-independent-package");
+        PluginPackageStagingStore.StagedPackage healthy=stage(root,store,"second-independent-package");
+        PluginInstallTransactionJournal journal=new PluginInstallTransactionJournal(new File(root,"transactions"));
+        PluginInstallTransactionJournal.Transaction damagedTx=review.beginReview(damaged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,damaged.sha256,damaged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        PluginInstallTransactionJournal.Transaction healthyTx=review.beginReview(healthy,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,healthy.sha256,healthy.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        journal.requestRollback(damagedTx.id);
+        journal.requestRollback(healthyTx.id);
+        byte[] originalDamagedBytes=java.nio.file.Files.readAllBytes(
+                damaged.fileForHostInstaller().toPath());
+        java.nio.file.Files.write(damaged.fileForHostInstaller().toPath(),
+                "tampered-package".getBytes(StandardCharsets.UTF_8));
+
+        PluginInstallReviewCoordinator.StartupRecoveryResult first=
+                coordinator(root).recoverInterruptedRollbackCleanup(store);
+
+        assertEquals("Both durable rollback decisions should complete independently",2,
+                first.rollbackTransactionsCompleted);
+        assertEquals("The damaged package must be counted as a cleanup failure",1,
+                first.cleanupFailures);
+        assertEquals("The unrelated intact package should still be removed",1,
+                first.stagedPackagesRemoved);
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,journal.get(damagedTx.id).state);
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,journal.get(healthyTx.id).state);
+        assertTrue("Damaged package bytes must be preserved for investigation",
+                damaged.fileForHostInstaller().isFile());
+        assertTrue("Damaged package staging record must also be preserved",
+                new File(new File(root,"staged"),damaged.stagingId+".record").isFile());
+        assertFalse(healthy.fileForHostInstaller().exists());
+        assertFalse(new File(new File(root,"staged"),healthy.stagingId+".record").exists());
+
+        java.nio.file.Files.write(damaged.fileForHostInstaller().toPath(),originalDamagedBytes);
+        PluginInstallReviewCoordinator.StartupRecoveryResult retry=
+                coordinator(root).recoverInterruptedRollbackCleanup(store);
+        assertEquals(0,retry.cleanupFailures);
+        assertEquals(1,retry.stagedPackagesRemoved);
+        assertFalse("Repaired rollback evidence should be safely cleanable on retry",
+                store.hasStagingArtifacts(damaged.stagingId));
+    }
+
     @Test public void rollbackCleanupRejectsSymbolicLinkPayloadWithoutTouchingTarget() throws Exception {
         File root=temporary.newFolder("rollback-symlink-payload");
         PluginPackageStagingStore store=staging(root);

@@ -207,6 +207,31 @@ public final class PluginHostAdmissionReviewServiceTest {
         assertTrue(eligible.reason.contains("no admission occurred"));
         PluginInstallTransactionJournal journal =
                 new PluginInstallTransactionJournal(new File(root, "transactions"));
+
+        // A package that was intact at review start must be rejected if its staged bytes
+        // change before the next host decision. Restore the fixture after proving fail-closed
+        // behavior so subsequent independent checks use the original verified package.
+        File stagedPayload = staged.fileForHostInstaller();
+        byte[] originalStagedBytes = java.nio.file.Files.readAllBytes(stagedPayload.toPath());
+        java.nio.file.Files.write(stagedPayload.toPath(), new byte[] { 0x13, 0x37, 0x00 });
+        PluginHostAdmissionReviewService.Result tamperedPackage = service.review(transaction,
+                staged, record, consents, trust, PluginCapabilityCatalog.supportedVersions(),
+                "1.0.0", PluginCapabilityCatalog.VERSION);
+        assertFalse("Changed staged bytes must never remain eligible for host admission",
+                tamperedPackage.eligibleForExplicitHostDecision);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                journal.get(transaction.id).state);
+        java.nio.file.Files.write(stagedPayload.toPath(), originalStagedBytes);
+        assertTrue("The test must restore the original staged package", staged.isIntact());
+        PluginPackageStagingStore.StagedPackage differentStagingHandle = staging.stage(archive, descriptor);
+        PluginHostAdmissionReviewService.Result wrongStaging = service.review(transaction,
+                differentStagingHandle, record, consents, trust,
+                PluginCapabilityCatalog.supportedVersions(), "1.0.0", PluginCapabilityCatalog.VERSION);
+        assertFalse("Matching bytes under a different staging ID must not be substituted",
+                wrongStaging.eligibleForExplicitHostDecision);
+        assertTrue(wrongStaging.reason.contains("does not match transaction binding"));
+        assertTrue(staged.isIntact());
+        assertTrue(differentStagingHandle.isIntact());
         assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
                 journal.get(transaction.id).state);
         assertTrue(staged.isIntact());
@@ -221,6 +246,23 @@ public final class PluginHostAdmissionReviewServiceTest {
         assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
                 journal.get(transaction.id).state);
         assertTrue("Read-only admission review must preserve staged bytes", staged.isIntact());
+
+        // A later explicit consent decision cannot compensate for publisher-key revocation.
+        // Re-recording consent simulates a separate user action; trust remains independently
+        // controlled by the host and the revoked key ID cannot be silently re-enrolled.
+        consents.recordExplicitConsent(descriptor.pluginId, "com.example.publisher",
+                descriptor.version, descriptor.sha256, System.currentTimeMillis() + 1L);
+        assertTrue(trust.revoke("com.example.publisher", "test-key-1"));
+        PluginHostAdmissionReviewService.Result revokedPublisher = service.review(transaction,
+                staged, record, consents, trust, PluginCapabilityCatalog.supportedVersions(),
+                "1.0.0", PluginCapabilityCatalog.VERSION);
+        assertFalse("Publisher trust must be revalidated at every admission review",
+                revokedPublisher.eligibleForExplicitHostDecision);
+        assertTrue("The denial must identify publisher verification failure",
+                revokedPublisher.reason.toLowerCase(java.util.Locale.ROOT).contains("publisher"));
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                journal.get(transaction.id).state);
+        assertTrue("Publisher revocation review must preserve staged bytes", staged.isIntact());
     }
 
     private static void put(ZipOutputStream zip, String name, byte[] bytes) throws Exception {
