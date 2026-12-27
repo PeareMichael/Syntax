@@ -720,6 +720,39 @@ public class PluginInstallReviewCoordinatorTest {
         assertTrue(staged.isIntact());
     }
 
+    @Test public void retryingCleanupForOldRollbackDoesNotWithdrawNewActiveReviewsConsent() throws Exception {
+        File root=temporary.newFolder("old-rollback-cleanup-new-review");
+        PluginPackageStagingStore store=staging(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginPackageStagingStore.StagedPackage oldStage=stage(root,store);
+        PluginInstallTransactionJournal.Transaction oldTx=review.beginReview(oldStage,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,oldStage.sha256,oldStage.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,oldStage.sha256,1234L);
+        review.recordExplicitConsent(oldTx.id,oldStage,consents);
+        PluginInstallTransactionJournal journal=new PluginInstallTransactionJournal(new File(root,"transactions"));
+        journal.requestRollback(oldTx.id);
+        journal.completeRollback(oldTx.id);
+
+        PluginPackageStagingStore.StagedPackage newStage=stage(root,store);
+        PluginInstallTransactionJournal.Transaction newTx=review.beginReview(newStage,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,newStage.sha256,newStage.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        review.recordExplicitConsent(newTx.id,newStage,consents);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,journal.get(newTx.id).state);
+
+        assertTrue(coordinator(root).cancelReviewByTransactionId(oldTx.id,store,consents));
+
+        assertTrue("Cleanup of an older rolled-back transaction must preserve consent used by the newer review",
+                consents.hasConsent(ID,PUB,VER,newStage.sha256));
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,journal.get(newTx.id).state);
+        assertTrue(newStage.isIntact());
+        assertFalse(oldStage.fileForHostInstaller().exists());
+        assertFalse(new File(new File(root,"staged"),oldStage.stagingId+".record").exists());
+    }
+
     @Test public void cancellationRejectsDuplicateTransactionBindingsBeforeRevokingConsentOrChangingState() throws Exception {
         File root=temporary.newFolder("cancel-duplicate-bindings");
         PluginPackageStagingStore store=staging(root);
