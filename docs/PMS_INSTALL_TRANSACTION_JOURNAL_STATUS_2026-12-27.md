@@ -146,3 +146,15 @@ This section supersedes the earlier §29–30 test-count and pending-contract ch
 - Device 1's existing `PluginZipInventoryPreflightTest` already verifies that a manifest requiring API `1.1.0` is rejected by the current `1.0.0` host with `host-api-incompatible`, and that capabilities absent from the authoritative host catalogue are rejected. No contract migration or production capability addition is needed to preserve the current fail-closed boundary.
 - Reuse decision: Device 2's SDK/template, plugin implementation, schema/fixture validators, privacy test cases and package-tooling logic are retained as reference material for future reviewed migration. They are not copied into or treated as host-integrated production code. Device 1 remains the sole implementation owner.
 - The contract reconciliation decision remains pending owner approval. Do not alter Device 1's production host API, capability catalogue, manifest/package acceptance profile or fixtures before that approval. No Device 2 artifact was admitted, installed, enabled or executed.
+
+
+## Latest exact-head regression verification — 27 December 2026
+
+- Exact Device 1 branch head tested: `e3a900a69f54f86befcc2900e49517557027641c`.
+- Added read-only admission regression `trustedExactConsentReviewIsEligibleButNeverAdmitsAndRevocationIsImmediate`: a test-only signed package is trusted and exactly consented, eligibility is advisory only, journal state remains unchanged, and consent revocation immediately makes the package ineligible without admission or staged-byte deletion.
+- The same tested head includes two rollback-cleanup race regressions in `PluginInstallReviewCoordinatorTest`.
+- Android JVM workflow #882 [52056453259](https://github.com/PeareMichael/Syntax/actions/runs/52056453259): **SUCCESS**. Downloaded artifact `17954309317` and inspected all 15 JUnit XML suites: **219 tests, 0 failures, 0 errors, 0 skipped**.
+- Exact suite counts: BrowserAddressResolver 47; BrowserTabSelection 6; BrowserUpdateChecker 8; BrowserUpdateInstallResult 5; BrowserUpdateInstallerPolicy 8; BrowserUpdateManifest 9; LocalPluginInstallConsentStore 10; LocalPluginPublisherTrustStore 5; PluginHostAdmissionReviewService 5; PluginInstallReviewCoordinator 40; PluginInstallTransactionJournal 21; PluginPackageStagingStore 15; PluginPublisherKeyFingerprint 3; PluginRepository 10; PluginZipInventoryPreflight 27.
+- Plugin contract validation workflow #424 [52056453252](https://github.com/PeareMichael/Syntax/actions/runs/52056453252): **SUCCESS** on the same exact head.
+- CI compiled Android instrumentation test sources only; instrumentation tests were not executed. No APK was assembled, signed, installed or device-tested. No production contract migration, package admission, installation, enablement, execution, capability grant, merge or release occurred.
+- This 219-test report supersedes the earlier 216-test evidence for commit `2bfcae8b868a7e957a273a087fb6bc16705633de`.
