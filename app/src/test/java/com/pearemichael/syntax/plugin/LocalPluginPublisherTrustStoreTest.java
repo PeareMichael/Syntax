@@ -54,7 +54,7 @@ public final class LocalPluginPublisherTrustStoreTest {
                 new LocalPluginPublisherTrustStore(directory).findTrustedKey(PUBLISHER, KEY_ID);
                 fail("Malformed key material must not be trusted");
             } catch (IOException expected) {
-                assertTrue(expected.getMessage().contains("invalid"));
+                assertTrue(expected.getMessage().toLowerCase(java.util.Locale.ROOT).contains("invalid"));
             }
         } finally {
             deleteTree(directory);
