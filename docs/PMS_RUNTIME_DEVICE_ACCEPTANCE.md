@@ -38,6 +38,7 @@ Status: **prepared, not executed**. This plan does not build, sign, install, pub
 | RT-10 | Protocol payload exceeds 64 KiB, invalid UTF-8, duplicate keys, depth or member bounds | Request is rejected; malformed protocol input fails closed. |
 | RT-11 | Host operation exceeds its 10 s deadline | Session is cancelled and runtime is stopped. |
 | RT-12 | Repeated request IDs, excessive in-flight requests or session limits | Broker returns bounded resource/protocol errors; no capability bypass. |
+| RT-13 | Permission is revoked while a cooperative host operation is in flight | The next authorization/cancellation poll stops the handler; broker returns a cancellation error and no successful result is delivered. |\n| RT-14 | Host closes the plugin session while a cooperative host operation is in flight | Session closure is observed by the handler; broker returns a cancellation error and no successful result is delivered. |
 
 ## Explicit Run and lifecycle matrix
 
@@ -62,7 +63,7 @@ Each row that requires plugin execution needs its own explicit user approval for
 - [ ] Device model, Android release/API, WebView provider/version and runtime feature support.
 - [ ] App package/version/versionCode and signing-certificate fingerprint (read-only inspection).
 - [ ] Test case ID, timestamp, outcome and exact runtime/host log excerpt.
-- [ ] Confirmation that the app UI remains responsive during resource pressure.
+- [ ] Confirmation that the app UI remains responsive during resource pressure.\n- [ ] Capture separate evidence for in-flight permission revocation and session closure, including proof that the cooperative handler stops and no success response is returned.
 - [ ] Confirmation that no personal data, plugin source secrets or signing material appear in logs.
 - [ ] Confirmation that the approved browser toolbar is visually unchanged.
 - [ ] Record every failure and repeatability result; do not mark a test passed without direct device evidence.
