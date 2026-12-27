@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Built-in metadata manager. It does not load, execute or install plugin code. */
+/** Built-in PMS UI. Plugin execution is possible only after an explicit one-shot Run confirmation. */
 public final class PluginManagementActivity extends Activity {
     private static final int BACKGROUND = Color.BLACK;
     private static final int GREEN = Color.rgb(57, 255, 20);
@@ -387,6 +387,9 @@ public final class PluginManagementActivity extends Activity {
                     verifier.loadVerifiedEntrypoint(current);
                 if (entrypoint == null) {
                     throw new SecurityException("Installed package or publisher trust could not be verified");
+                }
+                if (isFinishing() || isDestroyed()) {
+                    throw new SecurityException("PMS screen closed before the explicit Run request completed");
                 }
                 host.start(current.id, entrypoint);
                 showImportStatus("Plugin started in the isolated runtime after your one-time Run approval. "
