@@ -92,3 +92,15 @@ Continue the host PMS critical path with a reviewed publisher-trust enrollment/r
 - Instrumentation test sources compiled only; instrumentation tests were not executed. No APK was assembled, signed, installed or device-tested.
 - No production contract migration, real publisher enrollment, package admission, installation, enablement, execution, capability grant, merge or release occurred.
 - This 220-test report supersedes the 219-test report for commit `e3a900a69f54f86befcc2900e49517557027641c`.
+
+
+## Trust-store write-path hardening verification — 27 December 2026
+
+- Exact source commit tested: `cc32c301e1ea7bb93ef09ee8bad92a8254bd6a92`.
+- Android JVM workflow #893 [run 52056896806](https://github.com/PeareMichael/Syntax/actions/runs/52056896806): **SUCCESS**. Artifact `17955150348` inspected: **221 tests, 0 failures, 0 errors, 0 skipped, 15 suites**.
+- Plugin contract validation workflow #435 [run 52056896810](https://github.com/PeareMichael/Syntax/actions/runs/52056896810): **SUCCESS** on the same source commit.
+- Suite counts: BrowserAddressResolver 47; BrowserTabSelection 6; BrowserUpdateChecker 8; BrowserUpdateInstallResult 5; BrowserUpdateInstallerPolicy 8; BrowserUpdateManifest 9; LocalPluginInstallConsentStore 10; LocalPluginPublisherTrustStore 7; PluginHostAdmissionReviewService 5; PluginInstallReviewCoordinator 40; PluginInstallTransactionJournal 21; PluginPackageStagingStore 15; PluginPublisherKeyFingerprint 3; PluginRepository 10; PluginZipInventoryPreflight 27.
+- Trust-store file reads reject symlinks and use `NOFOLLOW_LINKS` on open. Trust-store writes now create the temporary file exclusively with `CREATE_NEW` and `NOFOLLOW_LINKS`, then sync and atomically replace the destination. Regression `symbolicLinkTemporaryFileCannotRedirectTrustStoreWrite` confirms a pre-existing temporary symlink blocks enrollment and its external target bytes remain unchanged.
+- Instrumentation sources compiled only; instrumentation tests were not executed. No APK was assembled, signed, installed or device-tested.
+- No real publisher enrollment, production contract migration, package admission, installation, enablement, execution, capability grant, merge or release occurred.
+- This 221-test report supersedes the 220-test report for source commit `541eed34f27ffc0d29e914f5f5e7d4b172f3c8c6`.
