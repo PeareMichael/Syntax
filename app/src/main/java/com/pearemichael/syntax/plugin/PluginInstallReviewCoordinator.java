@@ -69,6 +69,7 @@ public final class PluginInstallReviewCoordinator {
             current = journal.recordConsent(transactionId, consentStore);
         }
         if (current.state == PluginInstallTransactionJournal.State.CONSENTED) {
+            requireExactConsent(current, consentStore);
             return journal.requestAdmissionReview(transactionId);
         }
         throw new IOException("Transaction is not awaiting explicit package consent");
@@ -132,8 +133,10 @@ public final class PluginInstallReviewCoordinator {
                     current.binding.version, current.binding.sha256)) return current;
             current = journal.recordConsent(current.id, consentStore);
         }
-        if (current.state == PluginInstallTransactionJournal.State.CONSENTED)
+        if (current.state == PluginInstallTransactionJournal.State.CONSENTED) {
+            requireExactConsent(current, consentStore);
             current = journal.requestAdmissionReview(current.id);
+        }
         return current;
     }
 
@@ -185,6 +188,16 @@ public final class PluginInstallReviewCoordinator {
                     durable.binding.sha256, durable.binding.sizeBytes)) removed++;
         }
         return new StartupRecoveryResult(completed, removed);
+    }
+
+    private static void requireExactConsent(
+            PluginInstallTransactionJournal.Transaction transaction,
+            LocalPluginInstallConsentStore consentStore) throws IOException {
+        PluginInstallTransactionJournal.Binding binding = transaction.binding;
+        if (!consentStore.hasConsent(binding.pluginId, binding.publisherId,
+                binding.version, binding.sha256)) {
+            throw new IOException("Exact package consent is no longer present");
+        }
     }
 
     private static void verifyStagedBinding(PluginInstallTransactionJournal.Transaction transaction,
