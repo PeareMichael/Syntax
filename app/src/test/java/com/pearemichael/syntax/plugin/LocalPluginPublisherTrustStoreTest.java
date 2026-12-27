@@ -61,6 +61,32 @@ public final class LocalPluginPublisherTrustStoreTest {
         }
     }
 
+    @Test public void symbolicLinkTemporaryFileCannotRedirectTrustStoreWrite() throws Exception {
+        File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
+        File external = File.createTempFile("syntax-publisher-trust-target-", ".json");
+        try {
+            byte[] sentinel = "leave-this-file-untouched".getBytes(StandardCharsets.UTF_8);
+            Files.write(external.toPath(), sentinel);
+            Files.createSymbolicLink(new File(directory, "syntax_publisher_trust.json.tmp").toPath(),
+                    external.toPath());
+
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+            KeyPair pair = generator.generateKeyPair();
+            try {
+                new LocalPluginPublisherTrustStore(directory).recordExplicitEnrollment(
+                        PUBLISHER, KEY_ID, pair.getPublic().getEncoded(), true);
+                fail("A pre-existing temporary symlink must block trust-store writes");
+            } catch (IOException expected) {
+                // Expected: CREATE_NEW refuses to follow or replace an existing temporary link.
+            }
+            assertArrayEquals(sentinel, Files.readAllBytes(external.toPath()));
+            assertFalse(new File(directory, "syntax_publisher_trust.json").exists());
+        } finally {
+            deleteTree(directory);
+            if (external.exists() && !external.delete()) throw new IOException("Could not delete target fixture");
+        }
+    }
+
     @Test public void malformedTrustEntryFailsClosed() throws Exception {
         File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
         try {
