@@ -17,6 +17,7 @@ public final class PluginInstallConsentConfirmation {
     public interface Callback {
         void onConsentRecorded();
         void onConsentFailed(String reason);
+        void onConsentCancelled();
     }
 
     private PluginInstallConsentConfirmation() {}
@@ -49,7 +50,7 @@ public final class PluginInstallConsentConfirmation {
         new AlertDialog.Builder(activity)
                 .setTitle("Confirm package install consent")
                 .setMessage(message)
-                .setNegativeButton("Cancel", (dialog, which) -> { })
+                .setNegativeButton("Cancel", (dialog, which) -> callback.onConsentCancelled())
                 .setPositiveButton("I consent", (dialog, which) -> {
                     try {
                         if (!staged.isIntact()) {
