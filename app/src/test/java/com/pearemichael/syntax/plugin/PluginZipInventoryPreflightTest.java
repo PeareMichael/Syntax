@@ -376,6 +376,35 @@ public class PluginZipInventoryPreflightTest {
         assertEquals(0, staging.list().length);
     }
 
+    @Test public void privateStagingRejectsSymbolicLinkPackageSource() throws Exception {
+        byte[] payload = "symlink-source".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        String publisher = publisherJson(manifest, payload);
+        File actual = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        File link = new File(temporary.getRoot(), "linked-package.zip");
+        try {
+            java.nio.file.Files.createSymbolicLink(link.toPath(), actual.toPath());
+        } catch (UnsupportedOperationException | java.io.IOException | SecurityException unavailable) {
+            org.junit.Assume.assumeNoException("Symbolic links unavailable in this test environment", unavailable);
+        }
+        File staging = temporary.newFolder("symlink-staging");
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0",
+                sha256(java.nio.file.Files.readAllBytes(actual.toPath())), actual.length());
+
+        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
+                .inspectManifestBackedFromPrivateStaging(link, staging, descriptor, record,
+                        Collections.emptyMap(), "1.0.0");
+
+        assertFalse(result.structurallyValid);
+        assertFalse(result.admitted);
+        assertEquals("package-source-file-invalid", result.reason);
+        assertEquals(0, staging.list().length);
+    }
+
     private PluginPackagePreflightService.Result preflightWithPrivateStaging(File archive,
             PluginPackageDescriptor descriptor, PluginRecord record) throws Exception {
         File staging = temporary.newFolder();
