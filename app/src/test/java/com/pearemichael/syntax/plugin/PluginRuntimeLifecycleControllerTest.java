@@ -1,0 +1,91 @@
+package com.pearemichael.syntax.plugin;
+
+import org.junit.Test;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import static org.junit.Assert.*;
+
+public final class PluginRuntimeLifecycleControllerTest {
+    private static final String ID = "example.plugin";
+    private static final String CAP = "health.summary.read";
+
+    private static final class Repo implements PluginRepository {
+        final List<String> events;
+        PluginRecord record;
+        Repo(List<String> events) { this.events = events; }
+        @Override public void put(PluginRecord value) { record = value; events.add("metadata:" + value.state.name()); }
+        @Override public PluginRecord get(String id) { return record != null && record.id.equals(id) ? record : null; }
+        @Override public List<PluginRecord> list() { return record == null ? Collections.emptyList() : Arrays.asList(record); }
+        @Override public boolean remove(String id) { events.add("metadata:removed"); if (get(id) == null) return false; record = null; return true; }
+    }
+
+    private static final class Permissions implements PluginPermissionStore {
+        final List<String> events;
+        Decision decision;
+        Permissions(List<String> events) { this.events = events; }
+        @Override public Decision get(String id, String cap) { return decision; }
+        @Override public void put(Decision value) { decision = value; events.add("permission:" + value.granted); }
+        @Override public boolean remove(String id, String cap) { events.add("permission:revoked"); boolean had=decision!=null;decision=null;return had; }
+        @Override public List<Decision> list(String id) { return decision==null?Collections.emptyList():Collections.singletonList(decision); }
+        @Override public boolean removeAll(String id) { events.add("permission:removeAll");boolean had=decision!=null;decision=null;return had; }
+    }
+
+    private static PluginRecord enabled() {
+        return new PluginRecord(ID, "com.example.plugin", "Example", "1.0.0",
+                "", "", Collections.singletonList(CAP), PluginRecord.State.ENABLED);
+    }
+
+    @Test public void disableStopsRuntimeBeforeChangingMetadata() throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events); repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
+                repo, permissions, (id, reason) -> events.add("stop:" + reason));
+        assertTrue(controller.disable(ID));
+        assertEquals(Arrays.asList("stop:user_disabled", "metadata:INSTALLED_DISABLED"), events);
+    }
+
+    @Test public void revokePersistsDenyBeforeStoppingRuntime() throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events); repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        permissions.decision = new PluginPermissionStore.Decision(ID, CAP, true, 1L);
+        PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
+                repo, permissions, (id, reason) -> events.add("stop:" + reason));
+        assertTrue(controller.revoke(ID, CAP));
+        assertEquals(Arrays.asList("permission:revoked", "stop:permission_revoked"), events);
+    }
+
+    @Test public void explicitDenialPersistsBeforeStoppingRuntime() throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events); repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
+                repo, permissions, (id, reason) -> events.add("stop:" + reason));
+        controller.recordExplicitDecision(ID, CAP, false);
+        assertEquals(Arrays.asList("permission:false", "stop:permission_revoked"), events);
+    }
+
+    @Test public void removeStopsRuntimeBeforeRemovingPermissionsAndMetadata() throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events); repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        permissions.decision = new PluginPermissionStore.Decision(ID, CAP, true, 1L);
+        PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
+                repo, permissions, (id, reason) -> events.add("stop:" + reason));
+        assertTrue(controller.remove(ID));
+        assertEquals(Arrays.asList("stop:uninstall", "permission:removeAll", "metadata:removed"), events);
+    }
+
+    @Test public void grantingCapabilityDoesNotStopOrExecutePlugin() throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events); repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
+                repo, permissions, (id, reason) -> events.add("stop:" + reason));
+        controller.recordExplicitDecision(ID, CAP, true);
+        assertEquals(Collections.singletonList("permission:true"), events);
+    }
+}
