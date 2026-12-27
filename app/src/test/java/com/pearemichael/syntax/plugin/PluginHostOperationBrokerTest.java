@@ -260,6 +260,39 @@ public final class PluginHostOperationBrokerTest {
         }
     }
 
+    @Test public void revokingPermissionCancelsInFlightCooperativeHandler() throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        CountDownLatch entered = new CountDownLatch(1);
+        PluginHostOperationBroker blocking = new PluginHostOperationBroker(f.enforcer,
+                Collections.singletonMap(CAP, (pluginId, params, cancellation) -> {
+                    entered.countDown();
+                    while (true) {
+                        cancellation.throwIfCancelled();
+                        try {
+                            Thread.sleep(5);
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                            cancellation.throwIfCancelled();
+                            throw interrupted;
+                        }
+                    }
+                }));
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        try {
+            Future<PluginHostOperationBroker.Response> pending = worker.submit(() ->
+                    blocking.dispatch(f.session, "in-flight-revoke", CAP, panelParams()));
+            assertTrue("host handler did not start", entered.await(5, TimeUnit.SECONDS));
+            f.permissions.granted = false;
+            PluginHostOperationBroker.Response response = pending.get(5, TimeUnit.SECONDS);
+            assertFalse(response.ok);
+            assertEquals("REQUEST_TIMEOUT", response.errorCode);
+        } finally {
+            blocking.closeSession(f.session);
+            worker.shutdownNow();
+        }
+    }
+
     @Test public void handlerExceptionsAreSanitized() throws Exception {
         Fixture f = new Fixture();
         f.permissions.granted = true;
