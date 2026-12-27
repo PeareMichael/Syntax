@@ -1403,3 +1403,13 @@ Device 1's self-update and host PMS workstreams remain separate and were not mod
 - Exact-head secret-free configuration validation: **SUCCESS**, run `52189316944`.
 - Exact-head no-emulator JVM regression workflow: **SUCCESS**, run `52189316966`. JVM unit tests and instrumentation-source compilation passed; report artifact `18007097789`, SHA-256 `011eb77850a105493e0a5b11b281d88a4864cca4746aa84b8ea1b1dbc6af99c5`.
 - These workflows did not assemble an APK, run an emulator, sign, publish, install or deploy. Signed workflow remains undispatched. All protected approvals remain outstanding as recorded above.
+
+
+## DEVICE 1 — FINAL TEMPLATE READ-BACK AND EXACT-HEAD CI — 27 DECEMBER 2026
+
+- Updated the reusable self-update template to reflect the latest branch revision and exact-head CI evidence.
+- Latest Device 1 branch head: `0901cbd7b113ed5fe1b20735a20921c2acdce25a`.
+- Exact-head secret-free configuration validation: **SUCCESS**, run `52189481630`.
+- Exact-head no-emulator JVM regression workflow: **SUCCESS**, run `52189481642`. JVM unit tests and instrumentation-source compilation passed; report artifact `18007692940`, SHA-256 `a150a294e9cac541eb6b43a8cb42af05956e07cb0836de4d582249cab86cce02`.
+- The template, manifest spec, release workflow and validator were read back. The final checks confirmed the stable APK and manifest upload paths, no job-wide secret environment, manual-only signed workflow, publisher-key continuity checks and updated template checkpoint. The template remains DRAFT pending separately approved signed validation and physical-device acceptance.
+- No APK build/sign, release publication, installation, merge or deployment occurred. Device 2 remains independently active.
