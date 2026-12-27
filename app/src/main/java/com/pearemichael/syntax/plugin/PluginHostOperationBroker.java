@@ -153,6 +153,12 @@ public final class PluginHostOperationBroker {
 
         SessionState state;
         synchronized (sessions) {
+            // Recheck under the same lock used by closeSession so close and first admission
+            // have a single ordering; otherwise a close between the outer check and this
+            // block can leave a closed session state permanently occupying an admission slot.
+            if (session.isClosed()) {
+                return error(requestId, "SESSION_CLOSED", "The plugin session is closed.");
+            }
             state = sessions.get(session);
             if (state == null) {
                 if (sessions.size() >= MAX_SESSIONS) {
@@ -230,8 +236,9 @@ public final class PluginHostOperationBroker {
     /** Closes the host session and marks all cooperative in-flight work cancelled. */
     public void closeSession(PluginCapabilityEnforcer.Session session) {
         if (session == null) return;
-        session.close();
         synchronized (sessions) {
+            // Linearize session closure with admission and in-flight accounting.
+            session.close();
             SessionState state = sessions.get(session);
             if (state != null) {
                 state.closed = true;
