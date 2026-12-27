@@ -154,6 +154,39 @@ public final class PluginInstallReviewCoordinator {
                 transaction.binding.sha256, transaction.binding.sizeBytes);
     }
 
+    /** Result of bounded startup cleanup; counts are diagnostic only and confer no authority. */
+    public static final class StartupRecoveryResult {
+        public final int rollbackTransactionsCompleted;
+        public final int stagedPackagesRemoved;
+        private StartupRecoveryResult(int completed, int removed) {
+            rollbackTransactionsCompleted = completed;
+            stagedPackagesRemoved = removed;
+        }
+    }
+
+    /**
+     * Reconciles only durable rollback transactions during host startup. Active review states
+     * are ignored. Every deletion remains bound to the transaction's staging ID, digest and size.
+     */
+    public StartupRecoveryResult recoverInterruptedRollbackCleanup(
+            PluginPackageStagingStore stagingStore) throws IOException {
+        if (stagingStore == null) throw new IllegalArgumentException("staging store required");
+        int completed = 0;
+        int removed = 0;
+        for (PluginInstallTransactionJournal.Transaction tx : journal.listTransactions()) {
+            if (tx.state != PluginInstallTransactionJournal.State.ROLLBACK_PENDING
+                    && tx.state != PluginInstallTransactionJournal.State.ROLLED_BACK) continue;
+            PluginInstallTransactionJournal.Transaction durable = tx;
+            if (durable.state == PluginInstallTransactionJournal.State.ROLLBACK_PENDING) {
+                durable = journal.completeRollback(durable.id);
+                completed++;
+            }
+            if (stagingStore.deleteAfterRollback(durable.binding.stagingId,
+                    durable.binding.sha256, durable.binding.sizeBytes)) removed++;
+        }
+        return new StartupRecoveryResult(completed, removed);
+    }
+
     private static void verifyStagedBinding(PluginInstallTransactionJournal.Transaction transaction,
             PluginPackageStagingStore.StagedPackage staged) throws IOException {
         if (transaction == null || !transaction.binding.stagingId.equals(staged.stagingId)
