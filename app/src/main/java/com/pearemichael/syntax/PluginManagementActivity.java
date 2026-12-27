@@ -202,7 +202,9 @@ public final class PluginManagementActivity extends Activity {
             + "\nSHA-256: " + tx.binding.sha256
             + "\nSize: " + tx.binding.sizeBytes + " bytes"
             + "\nState: " + tx.state.name()
-            + "\n\nNo package is admitted, installed or executed by this review transaction.";
+            + "\n\nNo package is admitted, installed or executed by this review transaction."
+            + "\nTo start a new review, cancel this transaction first, then choose Review package and consent "
+            + "from the matching plugin record.";
         new AlertDialog.Builder(this).setTitle("Package review details").setMessage(message)
             .setPositiveButton("Cancel review and clean",
                 (dialog, which) -> new AlertDialog.Builder(this).setTitle("Cancel package review?")
