@@ -79,4 +79,24 @@ public final class PluginPrivateStorageTest {
             assertTrue(expected.getMessage().contains("identity"));
         }
     }
+    @Test public void nestedJsonValuesAndNullRoundTripAcrossStorageInstances() throws Exception {
+        java.util.Map<String, Object> nested = new java.util.LinkedHashMap<>();
+        nested.put("enabled", Boolean.TRUE);
+        nested.put("count", 3);
+        nested.put("items", java.util.Arrays.asList("one", "two"));
+
+        storage.put(pluginA, "nested", nested);
+        storage.put(pluginA, "nullable", null);
+
+        PluginPrivateStorage reopened = new PluginPrivateStorage(context);
+        Object restored = reopened.get(pluginA, "nested").get("value");
+        assertTrue(restored instanceof java.util.Map);
+        java.util.Map<?, ?> restoredMap = (java.util.Map<?, ?>) restored;
+        assertEquals(Boolean.TRUE, restoredMap.get("enabled"));
+        assertEquals(3, restoredMap.get("count"));
+        assertEquals(java.util.Arrays.asList("one", "two"), restoredMap.get("items"));
+        assertEquals(Boolean.TRUE, reopened.get(pluginA, "nullable").get("found"));
+        assertNull(reopened.get(pluginA, "nullable").get("value"));
+    }
+
 }
