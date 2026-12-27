@@ -32,8 +32,9 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             "(async function(){const p=await android.getNamedPort('" + PORT_NAME + "');"
             + "const pending=new Map();let seq=0;"
             + "p.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}"
-            + "if(m&&typeof m.id==='string'&&pending.has(m.id)){const r=pending.get(m.id);"
-            + "pending.delete(m.id);m.ok?r.resolve(m.result):r.reject(new Error('HOST_OPERATION_FAILED'))}};"
+            + "if(m&&m.type==='response'&&typeof m.id==='string'&&pending.has(m.id)){const r=pending.get(m.id);"
+            + "pending.delete(m.id);m.ok?r.resolve(m.result):r.reject(Object.assign(new Error('HOST_OPERATION_FAILED'),{code:m.error&&m.error.code}));}"
+            + "else if(m&&m.type==='event'&&typeof globalThis.onSyntaxEvent==='function'){globalThis.onSyntaxEvent(m.event,m.params);}};"
             + "Object.defineProperty(globalThis,'syntaxHost',{value:Object.freeze({request:(method,params)=>new Promise((resolve,reject)=>{"
             + "const id='js-'+(++seq);pending.set(id,{resolve,reject});"
             + "p.postMessage(JSON.stringify({protocol:'syntax.plugin/1',type:'request',id,method,params:params||{}}));})});})();";

@@ -12,7 +12,7 @@ import java.util.Map;
 
 /** Strict, bounded JSON codec for the plugin protocol transport. Rejects duplicate keys. */
 public final class PluginProtocolJson {
-    public static final int MAX_MESSAGE_BYTES = 16 * 1024;
+    public static final int MAX_MESSAGE_BYTES = 64 * 1024;
     private static final int MAX_DEPTH = 16;
     private static final int MAX_MEMBERS = 256;
     private PluginProtocolJson() {}
@@ -120,6 +120,11 @@ public final class PluginProtocolJson {
         throw new IllegalArgumentException("Unsupported JSON value");
     }
     private static void quote(String s,StringBuilder out){
+        for(int i=0;i<s.length();i++) {
+            char c=s.charAt(i);
+            if(Character.isHighSurrogate(c)) { if(i+1>=s.length()||!Character.isLowSurrogate(s.charAt(++i))) throw new IllegalArgumentException("Invalid Unicode"); }
+            else if(Character.isLowSurrogate(c)) throw new IllegalArgumentException("Invalid Unicode");
+        }
         out.append('"');
         for(int i=0;i<s.length();i++){
             char c=s.charAt(i);
