@@ -100,6 +100,11 @@ public final class PluginCapabilityEnforcer {
         if (record == null) return deny(Denial.PLUGIN_UNAVAILABLE);
         if (!record.version.equals(session.pluginVersion)) return deny(Denial.PLUGIN_VERSION_CHANGED);
         if (record.state != PluginRecord.State.ENABLED) return deny(Denial.PLUGIN_NOT_ENABLED);
+        // Publisher revocation, package replacement or trust-store failure invalidates an
+        // already-open session before its next privileged operation.
+        if (!installedPackageVerifier.verifyInstalledPackageAndCurrentPublisherTrust(record)) {
+            return deny(Denial.PLUGIN_UNAVAILABLE);
+        }
         if (!record.declaredCapabilities.contains(capabilityId)) {
             return deny(Denial.CAPABILITY_NOT_DECLARED);
         }

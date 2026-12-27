@@ -39,12 +39,14 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     private final MessagePort port;
     private final PluginCapabilityEnforcer.Session session;
     private final PluginHostOperationBroker broker;
-    private final ExecutorService callbacks=Executors.newSingleThreadExecutor();
+    private final ExecutorService callbacks;
     private volatile boolean closed;
 
     private AndroidXPluginRuntime(JavaScriptSandbox sandbox,JavaScriptIsolate isolate,
-            MessagePort port,PluginCapabilityEnforcer.Session session,PluginHostOperationBroker broker){
+            MessagePort port,PluginCapabilityEnforcer.Session session,PluginHostOperationBroker broker,
+            ExecutorService callbacks){
         this.sandbox=sandbox;this.isolate=isolate;this.port=port;this.session=session;this.broker=broker;
+        this.callbacks=callbacks;
     }
 
     /** Blocking startup intended for a host-owned worker thread, never the UI thread. */
@@ -57,26 +59,34 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         if(source.length==0||source.length>MAX_ENTRY_BYTES)throw new IllegalArgumentException("Plugin entrypoint size limit");
         if(!JavaScriptSandbox.isSupported())throw new IllegalStateException("Isolated JavaScript runtime unsupported");
         JavaScriptSandbox sandbox=null;JavaScriptIsolate isolate=null;MessagePort port=null;
+        ExecutorService callbacks=Executors.newSingleThreadExecutor();
         try{
             sandbox=JavaScriptSandbox.createConnectedInstanceAsync(context.getApplicationContext())
                     .get(15,TimeUnit.SECONDS);
-            require(sandbox,JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE);
-            require(sandbox,JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION);
-            require(sandbox,JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS);
+            java.util.Set<String> features=new java.util.HashSet<>();
+            for(String feature:new String[]{JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,
+                    JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,
+                    JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,
+                    JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN}) {
+                if(sandbox.isFeatureSupported(feature))features.add(feature);
+            }
+            if(!PluginRuntimeFeatureGate.supportsAll(features))
+                throw new IllegalStateException("Required isolated runtime features are unavailable");
             IsolateStartupParameters settings=new IsolateStartupParameters();
             settings.setMaxHeapSizeBytes(MAX_HEAP_BYTES);
             isolate=sandbox.createIsolate(settings);
             final AndroidXPluginRuntime[] holder=new AndroidXPluginRuntime[1];
             final JavaScriptIsolate activeIsolate=isolate;
-            port=isolate.createMessageChannel(PORT_NAME,java.util.concurrent.Executors.newSingleThreadExecutor(),
-                    message->{
+            port=isolate.createMessageChannel(PORT_NAME,callbacks,message->{
                         AndroidXPluginRuntime runtime=holder[0];
                         if(runtime!=null)runtime.onMessage(message);
                     });
             AndroidXPluginRuntime runtime=new AndroidXPluginRuntime(sandbox,isolate,port,
-                    authenticatedSession,broker);
+                    authenticatedSession,broker,callbacks);
             holder[0]=runtime;
             isolate.addOnTerminatedCallback(runtime.callbacks,termination->runtime.failClosed());
+            // Promise-return support is mandatory: this waits until getNamedPort and its
+            // onmessage handler are installed before any plugin entrypoint is evaluated.
             isolate.evaluateJavaScriptAsync(BOOTSTRAP).get(5,TimeUnit.SECONDS);
             if(runtime.closed||authenticatedSession.isClosed())throw new IllegalStateException("Plugin session closed during startup");
             isolate.evaluateJavaScriptAsync(verifiedEntrySource).get(10,TimeUnit.SECONDS);
@@ -85,6 +95,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             if(port!=null)try{port.close();}catch(RuntimeException ignored){}
             if(isolate!=null)try{isolate.close();}catch(RuntimeException ignored){}
             if(sandbox!=null)try{sandbox.close();}catch(RuntimeException ignored){}
+            callbacks.shutdownNow();
             throw failure;
         }
     }
