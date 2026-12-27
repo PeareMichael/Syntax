@@ -97,3 +97,46 @@ This ledger is a coordination index, not a progress claim. Its initial state ref
 - Device 2 pointer blob SHA: `96251952b607549c3f7aa53815abefd7d584765a`
 - Read-back verification: all four coordination/master/ledger/pointer files were fetched from their exact target branches after writing; the master plan contains the permanent protocol section, the protocol and ledger exist, and Device 2 pointer contains the Device 2 startup/continuation rules.
 
+
+
+## Coordination repair and retest preparation — 27 December 2026
+
+### Live state reconciled before this update
+
+- Device 1 canonical branch `milestone/device-1-host-autonomous-remaining-work-2026-12-26` was at `b0fea3d0a23dc4fc9b392ace2b32de1350208185` before the coordination documentation changes in this update. That commit extends the Phase 0 host audit with live PR/CI reconciliation.
+- Device 2 canonical coordination branch `milestone/device-2-plugin-foundation-autonomous-remaining-work-2026-12-26` remains at `6c851a040e23a704ab2901efc842a1de688ff7b9`, the pointer update commit. This branch does not contain a current Phase 0 audit/handoff response.
+- Device 2 implementation PR #4 is open, draft and unmerged; live PR head is `ca0a3a8525b97f8f5af69d820431f4ad97f03179` on `device-2/universal-plugin-foundation-2026-12-26`. CI run `52030211147` completed successfully on that exact PR head. This is implementation/CI evidence, not a Phase 0 audit handoff and not the canonical coordination branch head.
+- Device 1 PR #23 remains open, draft and unmerged at head `fec1df2bc60f653c30aedbd1cb4a502f59cf50ce`. The newer Device 1 canonical audit/docs branch and the PR branch are distinct refs; do not conflate them.
+- The existing Device 2 general foundation/Diagnostics handoff is historical design and implementation material. It is not a current independent Phase 0 audit report and does not satisfy H-0001 by itself.
+
+### First coordination test assessment
+
+- Device 1 and Device 2 show independent, correctly scoped development activity in their own repositories.
+- Device 2 has a successful exact-head CI run for PR #4.
+- No current Device 2 canonical-branch handoff responding to H-0001 was found; no consumer acceptance event exists in this ledger.
+- Verdict: `PARTIAL` for the first coordination test. The handoff/consumer-acceptance stage was not demonstrated. The user's run duration cannot be verified from GitHub metadata.
+
+### Protocol repair
+
+- Updated `docs/coordination/SYNTAX_DUAL_DEVICE_COORDINATION_PROTOCOL_2026-12-27.md` to define canonical record locations, mandatory handoff envelope, producer read-back, consumer discovery/verification/acceptance, branch-vs-PR freshness rules, stale/missing handling and explicit PASS/PARTIAL/FAIL criteria.
+- Protocol update commit: `07d81245448f1c027a52aabe934959338ca1b47e` (read-back pending at the time of this ledger entry).
+- Added repeatable runbook `docs/coordination/SYNTAX_DUAL_DEVICE_COORDINATION_TEST_RUNBOOK_2026-12-27.md`.
+- Runbook creation commit: `f86d654fbfa8b1127a1e5ead69a0bbc57e8bb00f` (read-back pending at the time of this ledger entry).
+
+### Open retest request
+
+| Request ID | Producer | Consumer | Deliverable | State |
+|---|---|---|---|---|
+| H-0002 | DEVICE_2 | DEVICE_1 | Current Device 2 Phase 0 audit/status handoff in Device 2 canonical milestone branch; exact branch/HEAD vs PR head; evidence/limitations; discoverable pointer; producer read-back | REQUESTED; awaiting Device 2 response |
+
+- Device 1 must not create or edit Device 2's handoff or pointer. Device 2 owns that response.
+- Device 1 consumer action: fetch the canonical Device 2 pointer and exact handoff, validate request/producer refs/CI, then append `ACCEPTED`, `REJECTED` or `NEEDS_CHANGES` with reasons. If absent, record `NOT_FOUND` and keep the dependency blocked.
+- Phase 0 remains IN PROGRESS. Phase 1 contract pin remains BLOCKED_ON_PHASE_0.
+- No merge, APK build/signing, install, trust-root change, release, deployment, external publication, credential action or production contract migration was performed or authorised.
+
+### Next actions
+
+1. Device 2: discover H-0002, publish and read-back verify its own current Phase 0 audit/status handoff and canonical pointer.
+2. Device 1: discover and independently verify that handoff; record consumer disposition in this ledger and read it back.
+3. Repeat the test using the runbook; only then score the handshake PASS/PARTIAL/FAIL.
+4. Continue Device 1's remaining Phase 0 host audit independently; do not wait idle for Device 2.
