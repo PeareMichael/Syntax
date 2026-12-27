@@ -52,6 +52,26 @@ public class BrowserUpdateCheckerTest {
     }
 
     @Test
+    public void githubRedirectsMustRemainOnLiteralSyntaxReleaseAssetPaths() {
+        assertTrue(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v2/syntax-update.json", false));
+        assertTrue(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v2/syntax.apk", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/latest", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/attacker/Syntax/releases/download/v2/syntax.apk", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v2/other.apk", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v2/syntax.apk?download=1", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v2/syntax.apk#fragment", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v2%2Fextra/syntax.apk", false));
+    }
+
+    @Test
     public void redirectsCannotUseUntrustedHostsOrWrongEndpointClass() {
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl("https://github.example/asset", false));
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl("https://release-assets.githubusercontent.com/asset", true));
