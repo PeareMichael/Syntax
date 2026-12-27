@@ -100,13 +100,21 @@ public final class PluginInstallReviewCoordinator {
 
     /**
      * User-confirmed cancellation for a persisted review when the original in-memory staged
-     * handle is unavailable after process death. Durable rollback is recorded first; the
-     * staging store still verifies its journal, digest and size before deleting any bytes.
+     * handle is unavailable after process death. Exact package consent is withdrawn first;
+     * durable rollback then authorizes only digest/size-bound staged-byte cleanup.
      */
     public boolean cancelReviewByTransactionId(
-            String transactionId, PluginPackageStagingStore stagingStore) throws IOException {
-        if (stagingStore == null) throw new IllegalArgumentException("staging store required");
+            String transactionId, PluginPackageStagingStore stagingStore,
+            LocalPluginInstallConsentStore consentStore) throws IOException {
+        if (stagingStore == null || consentStore == null)
+            throw new IllegalArgumentException("staging and consent stores required");
         PluginInstallTransactionJournal.Transaction current = journal.get(transactionId);
+        consentStore.revoke(current.binding.pluginId, current.binding.publisherId,
+                current.binding.version, current.binding.sha256);
+        if (consentStore.hasConsent(current.binding.pluginId, current.binding.publisherId,
+                current.binding.version, current.binding.sha256)) {
+            throw new IOException("Exact package consent could not be withdrawn for cancellation");
+        }
         if (current.state != PluginInstallTransactionJournal.State.ROLLED_BACK) {
             if (current.state != PluginInstallTransactionJournal.State.ROLLBACK_PENDING) {
                 journal.requestRollback(transactionId);
