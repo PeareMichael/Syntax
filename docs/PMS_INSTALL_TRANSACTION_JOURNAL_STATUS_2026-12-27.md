@@ -124,3 +124,14 @@ This section supersedes the earlier §29–30 test-count and pending-contract ch
 - Exact-head plugin contract validation workflow #416 [52055889926](https://github.com/PeareMichael/Syntax/actions/runs/52055889926): **SUCCESS**; Draft 2020-12 validation, semantic checks and independent Ajv cross-check passed.
 - Android instrumentation test sources compiled successfully. Instrumentation tests were not executed. No APK was assembled; no emulator or physical-device test was run.
 - No package admission, installation, enablement, execution, capability grant, signing, merge, release or deployment occurred.
+
+
+## Newer exact-head validation — 27 December 2026 (supersedes the 4ed98415 test totals)
+
+- Exact Device 1 branch head: `2bfcae8b868a7e957a273a087fb6bc16705633de`.
+- Added regression test `startupCleanupRepairsOldRollbackOrphanRecordWithoutRevokingNewReviewConsent`, verifying startup cleanup of an old rollback orphan cannot revoke consent for a newer review transaction.
+- Android JVM workflow #876 [52056152768](https://github.com/PeareMichael/Syntax/actions/runs/52056152768): **SUCCESS** on the exact head. Downloaded and parsed artifact `17954711213` (`syntax-browser-unit-test-reports.zip`): **216 tests, 0 failures, 0 errors, 0 skipped**, across 15 XML suites.
+- Exact suite counts: BrowserAddressResolver 47; BrowserTabSelection 6; BrowserUpdateChecker 8; BrowserUpdateInstallResult 5; BrowserUpdateInstallerPolicy 8; BrowserUpdateManifest 9; LocalPluginInstallConsentStore 10; LocalPluginPublisherTrustStore 5; PluginHostAdmissionReviewService 4; PluginInstallReviewCoordinator 38; PluginInstallTransactionJournal 21; PluginPackageStagingStore 15; PluginPublisherKeyFingerprint 3; PluginRepository 10; PluginZipInventoryPreflight 27.
+- Plugin contract validation workflow #418 [52056152760](https://github.com/PeareMichael/Syntax/actions/runs/52056152760): **SUCCESS** on the same exact head.
+- Android instrumentation test sources compiled successfully; instrumentation tests were not executed. No APK was assembled, signed, installed or tested on a device. No emulator, admission, installation, enablement, execution, capability grant, contract migration, merge, release or deployment occurred.
+- This 216-test exact-head report supersedes the preceding 215-test evidence for commit `4ed98415b91c8c0e54d3c867eb1e59ed1f165f81`.
