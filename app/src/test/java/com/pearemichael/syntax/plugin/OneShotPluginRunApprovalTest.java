@@ -33,6 +33,14 @@ public final class OneShotPluginRunApprovalTest {
         assertFalse(approval.consumeApproval("example.plugin", "1.2.3"));
     }
 
+    @Test public void lifecycleStopWithdrawsPendingApprovalForPlugin() {
+        AtomicLong now = new AtomicLong(100L);
+        OneShotPluginRunApproval approval = new OneShotPluginRunApproval(now::get);
+        approval.issueFromConfirmedRunAction("example.plugin", "1.2.3");
+        approval.clearPlugin("example.plugin");
+        assertFalse(approval.consumeApproval("example.plugin", "1.2.3"));
+    }
+
     @Test public void clearWithdrawsUnconsumedApproval() {
         AtomicLong now = new AtomicLong(100L);
         OneShotPluginRunApproval approval = new OneShotPluginRunApproval(now::get);
