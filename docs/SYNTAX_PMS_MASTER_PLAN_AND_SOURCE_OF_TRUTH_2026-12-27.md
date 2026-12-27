@@ -757,3 +757,14 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 - Android instrumentation test-source compilation: **SUCCESS**; instrumentation tests themselves were not executed. No APK assembly/signing, emulator or physical-device test occurred.
 - PR #23 remains open, draft and unmerged. No trust enrollment, production contract pin, admission/install/activation, capability grant, merge or release occurred.
 - Next safe action: review cancellation UI lifecycle and ensure repeated cancellation/retry remains idempotent when consent has already been withdrawn or rollback is already durable; then continue source-only recovery review.
+
+
+## Device 1 pending-review guidance — latest exact-head CI — 27 December 2026
+
+- Pending-review details now explain the safe next action: a new review must begin only after the current transaction is cancelled, then the user can choose **Review package and consent** from the matching plugin record. This prevents users assuming an existing persisted review can silently be restarted.
+- Latest exact Device 1 source/test HEAD: `99d0b541dc87797cb0206800e04c299a07c14501`.
+- Exact-head JVM workflow [52053656353](https://github.com/PeareMichael/Syntax/actions/runs/52053656353): **SUCCESS**. Artifact ID `17952309938`, SHA-256 `9faf8253f4150f9c96423982ff992ace6d2e537f61caebf2749eba9e2e82339c`. All 15 JUnit XML suites independently parsed: **204 tests, 0 failures, 0 errors, 0 skipped**. Coordinator suite 31/31.
+- Exact-head contract workflow [52053656368](https://github.com/PeareMichael/Syntax/actions/runs/52053656368): **SUCCESS**, including Draft 2020-12 semantic validation and independent Ajv cross-check.
+- Android instrumentation test-source compilation: **SUCCESS**. Instrumentation tests themselves were not executed; no APK was assembled or signed and no emulator/physical-device test occurred.
+- PR #23 remains open, draft and unmerged. No trust enrollment, production contract pin, admission/install/activation, capability grant, merge or release occurred.
+- Next safe action: inspect persisted-review cancellation under consent-store corruption and repeated cancellation, and verify the pending-review UI does not present completed rollback records or allow a stale transaction to be cancelled after state changes. Preserve all approval boundaries.
