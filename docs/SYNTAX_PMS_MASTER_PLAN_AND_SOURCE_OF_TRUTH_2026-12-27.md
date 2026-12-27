@@ -1333,3 +1333,28 @@ Device 2 has completed a new plugin-side qualification increment under SM-01 wit
 **Ownership and dependency unchanged:** Device 1 alone owns the accepted production contract, host package profile, trust/admission, consent, installation, runtime, capability enforcement and host report validation/storage. Device 2 remains pinned to contract `0.2.0-draft` / Host API `1.1.0`; Device 1's recorded baseline is `0.1.0-draft` / API `1.0.0`. Owner acceptance and a common immutable contract, plus the real host bridge/test-install route, remain outstanding. No speculative adapter or production contract migration is permitted.
 
 Device 1's self-update and host PMS workstreams remain separate and were not modified by this Device 2 increment. No APK build/signing, trust enrolment, package installation, merge, release, deployment or external publication was performed or authorised.
+
+
+## DEVICE 1 CONTINUED — UPDATER RELEASE-ASSET COMPATIBILITY + JVM REGRESSION CHECKPOINT — 27 DECEMBER 2026 23:28 UTC
+
+**Baseline and scope:** Continue Device 1 self-update template work against owner-reported installed SYNTAX 0.2.4. Device 2 remains independently active; no Device 2 files or branch were changed.
+
+**Important compatibility finding:** The installed updater has two different APK URL checks. `BrowserUpdateManifest.validateReleaseUrl` accepts official GitHub release APK filenames ending in `.apk`, but `BrowserUpdateChecker.isTrustedFinalUrl` restricts GitHub-hosted release asset paths to the literal `syntax.apk` or `syntax-update.json`. Therefore the previous 0.2.5 workflow asset name `syntax-0.2.5.apk` would be rejected by the network allowlist before download. Do not change the 0.2.4 updater's production code just to accommodate the candidate filename; use the already-supported stable asset name `syntax.apk`.
+
+**Changes committed on `device-1/syntax-0.2.5-updater-preparation-2026-12-27`:**
+- Updated `.github/workflows/android-browser-personal-release.yml` to set `APK_ASSET=syntax.apk`; release tag remains version-specific (`v0.2.5`). Commit `805e8b0af0e6c60b4735553d83b549c75542ddc8`.
+- Updated `tools/validate_syntax_update_release_config.py` to enforce the exact installed-updater allowlist asset name. Final blob `378531b3ea3351ed38324df5b9a7f6237cb79b58`.
+- Added a JVM regression assertion that `syntax-0.2.5.apk` is rejected by `BrowserUpdateChecker.isTrustedFinalUrl`, while existing tests preserve acceptance of `syntax.apk`. Test blob `ca8927b019986a836f817843dc889082a3a50dd7`.
+- Updated `docs/UPDATE_MANIFEST_SPEC.md` and `docs/SYNTAX_SELF_UPDATE_TEMPLATE.md` to define the stable asset-name requirement and correct the manifest example to candidate 0.2.5 with `syntax.apk`.
+- Enabled the existing no-emulator, no-APK-assembly JVM unit-test workflow on this Device 1 preparation branch. Workflow file blob `fad39598541c8671ed4a0c02d57d209a1c364bea`.
+
+**CI evidence:**
+- Secret-free update metadata validation succeeded on commit `eb5bb48de47ce55569ad753a565e9823df223a85`, run **52187909542**.
+- Android JVM unit test workflow succeeded on exact branch head `99ca5fab260b088c7bdd9abc8d09a1ce90249b50`, run **52187933189**. JVM tests passed and instrumentation test sources compiled. This workflow did not assemble an APK, use an emulator, sign, publish, install or deploy. Test report artifact ID `18005734156`, SHA-256 `b60a98a8f27d5080dbb8b0c8784859896dd5ecd303174dadc02f78238f15a44c`.
+- The self-update metadata validator had intermediate failed runs while its expected APK naming rule was being corrected; the later run above succeeded after the stable-name rule was implemented. The earlier failures are retained as history, not hidden.
+
+**Current branch head:** `99ca5fab260b088c7bdd9abc8d09a1ce90249b50`.
+
+**Still not done / approval gates:** No APK build/signing, no release publication, no app installation, no physical-device update acceptance, no merge or deployment. The self-update template remains DRAFT. The exact private signing secret values are not visible to repository read access and must only be verified through a separately approved signed validation workflow.
+
+**Next Device 1 actions:** Continue non-signing review of the updater manifest/asset pairing, ensure the template's candidate checklist uses the fixed asset name consistently, inspect unit test report details if available, and prepare a final non-signing readiness summary. Ask for explicit approval before any build/signing; request separate approval before publishing a GitHub Release. Device 2's plugin work remains independent.
