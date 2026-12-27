@@ -318,3 +318,36 @@ This master plan governs sequencing and acceptance. Supporting records provide d
 ## 12. Immediate next action
 
 Start Phase 0 on both devices. Device 1 audits the live SYNTAX host and Device 2 audits the live plugin foundation independently. Both return exact baseline commits, open PR/CI state, gap matrices and evidence. Then Device 1 leads Phase 1 contract pinning while both continue safe contract-independent tasks. Do not begin a broad merge or claim the master plan itself is implementation progress.
+
+
+## 13. Permanent dual-device coordination system
+
+The permanent operating protocol is defined in:
+`docs/coordination/SYNTAX_DUAL_DEVICE_COORDINATION_PROTOCOL_2026-12-27.md`
+
+The canonical shared coordination ledger is:
+`docs/coordination/SYNTAX_DUAL_DEVICE_COORDINATION_LEDGER_2026-12-27.md`
+
+Both documents live in this repository on the master-plan branch. Device 2 must follow the protocol through its companion pointer and publish its proposed ledger updates/handoffs in its own repository; Device 1 reconciles those into the canonical ledger. This arrangement preserves the single source of truth and avoids pretending the two devices share a filesystem or direct messaging channel.
+
+### Permanent command behaviour
+
+When the user says **Continue**, **Continue development**, or **Development** on either device, that device must:
+1. Identify itself from its active repository.
+2. Recover this master plan, the coordination protocol and latest ledger.
+3. Reconcile its own live repository/branch/HEAD/PR/CI/test state and the latest counterpart handoff.
+4. Select the next eligible task assigned to that device.
+5. Execute safe owned work autonomously, while continuing independent work around cross-device blockers.
+6. Record and verify progress, evidence, dependencies and next action.
+
+"Show progress", "Coordinate", "Check the other device", and "Stop/Pause" follow the command routing in the protocol. The user does not need to restate device identity or ownership when repository context establishes it.
+
+### Dependency acceptance
+
+Cross-device work follows request → producer acceptance → producer handoff → consumer verification → consumer acceptance. A producer's completion claim does not unblock a dependent task until the consuming device independently verifies the exact handoff and records acceptance. Device ownership never transfers implicitly.
+
+### Current initial coordination state
+
+At protocol introduction, Phase 0 remains active: Device 1's initial audit record exists but its full audit is not complete; Device 2's independent audit is awaiting a verified report; cross-audit reconciliation is not complete; Phase 1 contract pinning remains gated on Phase 0. The ledger is an initialized coordination index, not evidence that either audit is complete.
+
+This protocol adds coordination mechanics only. It does not change phase order, task ownership, contract authority, security policy or any approval boundary in this master plan.
