@@ -232,6 +232,57 @@ public final class PluginPackageStagingStore {
         return removed;
     }
 
+    /**
+     * Removes a staged object only after its caller has verified a durable ROLLED_BACK
+     * transaction. The staging journal is checked against the supplied transaction binding.
+     * If a prior cleanup removed the payload but crashed before removing its record, this
+     * method safely removes that matching orphan record. It never removes an unjournalled
+     * payload or follows links.
+     */
+    public boolean deleteAfterRollback(String stagingId, String expectedSha256,
+            long expectedSizeBytes) throws IOException {
+        if (stagingId == null || !stagingId.matches("[a-f0-9-]{36}\\.zip")
+                || expectedSha256 == null || !expectedSha256.matches("[a-f0-9]{64}")
+                || expectedSizeBytes <= 0
+                || expectedSizeBytes > PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
+            throw new IOException("Invalid rollback cleanup binding");
+        }
+        synchronized (LOCK) {
+            ensurePrivateDirectory();
+            return withCrossProcessLock(() -> {
+                File payload = new File(directory, stagingId);
+                File record = journalFile(stagingId);
+                if (Files.isSymbolicLink(payload.toPath()) || Files.isSymbolicLink(record.toPath()))
+                    throw new IOException("Rollback cleanup refuses linked staging entries");
+                if (!record.exists()) {
+                    if (payload.exists()) throw new IOException("Staged payload has no recovery journal");
+                    return false;
+                }
+                if (!Files.isRegularFile(record.toPath(), LinkOption.NOFOLLOW_LINKS)
+                        || record.length() > 128L)
+                    throw new IOException("Rollback staging journal is invalid");
+                String[] fields = new String(Files.readAllBytes(record.toPath()),
+                        java.nio.charset.StandardCharsets.US_ASCII).split("\\n", -1);
+                if (fields.length != 4 || !fields[3].isEmpty()
+                        || !"SYNTAX-STAGE-1".equals(fields[0])
+                        || !expectedSha256.equals(fields[1])
+                        || !Long.toString(expectedSizeBytes).equals(fields[2]))
+                    throw new IOException("Rollback staging journal does not match transaction");
+                boolean payloadRemoved = false;
+                if (payload.exists()) {
+                    if (!Files.isRegularFile(payload.toPath(), LinkOption.NOFOLLOW_LINKS)
+                            || payload.length() != expectedSizeBytes
+                            || !expectedSha256.equals(sha256(payload)))
+                        throw new IOException("Rollback staged payload failed integrity validation");
+                    payloadRemoved = Files.deleteIfExists(payload.toPath());
+                }
+                boolean recordRemoved = Files.deleteIfExists(record.toPath());
+                if (payloadRemoved || recordRemoved) syncDirectory(directory);
+                return payloadRemoved;
+            });
+        }
+    }
+
     private void ensurePrivateDirectory() throws IOException {
         if (Files.isSymbolicLink(directory.toPath())) throw new IOException("Staging directory is a link");
         if (!directory.exists() && !directory.mkdirs() && !directory.isDirectory()) {
