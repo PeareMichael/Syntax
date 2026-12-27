@@ -1,0 +1,662 @@
+package com.pearemichael.syntax.plugin;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+/** JVM-only package structure and non-admission boundary tests. */
+public class PluginZipInventoryPreflightTest {
+    @Rule public TemporaryFolder temporary = new TemporaryFolder();
+
+    @Test public void acceptsOnlyMatchingBoundedPayloadInventoryAsPreflight() throws Exception {
+        byte[] payload = "export default 1;".getBytes(StandardCharsets.UTF_8);
+        File archive = packageFile("plugin/main.js", payload);
+        Map<String, PluginZipInventoryPreflight.ExpectedFile> expected = new HashMap<>();
+        expected.put("plugin/main.js", new PluginZipInventoryPreflight.ExpectedFile(
+                payload.length, sha256(payload)));
+
+        PluginZipInventoryPreflight.Result result =
+                PluginZipInventoryPreflight.inspect(archive, expected);
+
+        assertTrue(result.valid);
+        assertEquals("inventory-preflight-only-not-admitted", result.reason);
+        assertEquals(1, result.payloadFiles);
+        assertEquals(payload.length, result.payloadBytes);
+    }
+
+    @Test public void rejectsPayloadDigestMismatch() throws Exception {
+        byte[] payload = "actual".getBytes(StandardCharsets.UTF_8);
+        File archive = packageFile("plugin/main.js", payload);
+        Map<String, PluginZipInventoryPreflight.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginZipInventoryPreflight.ExpectedFile(
+                        payload.length, sha256("different".getBytes(StandardCharsets.UTF_8))));
+
+        PluginZipInventoryPreflight.Result result =
+                PluginZipInventoryPreflight.inspect(archive, expected);
+
+        assertFalse(result.valid);
+        assertEquals("payload-digest-mismatch", result.reason);
+    }
+
+    @Test public void rejectsUndeclaredPayload() throws Exception {
+        File archive = packageFile("plugin/extra.js", new byte[] {1, 2, 3});
+        PluginZipInventoryPreflight.Result result =
+                PluginZipInventoryPreflight.inspect(archive, Collections.emptyMap());
+
+        assertFalse(result.valid);
+        assertEquals("undeclared-payload-file", result.reason);
+    }
+
+    @Test public void rejectsMissingPayload() throws Exception {
+        File archive = packageFile(null, null);
+        Map<String, PluginZipInventoryPreflight.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/missing.js", new PluginZipInventoryPreflight.ExpectedFile(1,
+                        sha256(new byte[] {1})));
+
+        PluginZipInventoryPreflight.Result result =
+                PluginZipInventoryPreflight.inspect(archive, expected);
+
+        assertFalse(result.valid);
+        assertEquals("missing-payload-file", result.reason);
+    }
+
+    @Test public void rejectsUnsafeArchivePath() throws Exception {
+        File archive = packageFile("../escape.js", new byte[] {1});
+        PluginZipInventoryPreflight.Result result =
+                PluginZipInventoryPreflight.inspect(archive, Collections.emptyMap());
+
+        assertFalse(result.valid);
+        assertEquals("unsafe-entry-path", result.reason);
+    }
+
+
+    @Test public void strictInspectorAcceptsMatchingArchiveStructureAndInventory() throws Exception {
+        byte[] payload = "strict-payload".getBytes(StandardCharsets.UTF_8);
+        File archive = packageFile("plugin/main.js", payload);
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                        payload.length, sha256(payload)));
+
+        PluginStrictZipArchiveInspector.Result result =
+                PluginStrictZipArchiveInspector.inspect(archive, expected);
+
+        assertTrue(result.valid);
+        assertEquals("strict-zip-structure-and-inventory-valid-not-admitted", result.reason);
+        assertEquals(1, result.payloadFiles);
+    }
+
+    @Test public void strictInspectorRejectsPayloadDigestMismatch() throws Exception {
+        byte[] payload = "actual".getBytes(StandardCharsets.UTF_8);
+        File archive = packageFile("plugin/main.js", payload);
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                        payload.length, sha256("different".getBytes(StandardCharsets.UTF_8))));
+
+        PluginStrictZipArchiveInspector.Result result =
+                PluginStrictZipArchiveInspector.inspect(archive, expected);
+
+        assertFalse(result.valid);
+        assertEquals("payload-digest-mismatch", result.reason);
+    }
+
+    @Test public void strictInspectorRejectsPrependedData() throws Exception {
+        File archive = packageFile("plugin/main.js", new byte[] {1});
+        byte[] original = java.nio.file.Files.readAllBytes(archive.toPath());
+        try (FileOutputStream out = new FileOutputStream(archive)) {
+            out.write(new byte[] {9, 8, 7});
+            out.write(original);
+        }
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                        1, sha256(new byte[] {1})));
+
+        PluginStrictZipArchiveInspector.Result result =
+                PluginStrictZipArchiveInspector.inspect(archive, expected);
+
+        assertFalse(result.valid);
+        assertEquals("central-directory-bounds", result.reason);
+    }
+
+    @Test public void strictInspectorRejectsCorruptCentralDirectory() throws Exception {
+        File archive = packageFile("plugin/main.js", new byte[] {1});
+        try (RandomAccessFile file = new RandomAccessFile(archive, "rw")) {
+            long central = -1;
+            for (long i = 0; i < file.length() - 4; i++) {
+                file.seek(i);
+                if (file.readInt() == 0x504b0102) { central = i; break; }
+            }
+            if (central < 0) throw new AssertionError("central directory not found");
+            file.seek(central);
+            file.write(new byte[] {0, 0, 0, 0});
+        }
+        PluginStrictZipArchiveInspector.Result result =
+                PluginStrictZipArchiveInspector.inspect(archive, Collections.emptyMap());
+
+        assertFalse(result.valid);
+    }
+
+
+    @Test public void manifestBackedPreflightDerivesInventoryAndNeverAdmits() throws Exception {
+        byte[] payload = "manifest-bound".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        String publisher = publisherJson(manifest, payload);
+        File archive = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0", sha256(java.nio.file.Files.readAllBytes(archive.toPath())),
+                archive.length());
+
+        PluginPackagePreflightService.Result result = preflightWithPrivateStaging(archive, descriptor, record);
+
+        assertTrue(result.reason, result.structurallyValid);
+        assertFalse(result.admitted);
+        assertEquals("manifest-and-publisher-statement-bound-pending-signature-verification-and-trust", result.reason);
+    }
+
+    @Test public void packagePreflightAcceptsHostSupportedCapability() throws Exception {
+        byte[] payload = "supported-package-capability".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJsonWithCapability(payload, "ui.panel.present", 1);
+        String publisher = publisherJson(manifest, payload);
+        File archive = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x",
+                Collections.singletonList("ui.panel.present"), PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0",
+                sha256(java.nio.file.Files.readAllBytes(archive.toPath())), archive.length());
+
+        PluginPackagePreflightService.Result result = preflightWithPrivateStaging(archive,
+                descriptor, record, PluginCapabilityCatalog.supportedVersions());
+
+        assertTrue(result.reason, result.structurallyValid);
+        assertFalse(result.admitted);
+    }
+
+    @Test public void packagePreflightRejectsCapabilityMissingFromHostCatalogue() throws Exception {
+        byte[] payload = "unsupported-package-capability".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJsonWithCapability(payload, "network.access", 1);
+        String publisher = publisherJson(manifest, payload);
+        File archive = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x",
+                Collections.singletonList("network.access"), PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0",
+                sha256(java.nio.file.Files.readAllBytes(archive.toPath())), archive.length());
+
+        PluginPackagePreflightService.Result result = preflightWithPrivateStaging(archive,
+                descriptor, record, PluginCapabilityCatalog.supportedVersions());
+
+        assertFalse(result.structurallyValid);
+        assertEquals("capability-unsupported", result.reason);
+    }
+
+    @Test public void manifestValidatorAcceptsCapabilityFromAuthoritativeHostCatalogue() throws Exception {
+        byte[] payload = "supported-capability".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJsonWithCapability(payload, "ui.panel.present", 1);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x",
+                Collections.singletonList("ui.panel.present"), PluginRecord.State.AVAILABLE);
+
+        PluginPackageManifestValidator.Result result = PluginPackageManifestValidator.validate(
+                manifest.getBytes(StandardCharsets.UTF_8), record,
+                PluginCapabilityCatalog.supportedVersions(), "1.0.0");
+
+        assertTrue(result.reason, result.valid);
+        assertEquals(3, PluginCapabilityCatalog.supportedVersions().size());
+        assertFalse(PluginCapabilityCatalog.isSupported("network", 1));
+    }
+
+    @Test public void manifestValidatorRejectsUnknownCapabilityFromHostCatalogue() throws Exception {
+        byte[] payload = "unknown-capability".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJsonWithCapability(payload, "network.access", 1);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x",
+                Collections.singletonList("network.access"), PluginRecord.State.AVAILABLE);
+
+        PluginPackageManifestValidator.Result result = PluginPackageManifestValidator.validate(
+                manifest.getBytes(StandardCharsets.UTF_8), record,
+                PluginCapabilityCatalog.supportedVersions(), "1.0.0");
+
+        assertFalse(result.valid);
+        assertEquals("capability-unsupported", result.reason);
+    }
+
+    @Test public void manifestValidatorRejectsUnsupportedCapabilityVersion() throws Exception {
+        byte[] payload = "unsupported-version".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJsonWithCapability(payload, "storage.private", 2);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x",
+                Collections.singletonList("storage.private"), PluginRecord.State.AVAILABLE);
+
+        PluginPackageManifestValidator.Result result = PluginPackageManifestValidator.validate(
+                manifest.getBytes(StandardCharsets.UTF_8), record,
+                PluginCapabilityCatalog.supportedVersions(), "1.0.0");
+
+        assertFalse(result.valid);
+        assertEquals("capability-unsupported", result.reason);
+    }
+
+    @Test public void manifestValidatorRejectsCapabilitySetDifferentFromHostRecord() throws Exception {
+        byte[] payload = "capability-binding".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJsonWithCapability(payload, "health.summary.read", 1);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+
+        PluginPackageManifestValidator.Result result = PluginPackageManifestValidator.validate(
+                manifest.getBytes(StandardCharsets.UTF_8), record,
+                PluginCapabilityCatalog.supportedVersions(), "1.0.0");
+
+        assertFalse(result.valid);
+        assertEquals("capability-record-binding-mismatch", result.reason);
+    }
+
+    @Test public void manifestValidatorRejectsDuplicateJsonKeys() throws Exception {
+        byte[] payload = "duplicate".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload).replace("\"manifestVersion\":1,",
+                "\"manifestVersion\":1,\"manifestVersion\":1,");
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+
+        PluginPackageManifestValidator.Result result = PluginPackageManifestValidator.validate(
+                manifest.getBytes(StandardCharsets.UTF_8), record, Collections.emptyMap(), "1.0.0");
+
+        assertFalse(result.valid);
+    }
+
+    @Test public void manifestValidatorRejectsHostApiOutsideCurrentContract() throws Exception {
+        byte[] payload = "compatibility".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload).replace("\"minimum\":\"1.0.0\"",
+                "\"minimum\":\"1.1.0\"");
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+
+        PluginPackageManifestValidator.Result result = PluginPackageManifestValidator.validate(
+                manifest.getBytes(StandardCharsets.UTF_8), record, Collections.emptyMap(), "1.0.0");
+
+        assertFalse(result.valid);
+        assertEquals("host-api-incompatible", result.reason);
+    }
+
+
+    @Test public void publisherStatementBindsManifestAndInventoryButDoesNotClaimTrust() throws Exception {
+        byte[] payload = "publisher-bound".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        String publisher = publisherJson(manifest, payload);
+        File archive = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0", sha256(java.nio.file.Files.readAllBytes(archive.toPath())),
+                archive.length());
+
+        PluginPackagePreflightService.Result result = preflightWithPrivateStaging(archive, descriptor, record);
+
+        assertTrue(result.structurallyValid);
+        assertFalse(result.admitted);
+        assertEquals("manifest-and-publisher-statement-bound-pending-signature-verification-and-trust",
+                result.reason);
+    }
+
+    @Test public void publisherStatementRejectsIdentityBindingMismatch() throws Exception {
+        byte[] payload = "publisher-mismatch".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        String publisher = publisherJson(manifest, payload)
+                .replace("\"pluginId\":\"com.example.plugin\"",
+                        "\"pluginId\":\"com.example.other\"");
+        File archive = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0", sha256(java.nio.file.Files.readAllBytes(archive.toPath())),
+                archive.length());
+
+        PluginPackagePreflightService.Result result = preflightWithPrivateStaging(archive, descriptor, record);
+
+        assertFalse(result.structurallyValid);
+        assertEquals("publisher-manifest-identity-mismatch", result.reason);
+    }
+
+
+    @Test public void privateStagingPreflightUsesAndCleansOneHostCopy() throws Exception {
+        byte[] payload = "staged-package".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        String publisher = publisherJson(manifest, payload);
+        File source = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        File staging = temporary.newFolder("private-staging");
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0",
+                sha256(java.nio.file.Files.readAllBytes(source.toPath())), source.length());
+
+        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
+                .inspectManifestBackedFromPrivateStaging(source, staging, descriptor, record,
+                        Collections.emptyMap(), "1.0.0");
+
+        assertTrue(result.reason, result.structurallyValid);
+        assertFalse(result.admitted);
+        assertEquals(0, staging.list().length);
+    }
+
+
+
+    @Test public void publisherSignatureVerifierChecksEd25519AndHostKeyBinding() throws Exception {
+        byte[] payload = "signed-plugin".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        byte[] statement = publisherJson(manifest, payload).getBytes(StandardCharsets.UTF_8);
+        KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        byte[] canonical = PluginPublisherStatementValidator.canonicalizeForSignature(statement);
+        Signature signer = Signature.getInstance("Ed25519");
+        signer.initSign(pair.getPrivate());
+        signer.update(canonical);
+        byte[] signature = signer.sign();
+
+        PluginPublisherSignatureVerifier.Result valid =
+                PluginPublisherSignatureVerifier.verify(statement, signature,
+                        "com.example.publisher", "test-key-not-trusted", pair.getPublic());
+        assertTrue(valid.reason, valid.valid);
+
+        byte[] tampered = signature.clone();
+        tampered[0] ^= 1;
+        PluginPublisherSignatureVerifier.Result invalid =
+                PluginPublisherSignatureVerifier.verify(statement, tampered,
+                        "com.example.publisher", "test-key-not-trusted", pair.getPublic());
+        assertFalse(invalid.valid);
+
+        PluginPublisherSignatureVerifier.Result wrongKey =
+                PluginPublisherSignatureVerifier.verify(statement, signature,
+                        "com.example.publisher", "different-key", pair.getPublic());
+        assertFalse(wrongKey.valid);
+        assertEquals("signature-key-binding-mismatch", wrongKey.reason);
+
+        File trustDirectory = temporary.newFolder();
+        LocalPluginPublisherTrustStore trustStore =
+                new LocalPluginPublisherTrustStore(trustDirectory);
+        trustStore.recordExplicitEnrollment("com.example.publisher", "test-key-not-trusted",
+                pair.getPublic().getEncoded(), true);
+        PluginPublisherSignatureVerifier.Result trusted =
+                PluginPublisherSignatureVerifier.verifyWithTrustStore(statement, signature,
+                        "com.example.publisher", trustStore);
+        assertTrue(trusted.reason, trusted.valid);
+        assertTrue(trustStore.revoke("com.example.publisher", "test-key-not-trusted"));
+        PluginPublisherSignatureVerifier.Result revoked =
+                PluginPublisherSignatureVerifier.verifyWithTrustStore(statement, signature,
+                        "com.example.publisher", trustStore);
+        assertFalse(revoked.valid);
+        assertEquals("publisher-key-not-trusted", revoked.reason);
+    }
+
+
+    @Test public void publisherTrustStoreDeniesByDefaultRequiresConfirmationAndRevokes() throws Exception {
+        File trustDirectory = temporary.newFolder();
+        LocalPluginPublisherTrustStore store = new LocalPluginPublisherTrustStore(trustDirectory);
+        KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+
+        assertNull(store.findTrustedKey("com.example.publisher", "test-key"));
+        boolean confirmationRequired = false;
+        try {
+            store.recordExplicitEnrollment("com.example.publisher", "test-key",
+                    pair.getPublic().getEncoded(), false);
+        } catch (SecurityException expected) {
+            confirmationRequired = true;
+        }
+        assertTrue(confirmationRequired);
+        assertNull(store.findTrustedKey("com.example.publisher", "test-key"));
+
+        store.recordExplicitEnrollment("com.example.publisher", "test-key",
+                pair.getPublic().getEncoded(), true);
+        LocalPluginPublisherTrustStore reloaded = new LocalPluginPublisherTrustStore(trustDirectory);
+        assertNotNull(reloaded.findTrustedKey("com.example.publisher", "test-key"));
+        assertTrue(reloaded.revoke("com.example.publisher", "test-key"));
+        assertNull(reloaded.findTrustedKey("com.example.publisher", "test-key"));
+        assertFalse(reloaded.revoke("com.example.publisher", "test-key"));
+    }
+
+
+    @Test public void trustedSignaturePreflightStopsAtExplicitConsentBoundary() throws Exception {
+        byte[] payload = "signed-staged-plugin".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        String publisher = publisherJson(manifest, payload);
+        byte[] statement = publisher.getBytes(StandardCharsets.UTF_8);
+        KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        Signature signer = Signature.getInstance("Ed25519");
+        signer.initSign(pair.getPrivate());
+        signer.update(PluginPublisherStatementValidator.canonicalizeForSignature(statement));
+        byte[] signature = signer.sign();
+        File archive = packageFileWithSignature(manifest, publisher, signature,
+                "plugin/main.js", payload);
+        File staging = temporary.newFolder();
+        File trustDirectory = temporary.newFolder();
+        LocalPluginPublisherTrustStore trustStore = new LocalPluginPublisherTrustStore(trustDirectory);
+        trustStore.recordExplicitEnrollment("com.example.publisher", "test-key-not-trusted",
+                pair.getPublic().getEncoded(), true);
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0",
+                sha256(java.nio.file.Files.readAllBytes(archive.toPath())), archive.length());
+
+        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
+                .inspectManifestBackedWithTrustFromPrivateStaging(archive, staging, descriptor,
+                        record, Collections.emptyMap(), "1.0.0", trustStore);
+
+        assertTrue(result.reason, result.structurallyValid);
+        assertFalse(result.admitted);
+        assertEquals("publisher-signature-valid-user-consent-required", result.reason);
+        assertEquals(0, staging.list().length);
+    }
+
+    @Test public void privateStagingRejectsSymbolicLinkPackageSource() throws Exception {
+        byte[] payload = "symlink-source".getBytes(StandardCharsets.UTF_8);
+        String manifest = manifestJson(payload);
+        String publisher = publisherJson(manifest, payload);
+        File actual = packageFileWithMetadata(manifest, publisher, "plugin/main.js", payload);
+        File link = new File(temporary.getRoot(), "linked-package.zip");
+        try {
+            java.nio.file.Files.createSymbolicLink(link.toPath(), actual.toPath());
+        } catch (UnsupportedOperationException | java.io.IOException | SecurityException unavailable) {
+            org.junit.Assume.assumeNoException("Symbolic links unavailable in this test environment", unavailable);
+        }
+        File staging = temporary.newFolder("symlink-staging");
+        PluginRecord record = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example plugin", "1.0.0", "", "1.x", Collections.emptyList(),
+                PluginRecord.State.AVAILABLE);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0",
+                sha256(java.nio.file.Files.readAllBytes(actual.toPath())), actual.length());
+
+        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
+                .inspectManifestBackedFromPrivateStaging(link, staging, descriptor, record,
+                        Collections.emptyMap(), "1.0.0");
+
+        assertFalse(result.structurallyValid);
+        assertFalse(result.admitted);
+        assertEquals("package-source-file-invalid", result.reason);
+        assertEquals(0, staging.list().length);
+    }
+
+    private PluginPackagePreflightService.Result preflightWithPrivateStaging(File archive,
+            PluginPackageDescriptor descriptor, PluginRecord record) throws Exception {
+        return preflightWithPrivateStaging(archive, descriptor, record, Collections.emptyMap());
+    }
+
+    private PluginPackagePreflightService.Result preflightWithPrivateStaging(File archive,
+            PluginPackageDescriptor descriptor, PluginRecord record,
+            Map<String, Integer> supportedCapabilities) throws Exception {
+        File staging = temporary.newFolder();
+        PluginPackagePreflightService.Result result = new PluginPackagePreflightService()
+                .inspectManifestBackedFromPrivateStaging(archive, staging, descriptor, record,
+                        supportedCapabilities, "1.0.0");
+        assertEquals(0, staging.list().length);
+        return result;
+    }
+
+    private String manifestJsonWithCapability(byte[] payload, String capabilityId, int version)
+            throws Exception {
+        String request = "[{\"id\":\"" + capabilityId + "\",\"version\":" + version
+                + ",\"reason\":\"Required for the plugin's documented feature.\"}]";
+        return manifestJson(payload).replace("\"requestedCapabilities\":[]",
+                "\"requestedCapabilities\":" + request);
+    }
+
+    private String manifestJson(byte[] payload) throws Exception {
+        return "{"
+            + "\"manifestVersion\":1,"
+            + "\"id\":\"com.example.plugin\","
+            + "\"version\":\"1.0.0\","
+            + "\"name\":\"Example plugin\","
+            + "\"description\":\"A test plugin\","
+            + "\"publisher\":{\"id\":\"com.example.publisher\",\"displayName\":\"Example publisher\"},"
+            + "\"entry\":\"plugin/main.js\","
+            + "\"runtime\":{\"name\":\"syntax-js-sandbox\",\"version\":\"1\"},"
+            + "\"hostApi\":{\"minimum\":\"1.0.0\",\"maximumExclusive\":\"2.0.0\"},"
+            + "\"requestedCapabilities\":[],\"dependencies\":[],"
+            + "\"files\":[{\"path\":\"plugin/main.js\",\"size\":" + payload.length
+            + ",\"sha256\":\"" + sha256(payload) + "\"}],"
+            + "\"dataSchemaVersion\":1}";
+    }
+
+    private File packageFileWithManifest(String manifest, String payloadName, byte[] payload)
+            throws Exception {
+        return packageFileWithMetadata(manifest, "{}", payloadName, payload);
+    }
+
+    private File packageFileWithMetadata(String manifest, String publisher, String payloadName,
+            byte[] payload) throws Exception {
+        return packageFileWithSignature(manifest, publisher, new byte[64], payloadName, payload);
+    }
+
+    private File packageFileWithSignature(String manifest, String publisher, byte[] signature,
+            String payloadName, byte[] payload) throws Exception {
+        File file = temporary.newFile("manifest-candidate.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
+            put(zip, "manifest.json", manifest.getBytes(StandardCharsets.UTF_8));
+            put(zip, "META-INF/syntax/publisher.json", publisher.getBytes(StandardCharsets.UTF_8));
+            put(zip, "META-INF/syntax/publisher.sig", signature);
+            if (payloadName != null) put(zip, payloadName, payload);
+        }
+        return file;
+    }
+
+    private String publisherJson(String manifest, byte[] payload) throws Exception {
+        String inventory = "[{\"path\":\"plugin/main.js\",\"sha256\":\""
+                + sha256(payload) + "\",\"size\":" + payload.length + "}]";
+        return "{"
+            + "\"format\":\"syntax-publisher-statement/1\","
+            + "\"pluginId\":\"com.example.plugin\","
+            + "\"pluginVersion\":\"1.0.0\","
+            + "\"publisherId\":\"com.example.publisher\","
+            + "\"manifestSha256\":\"" + sha256(manifest.getBytes(StandardCharsets.UTF_8)) + "\","
+            + "\"payloadInventorySha256\":\"" + sha256(inventory.getBytes(StandardCharsets.UTF_8)) + "\","
+            + "\"packageFormat\":\"syntax-plugin-zip/1\","
+            + "\"keyId\":\"test-key-not-trusted\","
+            + "\"createdAt\":\"2026-12-26T00:00:00Z\","
+            + "\"signatureAlgorithm\":\"Ed25519\"}";
+    }
+
+    private File packageFile(String payloadName, byte[] payload) throws Exception {
+        File file = temporary.newFile("candidate.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
+            put(zip, "manifest.json", "{}".getBytes(StandardCharsets.UTF_8));
+            put(zip, "META-INF/syntax/publisher.json", "{}".getBytes(StandardCharsets.UTF_8));
+            put(zip, "META-INF/syntax/publisher.sig", new byte[64]);
+            if (payloadName != null) put(zip, payloadName, payload);
+        }
+        return file;
+    }
+
+    private static void put(ZipOutputStream zip, String name, byte[] bytes) throws Exception {
+        zip.putNextEntry(new ZipEntry(name));
+        zip.write(bytes);
+        zip.closeEntry();
+    }
+
+    private static String sha256(byte[] bytes) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
+        StringBuilder hex = new StringBuilder();
+        for (byte value : digest) hex.append(String.format("%02x", value & 0xff));
+        return hex.toString();
+    }
+    @Test public void corruptPublisherTrustStoreFailsClosedForLookupAndEnrollment() throws Exception {
+        File trustDirectory = temporary.newFolder("corrupt-trust-store");
+        File trustFile = new File(trustDirectory, "syntax_publisher_trust.json");
+        try (FileOutputStream out = new FileOutputStream(trustFile)) {
+            out.write("{malformed".getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            out.getFD().sync();
+        }
+
+        LocalPluginPublisherTrustStore store = new LocalPluginPublisherTrustStore(trustDirectory);
+        boolean lookupFailedClosed = false;
+        try {
+            store.findTrustedKey("com.example.publisher", "key-1");
+        } catch (java.io.IOException expected) {
+            lookupFailedClosed = true;
+        }
+        assertTrue("Corrupt trust data must not be interpreted as an empty trust store", lookupFailedClosed);
+
+        KeyPair pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        boolean enrollmentFailedClosed = false;
+        try {
+            store.recordExplicitEnrollment("com.example.publisher", "key-1",
+                    pair.getPublic().getEncoded(), true);
+        } catch (java.io.IOException expected) {
+            enrollmentFailedClosed = true;
+        }
+        assertTrue("Corrupt trust data must not be overwritten during enrollment", enrollmentFailedClosed);
+        assertEquals("{malformed", new String(java.nio.file.Files.readAllBytes(trustFile.toPath()),
+                StandardCharsets.UTF_8));
+    }
+
+    @Test public void publisherTrustStoreRejectsOversizedPersistedFile() throws Exception {
+        File trustDirectory = temporary.newFolder("oversized-trust-store");
+        File trustFile = new File(trustDirectory, "syntax_publisher_trust.json");
+        try (FileOutputStream out = new FileOutputStream(trustFile)) {
+            byte[] block = new byte[8192];
+            int remaining = 256 * 1024 + 1;
+            while (remaining > 0) {
+                int count = Math.min(remaining, block.length);
+                out.write(block, 0, count);
+                remaining -= count;
+            }
+        }
+        LocalPluginPublisherTrustStore store = new LocalPluginPublisherTrustStore(trustDirectory);
+        boolean rejected = false;
+        try {
+            store.findTrustedKey("com.example.publisher", "key-1");
+        } catch (java.io.IOException expected) {
+            rejected = true;
+        }
+        assertTrue("Oversized trust data must be rejected", rejected);
+    }
+
+}

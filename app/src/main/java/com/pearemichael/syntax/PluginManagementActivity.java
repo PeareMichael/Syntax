@@ -1,6 +1,8 @@
 package com.pearemichael.syntax;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -15,6 +17,13 @@ import com.pearemichael.syntax.plugin.LocalPluginRepository;
 import com.pearemichael.syntax.plugin.PluginRecord;
 
 import java.io.IOException;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** Built-in metadata manager. It does not load, execute or install plugin code. */
@@ -24,6 +33,12 @@ public final class PluginManagementActivity extends Activity {
     private static final int MUTED_GREEN = Color.rgb(145, 190, 140);
     private LinearLayout content;
     private TextView status;
+    private static final int REQUEST_PLUGIN_PACKAGE = 7402;
+    private PluginRecord pendingImportRecord;
+    private boolean startupRecoveryStarted;
+    private boolean statusMessageActive;
+    private Button recoveryRetry;
+    private Button pendingReviewsButton;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -44,6 +59,16 @@ public final class PluginManagementActivity extends Activity {
         status = text("", 13, MUTED_GREEN);
         root.addView(status, new LinearLayout.LayoutParams(-1, dp(34)));
 
+        recoveryRetry = button("Retry package recovery");
+        recoveryRetry.setVisibility(View.GONE);
+        recoveryRetry.setOnClickListener(view -> startStartupRecovery());
+        root.addView(recoveryRetry, new LinearLayout.LayoutParams(-1, dp(42)));
+
+        pendingReviewsButton = button("Review pending package transactions");
+        pendingReviewsButton.setVisibility(View.GONE);
+        pendingReviewsButton.setOnClickListener(view -> showPendingReviewTransactions());
+        root.addView(pendingReviewsButton, new LinearLayout.LayoutParams(-1, dp(42)));
+
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -55,18 +80,199 @@ public final class PluginManagementActivity extends Activity {
         root.addView(back, new LinearLayout.LayoutParams(-1, dp(48)));
         setContentView(root);
         refresh();
+        startStartupRecovery();
     }
 
     @Override protected void onResume() {
         super.onResume();
-        if (content != null) refresh();
+        if (content != null) {
+            refresh();
+            if (!startupRecoveryStarted) startStartupRecovery();
+        }
+    }
+
+    /** Runs bounded review reconciliation and rollback-only cleanup off the UI thread. */
+    private void startStartupRecovery() {
+        if (startupRecoveryStarted) return;
+        startupRecoveryStarted = true;
+        if (recoveryRetry != null) recoveryRetry.setVisibility(View.GONE);
+        if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.GONE);
+        new Thread(() -> {
+            try {
+                com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator coordinator =
+                    new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
+                        new File(getFilesDir(), "syntax_plugin_install_transactions"));
+                com.pearemichael.syntax.plugin.PluginPackageStagingStore staging =
+                    new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
+                com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator.StartupRecoveryResult rollback =
+                    coordinator.recoverInterruptedRollbackCleanup(staging);
+                com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator.StartupReviewRecoveryResult review =
+                    coordinator.recoverInterruptedReviewStates(staging,
+                        new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir()));
+                if (rollback.rollbackTransactionsCompleted > 0 || rollback.stagedPackagesRemoved > 0
+                        || review.preflightTransitionsRecovered > 0 || review.consentTransitionsRecovered > 0
+                        || review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0
+                        || review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
+                    showImportStatus("PMS recovery: "
+                        + review.preflightTransitionsRecovered + " preflight transition(s), "
+                        + review.consentTransitionsRecovered + " exact-consent transition(s); "
+                        + review.awaitingExplicitConsent + " review(s) await explicit consent, "
+                        + review.awaitingHostDecision + " await a separate host decision; "
+                        + review.consentRevalidationFailures + " review(s) need consent revalidation, "
+                        + review.recoveryFailures + " need local evidence/store recovery; "
+                        + rollback.stagedPackagesRemoved + " rollback package(s) removed. "
+                        + "Failed active reviews were preserved. No package was admitted or installed.");
+                    if (review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0
+                            || review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
+                        runOnUiThreadIfAlive(() -> {
+                            if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.VISIBLE);
+                        });
+                    }
+                    if (review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
+                        runOnUiThreadIfAlive(() -> {
+                            startupRecoveryStarted = false;
+                            if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
+                        });
+                    }
+                }
+            } catch (IOException | RuntimeException failure) {
+                showImportStatus("PMS recovery is pending; unverified staged data was not deliberately deleted. "
+                    + "No package was admitted or installed.");
+                runOnUiThreadIfAlive(() -> {
+                    startupRecoveryStarted = false;
+                    if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
+                    if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.VISIBLE);
+                });
+            }
+        }, "syntax-pms-startup-recovery").start();
+    }
+
+    private void showPendingReviewTransactions() {
+        new Thread(() -> {
+            try {
+                com.pearemichael.syntax.plugin.PluginInstallTransactionJournal journal =
+                    new com.pearemichael.syntax.plugin.PluginInstallTransactionJournal(
+                        new File(getFilesDir(), "syntax_plugin_install_transactions"));
+                com.pearemichael.syntax.plugin.PluginPackageStagingStore staging =
+                    new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
+                List<com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction> pending =
+                    new ArrayList<>();
+                for (com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction tx
+                        : journal.listTransactions()) {
+                    boolean activeReview =
+                        tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.STAGED
+                        || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.PREFLIGHTED
+                        || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.CONSENTED
+                        || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING;
+                    boolean rollbackCleanupPending =
+                        tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLBACK_PENDING
+                        || (tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLED_BACK
+                            && staging.hasStagingArtifacts(tx.binding.stagingId));
+                    if (activeReview || rollbackCleanupPending) pending.add(tx);
+                }
+                runOnUiThreadIfAlive(() -> showPendingReviewTransactionList(pending));
+            } catch (IOException | RuntimeException failure) {
+                showImportStatus("Pending review records could not be read. No staged package was changed.");
+                runOnUiThreadIfAlive(() -> {
+                    if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
+                });
+            }
+        }, "syntax-pms-pending-review-list").start();
+    }
+
+    private void showPendingReviewTransactionList(
+            List<com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction> transactions) {
+        if (transactions.isEmpty()) {
+            if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.GONE);
+            new AlertDialog.Builder(this).setTitle("Pending package reviews")
+                .setMessage("No package review transactions remain.")
+                .setPositiveButton("Close", null).show();
+            return;
+        }
+        String[] labels = new String[transactions.size()];
+        for (int i = 0; i < transactions.size(); i++) {
+            com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction tx = transactions.get(i);
+            labels[i] = tx.binding.pluginId + " · " + tx.binding.version + " · "
+                + tx.state.name().replace('_', ' ');
+        }
+        new AlertDialog.Builder(this).setTitle("Package review transactions")
+            .setItems(labels, (dialog, which) -> showPendingReviewTransactionDetails(transactions.get(which)))
+            .setNegativeButton("Close", null).show();
+    }
+
+    private void showPendingReviewTransactionDetails(
+            com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction tx) {
+        boolean rollbackPending =
+                tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLBACK_PENDING;
+        boolean rollbackComplete =
+                tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLED_BACK;
+        boolean rollbackAlreadyRecorded = rollbackPending || rollbackComplete;
+        String message = "Plugin: " + tx.binding.pluginId
+            + "\nPublisher: " + tx.binding.publisherId
+            + "\nVersion: " + tx.binding.version
+            + "\nSHA-256: " + tx.binding.sha256
+            + "\nSize: " + tx.binding.sizeBytes + " bytes"
+            + "\nState: " + tx.state.name()
+            + "\n\nNo package is admitted, installed or executed by this review transaction."
+            + "\nTo start a new review, cancel this transaction first, then choose Review package and consent "
+            + "from the matching plugin record.";
+        String confirmationMessage = rollbackPending
+            ? "Rollback has been durably requested but is not yet complete. The app will withdraw any "
+                + "remaining exact package consent, complete rollback, then remove staged bytes only if the "
+                + "staging record, digest and size match. If consent withdrawal or evidence validation fails, "
+                + "package bytes are preserved."
+            : rollbackComplete
+                ? "This transaction is already durably rolled back. This retry only removes this transaction's "
+                    + "remaining staged bytes and preserves exact package consent that may now belong to a newer "
+                    + "active review. Staged bytes are removed only if the staging record, digest and size match."
+                : "This first withdraws the exact persisted package consent, then records durable rollback. "
+                    + "Staged bytes are deleted only if the staging record, digest and size still match. "
+                    + "If consent withdrawal or evidence validation fails, the package bytes are preserved.";
+        new AlertDialog.Builder(this).setTitle("Package review details").setMessage(message)
+            .setPositiveButton(rollbackAlreadyRecorded ? "Retry rollback cleanup" : "Cancel review and clean",
+                (dialog, which) -> new AlertDialog.Builder(this)
+                    .setTitle(rollbackAlreadyRecorded ? "Retry rollback cleanup?" : "Cancel package review?")
+                    .setMessage(confirmationMessage)
+                    .setPositiveButton(rollbackAlreadyRecorded ? "Confirm cleanup retry" : "Confirm cancellation",
+                        (confirm, selected) -> cancelOrCleanupPendingReview(tx))
+                    .setNegativeButton("Keep review", null).show())
+            .setNegativeButton("Close", null).show();
+    }
+
+    private void cancelOrCleanupPendingReview(
+            com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction tx) {
+        new Thread(() -> {
+            try {
+                com.pearemichael.syntax.plugin.PluginPackageStagingStore staging =
+                    new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
+                com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator coordinator =
+                    new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
+                        new File(getFilesDir(), "syntax_plugin_install_transactions"));
+                com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consents =
+                    new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir());
+                boolean removed = coordinator.cancelReviewByTransactionId(tx.id, staging, consents);
+                showImportStatus("Transaction " + tx.id + " is durably rolled back; "
+                    + (removed ? "the matching staged package was removed."
+                        : "no matching staged package remains.")
+                    + " No package was admitted or installed.");
+                runOnUiThreadIfAlive(() -> showPendingReviewTransactions());
+            } catch (IOException | RuntimeException failure) {
+                showImportStatus("Transaction " + tx.id + " could not complete journal-bound cleanup. "
+                    + "Unverified staged bytes were preserved; retry package recovery after reviewing the evidence. "
+                    + "No package was admitted or installed.");
+                runOnUiThreadIfAlive(() -> {
+                    if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
+                    if (pendingReviewsButton != null) pendingReviewsButton.setVisibility(View.VISIBLE);
+                });
+            }
+        }, "syntax-pms-review-cancellation").start();
     }
 
     private void refresh() {
         content.removeAllViews();
         try {
             List<PluginRecord> records = new LocalPluginRepository(this).list();
-            status.setText(records.size() + " plugin record(s)");
+            if (!statusMessageActive) status.setText(records.size() + " plugin record(s)");
             if (records.isEmpty()) {
                 TextView empty = text("No plugins yet", 18, GREEN);
                 empty.setGravity(Gravity.CENTER);
@@ -97,6 +303,9 @@ public final class PluginManagementActivity extends Activity {
 
     private void showDetails(PluginRecord record) {
         List<String> actions = new java.util.ArrayList<>();
+        if (record.state == PluginRecord.State.AVAILABLE || record.state == PluginRecord.State.INSTALL_FAILED) {
+            actions.add("Review package and consent");
+        }
         if (!record.declaredCapabilities.isEmpty()) actions.add("Manage permissions");
         if (record.state == PluginRecord.State.INSTALLED_DISABLED) actions.add("Mark enabled");
         else if (record.state == PluginRecord.State.ENABLED) actions.add("Mark disabled");
@@ -114,11 +323,232 @@ public final class PluginManagementActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(record.displayName).setMessage(message)
             .setItems(actions.toArray(new String[0]), (dialog, which) -> {
                 String action = actions.get(which);
-                if ("Manage permissions".equals(action)) showPermissionManager(record);
+                if ("Review package and consent".equals(action)) choosePackageFile(record);
+                else if ("Manage permissions".equals(action)) showPermissionManager(record);
                 else if ("Mark enabled".equals(action)) updateLifecycle(record, true);
                 else if ("Mark disabled".equals(action)) updateLifecycle(record, false);
                 else if ("Remove record".equals(action)) confirmRemoveRecord(record);
             }).setNegativeButton("Close", null).show();
+    }
+
+    private void choosePackageFile(PluginRecord record) {
+        pendingImportRecord = record;
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("application/zip");
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(picker, REQUEST_PLUGIN_PACKAGE);
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            status.setText("No document picker is available");
+            pendingImportRecord = null;
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_PLUGIN_PACKAGE) return;
+        PluginRecord record = pendingImportRecord;
+        pendingImportRecord = null;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null || record == null) {
+            status.setText("Package review cancelled");
+            return;
+        }
+        Uri uri = data.getData();
+        status.setText("Copying package into private staging…");
+        new Thread(() -> reviewSelectedPackage(uri, record)).start();
+    }
+
+    private void reviewSelectedPackage(Uri uri, PluginRecord record) {
+        File source = null;
+        com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged = null;
+        com.pearemichael.syntax.plugin.PluginPackageStagingStore stagingStore = null;
+        try {
+            source = File.createTempFile("syntax-import-", ".zip", getCacheDir());
+            long copied = 0L;
+            try (InputStream input = getContentResolver().openInputStream(uri);
+                    FileOutputStream output = new FileOutputStream(source, false)) {
+                if (input == null) throw new IOException("Package source unavailable");
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    copied += read;
+                    if (copied > com.pearemichael.syntax.plugin.PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
+                        throw new IOException("Package exceeds host size limit");
+                    }
+                    output.write(buffer, 0, read);
+                }
+                output.flush();
+                output.getFD().sync();
+            }
+            String digest = digest(source);
+            com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor =
+                new com.pearemichael.syntax.plugin.PluginPackageDescriptor(record.id,
+                    record.packageName, record.version, digest, copied);
+            stagingStore = new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
+            staged = stagingStore.stage(source, descriptor);
+            final com.pearemichael.syntax.plugin.PluginPackageStagingStore staging = stagingStore;
+            com.pearemichael.syntax.plugin.PluginPackagePreflightService.Result result =
+                new com.pearemichael.syntax.plugin.PluginPackagePreflightService().inspectStagedPackage(
+                    staged, descriptor, record, com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(), "1.0.0",
+                    new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(PluginManagementActivity.this));
+            if (!result.structurallyValid || result.admitted || result.publisherId == null) {
+                staging.delete(staged);
+                staged = null;
+                showImportStatus("Package preflight rejected: " + result.reason);
+                return;
+            }
+            final com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage ready = staged;
+            final com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consentStore =
+                new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir());
+            final com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator review =
+                new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
+                    new File(getFilesDir(), "syntax_plugin_install_transactions"));
+            final com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction transaction =
+                review.beginReview(ready, descriptor, record, result.publisherId, "1.0.0",
+                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION,
+                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions());
+            runOnUiThreadIfAlive(() -> {
+                try {
+                    PluginInstallConsentConfirmation.show(this, descriptor,
+                        result.publisherId, ready, consentStore,
+                        new PluginInstallConsentConfirmation.Callback() {
+                    @Override public void onConsentRecorded() {
+                        new Thread(() -> {
+                            try {
+                                com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction pending =
+                                    review.recordExplicitConsent(transaction.id, ready, consentStore);
+                                com.pearemichael.syntax.plugin.PluginHostAdmissionReviewService.Result eligibility =
+                                    new com.pearemichael.syntax.plugin.PluginHostAdmissionReviewService().review(
+                                        pending, ready, record, consentStore,
+                                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(PluginManagementActivity.this),
+                                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                                        "1.0.0",
+                                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION);
+                                String outcome = eligibility.eligibleForExplicitHostDecision
+                                    ? "ELIGIBLE FOR SEPARATE EXPLICIT HOST DECISION"
+                                    : "NOT ELIGIBLE";
+                                showImportStatus("Read-only admission review: " + outcome + ". "
+                                    + eligibility.reason + ". No admission or installation occurred.");
+                            } catch (Exception failure) {
+                                boolean consentRemovalVerified = false;
+                                try {
+                                    consentStore.revoke(descriptor.pluginId, result.publisherId,
+                                        descriptor.version, descriptor.sha256);
+                                    consentRemovalVerified = !consentStore.hasConsent(descriptor.pluginId,
+                                        result.publisherId, descriptor.version, descriptor.sha256);
+                                } catch (IOException | RuntimeException ignored) {
+                                    // The status below must not imply that a failed revocation succeeded.
+                                }
+                                String consentStatus = consentRemovalVerified
+                                    ? "The exact consent record is confirmed absent."
+                                    : "WARNING: exact consent removal could not be verified; consent may remain stored. Do not assume it was withdrawn.";
+                                discardReview(review, transaction.id, staging, ready,
+                                    "Post-consent review failed. " + consentStatus);
+                            }
+                        }).start();
+                    }
+                    @Override public void onConsentFailed(String reason) {
+                        discardReview(review, transaction.id, staging, ready,
+                            "Consent not saved: " + reason);
+                    }
+                    @Override public void onConsentCancelled() {
+                        discardReview(review, transaction.id, staging, ready,
+                            "Package consent cancelled; no decision was recorded.");
+                    }
+                    });
+                } catch (RuntimeException dialogFailure) {
+                    discardReview(review, transaction.id, staging, ready,
+                        "Consent confirmation could not be opened. No new consent was recorded.");
+                }
+            });
+            staged = null;
+        } catch (Exception failure) {
+            String failureStatus = "Package review failed closed: " + failure.getMessage();
+            if (staged != null && stagingStore != null) {
+                try {
+                    com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator recovery =
+                        new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
+                            new File(getFilesDir(), "syntax_plugin_install_transactions"));
+                    boolean payloadRemoved =
+                        recovery.rollbackAndCleanupReviewIfPresent(staged, stagingStore);
+                    showImportStatus(failureStatus + (payloadRemoved
+                        ? " Staged payload was safely removed after journal-bound rollback."
+                        : " No staged payload remains; any matching orphan record was cleaned up."));
+                } catch (IOException | RuntimeException cleanupFailure) {
+                    showImportStatus(failureStatus
+                        + " Rollback/cleanup could not be fully confirmed; staged package state is uncertain "
+                        + "and requires rollback-only recovery. Do not retry this package until the journal is reviewed.");
+                }
+            } else {
+                showImportStatus(failureStatus);
+            }
+        } finally {
+            if (source != null) source.delete();
+        }
+    }
+
+
+    private void discardReview(
+            com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator review,
+            String transactionId,
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore staging,
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged,
+            String message) {
+        new Thread(() -> {
+            try {
+                review.cancelReview(transactionId, staged);
+            } catch (IOException | RuntimeException rollbackFailure) {
+                showImportStatus(message + " Rollback could not be confirmed for transaction "
+                    + transactionId + "; staged data has not been deliberately deleted. "
+                    + "Do not retry this package until the journal is reviewed. No admission or installation occurred.");
+                return;
+            }
+            try {
+                boolean payloadRemoved = review.cleanupRolledBackReview(staged.stagingId, staging);
+                String cleanupOutcome = payloadRemoved
+                    ? "the staged package payload was removed."
+                    : "no staged package payload remains; any matching orphan record was cleaned up.";
+                showImportStatus(message + " Transaction " + transactionId
+                    + " is durably rolled back; " + cleanupOutcome);
+            } catch (IOException | RuntimeException cleanupFailure) {
+                showImportStatus(message + " Transaction " + transactionId
+                    + " is durably rolled back, but staged cleanup remains pending. "
+                    + "Reopen Plugin Management to retry rollback-only startup cleanup. "
+                    + "No admission or installation occurred.");
+            }
+        }).start();
+    }
+
+    private void runOnUiThreadIfAlive(Runnable action) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            action.run();
+        });
+    }
+
+    private void showImportStatus(String message) {
+        runOnUiThreadIfAlive(() -> {
+            statusMessageActive = true;
+            status.setText(message);
+        });
+    }
+
+    private static String digest(File file) throws IOException {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (FileInputStream input = new FileInputStream(file)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
+            }
+            StringBuilder value = new StringBuilder(64);
+            for (byte item : digest.digest()) value.append(String.format(java.util.Locale.ROOT,
+                    "%02x", item & 255));
+            return value.toString();
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new IOException("SHA-256 unavailable", impossible);
+        }
     }
 
     private void showPermissionManager(PluginRecord record) {
