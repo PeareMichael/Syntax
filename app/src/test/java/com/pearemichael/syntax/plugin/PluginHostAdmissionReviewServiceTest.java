@@ -95,6 +95,8 @@ public final class PluginHostAdmissionReviewServiceTest {
                 "Example", descriptor.version, "", "", Collections.emptyList(),
                 PluginRecord.State.AVAILABLE);
         PluginHostAdmissionReviewService service = new PluginHostAdmissionReviewService();
+        PluginInstallTransactionJournal journal =
+                new PluginInstallTransactionJournal(new File(root, "transactions"));
         LocalPluginInstallConsentStore consents =
                 new LocalPluginInstallConsentStore(new File(root, "consents"));
         PluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(new File(root, "trust"));
@@ -230,8 +232,6 @@ public final class PluginHostAdmissionReviewServiceTest {
         assertTrue(wrongStaging.reason.contains("does not match transaction binding"));
         assertTrue(staged.isIntact());
         assertTrue(differentStagingHandle.isIntact());
-        PluginInstallTransactionJournal journal =
-                new PluginInstallTransactionJournal(new File(root, "transactions"));
         assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
                 journal.get(transaction.id).state);
         assertTrue(staged.isIntact());
