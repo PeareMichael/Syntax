@@ -366,6 +366,41 @@ public class PluginInstallReviewCoordinatorTest {
         assertTrue(stagingRecord.isFile());
     }
 
+    @Test public void revokedConsentCannotBeReportedAsSuccessfulOnPendingReviewRetryOrRecovery() throws Exception {
+        File root=temporary.newFolder("revoked-consent-pending-review");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction preflighted=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,staged.sha256,1234L);
+        PluginInstallTransactionJournal.Transaction pending=
+                review.recordExplicitConsent(preflighted.id,staged,consents);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,pending.state);
+        assertTrue(consents.revoke(ID,PUB,VER,staged.sha256));
+
+        try {
+            review.recordExplicitConsent(pending.id,staged,consents);
+            fail("A pending-review retry must not report success after exact consent was revoked");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("consent"));
+        }
+        try {
+            coordinator(root).reconcileInterruptedReview(staged.stagingId,store,consents);
+            fail("Recovery must revalidate exact consent for an already-pending review");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("consent"));
+        }
+
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                coordinator(root).recoverReview(staged.stagingId,store).state);
+        assertFalse(consents.hasConsent(ID,PUB,VER,staged.sha256));
+        assertTrue("Revocation must not authorize cleanup of the staged package",staged.isIntact());
+    }
+
     @Test public void revokedConsentCannotAdvanceConsentedJournalDuringRetryOrRecovery() throws Exception {
         File root=temporary.newFolder("revoked-consent-before-admission");
         PluginPackageStagingStore store=staging(root);
