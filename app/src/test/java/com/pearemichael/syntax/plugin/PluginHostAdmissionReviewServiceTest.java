@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Map;
 import static org.junit.Assert.*;
 
 public final class PluginHostAdmissionReviewServiceTest {
