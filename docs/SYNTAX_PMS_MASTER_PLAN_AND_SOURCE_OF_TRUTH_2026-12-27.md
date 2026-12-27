@@ -1301,3 +1301,15 @@ A template is marked proven only after its complete end-to-end acceptance flow h
 **Verified limitations / not done:** No workflow_dispatch run exists for the initial candidate source commit; Actions secret values cannot be inspected. No APK build/signing, release publication, app installation, merge or deployment was performed. The self-update template remains DRAFT. The exact workflow is a manual signed validation workflow that creates a one-day artifact; it does not publish a GitHub Release. Physical-device discovery and update acceptance remain pending and approval-gated.
 
 **Next Device 1 actions:** (1) finish non-signing validation of version/asset/manifest consistency and workflow input repeatability; (2) audit whether the workflow's candidate values are maintained from one source or duplicated; (3) run permitted source-level checks without triggering build/signing; (4) request separate approval before any build/signing workflow; (5) request separate approval before release publication; (6) complete physical-device update acceptance only with owner participation.
+
+
+## DEVICE 1 CONTINUED — SECRET-FREE UPDATE CONFIGURATION VALIDATION — 27 DECEMBER 2026 23:25 UTC
+
+- Added `tools/validate_syntax_update_release_config.py`, a read-only validator. It compares Gradle application ID/version with workflow package/version, checks release tag and APK naming derivation, confirms the candidate exceeds the owner-reported 0.2.4 baseline, checks the signed APK URL expression and manifest asset naming, and confirms the signed build/publish steps remain separate.
+- Added `.github/workflows/syntax-update-config-validation.yml`, a separate CI workflow with contents:read permission only. It runs Python validation on matching pushes/PRs and manual dispatch. It does not access signing secrets, build APKs, sign, publish, deploy, merge or install anything.
+- Exact-head run **52187732821** completed **SUCCESS** on Device 1 branch commit `b9b7805f45c8b375d828a7fe3e341180179a6270`; job `validate-update-metadata` and its validation step succeeded. Logs show every metadata check passing.
+- Template updated and read back: `docs/SYNTAX_SELF_UPDATE_TEMPLATE.md`, blob `2e0c9460ca2ea8d1540c9508dccf55fc54b04371`. It records the exact CI run and remaining DRAFT gates.
+- Clarification: the earlier suspected APK-name mismatch was not a real defect. The literal `syntax.apk` pattern is used for redirect-host classification; the actual manifest APK URL validator accepts official GitHub release asset filenames ending in `.apk`, including `syntax-0.2.5.apk`. No updater production code change was made.
+- No APK build/signing, release publication, device install, merge or deployment was run. Device 1 remains in self-update-template qualification; physical-device update acceptance is still pending.
+
+**Next:** continue non-signing audit and add regression coverage for manifest/release metadata pairing where appropriate; then pause for the separate explicit build/signing approval before any signed candidate run. Release publication remains separately approval-gated.
