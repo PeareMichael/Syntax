@@ -18,6 +18,7 @@ public class PluginLifecycleTest {
 
     private static final class MemoryRepository implements PluginRepository {
         PluginRecord record;
+        boolean failRemove;
         @Override public void put(PluginRecord value) { record = value; }
         @Override public PluginRecord get(String id) {
             return record != null && record.id.equals(id) ? record : null;
@@ -25,7 +26,8 @@ public class PluginLifecycleTest {
         @Override public List<PluginRecord> list() {
             return record == null ? new ArrayList<>() : Arrays.asList(record);
         }
-        @Override public boolean remove(String id) {
+        @Override public boolean remove(String id) throws IOException {
+            if (failRemove) throw new IOException("Injected repository removal failure");
             if (get(id) == null) return false;
             record = null;
             return true;
@@ -124,6 +126,37 @@ public class PluginLifecycleTest {
 
         assertFalse(lifecycle.enable(ID));
         assertEquals(PluginRecord.State.INSTALLED_DISABLED, repository.record.state);
+    }
+
+    @Test public void explicitDenialImmediatelyDisablesAnEnabledPlugin() throws Exception {
+        MemoryRepository repository = new MemoryRepository();
+        MemoryPermissions permissions = new MemoryPermissions();
+        repository.put(record(Arrays.asList("storage.private")).withState(PluginRecord.State.ENABLED));
+        permissions.put(new PluginPermissionStore.Decision(ID, "storage.private", true, 10L));
+
+        new PluginPermissionManager(repository, permissions)
+                .recordExplicitDecision(ID, "storage.private", false);
+
+        assertEquals(PluginRecord.State.INSTALLED_DISABLED, repository.record.state);
+        assertFalse(permissions.get(ID, "storage.private").granted);
+    }
+
+    @Test public void failedRecordRemovalLeavesPluginDisabledAndClearsItsGrants() throws Exception {
+        MemoryRepository repository = new MemoryRepository();
+        MemoryPermissions permissions = new MemoryPermissions();
+        repository.put(record(Arrays.asList("storage.private")).withState(PluginRecord.State.ENABLED));
+        permissions.put(new PluginPermissionStore.Decision(ID, "storage.private", true, 10L));
+        repository.failRemove = true;
+
+        try {
+            new PluginLifecycle(repository, permissions).removeRecord(ID);
+            fail("Injected repository failure should be propagated");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("Injected"));
+        }
+
+        assertEquals(PluginRecord.State.INSTALLED_DISABLED, repository.record.state);
+        assertNull(permissions.get(ID, "storage.private"));
     }
 
     @Test public void concurrentRevocationCannotRaceWithEnablement() throws Exception {
