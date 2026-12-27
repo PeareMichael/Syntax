@@ -443,7 +443,7 @@ public class PluginInstallReviewCoordinatorTest {
         File root=temporary.newFolder("startup-rollback-recovery");
         PluginPackageStagingStore store=staging(root);
         PluginPackageStagingStore.StagedPackage active=stage(root);
-        PluginPackageStagingStore.StagedPackage cancelled=stage(root);
+        PluginPackageStagingStore.StagedPackage cancelled=stage(root,"cancelled-package");
         PluginInstallReviewCoordinator review=coordinator(root);
         PluginInstallTransactionJournal.Transaction activeTx=review.beginReview(active,
                 new PluginPackageDescriptor(ID,"org.example.plugin",VER,active.sha256,active.sizeBytes),
