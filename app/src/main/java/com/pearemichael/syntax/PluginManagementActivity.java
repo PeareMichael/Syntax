@@ -193,7 +193,7 @@ public final class PluginManagementActivity extends Activity {
             staged = staging.stage(source, descriptor);
             com.pearemichael.syntax.plugin.PluginPackagePreflightService.Result result =
                 new com.pearemichael.syntax.plugin.PluginPackagePreflightService().inspectStagedPackage(
-                    staged, descriptor, record, Collections.emptyMap(), "1.0.0",
+                    staged, descriptor, record, com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(), "1.0.0",
                     new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this));
             if (!result.structurallyValid || result.admitted || result.publisherId == null) {
                 staging.delete(staged);
