@@ -45,3 +45,11 @@ Focused JVM tests cover valid inventory, digest mismatch, undeclared/missing fil
 - Added JVM regression coverage confirming a symlink to an otherwise valid package is rejected, no staged file remains, and the result remains non-admitting.
 - This is a source-file boundary hardening step only. It does not close all possible filesystem races on a concurrently mutable source path, and it does not establish admission, consent, installation, rollback or execution.
 - Exact source/test/documentation commits and latest-head CI evidence must be read back before treating this increment as verified.
+
+
+## 27 December 2026 — persistent verified staging primitive
+
+- Added `PluginPackageStagingStore` as a separate host-side primitive. It copies a regular non-link source into a fresh app-private staging directory, enforces the descriptor and archive size bounds while streaming, hashes the copied bytes, fsyncs the temporary file, and requires atomic publication into its final staging name.
+- The API returns a handle to the staged copy and supports explicit deletion of that issued handle. It never changes plugin metadata state and does not admit, install, activate, or execute a package.
+- Added JVM test source for verified copy/delete, digest mismatch cleanup, and symbolic-link source rejection.
+- Important remaining review items: concurrent source-path replacement resistance, directory/file permission hardening, crash recovery/orphan cleanup, cross-process locking, and installer transaction semantics. No tests are claimed passed until a latest-head workflow reports results.
