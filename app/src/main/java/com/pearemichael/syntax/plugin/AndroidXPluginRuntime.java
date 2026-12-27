@@ -35,9 +35,15 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             + "if(m&&m.type==='response'&&typeof m.id==='string'&&pending.has(m.id)){const r=pending.get(m.id);"
             + "pending.delete(m.id);m.ok?r.resolve(m.result):r.reject(Object.assign(new Error('HOST_OPERATION_FAILED'),{code:m.error&&m.error.code}));}"
             + "else if(m&&m.type==='event'&&typeof globalThis.onSyntaxEvent==='function'){globalThis.onSyntaxEvent(m.event,m.params);}};"
-            + "Object.defineProperty(globalThis,'syntaxHost',{value:Object.freeze({request:(method,params)=>new Promise((resolve,reject)=>{"
-            + "const id='js-'+(++seq);pending.set(id,{resolve,reject});"
-            + "p.postMessage(JSON.stringify({protocol:'syntax.plugin/1',type:'request',id,method,params:params||{}}));})});})();";
+            + "const events=new Map();p.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}"
+            + "if(m&&m.type==='event'&&typeof m.event==='string'){const f=events.get(m.event);if(f)try{f(m.params||{})}catch(_){ }return}"
+            + "if(m&&m.type==='response'&&typeof m.id==='string'&&pending.has(m.id)){const r=pending.get(m.id);"
+            + "pending.delete(m.id);m.ok?r.resolve(m.result):r.reject(new Error(m.error&&m.error.code||'HOST_OPERATION_FAILED'))}};"
+            + "Object.defineProperty(globalThis,'syntaxHost',{value:Object.freeze({"
+            + "request:(method,params)=>new Promise((resolve,reject)=>{const id='js-'+(++seq);pending.set(id,{resolve,reject});"
+            + "p.postMessage(JSON.stringify({protocol:'syntax.plugin/1',type:'request',id,method,params:params||{}}));}),"
+            + "on:(event,handler)=>{if(typeof event!=='string'||typeof handler!=='function')throw new TypeError('invalid event handler');events.set(event,handler)}}),"
+            + "writable:false,configurable:false});})();";
 
     private final JavaScriptSandbox sandbox;
     private final JavaScriptIsolate isolate;

@@ -59,6 +59,8 @@ public final class PluginProtocolJson {
         Map<String,Object> root=new LinkedHashMap<>();
         root.put("protocol","syntax.plugin/1");
         root.put("type","response");
+        root.put("protocol","syntax.plugin/1");
+        root.put("type","response");
         root.put("id",response.requestId);
         root.put("ok",response.ok);
         if(response.ok) root.put("result",response.result);
