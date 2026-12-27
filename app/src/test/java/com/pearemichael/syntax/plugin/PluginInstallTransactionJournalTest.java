@@ -15,7 +15,10 @@ public class PluginInstallTransactionJournalTest {
  private static final String ID="com.example.plugin",PUB="org.example.publisher",VER="1.0.0",API="1.0.0",CAT="1.0.0";
  private String hash(byte[] bytes)throws Exception{StringBuilder s=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(bytes))s.append(String.format("%02x",b&255));return s.toString();}
  private PluginPackageStagingStore.StagedPackage stage(File dir)throws Exception{
-  byte[] bytes="transaction-package".getBytes(StandardCharsets.UTF_8);File src=new File(dir,"source.zip");
+  return stage(dir,"transaction-package");
+ }
+ private PluginPackageStagingStore.StagedPackage stage(File dir,String payload)throws Exception{
+  byte[] bytes=payload.getBytes(StandardCharsets.UTF_8);File src=new File(dir,"source-"+java.util.UUID.randomUUID()+".zip");
   try(FileOutputStream out=new FileOutputStream(src)){out.write(bytes);}
   return new PluginPackageStagingStore(new File(dir,"staged")).stage(src,
    new PluginPackageDescriptor(ID,"org.example.plugin",VER,hash(bytes),bytes.length));
