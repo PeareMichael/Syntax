@@ -75,7 +75,8 @@ Never reuse a versionCode, publish a candidate that is not newer than the instal
 - Preparation branch: `device-1/syntax-0.2.5-updater-preparation-2026-12-27`.
 - Candidate source commit at initial template preparation: `6f5c17ac877c61458fbcda1d03c2aee63fe0c2c7`.
 - The branch prepares versionCode 7 / versionName 0.2.5 and a manual signed validation workflow.
-- The workflow is not automatic release publication. It creates a one-day CI artifact containing `syntax.apk`, `syntax-update.json` and `release-evidence.txt`. The artifact upload path must track `$APK_ASSET`; the metadata validator checks this pairing.
+- The workflow is not automatic release publication. It creates a one-day CI artifact containing `syntax.apk`, `syntax-update.json` and `release-evidence.txt`. The upload list must match the generated APK asset and manifest exactly; the metadata validator checks the unique upload step and both artifact paths.
+- Signing credentials are step-scoped: Android keystore material is available only to identity verification, and Android keystore password/alias values only to the release build step. The updater private-key secrets are available only to the publisher-key verification step. No signing secrets are placed in job-wide environment variables or exposed to checkout/cache/artifact actions.
 - No workflow_dispatch run exists for the recorded candidate commit at the time of this audit.
 - The Actions secret values cannot be inspected through repository access; the existing private key's presence and match are not yet proven by a run.
 - No 0.2.5 APK build, signed artifact, GitHub Release, updater discovery or physical-device update is evidenced.
