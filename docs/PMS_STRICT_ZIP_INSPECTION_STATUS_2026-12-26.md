@@ -146,3 +146,6 @@ Admission and installation must remain separate interfaces and commits from pref
 
 - No durable install transaction journal, admission decision writer, installer, package publication, rollback executor, activation or runtime dispatch is added here.
 - No production contract migration, APK build/sign, release, merge or physical-device acceptance is performed.
+
+
+- The package-consent store now also opens its cross-process lock with `NOFOLLOW_LINKS`, forces the lock file, syncs parent-directory metadata after lock creation/permission changes and atomic consent replacement, and syncs after orphan temporary cleanup. A symlink-lock regression test confirms the lock target is not modified.
