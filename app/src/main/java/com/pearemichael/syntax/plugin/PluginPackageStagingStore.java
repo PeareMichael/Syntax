@@ -136,8 +136,9 @@ public final class PluginPackageStagingStore {
         } finally {
             Files.deleteIfExists(temporary.toPath());
             if (!retained) {
-                Files.deleteIfExists(destination.toPath());
-                Files.deleteIfExists(journalFile(destination.getName()).toPath());
+                boolean packageRemoved = Files.deleteIfExists(destination.toPath());
+                boolean journalRemoved = Files.deleteIfExists(journalFile(destination.getName()).toPath());
+                if (packageRemoved || journalRemoved) syncDirectory(root);
             }
         }
     }
