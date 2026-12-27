@@ -12,8 +12,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledExecutorService;
@@ -38,7 +36,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             "(async function(){const p=await android.getNamedPort('" + PORT_NAME + "');"
             + "const pending=new Map();let seq=0;"
             + "const events=new Map();const queued=[];p.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}"
-            + "if(m&&m.type==='event'&&typeof m.event==='string'){const f=events.get(m.event);if(f)try{f(m.params||{})}catch(_){ }else if(queued.length<32)queued.push(m);return}"
+            + "if(m&&m.type==='event'&&typeof m.event==='string'){const f=events.get(m.event);if(f)try{f(m.params||{})}catch(_){ }else if(queued.length<" + PluginRuntimeResourcePolicy.MAX_CALLBACK_QUEUE + ")queued.push(m);else p.postMessage(JSON.stringify({type:'runtime_error',code:'RESOURCE_LIMIT'}));return}"
             + "if(m&&m.type==='response'&&typeof m.id==='string'&&pending.has(m.id)){const r=pending.get(m.id);"
             + "pending.delete(m.id);m.ok?r.resolve(m.result):r.reject(Object.assign(new Error('HOST_OPERATION_FAILED'),{code:m.error&&m.error.code}));}};"
             + "Object.defineProperty(globalThis,'syntaxHost',{value:Object.freeze({"
@@ -86,15 +84,11 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         java.util.concurrent.Future<String> entrypointFuture=null;
         AtomicReference<AndroidXPluginRuntime> runtimeRef=new AtomicReference<>();
         AtomicBoolean callbackOverflow=new AtomicBoolean(false);
-        ExecutorService callbacks=new ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,
-                new ArrayBlockingQueue<>(PluginRuntimeResourcePolicy.MAX_CALLBACK_QUEUE),task->{
-                    Thread thread=new Thread(task,"syntax-plugin-runtime-callback");
-                    thread.setDaemon(true);return thread;
-                },(task,executor)->{
-                    callbackOverflow.set(true);
-                    AndroidXPluginRuntime active=runtimeRef.get();
-                    if(active!=null)active.failClosed();
-                });
+        ExecutorService callbacks=PluginRuntimeCallbackExecutor.create(()->{
+            callbackOverflow.set(true);
+            AndroidXPluginRuntime active=runtimeRef.get();
+            if(active!=null)active.failClosed();
+        });
         try{
             sandboxFuture=JavaScriptSandbox.createConnectedInstanceAsync(context.getApplicationContext());
             sandbox=sandboxFuture.get(PluginRuntimeResourcePolicy.SANDBOX_CONNECT_TIMEOUT_MS,TimeUnit.MILLISECONDS);
