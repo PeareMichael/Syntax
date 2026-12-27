@@ -67,6 +67,50 @@ Each row that requires plugin execution needs its own explicit user approval for
 - [ ] Confirmation that the approved browser toolbar is visually unchanged.
 - [ ] Record every failure and repeatability result; do not mark a test passed without direct device evidence.
 
+## Device acceptance evidence sheet
+
+Complete this section from the actual designated Device 1 before any device acceptance session. Do not infer values from another SYNTAX device or from a separate app project.
+
+| Field | Captured value |
+|---|---|
+| Device manufacturer/model | Not captured |
+| Android release / API level | Not captured |
+| Build fingerprint | Not captured |
+| WebView provider package/version | Not captured |
+| AndroidX JavaScriptEngine library version | 1.1.1 (declared runtime adapter target; device support still requires probing) |
+| `JavaScriptSandbox.isSupported()` | Not captured |
+| Isolate max-heap support | Not captured |
+| Isolate termination support | Not captured |
+| Message-port support | Not captured |
+| Promise-return support | Not captured |
+| App package/version/versionCode | `com.pearemichael.syntax` / `0.2.4` / `6` (must be read back from installed candidate) |
+| Installed signing-certificate SHA-256 | Not captured; read-only inspection only |
+| Browser toolbar visual baseline | Not captured |
+| Test fixture plugin ID/version/SHA-256 | Not selected; use a synthetic non-production fixture only |
+
+### Session record template
+
+For every physical-device test, record:
+
+- Session date/time and device identifier (non-sensitive lab label only).
+- Test ID from RT-01–RT-12 or PMS-01–PMS-11.
+- Installed app version, versionCode and signing-certificate fingerprint.
+- Runtime support result and each required sandbox feature.
+- Synthetic fixture plugin ID, version and source/package digest.
+- Whether that exact test requires execution. If it does, record a fresh direct Run once confirmation for that exact plugin ID/version before starting; never reuse approval between tests.
+- Expected result, observed result, pass/fail, repeat count and relevant host log excerpt.
+- Whether the UI remained responsive and whether the approved browser toolbar stayed unchanged.
+- Any unexpected plugin start, capability request, personal-data access or sensitive log content: stop the session and record a failure; do not continue the test sequence.
+
+### Device test ordering
+
+1. Read-only device/app/runtime inventory and toolbar baseline.
+2. Runtime support feature gate; unsupported features must block admission.
+3. Non-execution hostile-input tests (parser, package size, invalid protocol, metadata-only enablement, Run cancel).
+4. Only after a fresh, explicit user approval for the named synthetic fixture: resource pressure, callback saturation, lifecycle interruption and stop/revoke/remove scenarios.
+5. Verify the runtime is stopped and all one-shot approvals are consumed/cleared after each scenario.
+6. Capture final logs and compare the toolbar baseline; do not build/sign/install or publish a new APK as part of this acceptance plan.
+
 ## Current acceptance boundary
 
 The repository's JVM tests and instrumentation-source compilation are CI evidence only. They do not prove that the sandbox starts or enforces these limits on a physical device. Physical-device acceptance remains **pending** until an approved candidate is installed through the separately authorised process and the user separately authorises any individual test-plugin execution.
