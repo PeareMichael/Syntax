@@ -31,6 +31,11 @@ public final class PluginPermissionManager {
             if (plugin == null || !plugin.declaredCapabilities.contains(capability)) {
                 throw new IllegalArgumentException("Capability is not declared by this plugin");
             }
+            // An explicit Deny must immediately disable an enabled plugin. Disable first:
+            // if persisting the denial fails, the plugin still cannot run with the revoked grant.
+            if (!granted && plugin.state == PluginRecord.State.ENABLED) {
+                plugins.put(plugin.withState(PluginRecord.State.INSTALLED_DISABLED));
+            }
             decisions.put(new PluginPermissionStore.Decision(pluginId, capability, granted,
                 System.currentTimeMillis()));
         }
