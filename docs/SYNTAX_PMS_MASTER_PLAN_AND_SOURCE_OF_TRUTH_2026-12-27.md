@@ -1394,3 +1394,12 @@ Device 1's self-update and host PMS workstreams remain separate and were not mod
 **Approval boundaries preserved:** No signed APK build, APK signing, release publication, app install, physical-device update acceptance, merge or deployment occurred. The signed release workflow was not dispatched. The template remains DRAFT until a separately approved signed validation and subsequent physical-device acceptance. No keys were generated, rotated or exposed. Device 2 remains independent.
 
 **Next Device 1 gate:** The non-signing source/template audit is complete for this pass. Remaining end-to-end proof requires explicit user approval for the manual signed validation workflow, then separate approval for publication, followed by owner-device update acceptance. Do not infer those approvals from this checkpoint.
+
+
+## DEVICE 1 FINAL READ-BACK — CURRENT TEMPLATE REVISION — 27 DECEMBER 2026
+
+- Updated the self-update template's evidence list to distinguish the code/config validation head from the final documentation head and to cite the latest exact-head runs.
+- Latest Device 1 preparation branch head: `1f8a7b6a6392adfdce35894e0629597b01d91915`.
+- Exact-head secret-free configuration validation: **SUCCESS**, run `52189316944`.
+- Exact-head no-emulator JVM regression workflow: **SUCCESS**, run `52189316966`. JVM unit tests and instrumentation-source compilation passed; report artifact `18007097789`, SHA-256 `011eb77850a105493e0a5b11b281d88a4864cca4746aa84b8ea1b1dbc6af99c5`.
+- These workflows did not assemble an APK, run an emulator, sign, publish, install or deploy. Signed workflow remains undispatched. All protected approvals remain outstanding as recorded above.
