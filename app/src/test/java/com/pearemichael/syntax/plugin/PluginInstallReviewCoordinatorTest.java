@@ -22,10 +22,14 @@ public class PluginInstallReviewCoordinatorTest {
     }
     private PluginPackageStagingStore staging(File root) { return new PluginPackageStagingStore(new File(root,"staged")); }
     private PluginPackageStagingStore.StagedPackage stage(File root) throws Exception {
+        return stage(root,staging(root));
+    }
+    private PluginPackageStagingStore.StagedPackage stage(
+            File root, PluginPackageStagingStore store) throws Exception {
         byte[] bytes="validated-package".getBytes(StandardCharsets.UTF_8);
         File source=new File(root,"source.zip");
         try(FileOutputStream out=new FileOutputStream(source)){out.write(bytes);}
-        return staging(root).stage(source,new PluginPackageDescriptor(ID,"org.example.plugin",VER,hash(bytes),bytes.length));
+        return store.stage(source,new PluginPackageDescriptor(ID,"org.example.plugin",VER,hash(bytes),bytes.length));
     }
     private PluginRecord record() {
         return new PluginRecord(ID,"org.example.plugin","Example","1.0.0","", "",
@@ -136,7 +140,7 @@ public class PluginInstallReviewCoordinatorTest {
     @Test public void failedReviewSetupDeletesOnlyUnjournalledStoreIssuedStage() throws Exception {
         File root=temporary.newFolder("failed-review-without-journal");
         PluginPackageStagingStore store=staging(root);
-        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root,store);
 
         assertTrue(coordinator(root).rollbackAndCleanupReviewIfPresent(staged,store));
         assertFalse(new File(new File(root,"staged"),staged.stagingId).exists());
