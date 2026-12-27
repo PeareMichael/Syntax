@@ -39,7 +39,7 @@ public final class PluginInstallTransactionJournal {
    for(File entry:entries){
     String name=entry.getName();
     if(!name.startsWith(PREFIX)||!name.endsWith(".json"))continue;
-    if(++records>MAX_TRANSACTIONS)throw new IOException("Transaction journal record limit exceeded");
+    if(++records>=MAX_TRANSACTIONS)throw new IOException("Transaction journal record limit reached");
     String existingId=name.substring(PREFIX.length(),name.length()-5);
     if(!existingId.matches("[a-f0-9-]{36}"))
      throw new IOException("Invalid transaction journal filename");
