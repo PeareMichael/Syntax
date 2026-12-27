@@ -50,10 +50,19 @@ public final class PluginHostOperationBrokerTest {
         }
     }
 
+    private static Map<String,Object> panelParams() {
+        Map<String,Object> params = new HashMap<>();
+        params.put("title", "Diagnostics");
+        params.put("body", "Test panel");
+        params.put("severity", "info");
+        params.put("actions", Collections.emptyList());
+        return params;
+    }
+
     @Test public void dispatchRequiresFreshExplicitCapabilityGrant() throws Exception {
         Fixture f = new Fixture();
         PluginHostOperationBroker.Response denied = f.broker.dispatch(f.session, "r-1", CAP,
-                Collections.emptyMap());
+                panelParams());
         assertFalse(denied.ok);
         assertEquals("PERMISSION_DENIED", denied.errorCode);
         f.permissions.granted = true;
