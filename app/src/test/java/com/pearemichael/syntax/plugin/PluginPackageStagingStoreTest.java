@@ -145,6 +145,24 @@ public class PluginPackageStagingStoreTest {
         assertFalse(new File(privateDirectory, staged.stagingId + ".record").exists());
     }
 
+    @Test public void recoveryRejectsTamperedDurableJournal() throws Exception {
+        byte[] bytes = "journal-integrity-package".getBytes(StandardCharsets.UTF_8);
+        File source = temporary.newFile("journal.zip");
+        try (FileOutputStream out = new FileOutputStream(source)) { out.write(bytes); }
+        File privateDirectory = new File(temporary.getRoot(), "journal-stage");
+        PluginPackageStagingStore store = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageStagingStore.StagedPackage staged = store.stage(source, descriptor(bytes));
+        File journal = new File(privateDirectory, staged.stagingId + ".record");
+        Files.write(journal.toPath(), "SYNTAX-STAGE-1\\n".getBytes(StandardCharsets.US_ASCII));
+        try {
+            new PluginPackageStagingStore(privateDirectory).recover(staged.stagingId);
+            fail("Expected invalid journal rejection");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("journal"));
+        }
+        assertTrue(store.delete(staged));
+    }
+
     @Test public void nextOperationRemovesUnjournaledPublishedPackage() throws Exception {
         byte[] bytes = "cleanup-trigger".getBytes(StandardCharsets.UTF_8);
         File source = temporary.newFile("cleanup.zip");
