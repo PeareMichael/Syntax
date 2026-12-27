@@ -277,7 +277,10 @@ public class PluginInstallTransactionJournalTest {
   assertEquals("512 durable records plus the lock file fit the documented record bound",
           512,j.listTransactions().size());
   PluginPackageStagingStore.StagedPackage next=stage(d);
-  try{j.create(binding(next));fail("Expected create to enforce the transaction record bound");}
+  PluginInstallTransactionJournal.Binding nextBinding=new PluginInstallTransactionJournal.Binding(
+          next.stagingId,next.sha256,next.sizeBytes,ID,"org.example.otherpublisher",VER,API,CAT,
+          Arrays.asList("storage.private@1","ui.panel.present@1"));
+  try{j.create(nextBinding);fail("Expected create to enforce the transaction record bound");}
   catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("record limit"));}
   String overflowId="00000000-0000-0000-0000-999999999999";
   org.json.JSONObject overflowRecord=new org.json.JSONObject(json).put("id",overflowId);
