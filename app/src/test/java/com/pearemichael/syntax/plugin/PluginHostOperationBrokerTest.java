@@ -44,7 +44,7 @@ public final class PluginHostOperationBrokerTest {
             handlers.put(CAP, (pluginId, params, cancellation) -> {
                 cancellation.throwIfCancelled();
                 assertEquals(ID, pluginId);
-                return Collections.<String,Object>singletonMap("presentation", "accepted");
+                return Collections.<String,Object>singletonMap("presented", Boolean.TRUE);
             });
             broker = new PluginHostOperationBroker(enforcer, handlers);
         }
@@ -69,7 +69,7 @@ public final class PluginHostOperationBrokerTest {
         PluginHostOperationBroker.Response allowed = f.broker.dispatch(f.session, "r-2", CAP,
                 panelParams());
         assertTrue(allowed.ok);
-        assertEquals("accepted", allowed.result.get("presentation"));
+        assertEquals(Boolean.TRUE, allowed.result.get("presented"));
     }
 
     @Test public void callerCannotSelectAnotherPluginIdentity() throws Exception {
@@ -122,6 +122,17 @@ public final class PluginHostOperationBrokerTest {
         f.broker.closeSession(f.session);
         assertEquals("SESSION_CLOSED", f.broker.dispatch(f.session, "r-1", CAP,
                 Collections.emptyMap()).errorCode);
+    }
+
+
+    @Test public void handlerResponseMustMatchExactMethodSchema() throws Exception {
+        Fixture f=new Fixture();f.permissions.granted=true;
+        PluginHostOperationBroker bad=new PluginHostOperationBroker(f.enforcer,
+                Collections.singletonMap(CAP,(pluginId,params,cancellation)->
+                        Collections.<String,Object>singletonMap("healthData","not permitted")));
+        PluginHostOperationBroker.Response response=bad.dispatch(f.session,"r-schema",CAP,panelParams());
+        assertFalse(response.ok);
+        assertEquals("INTERNAL_ERROR",response.errorCode);
     }
 
     @Test public void handlerExceptionsAreSanitized() throws Exception {
