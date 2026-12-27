@@ -32,6 +32,16 @@ public final class PluginHostAdmissionReviewService {
                 || trustStore == null || supportedCapabilities == null) {
             return denied("Required host admission evidence is unavailable");
         }
+        if (supportedHostApiVersion == null || supportedHostApiVersion.trim().isEmpty()
+                || currentCatalogueVersion == null || currentCatalogueVersion.trim().isEmpty()) {
+            return denied("Current host compatibility evidence is unavailable");
+        }
+        for (Map.Entry<String, Integer> entry : supportedCapabilities.entrySet()) {
+            if (entry.getKey() == null || entry.getKey().trim().isEmpty()
+                    || entry.getValue() == null || entry.getValue() <= 0) {
+                return denied("Host capability catalogue contains invalid evidence");
+            }
+        }
         PluginInstallTransactionJournal.Binding binding = transaction.binding;
         if (!binding.pluginId.equals(record.id) || !binding.version.equals(record.version)) {
             return denied("Current host plugin record does not match the reviewed package");
@@ -56,9 +66,6 @@ public final class PluginHostAdmissionReviewService {
 
         Map<String, String> capabilityVersions = new HashMap<>();
         for (Map.Entry<String, Integer> entry : supportedCapabilities.entrySet()) {
-            if (entry.getKey() == null || entry.getValue() == null) {
-                return denied("Host capability catalogue contains invalid evidence");
-            }
             capabilityVersions.put(entry.getKey(), String.valueOf(entry.getValue()));
         }
         PluginHostAdmissionDecision.Decision decision = PluginHostAdmissionDecision.evaluate(
