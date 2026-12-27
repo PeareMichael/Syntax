@@ -5,9 +5,13 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.File;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -74,12 +78,25 @@ final class PluginPrivateStorage {
             throw new IOException("Cannot restrict private plugin storage directory");
         File target=file(plugin),tmp=new File(root,plugin+".tmp");
         try{
-            Files.write(tmp.toPath(),bytes);
-            if(!tmp.setReadable(false,false)||!tmp.setWritable(false,false)||!tmp.setReadable(true,true)||!tmp.setWritable(true,true))
+            if(Files.exists(tmp.toPath(),LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("A pending plugin storage temporary file requires recovery");
+            try(FileChannel channel=FileChannel.open(tmp.toPath(),
+                    StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS)){
+                ByteBuffer buffer=ByteBuffer.wrap(bytes);
+                while(buffer.hasRemaining())channel.write(buffer);
+                channel.force(true);
+            }
+            if(!tmp.setReadable(false,false)||!tmp.setWritable(false,false)
+                    ||!tmp.setReadable(true,true)||!tmp.setWritable(true,true))
                 throw new IOException("Cannot restrict temporary plugin data");
-            try{Files.move(tmp.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
-            catch(java.nio.file.AtomicMoveNotSupportedException e){Files.move(tmp.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);}
-            if(!target.setReadable(false,false)||!target.setWritable(false,false)||!target.setReadable(true,true)||!target.setWritable(true,true))
+            try{
+                Files.move(tmp.toPath(),target.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+            }catch(java.nio.file.AtomicMoveNotSupportedException e){
+                throw new IOException("Atomic plugin storage replacement is unavailable",e);
+            }
+            if(!target.setReadable(false,false)||!target.setWritable(false,false)
+                    ||!target.setReadable(true,true)||!target.setWritable(true,true))
                 throw new IOException("Cannot restrict plugin data");
         }finally{Files.deleteIfExists(tmp.toPath());}
     }
