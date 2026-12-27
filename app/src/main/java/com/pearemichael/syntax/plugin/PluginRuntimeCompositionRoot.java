@@ -2,6 +2,7 @@ package com.pearemichael.syntax.plugin;
 
 import android.content.Context;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -13,7 +14,7 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
     private final PluginCapabilityEnforcer enforcer;
     private final PluginHostOperationBroker broker;
     private final ExplicitRunAuthorizer runAuthorizer;
-    private boolean closed;
+    private volatile boolean closed;
 
     /** Must consume a one-shot approval created only by a direct, explicit user Run action. */
     public interface ExplicitRunAuthorizer {
@@ -21,6 +22,7 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
     }
     private final Map<String,PluginCapabilityEnforcer.Session> sessions=new ConcurrentHashMap<>();
     private final Map<String,AndroidXPluginRuntime> runtimes=new ConcurrentHashMap<>();
+    private final Set<String> starting=new java.util.concurrent.CopyOnWriteArraySet<>();
 
     public PluginRuntimeCompositionRoot(Context context,PluginCapabilityEnforcer enforcer,
             PluginHostOperationRegistry.PanelPresenter panels,
@@ -39,19 +41,33 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
         if(closed)throw new IllegalStateException("PMS runtime host is closed");
         if(pluginId==null||entrypoint==null||!pluginId.equals(entrypoint.pluginId))
             throw new IllegalArgumentException("Plugin identity mismatch");
-        if(runtimes.containsKey(pluginId))throw new IllegalStateException("Plugin already running");
-        PluginRecord current=enforcerRecord(pluginId);
-        if(current==null||!current.version.equals(entrypoint.version))
-            throw new SecurityException("Verified entrypoint is not the current installed plugin version");
-        if(!runAuthorizer.consumeApproval(pluginId,current.version))
-            throw new SecurityException("A fresh explicit user Run approval is required");
-        PluginCapabilityEnforcer.Session session=enforcer.openSession(pluginId);
-        if(session==null)throw new SecurityException("Plugin is not currently trusted and enabled");
+        if(runtimes.containsKey(pluginId)||!starting.add(pluginId))
+            throw new IllegalStateException("Plugin runtime is already running or starting");
+        PluginCapabilityEnforcer.Session session=null;
         try {
+            // Clear stale stop state before consuming this run's fresh explicit approval.
+            AndroidXPluginRuntime.clearStopRequest(pluginId);
+            if(closed)throw new IllegalStateException("PMS runtime host is closed");
+            PluginRecord current=enforcerRecord(pluginId);
+            if(current==null||!current.version.equals(entrypoint.version))
+                throw new SecurityException("Verified entrypoint is not the current installed plugin version");
+            if(!runAuthorizer.consumeApproval(pluginId,current.version))
+                throw new SecurityException("A fresh explicit user Run approval is required");
+            session=enforcer.openSession(pluginId);
+            if(session==null)throw new SecurityException("Plugin is not currently trusted and enabled");
             AndroidXPluginRuntime runtime=AndroidXPluginRuntime.start(app,enforcer,session,broker,entrypoint);
-            sessions.put(pluginId,session);runtimes.put(pluginId,runtime);return runtime;
+            if(closed) {
+                runtime.stop("host_shutdown");
+                throw new IllegalStateException("PMS runtime host closed during startup");
+            }
+            sessions.put(pluginId,session);
+            runtimes.put(pluginId,runtime);
+            return runtime;
         } catch(Exception failure) {
-            session.close();broker.closeSession(session);throw failure;
+            if(session!=null){session.close();broker.closeSession(session);}
+            throw failure;
+        } finally {
+            starting.remove(pluginId);
         }
     }
 
@@ -74,16 +90,20 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
         } catch(Exception failure) { stop(pluginId,"permission_revoked"); }
     }
 
-    public synchronized void stop(String pluginId,String reason) {
+    public void stop(String pluginId,String reason) {
         PluginCapabilityEnforcer.Session session=sessions.remove(pluginId);
         AndroidXPluginRuntime runtime=runtimes.remove(pluginId);
+        // Also records a cancellation if sandbox creation is still in progress and no runtime
+        // object has been published yet.
+        AndroidXPluginRuntime.stopPlugin(pluginId,reason);
         if(session!=null){broker.closeSession(session);session.close();}
-        if(runtime!=null)runtime.stop(reason);
+        if(runtime!=null&&!runtime.isClosed())runtime.stop(reason);
     }
 
-    @Override public synchronized void close() {
+    @Override public void close() {
         if(closed)return;
         closed=true;
+        for(String id:new java.util.ArrayList<>(starting))stop(id,"host_shutdown");
         for(String id:new java.util.ArrayList<>(sessions.keySet()))stop(id,"host_shutdown");
     }
 }
