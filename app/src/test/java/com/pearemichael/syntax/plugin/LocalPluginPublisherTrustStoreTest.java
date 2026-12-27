@@ -42,6 +42,25 @@ public final class LocalPluginPublisherTrustStoreTest {
         }
     }
 
+    @Test public void symbolicLinkTrustStoreFailsClosed() throws Exception {
+        File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
+        File external = File.createTempFile("syntax-publisher-trust-target-", ".json");
+        try {
+            Files.write(external.toPath(), "[]".getBytes(StandardCharsets.UTF_8));
+            Files.createSymbolicLink(new File(directory, "syntax_publisher_trust.json").toPath(),
+                    external.toPath());
+            try {
+                new LocalPluginPublisherTrustStore(directory).findTrustedKey(PUBLISHER, KEY_ID);
+                fail("A symbolic-link trust store must never be followed");
+            } catch (IOException expected) {
+                // Expected: host trust data must be a regular app-private file.
+            }
+        } finally {
+            deleteTree(directory);
+            if (external.exists() && !external.delete()) throw new IOException("Could not delete target fixture");
+        }
+    }
+
     @Test public void malformedTrustEntryFailsClosed() throws Exception {
         File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
         try {
