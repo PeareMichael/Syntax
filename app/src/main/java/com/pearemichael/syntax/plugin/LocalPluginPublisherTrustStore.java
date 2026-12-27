@@ -8,6 +8,8 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -118,10 +120,12 @@ public final class LocalPluginPublisherTrustStore implements PluginPublisherTrus
 
     private List<Entry> readAll() throws IOException {
         if (!dataFile.exists()) return new ArrayList<>();
-        long length = dataFile.length();
-        if (length < 0 || length > MAX_FILE_BYTES) throw new IOException("Publisher trust store size limit");
+        if (Files.isSymbolicLink(dataFile.toPath()) || !dataFile.isFile()) {
+            throw new IOException("Publisher trust store file type is invalid");
+        }
+        byte[] persisted = readBounded(dataFile);
         try {
-            String json = new String(Files.readAllBytes(dataFile.toPath()), StandardCharsets.UTF_8);
+            String json = new String(persisted, StandardCharsets.UTF_8);
             JSONArray array = new JSONArray(json);
             if (array.length() > MAX_KEYS) throw new IOException("Publisher trust key limit reached");
             List<Entry> entries = new ArrayList<>();
@@ -147,6 +151,23 @@ public final class LocalPluginPublisherTrustStore implements PluginPublisherTrus
         } catch (JSONException | IllegalArgumentException error) {
             throw new IOException("Publisher trust store is invalid", error);
         }
+    }
+
+
+    /** Reads at most MAX_FILE_BYTES plus one sentinel byte, including across file-growth races. */
+    private static byte[] readBounded(File file) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (FileInputStream input = new FileInputStream(file)) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                if (bytes.size() + (long) count > MAX_FILE_BYTES) {
+                    throw new IOException("Publisher trust store size limit");
+                }
+                bytes.write(buffer, 0, count);
+            }
+        }
+        return bytes.toByteArray();
     }
 
     private void writeAll(List<Entry> entries) throws IOException {
