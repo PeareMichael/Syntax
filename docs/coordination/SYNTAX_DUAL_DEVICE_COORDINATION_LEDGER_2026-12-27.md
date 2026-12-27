@@ -381,3 +381,16 @@ DEVICE_2 independently reviews the exact matrix and returns a compatibility disp
 - Retire the dual-gate SM-01 completion condition. Replace it with a Device 1-owned sequence: (1) inventory and qualify reusable Device 2 assets, (2) close host security/recovery gaps, (3) selectively consolidate approved assets, (4) execute host/plugin contract, regression and end-to-end tests, (5) record single-device acceptance.
 - All prior approval restrictions remain. This switch does not authorise contract pin/migration, signing, real trust enrollment, APK build/release, install, capability grant, external publication, deployment, merge or irreversible changes.
 - Immediate owner action: Device 1 read-only inventory of Device 2's immutable source and handoff evidence, then a provenance-linked adoption plan. No bulk copy or unreviewed code import.
+
+
+## PRIORITY UPDATE — PERSONAL PMS APK IS NEXT — 27 DECEMBER 2026
+
+The next milestone is the updated **personal-use SYNTAX release APK with the built-in Plugin Management System included**. Device 1 is the only active developer. This priority supersedes starting with the Device 2 asset inventory; Device 2 stays read-only.
+
+Fast path: (1) verify active Device 1 source HEAD and current installed package/version/signer/updater constraints; (2) audit PMS source and tests into implemented / partial / blocked / absent; (3) reconcile personal-release workflow source pin and version; (4) implement only the minimum safe PMS gaps; (5) batch exact-commit tests and CI; (6) verify candidate package metadata, signer continuity, updater compatibility and digest; (7) pause for separate explicit APK build/signing approval; (8) deliver the approved personal APK for the user to install and test.
+
+The inspected `.github/workflows/android-browser-personal-release.yml` was pinned to `0d3045c28aa98aa54447e26b4c11f8924f8a515a` and hardcoded versionCode `4` / versionName `0.2.2`. Reconcile these against the actual current product source before any workflow dispatch. They are not accepted as the new release baseline.
+
+Acceptance must distinguish PMS UI/records from actual secure package admission, consent, installation, execution, permission enforcement, diagnostics and removal. No capability is marked complete without evidence. Preserve app identity, signing/updater keys, user data, browser and updater behaviour. No emulator, public release, merge, production contract migration, trust enrollment or assistant-performed device install.
+
+**Status:** NOT STARTED — priority and breakdown recorded; no implementation/build/sign/install has been performed. The user's milestone request does not waive the separate explicit approval required before APK build/signing.
