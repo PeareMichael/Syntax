@@ -154,7 +154,8 @@ public final class PluginPackageStagingStore {
                 if (Files.isSymbolicLink(packageFile.toPath())
                         || Files.isSymbolicLink(journal.toPath())
                         || !Files.isRegularFile(packageFile.toPath(), LinkOption.NOFOLLOW_LINKS)
-                        || !Files.isRegularFile(journal.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                        || !Files.isRegularFile(journal.toPath(), LinkOption.NOFOLLOW_LINKS)
+                        || journal.length() > 128L) {
                     throw new IOException("Staged package journal or payload unavailable");
                 }
                 String[] fields = new String(Files.readAllBytes(journal.toPath()),
