@@ -38,3 +38,12 @@ All key material is generated ephemerally inside JVM tests and removed with the 
 ## Next safe Device 1 work
 
 Continue the host PMS critical path with a reviewed publisher-trust enrollment/revocation design: define how the user independently verifies publisher identity and key fingerprints, how key rotation and recovery work, and how the host prevents package-supplied keys from being trusted. Do not build an enrollment action or persist a real trust key until the user-approved identity-verification procedure and trust anchor are explicit. In parallel, continue read-only admission/install-boundary review; keep the installer and runtime inactive.
+
+## Fingerprint and lifecycle design increment — 27 December 2026
+
+- Added `PluginPublisherKeyFingerprint`, which validates bounded X.509 Ed25519 public-key material and returns the full SHA-256 fingerprint as 64 lowercase hexadecimal characters with a `SHA-256:` prefix.
+- Added three JVM regression tests: deterministic output and formatting for the same key, distinct output for different keys, and rejection of missing/malformed/non-Ed25519 key material.
+- Added `docs/PMS_PUBLISHER_IDENTITY_AND_KEY_LIFECYCLE_DESIGN_2026-12-27.md`, documenting the independent identity verification gate, no package self-enrollment, rotation/recovery/revocation rules, and separation of trust, consent, admission and capabilities.
+- Source commit: `fc4714c9592e58561f4d0f323f811a92ad78f965`; test commit: `3b2f258aea04762030d3ec2ffb3210c44607b885`; design commit: `bcfd25161967fb35e1b813d9f22ff56c05e15ae5`.
+- Files were read back from the branch after creation. Exact-head CI for the new fingerprint tests is **not yet observed**; do not count these tests as passed until a run on the final branch head succeeds and its JVM XML artifact is inspected.
+- No independent identity provider/trust anchor or rotation overlap policy has been approved. No enrollment UI, real key enrollment, package admission, installation, capability grant, APK build/sign, emulator/device test, merge or release occurred.
