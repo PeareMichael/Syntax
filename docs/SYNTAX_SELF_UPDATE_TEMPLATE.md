@@ -100,3 +100,14 @@ No build/signing, release publication, merge, deployment, key change or physical
 - Validator failures during this audit were caused by the validator's first implementation checking for a shell variable reference where the artifact upload correctly contains the concrete asset path, and by a regex indentation matcher. Both validator defects were corrected; the final exact-head validation passed. The initial artifact upload path mismatch was a genuine workflow defect and is now fixed.
 - Current Device 1 branch head at this checkpoint: `d0410310ab5a291a96988fd1a73a7efb24980756`.
 - The template remains DRAFT. No signed build workflow was run, no release was published, and no physical-device update acceptance has occurred.
+
+
+## 9. Publisher trust-anchor continuity and final non-signing checkpoint — 27 December 2026
+
+- The metadata validator now reads the app resource `browser_update_public_key` and requires both workflow copies of `EXPECTED_UPDATE_PUBLIC_KEY` to match it byte-for-byte. It also requires the signed validation workflow to be manual-trigger-only (no push, pull-request or schedule trigger).
+- Final exact-head configuration validation: **SUCCESS**, run `52189005344`, commit `d9a3d0c30d800c14b908fc908ab320f168ab3c50`.
+- Final exact-head no-emulator JVM workflow: **SUCCESS**, run `52189005360`, same commit. JVM tests passed, Android instrumentation sources compiled, and report artifact `18006874806` was uploaded (SHA-256 `803c5d911d4d26665e13b3016458dff6111ab8db6b8b76a5e2010a6998fb712e`).
+- The final static validator covers package/version/baseline/tag/asset consistency, stable updater-compatible APK filename, signed APK URL derivation, unique upload step and exact APK/manifest artifact pairing, no stale versioned APK path, app-pinned publisher key continuity, manual-only trigger, no job-wide environment, and no release-publication command/action.
+- An intermediate validator run failed because the new publisher-key regex was over-escaped; the matcher was corrected and the exact final commit passed. This was a validator implementation error, not evidence of a changed publisher key or release workflow execution.
+- Latest Device 1 branch head: `d9a3d0c30d800c14b908fc908ab320f168ab3c50`.
+- No signed build workflow was run. No APK was assembled or signed, no release was published, no app was installed, and no physical-device update was accepted. The template remains DRAFT pending separately approved signed validation and owner-device acceptance.
