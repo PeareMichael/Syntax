@@ -86,6 +86,16 @@ def main():
             "Android keystore material is injected only into the identity-verification step")
     require("SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64: ${{ secrets.SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64 }}" in workflow,
             "updater private key is injected only into its verification step")
+    test_step = workflow.split("      - name: Run JVM unit tests without signing credentials", 1)[-1].split("      - name: Assemble signed release APK with minimum required credentials", 1)[0]
+    require("./gradlew --no-daemon clean testDebugUnitTest" in test_step
+            and "secrets." not in test_step and "SYNTAX_DEV_ANDROID_KEY" not in test_step,
+            "JVM tests run before signing with no Android signing credentials")
+    build_step = workflow.split("      - name: Assemble signed release APK with minimum required credentials", 1)[-1].split("      - name: Verify release APK metadata", 1)[0]
+    require("./gradlew --no-daemon assembleRelease" in build_step
+            and "SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD }}" in build_step
+            and "SYNTAX_DEV_ANDROID_KEY_ALIAS: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_ALIAS }}" in build_step
+            and "SYNTAX_DEV_ANDROID_KEY_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_PASSWORD }}" in build_step,
+            "only the release assembly step receives required Android signing credentials")
     require(workflow.count("assembleRelease") == 1,
             "signed build command remains isolated to the manual release workflow")
     require("softprops/action-gh-release" not in workflow and "gh release create" not in workflow,
