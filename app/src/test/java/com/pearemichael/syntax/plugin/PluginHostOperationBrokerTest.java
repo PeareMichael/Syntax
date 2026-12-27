@@ -136,6 +136,36 @@ public final class PluginHostOperationBrokerTest {
         assertEquals("INTERNAL_ERROR",response.errorCode);
     }
 
+    @Test public void healthSummaryAcceptsOnlyTheFixedHostHealthContract() throws Exception {
+        Plugins plugins=new Plugins();
+        Permissions permissions=new Permissions();
+        plugins.record=new PluginRecord(ID,"com.example.plugin","Example","1.0.0","","",
+                Collections.singletonList("health.summary.read"),PluginRecord.State.ENABLED);
+        permissions.granted=true;
+        PluginCapabilityEnforcer enforcer=new PluginCapabilityEnforcer(plugins,permissions,
+                Collections.singletonMap("health.summary.read",1),record->true);
+        PluginCapabilityEnforcer.Session session=enforcer.openSession(ID);
+        Map<String,Object> subsystem=new HashMap<>();
+        subsystem.put("id","plugin_runtime");subsystem.put("status","unknown");
+        Map<String,Object> summary=new HashMap<>();
+        summary.put("schemaVersion",1);
+        summary.put("checkedAt","2026-12-27T18:00:00Z");
+        summary.put("overallStatus","unknown");
+        summary.put("subsystems",Collections.singletonList(subsystem));
+        PluginHostOperationBroker good=new PluginHostOperationBroker(enforcer,
+                Collections.singletonMap("health.summary.read",(pluginId,params,cancellation)->summary));
+        assertTrue(good.dispatch(session,"health-1","health.summary.read",Collections.emptyMap()).ok);
+
+        Map<String,Object> unsafe=new HashMap<>(summary);
+        unsafe.put("personalHealthData","must-not-cross-host-boundary");
+        PluginHostOperationBroker bad=new PluginHostOperationBroker(enforcer,
+                Collections.singletonMap("health.summary.read",(pluginId,params,cancellation)->unsafe));
+        PluginHostOperationBroker.Response rejected=bad.dispatch(session,"health-2",
+                "health.summary.read",Collections.emptyMap());
+        assertFalse(rejected.ok);
+        assertEquals("INTERNAL_ERROR",rejected.errorCode);
+    }
+
     @Test public void handlerExceptionsAreSanitized() throws Exception {
         Fixture f = new Fixture();
         f.permissions.granted = true;
