@@ -149,3 +149,12 @@ Admission and installation must remain separate interfaces and commits from pref
 
 
 - The package-consent store now also opens its cross-process lock with `NOFOLLOW_LINKS`, forces the lock file, syncs parent-directory metadata after lock creation/permission changes and atomic consent replacement, and syncs after orphan temporary cleanup. A symlink-lock regression test confirms the lock target is not modified.
+
+
+### Final CI evidence for this work
+
+- Final validation checkpoint before this documentation-only follow-up: commit `c256734fb3f4dca9159ccdf1eaf6ec643deb1b79`.
+- JVM unit tests: workflow run `52038181152` passed; report artifact records **134 tests, 0 failures/errors, 0 skipped**.
+- Android instrumentation test source compilation: passed in the same workflow. Sources were compiled only; instrumentation tests were not executed.
+- Plugin contract validation: workflow run `52038181105` passed, including schema/fixture semantics and independent Ajv validation plus Java-host/JSON catalogue parity.
+- CI did not assemble an APK, use an emulator, install a package, execute plugin code or validate the physical device. PR #23 remains open and draft.
