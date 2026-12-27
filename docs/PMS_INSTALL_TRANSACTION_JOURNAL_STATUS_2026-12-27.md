@@ -135,3 +135,14 @@ This section supersedes the earlier §29–30 test-count and pending-contract ch
 - Plugin contract validation workflow #418 [52056152760](https://github.com/PeareMichael/Syntax/actions/runs/52056152760): **SUCCESS** on the same exact head.
 - Android instrumentation test sources compiled successfully; instrumentation tests were not executed. No APK was assembled, signed, installed or tested on a device. No emulator, admission, installation, enablement, execution, capability grant, contract migration, merge, release or deployment occurred.
 - This 216-test exact-head report supersedes the preceding 215-test evidence for commit `4ed98415b91c8c0e54d3c867eb1e59ed1f165f81`.
+
+
+## Device 2 artifact intake and compatibility boundary audit — 27 December 2026
+
+- Device 1 inspected, but did not modify, Device 2 branch `PeareMichael/Syntax-plugin-foundation:device-2/universal-plugin-foundation-2026-12-26`, exact source head `e3510addf535f24ccbf06615f3d145d9f458dd73`.
+- Device 2 contract-conformance workflow [#322 / 52053313878](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/52053313878) completed successfully on that head. The workflow ran Python Draft 2020-12 and semantic validation, Diagnostics privacy fixtures, independent Ajv validation, hostile ZIP corpus generation, Commons Compress structural probe, deferred package/streaming checks, and the complete Goal 1 verification suite. The Node suite reported **154 passed, 0 failed**.
+- The Device 2 artifact provenance record remains explicit that its package outputs are local test artifacts only: placeholder signatures, publisher trust not evaluated, host test blocked and `hostInstallable=false`. No package bytes were retained as a host-installable artifact.
+- The Universal Diagnostics manifest requests Host API minimum `1.1.0` and capability `diagnostics.report.present@1`. Device 1's current production-development baseline remains Host API `1.0.0`, catalogue `1.0.0-draft`, without that capability.
+- Device 1's existing `PluginZipInventoryPreflightTest` already verifies that a manifest requiring API `1.1.0` is rejected by the current `1.0.0` host with `host-api-incompatible`, and that capabilities absent from the authoritative host catalogue are rejected. No contract migration or production capability addition is needed to preserve the current fail-closed boundary.
+- Reuse decision: Device 2's SDK/template, plugin implementation, schema/fixture validators, privacy test cases and package-tooling logic are retained as reference material for future reviewed migration. They are not copied into or treated as host-integrated production code. Device 1 remains the sole implementation owner.
+- The contract reconciliation decision remains pending owner approval. Do not alter Device 1's production host API, capability catalogue, manifest/package acceptance profile or fixtures before that approval. No Device 2 artifact was admitted, installed, enabled or executed.
