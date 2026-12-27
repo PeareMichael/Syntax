@@ -599,3 +599,16 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 - No APK assembly/signing, emulator, physical-device test, package admission/install/activation, capability grant, trust enrollment, merge or release occurred.
 - This verifies the latest source-only journal/consent/rollback recovery checkpoint. It does not complete Device 1 Gate A or shared SM-01: host integration/runtime and owner-device acceptance remain pending, and Device 2 Gate B must still be treated separately from plugin-side CI evidence.
 - Next safe action: continue source review for consent-store and transaction-journal interrupted atomic-write cases, preserving fail-closed behaviour and all approval boundaries. Re-run exact-head CI and parse JUnit XML after any further change.
+
+
+## Device 1 bounded recovery and consent evidence — latest source head 7f5fe198 — 27 December 2026
+
+- Further source-only review hardened transaction journal startup recovery: abandoned temporary-journal cleanup now checks the directory-entry bound before scanning/deleting any temp entry. A regression creates an oversized journal directory and verifies recovery fails closed while preserving the abandoned temp file.
+- Transaction journal creation now rejects pre-existing duplicate staging bindings before adding another record; the list/read path also rejects duplicate staging IDs. Regression coverage models duplicate on-disk journal records and verifies no new transaction is added.
+- Consent-store review added a regression for duplicate exact-package consent records: reads fail closed and leave the ambiguous persisted bytes unchanged.
+- Latest Device 1 source/test branch head: `7f5fe19846b0ec8a7f4e5f34bce3048380e05cbb`.
+- Exact-head JVM workflow [52051821122](https://github.com/PeareMichael/Syntax/actions/runs/52051821122): **SUCCESS**. Artifact ID `17952910977`, SHA-256 `a01b41846430656500004ef727171ba638c81a7ab94c187a43b23ab59bb191b8`. All 15 JUnit XML suites independently parsed: **187 tests, 0 failures, 0 errors, 0 skipped**. Coordinator tests 18/18; transaction journal tests 18/18; consent store tests 7/7.
+- Exact-head contract workflow [52051821152](https://github.com/PeareMichael/Syntax/actions/runs/52051821152) was created for the same head but remained pending with no job result at the time of this read-back; contract validation is therefore not yet claimed for this head. Earlier exact-head contract validation on `e2b239e22e9bf33c2acb45b992be1a79ba4c95ae` succeeded, but it predates the latest test-only additions.
+- Android instrumentation test-source compilation: **SUCCESS**. Instrumentation tests themselves were not executed. No APK assembly/signing, emulator, physical-device test, trust enrollment, production contract pin, admission/install/activation, capability grant, merge or release occurred.
+- PR #23 remains open, draft and unmerged.
+- Next safe review: continue through the consent-store temporary-write recovery and journal state-transition error paths; retain exact package/digest binding, fail-closed corruption handling and no implicit consent restoration.
