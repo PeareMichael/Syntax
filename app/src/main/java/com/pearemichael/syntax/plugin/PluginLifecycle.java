@@ -18,6 +18,15 @@ public final class PluginLifecycle {
     public boolean enable(String id) throws IOException {
         PluginRecord current = repository.get(id);
         if (current == null || current.state != PluginRecord.State.INSTALLED_DISABLED) return false;
+
+        // Enabling is a privileged lifecycle transition. Every capability declared by the
+        // installed record must have a current, explicit grant; missing or denied decisions
+        // fail closed. Plugins declaring no capabilities need no capability grants.
+        for (String capability : current.declaredCapabilities) {
+            PluginPermissionStore.Decision decision = permissions.get(id, capability);
+            if (decision == null || !decision.granted) return false;
+        }
+
         repository.put(current.withState(PluginRecord.State.ENABLED));
         return true;
     }
