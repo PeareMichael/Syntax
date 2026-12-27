@@ -69,3 +69,16 @@ This increment adds a durable, journal-only package review state machine and a s
 - Added simulated process-death JVM cases for the consent-write/journal-update window, interrupted initial state transition, interrupted rollback completion, and absent-consent recovery.
 - Expanded read-only admission evaluator coverage for revoked consent and missing evidence. The evaluator remains advisory and leaves the journal unchanged; it has no admission writer or installer integration.
 - Exact-head CI is pending for these new source and test changes. Earlier 147-test and contract results apply only to `26323a6c6607ce59dedc71ca951eaa326de9fa3f`.
+
+
+## Interrupted rollback cleanup hardening — 27 December 2026
+
+- Added PluginPackageStagingStore.deleteAfterRollback, which validates the exact staging ID, digest and size from the transaction binding before deleting staged bytes and the matching staging record.
+- Cleanup refuses symlinked entries, unjournalled payloads, mismatched staging records, non-regular payloads and payload digest/size mismatches. The caller can invoke it only after the transaction journal is durably ROLLED_BACK; ROLLBACK_PENDING is first completed through the journal.
+- Cleanup can recover the narrow crash window where the payload was removed but its .record remained: it verifies the remaining record against the rollback binding and removes only that orphan record. Repeated cleanup is safe.
+- Added no-follow, fixed 128-byte bounded staging-journal reads through FileChannel, replacing check-then-readAllBytes reads in both recovery and rollback cleanup.
+- Added two JVM regression cases: rollback-required/idempotent cleanup, and repair after simulated process death between payload and record deletion.
+- Source/test checkpoint: af84073cfad60c252bde8266a34e33dad4117d68.
+- Exact-head JVM workflow 52041037804: SUCCESS; downloaded XML artifact 17948630565 inspected: 154 tests, 0 failures, 0 errors, 0 skipped (9 review-coordinator tests, 11 journal/admission tests, 10 staging-store tests).
+- Exact-head contract workflow 52041037819: SUCCESS.
+- Android instrumentation test source compilation completed; instrumentation tests were not executed. No APK assembly, emulator, install, admission, enablement, execution, merge or release occurred.
