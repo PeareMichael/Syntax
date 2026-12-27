@@ -67,7 +67,7 @@ public final class PluginHostOperationBrokerTest {
         assertEquals("PERMISSION_DENIED", denied.errorCode);
         f.permissions.granted = true;
         PluginHostOperationBroker.Response allowed = f.broker.dispatch(f.session, "r-2", CAP,
-                Collections.emptyMap());
+                panelParams());
         assertTrue(allowed.ok);
         assertEquals("accepted", allowed.result.get("presentation"));
     }
@@ -85,8 +85,8 @@ public final class PluginHostOperationBrokerTest {
     @Test public void requestIdsCannotBeReusedWithinSession() throws Exception {
         Fixture f = new Fixture();
         f.permissions.granted = true;
-        assertTrue(f.broker.dispatch(f.session, "same", CAP, Collections.emptyMap()).ok);
-        PluginHostOperationBroker.Response second = f.broker.dispatch(f.session, "same", CAP, Collections.emptyMap());
+        assertTrue(f.broker.dispatch(f.session, "same", CAP, panelParams()).ok);
+        PluginHostOperationBroker.Response second = f.broker.dispatch(f.session, "same", CAP, panelParams());
         assertFalse(second.ok);
         assertEquals("INVALID_MESSAGE", second.errorCode);
     }
@@ -113,7 +113,7 @@ public final class PluginHostOperationBrokerTest {
         f.permissions.granted = true;
         f.plugins.record = f.plugins.record.withState(PluginRecord.State.INSTALLED_DISABLED);
         assertEquals("PLUGIN_DISABLED", f.broker.dispatch(f.session, "r-1", CAP,
-                Collections.emptyMap()).errorCode);
+                panelParams()).errorCode);
     }
 
     @Test public void closeSessionDeniesFurtherRequests() throws Exception {
@@ -132,7 +132,7 @@ public final class PluginHostOperationBrokerTest {
                     throw new IllegalStateException("secret internal detail");
                 }));
         PluginHostOperationBroker.Response response = broker.dispatch(f.session, "r-1", CAP,
-                Collections.emptyMap());
+                panelParams());
         assertFalse(response.ok);
         assertEquals("INTERNAL_ERROR", response.errorCode);
         assertFalse(response.errorMessage.contains("secret"));
