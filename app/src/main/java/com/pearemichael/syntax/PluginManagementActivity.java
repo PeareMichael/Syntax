@@ -307,8 +307,8 @@ public final class PluginManagementActivity extends Activity {
                         : " No staged payload remains; any matching orphan record was cleaned up."));
                 } catch (IOException | RuntimeException cleanupFailure) {
                     showImportStatus(failureStatus
-                        + " Rollback/cleanup could not be confirmed; staged data is retained for "
-                        + "rollback-only recovery. Do not retry this package until the journal is reviewed.");
+                        + " Rollback/cleanup could not be fully confirmed; staged package state is uncertain "
+                        + "and requires rollback-only recovery. Do not retry this package until the journal is reviewed.");
                 }
             } else {
                 showImportStatus(failureStatus);
