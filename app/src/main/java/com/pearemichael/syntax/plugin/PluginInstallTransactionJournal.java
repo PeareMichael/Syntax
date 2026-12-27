@@ -27,17 +27,19 @@ public final class PluginInstallTransactionJournal {
   private Transaction(String id,Binding b,State s,long t){this.id=id;binding=b;state=s;updatedAt=t;}
  }
  private interface Io<T>{T run()throws IOException;}
- private static final Object JVM_LOCK=new Object(); private static final String PREFIX="syntax-install-transaction-",LOCK=".syntax-install-transaction.lock"; private final File dir;
+ private static final Object JVM_LOCK=new Object(); private static final String PREFIX="syntax-install-transaction-",LOCK=".syntax-install-transaction.lock"; private static final int MAX_TRANSACTIONS=512,MAX_DIRECTORY_ENTRIES=1024; private final File dir;
  public PluginInstallTransactionJournal(File privateDir){if(privateDir==null)throw new IllegalArgumentException("directory required");dir=privateDir;}
  public Transaction create(Binding b)throws IOException{
   if(b==null)throw new IllegalArgumentException("binding required");
   synchronized(JVM_LOCK){return locked(()->{
    File[] entries=dir.listFiles();
    if(entries==null)throw new IOException("Cannot enumerate transaction journal");
-   if(entries.length>512)throw new IOException("Transaction journal record limit exceeded");
+   if(entries.length>MAX_DIRECTORY_ENTRIES)throw new IOException("Transaction journal directory entry limit exceeded");
+   int records=0;
    for(File entry:entries){
     String name=entry.getName();
     if(!name.startsWith(PREFIX)||!name.endsWith(".json"))continue;
+    if(++records>MAX_TRANSACTIONS)throw new IOException("Transaction journal record limit exceeded");
     String existingId=name.substring(PREFIX.length(),name.length()-5);
     if(!existingId.matches("[a-f0-9-]{36}"))
      throw new IOException("Invalid transaction journal filename");
@@ -59,11 +61,12 @@ public final class PluginInstallTransactionJournal {
    throw new IOException("Invalid staged package identifier");
   synchronized(JVM_LOCK){return locked(()->{
    File[] entries=dir.listFiles();if(entries==null)throw new IOException("Cannot enumerate transaction journal");
-   if(entries.length>512)throw new IOException("Transaction journal record limit exceeded");
-   Transaction found=null;
+   if(entries.length>MAX_DIRECTORY_ENTRIES)throw new IOException("Transaction journal directory entry limit exceeded");
+   Transaction found=null;int records=0;
    for(File entry:entries){
     String name=entry.getName();
     if(!name.startsWith(PREFIX)||!name.endsWith(".json"))continue;
+    if(++records>MAX_TRANSACTIONS)throw new IOException("Transaction journal record limit exceeded");
     String id=name.substring(PREFIX.length(),name.length()-5);
     if(!id.matches("[a-f0-9-]{36}"))throw new IOException("Invalid transaction journal filename");
     Transaction candidate=read(id);
@@ -79,11 +82,12 @@ public final class PluginInstallTransactionJournal {
  public List<Transaction> listTransactions()throws IOException{
   synchronized(JVM_LOCK){return locked(()->{
    File[] entries=dir.listFiles();if(entries==null)throw new IOException("Cannot enumerate transaction journal");
-   if(entries.length>512)throw new IOException("Transaction journal record limit exceeded");
+   if(entries.length>MAX_DIRECTORY_ENTRIES)throw new IOException("Transaction journal directory entry limit exceeded");
    List<Transaction> result=new ArrayList<>();
    for(File entry:entries){
     String name=entry.getName();
     if(!name.startsWith(PREFIX)||!name.endsWith(".json"))continue;
+    if(result.size()>=MAX_TRANSACTIONS)throw new IOException("Transaction journal record limit exceeded");
     String id=name.substring(PREFIX.length(),name.length()-5);
     if(!id.matches("[a-f0-9-]{36}")||Files.isSymbolicLink(entry.toPath()))
      throw new IOException("Invalid transaction journal entry");
