@@ -37,6 +37,37 @@ public class PluginInstallTransactionJournalTest {
   assertEquals(original.id,journal(d).findByStagingId(s.stagingId).id);
   assertEquals(PluginInstallTransactionJournal.State.STAGED,journal(d).get(original.id).state);
  }
+ @Test public void createRejectsConcurrentReviewForSamePackageIdentityAcrossDifferentStagingIds()throws Exception{
+  File d=temporary.newFolder("duplicate-active-package-identity");
+  PluginPackageStagingStore.StagedPackage first=stage(d);
+  PluginPackageStagingStore.StagedPackage second=stage(d);
+  assertNotEquals(first.stagingId,second.stagingId);
+  assertEquals(first.sha256,second.sha256);
+  PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction original=j.create(binding(first));
+  try{j.create(binding(second));fail("The exact same package must not have two active review transactions");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("exact package identity"));}
+  assertEquals(1,j.listTransactions().size());
+  assertEquals(original.id,j.findByStagingId(first.stagingId).id);
+ }
+
+ @Test public void createAllowsSamePackageIdentityAfterPriorTransactionIsRolledBack()throws Exception{
+  File d=temporary.newFolder("new-review-after-rollback");
+  PluginPackageStagingStore.StagedPackage first=stage(d);
+  PluginPackageStagingStore.StagedPackage second=stage(d);
+  PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction original=j.create(binding(first));
+  j.requestRollback(original.id);
+  j.completeRollback(original.id);
+
+  PluginInstallTransactionJournal.Transaction next=j.create(binding(second));
+
+  assertNotEquals(original.id,next.id);
+  assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,j.get(original.id).state);
+  assertEquals(PluginInstallTransactionJournal.State.STAGED,j.get(next.id).state);
+  assertEquals(2,j.listTransactions().size());
+ }
+
  @Test public void createRejectsPreexistingDuplicateStagingBindingsBeforeAddingAnotherRecord()throws Exception{
   File d=temporary.newFolder("create-on-ambiguous-journal");
   PluginPackageStagingStore.StagedPackage original=stage(d);
