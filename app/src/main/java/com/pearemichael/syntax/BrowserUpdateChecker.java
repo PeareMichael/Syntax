@@ -64,7 +64,9 @@ public final class BrowserUpdateChecker {
                 || uri.getUserInfo() != null || (port != -1 && port != 443)) {
                 return false;
             }
-            if (apiRequest) return "api.github.com".equalsIgnoreCase(host);
+            if (apiRequest) return "api.github.com".equalsIgnoreCase(host)
+                && "/repos/PeareMichael/Syntax/releases/latest".equals(uri.getRawPath())
+                && uri.getQuery() == null && uri.getFragment() == null;
             return "github.com".equalsIgnoreCase(host)
                 || "release-assets.githubusercontent.com".equalsIgnoreCase(host)
                 || "objects.githubusercontent.com".equalsIgnoreCase(host);
