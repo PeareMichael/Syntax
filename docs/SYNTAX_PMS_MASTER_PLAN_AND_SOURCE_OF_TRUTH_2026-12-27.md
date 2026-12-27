@@ -367,3 +367,18 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 - Follow-up test commit: `0b78e0c10db3118eba23fda5adadb0f12e2da5c2`. File read-back verified at blob `f7421127abbd348577a5fe4a2845d5286b2fccce`. Exact-head CI for this new test is **PENDING / NOT YET OBSERVED**; do not count the new test as passed until its own exact-head JVM XML is inspected.
 - PR #23 remains open, draft and unmerged. No publisher key enrollment, admission, installation, enablement, execution, capability grant, APK build/sign, emulator/device test, merge or release occurred.
 - Next action: verify CI for `0b78e0c10db3118eba23fda5adadb0f12e2da5c2`; then continue read-only admission/installer boundary review. Independent publisher identity source/trust anchor and key-rotation/recovery policy remain owner approval gates.
+
+
+## Device 1 exact-head admission regression verification — 27 December 2026
+
+- Source/test HEAD: `0b78e0c10db3118eba23fda5adadb0f12e2da5c2` (PR #23 remains open/draft).
+- JVM workflow [52046036678](https://github.com/PeareMichael/Syntax/actions/runs/52046036678): **SUCCESS**. Exact run head SHA matches the source/test HEAD.
+- Downloaded artifact `17950835750`, `syntax-browser-unit-test-reports.zip`; SHA-256 `f7e1bff0d557ae073ec7937f6f5939b799c318e090a14233ed4c90c47c8c5531`.
+- Parsed every JUnit XML file: **15 suites, 166 tests, 0 failures, 0 errors, 0 skipped**.
+- `PluginHostAdmissionReviewServiceTest`: **3 tests, 0 failures/errors/skips**; includes `mismatchedCurrentPluginRecordFailsBeforePublisherTrustReview`.
+- `PluginInstallReviewCoordinatorTest`: 10/10 passed. `PluginInstallTransactionJournalTest`: 11/11 passed. `PluginPackageStagingStoreTest`: 10/10 passed. `PluginZipInventoryPreflightTest`: 27/27 passed. `PluginPublisherKeyFingerprintTest`: 3/3 passed.
+- Contract workflow [52046036660](https://github.com/PeareMichael/Syntax/actions/runs/52046036660): **SUCCESS**, schema/fixture validation and independent Ajv cross-check.
+- Android instrumentation test sources compiled successfully; instrumentation tests were not executed. No APK assembly, emulator, device test, signing, merge or release occurred.
+- Host admission/installer source review at the same source HEAD confirms the service is explicitly read-only and advisory: fresh staged-byte/manifest/publisher-signature verification, current trust-store check, exact package consent and compatibility evaluation are prerequisites; a positive result does not admit/install/enable/execute. The install-review coordinator stops at `ADMISSION_REVIEW_PENDING`; cancellation/recovery paths are transaction-bound. No production admission/install route is claimed.
+- Focused negative regression verifies a mismatched current host plugin record is denied before trust review, with journal state and staged bytes unchanged.
+- Remaining gates: production contract acceptance; independently approved publisher identity/trust-anchor and key lifecycle; production host admission decision/installation authority and integration; runtime/PMS wiring; later separately approved APK build and owner-run physical-device acceptance.
