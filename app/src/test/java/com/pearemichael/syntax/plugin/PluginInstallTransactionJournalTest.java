@@ -196,6 +196,19 @@ public class PluginInstallTransactionJournalTest {
   catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("size limit"));}
  }
 
+ @Test public void journalTempRecoveryFailsClosedBeforeScanningOversizedDirectory()throws Exception{
+  File d=temporary.newFolder("oversized-temp-recovery-directory");
+  PluginInstallTransactionJournal j=journal(d);
+  for(int i=0;i<1024;i++){
+   File unrelated=new File(d,"unrelated-"+i);
+   assertTrue(unrelated.createNewFile());
+  }
+  File abandoned=new File(d,"syntax-install-transaction-crash.tmp");
+  try(FileOutputStream out=new FileOutputStream(abandoned)){out.write("partial".getBytes(StandardCharsets.UTF_8));}
+  try{j.listTransactions();fail("Expected bounded journal directory recovery");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("directory entry limit"));}
+  assertTrue("Oversized recovery must fail before deleting any temp entry",abandoned.isFile());
+ }
  @Test public void abandonedAtomicWriteTemporaryIsCleanedDuringRecovery()throws Exception{
   File d=temporary.newFolder("abandoned-temp");PluginPackageStagingStore.StagedPackage s=stage(d);
   PluginInstallTransactionJournal j=journal(d);PluginInstallTransactionJournal.Transaction tx=j.create(binding(s));
