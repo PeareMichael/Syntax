@@ -15,6 +15,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -28,6 +30,9 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     public static final int MAX_ENTRY_BYTES = 256 * 1024;
     private static final String PORT_NAME = "syntaxPluginHostV1";
     private static volatile AndroidXPluginRuntime activeRuntime;
+    private static final ScheduledExecutorService TERMINATOR=java.util.concurrent.Executors.newSingleThreadScheduledExecutor(task->{
+        Thread thread=new Thread(task,"syntax-plugin-terminator");thread.setDaemon(true);return thread;
+    });
     private static final String BOOTSTRAP =
             "(async function(){const p=await android.getNamedPort('" + PORT_NAME + "');"
             + "const pending=new Map();let seq=0;"
@@ -60,7 +65,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     public static synchronized AndroidXPluginRuntime start(Context context,
             PluginCapabilityEnforcer enforcer, PluginCapabilityEnforcer.Session authenticatedSession,
             PluginHostOperationBroker broker,VerifiedPluginEntrypoint verifiedEntrypoint) throws Exception {
-        if(activeRuntime!=null&&!activeRuntime.isClosed())
+        if(activeRuntime!=null)
             throw new IllegalStateException("Only one active plugin runtime is permitted");
         if(context==null||enforcer==null||authenticatedSession==null||authenticatedSession.isClosed()
                 ||broker==null||verifiedEntrypoint==null
@@ -137,9 +142,12 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         try{
             String payload=message.getString();
             PluginProtocolJson.Request request=PluginProtocolJson.parseRequest(payload);
-            PluginHostOperationBroker.Response response=broker.dispatch(session,request.id,request.method,request.params);
-            String encoded=PluginProtocolJson.encodeResponse(response);
-            if(!closed)port.postMessage(Message.createStringMessage(encoded));
+            ScheduledFuture<?> deadline=TERMINATOR.schedule(()->stop("runtime_failure"),10,TimeUnit.SECONDS);
+            try {
+                PluginHostOperationBroker.Response response=broker.dispatch(session,request.id,request.method,request.params);
+                String encoded=PluginProtocolJson.encodeResponse(response);
+                if(!closed)port.postMessage(Message.createStringMessage(encoded));
+            } finally { deadline.cancel(false); }
         }catch(RuntimeException invalid){
             failClosed();
         }
@@ -159,7 +167,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         port.postMessage(Message.createStringMessage(PluginProtocolJson.encodeEvent(event,params)));
     }
 
-    /** Explicit stop; isolate.close forcibly terminates an in-progress evaluation. */
+    /** Stop is fail-closed: notify, revoke the session immediately, then terminate the process. */
     public synchronized void stop(){ stop("host_shutdown"); }
     public synchronized void stop(String reason){
         if(closed)return;
@@ -167,13 +175,14 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
                 "update","uninstall","runtime_failure","resource_limit").contains(reason))
             throw new IllegalArgumentException("Invalid lifecycle stop reason");
         closed=true;
-        try{
+        try {
             Map<String,Object> params=Collections.<String,Object>singletonMap("reason",reason);
-            port.postMessage(Message.createStringMessage(
-                    PluginProtocolJson.encodeEvent("lifecycle.stop",params)));
-        }catch(RuntimeException ignored){}
+            port.postMessage(Message.createStringMessage(PluginProtocolJson.encodeEvent("lifecycle.stop",params)));
+        } catch(RuntimeException ignored) {}
         broker.closeSession(session);
-        try{sendEvent("lifecycle.stop",Collections.<String,Object>singletonMap("reason","host_shutdown"));}catch(RuntimeException ignored){}
+        TERMINATOR.schedule(this::terminateResources,250,TimeUnit.MILLISECONDS);
+    }
+    private synchronized void terminateResources(){
         try{port.close();}catch(RuntimeException ignored){}
         try{isolate.close();}catch(RuntimeException ignored){}
         try{sandbox.close();}catch(RuntimeException ignored){}

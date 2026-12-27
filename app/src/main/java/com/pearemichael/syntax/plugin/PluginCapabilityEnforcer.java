@@ -36,6 +36,9 @@ public final class PluginCapabilityEnforcer {
 
         public boolean isClosed() { return closed; }
         public String getPluginVersion() { return pluginVersion; }
+        public boolean isBoundTo(String expectedPluginId,String expectedVersion) {
+            return !closed && pluginId.equals(expectedPluginId) && pluginVersion.equals(expectedVersion);
+        }
         public void close() { closed = true; }
     }
 
