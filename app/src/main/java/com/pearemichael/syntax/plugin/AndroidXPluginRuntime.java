@@ -37,6 +37,8 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             + "else if(m&&m.type==='event'&&typeof globalThis.onSyntaxEvent==='function'){globalThis.onSyntaxEvent(m.event,m.params);}};"
             + "const events=new Map();p.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}"
             + "if(m&&m.type==='event'&&typeof m.event==='string'){const f=events.get(m.event);if(f)try{f(m.params||{})}catch(_){ }return}"
+            + "if(m&&m.type==='response'&&typeof m.id==='string'&&pending.has(m.id)){const r=pending.get(m.id);"
+            + "pending.delete(m.id);m.ok?r.resolve(m.result):r.reject(Object.assign(new Error('HOST_OPERATION_FAILED'),{code:m.error&&m.error.code}));}};"
             + "Object.defineProperty(globalThis,'syntaxHost',{value:Object.freeze({"
             + "request:(method,params)=>new Promise((resolve,reject)=>{const id='js-'+(++seq);pending.set(id,{resolve,reject});"
             + "p.postMessage(JSON.stringify({protocol:'syntax.plugin/1',type:'request',id,method,params:params||{}}));}),"
@@ -162,8 +164,18 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     }
 
     /** Explicit stop; isolate.close forcibly terminates an in-progress evaluation. */
-    public synchronized void stop(){
-        if(closed)return;closed=true;
+    public synchronized void stop(){ stop("host_shutdown"); }
+    public synchronized void stop(String reason){
+        if(closed)return;
+        if(!java.util.Arrays.asList("user_disabled","permission_revoked","host_shutdown",
+                "update","uninstall","runtime_failure","resource_limit").contains(reason))
+            throw new IllegalArgumentException("Invalid lifecycle stop reason");
+        closed=true;
+        try{
+            Map<String,Object> params=Collections.<String,Object>singletonMap("reason",reason);
+            port.postMessage(Message.createStringMessage(
+                    PluginProtocolJson.encodeEvent("lifecycle.stop",params)));
+        }catch(RuntimeException ignored){}
         broker.closeSession(session);
         try{sendEvent("lifecycle.stop",Collections.<String,Object>singletonMap("reason","host_shutdown"));}catch(RuntimeException ignored){}
         try{port.close();}catch(RuntimeException ignored){}
@@ -172,7 +184,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         callbacks.shutdownNow();
         synchronized(AndroidXPluginRuntime.class){if(activeRuntime==this)activeRuntime=null;}
     }
-    private void failClosed(){stop();}
+    private void failClosed(){stop("runtime_failure");}
     @Override public void close(){stop();}
     public boolean isClosed(){return closed;}
 }
