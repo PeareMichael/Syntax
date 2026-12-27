@@ -1,0 +1,82 @@
+package com.pearemichael.syntax.plugin;
+
+import static org.junit.Assert.*;
+
+import android.content.Context;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.UUID;
+
+@RunWith(AndroidJUnit4.class)
+public final class PluginPrivateStorageTest {
+    private Context context;
+    private PluginPrivateStorage storage;
+    private String pluginA;
+    private String pluginB;
+
+    @Before public void setUp() {
+        context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        storage = new PluginPrivateStorage(context);
+        String suffix = UUID.randomUUID().toString().replace("-", "");
+        pluginA = "test.storagea" + suffix;
+        pluginB = "test.storageb" + suffix;
+    }
+
+    @After public void tearDown() {
+        File root = new File(context.getFilesDir(), "plugin-private-data");
+        new File(root, pluginA + ".json").delete();
+        new File(root, pluginB + ".json").delete();
+        new File(root, pluginA + ".tmp").delete();
+        new File(root, pluginB + ".tmp").delete();
+    }
+
+    @Test public void valuesAreIsolatedByAuthenticatedPluginNamespace() throws Exception {
+        storage.put(pluginA, "shared-key", "alpha");
+        storage.put(pluginB, "shared-key", "bravo");
+
+        assertEquals("alpha", storage.get(pluginA, "shared-key").get("value"));
+        assertEquals("bravo", storage.get(pluginB, "shared-key").get("value"));
+    }
+
+    @Test public void deleteRemovesOnlyTheSelectedPluginValue() throws Exception {
+        storage.put(pluginA, "one", "first");
+        storage.put(pluginA, "two", "second");
+
+        assertEquals(Boolean.TRUE, storage.delete(pluginA, "one").get("deleted"));
+        assertEquals(Boolean.FALSE, storage.get(pluginA, "one").get("found"));
+        assertEquals("second", storage.get(pluginA, "two").get("value"));
+    }
+
+    @Test public void oversizedValueIsRejectedWithoutReplacingExistingData() throws Exception {
+        storage.put(pluginA, "stable", "preserve-me");
+        StringBuilder oversized = new StringBuilder();
+        for (int i = 0; i < 17 * 1024; i++) oversized.append('x');
+
+        try {
+            storage.put(pluginA, "oversized", oversized.toString());
+            fail("Oversized plugin value must be rejected");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("quota"));
+        }
+        assertEquals("preserve-me", storage.get(pluginA, "stable").get("value"));
+        assertEquals(Boolean.FALSE, storage.get(pluginA, "oversized").get("found"));
+    }
+
+    @Test public void invalidPluginIdentityCannotEscapePrivateStorageRoot() throws Exception {
+        try {
+            storage.get("../outside", "key");
+            fail("Path-like plugin identity must be rejected");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("identity"));
+        }
+    }
+}
