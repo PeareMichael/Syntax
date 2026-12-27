@@ -138,15 +138,79 @@ public class PluginInstallReviewCoordinatorTest {
         review.recordExplicitConsent(tx.id,staged,consents);
         assertTrue(consents.revoke(ID,PUB,VER,staged.sha256));
 
-        try {
-            coordinator(root).recoverInterruptedReviewStates(store,consents);
-            fail("Revoked consent must not be accepted during startup recovery");
-        } catch(java.io.IOException expected) {
-            assertTrue(expected.getMessage().contains("consent"));
-        }
+        PluginInstallReviewCoordinator.StartupReviewRecoveryResult result =
+                coordinator(root).recoverInterruptedReviewStates(store,consents);
+        assertEquals(1,result.consentRevalidationFailures);
+        assertEquals(0,result.recoveryFailures);
         assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
                 new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
         assertTrue("Fail-closed recovery must preserve staged bytes",staged.isIntact());
+    }
+
+    @Test public void startupRecoveryContinuesAfterRevokedConsentAndReportsConsentIssue() throws Exception {
+        File root=temporary.newFolder("startup-isolated-revoked-consent");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage revoked=stage(root);
+        PluginPackageStagingStore.StagedPackage valid=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction revokedTx=review.beginReview(revoked,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,revoked.sha256,revoked.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        PluginInstallTransactionJournal.Transaction validTx=review.beginReview(valid,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,valid.sha256,valid.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,revoked.sha256,1234L);
+        review.recordExplicitConsent(revokedTx.id,revoked,consents);
+        assertTrue(consents.revoke(ID,PUB,VER,revoked.sha256));
+        consents.recordExplicitConsent(ID,PUB,VER,valid.sha256,1235L);
+
+        PluginInstallReviewCoordinator.StartupReviewRecoveryResult result =
+                coordinator(root).recoverInterruptedReviewStates(store,consents);
+
+        assertEquals(1,result.consentRevalidationFailures);
+        assertEquals(0,result.recoveryFailures);
+        assertEquals(1,result.consentTransitionsRecovered);
+        assertEquals(1,result.awaitingHostDecision);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(revokedTx.id).state);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(validTx.id).state);
+        assertTrue(revoked.isIntact());
+        assertTrue(valid.isIntact());
+    }
+
+    @Test public void startupRecoveryContinuesAfterCorruptStagingAndReportsFailure() throws Exception {
+        File root=temporary.newFolder("startup-isolated-corrupt-staging");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage corrupt=stage(root);
+        PluginPackageStagingStore.StagedPackage valid=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction corruptTx=review.beginReview(corrupt,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,corrupt.sha256,corrupt.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        PluginInstallTransactionJournal.Transaction validTx=review.beginReview(valid,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,valid.sha256,valid.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,valid.sha256,1234L);
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(corrupt.fileForHostInstaller(), false)) {
+            out.write("tampered".getBytes(StandardCharsets.UTF_8));
+        }
+
+        PluginInstallReviewCoordinator.StartupReviewRecoveryResult result =
+                coordinator(root).recoverInterruptedReviewStates(store,consents);
+
+        assertEquals(0,result.consentRevalidationFailures);
+        assertEquals(1,result.recoveryFailures);
+        assertEquals(1,result.consentTransitionsRecovered);
+        assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(corruptTx.id).state);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(validTx.id).state);
+        assertTrue("Failed review bytes must be preserved for manual recovery",
+                corrupt.fileForHostInstaller().isFile());
+        assertTrue(valid.isIntact());
     }
 
     @Test public void preflightAndExplicitConsentAdvanceOnlyToAdmissionReviewPending() throws Exception {
