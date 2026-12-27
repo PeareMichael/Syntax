@@ -44,7 +44,7 @@ public final class PluginHostOperationBrokerTest {
             handlers.put(CAP, (pluginId, params, cancellation) -> {
                 cancellation.throwIfCancelled();
                 assertEquals(ID, pluginId);
-                return Collections.<String,Object>singletonMap("presented", Boolean.TRUE);
+                Map<String,Object> result=new HashMap<>();result.put("panelId","panel-1");result.put("presentation","accepted");return result;
             });
             broker = new PluginHostOperationBroker(enforcer, handlers);
         }
@@ -69,7 +69,8 @@ public final class PluginHostOperationBrokerTest {
         PluginHostOperationBroker.Response allowed = f.broker.dispatch(f.session, "r-2", CAP,
                 panelParams());
         assertTrue(allowed.ok);
-        assertEquals(Boolean.TRUE, allowed.result.get("presented"));
+        assertEquals("panel-1", allowed.result.get("panelId"));
+        assertEquals("accepted", allowed.result.get("presentation"));
     }
 
     @Test public void callerCannotSelectAnotherPluginIdentity() throws Exception {
