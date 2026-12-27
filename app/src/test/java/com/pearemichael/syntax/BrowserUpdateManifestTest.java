@@ -112,6 +112,28 @@ public final class BrowserUpdateManifestTest {
     }
 
     @Test
+    public void canonicalPayloadUsesExactFieldOrderAndNoTrailingNewline() {
+        assertEquals("com.pearemichael.syntax\\n7\\n0.2.5\\n"
+                + "https://github.com/PeareMichael/Syntax/releases/download/v0.2.5/syntax.apk\\n"
+                + "abcdef",
+            BrowserUpdateManifest.canonicalPayload(
+                "com.pearemichael.syntax", 7L, "0.2.5",
+                "https://github.com/PeareMichael/Syntax/releases/download/v0.2.5/syntax.apk",
+                "ABCDEF"));
+    }
+
+    @Test
+    public void rejectsZeroNegativeAndOutOfRangeVersionCodes() throws Exception {
+        String url = "https://github.com/PeareMichael/Syntax/releases/download/v0.2.0/syntax.apk";
+        for (Object code : new Object[] {0, -1, 9223372036854775808d}) {
+            String invalid = signedManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, code,
+                "0.2.0", url, "a".repeat(64));
+            assertThrows(java.security.GeneralSecurityException.class,
+                () -> BrowserUpdateManifest.parseAndVerify(invalid, publicKey()));
+        }
+    }
+
+    @Test
     public void rejectsNonIntegerVersionCode() throws Exception {
         String decimal = signedManifest(BrowserUpdateManifest.EXPECTED_PACKAGE, 2.5,
             "0.2.0", "https://github.com/PeareMichael/Syntax/releases/download/v0.2.0/syntax.apk",
