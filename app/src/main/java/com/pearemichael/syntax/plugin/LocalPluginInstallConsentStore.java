@@ -150,6 +150,7 @@ public final class LocalPluginInstallConsentStore {
                 throw new IOException("Atomic install consent persistence unavailable", unsupported);
             }
             if (!setOwnerOnly(dataFile, false)) throw new IOException("Cannot restrict consent file permissions");
+            syncDirectory(parent);
         } finally {
             Files.deleteIfExists(temporary.toPath());
         }
@@ -163,11 +164,14 @@ public final class LocalPluginInstallConsentStore {
         File lockFile = new File(parent, LOCK_NAME);
         if (Files.isSymbolicLink(lockFile.toPath())) throw new IOException("Consent lock is a link");
         try (FileChannel channel = FileChannel.open(lockFile.toPath(),
-                StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
             if (!setOwnerOnly(lockFile, false)) throw new IOException("Cannot restrict consent lock permissions");
+            channel.force(true);
+            syncDirectory(parent);
             try (FileLock ignored = channel.lock()) {
                 File[] files = parent.listFiles();
                 if (files == null) throw new IOException("Cannot enumerate consent directory");
+                boolean cleaned = false;
                 for (File candidate : files) {
                     if (candidate.getName().startsWith(FILE_NAME + "-")
                             && candidate.getName().endsWith(".tmp")) {
@@ -175,9 +179,10 @@ public final class LocalPluginInstallConsentStore {
                                 || !Files.isRegularFile(candidate.toPath(), LinkOption.NOFOLLOW_LINKS)) {
                             throw new IOException("Consent recovery entry has invalid type");
                         }
-                        Files.deleteIfExists(candidate.toPath());
+                        cleaned |= Files.deleteIfExists(candidate.toPath());
                     }
                 }
+                if (cleaned) syncDirectory(parent);
                 return operation.run();
             }
         }
@@ -193,6 +198,15 @@ public final class LocalPluginInstallConsentStore {
                 || !setOwnerOnly(directory, true)) throw new IOException("Consent directory invalid");
         if (!directory.getAbsoluteFile().toPath().normalize().equals(
                 directory.getCanonicalFile().toPath())) throw new IOException("Consent path is not canonical");
+    }
+
+    private static void syncDirectory(File directory) throws IOException {
+        try (FileChannel channel = FileChannel.open(directory.toPath(), StandardOpenOption.READ,
+                LinkOption.NOFOLLOW_LINKS)) {
+            channel.force(true);
+        } catch (UnsupportedOperationException unsupported) {
+            throw new IOException("Filesystem does not support durable consent directory sync", unsupported);
+        }
     }
 
     private static boolean setOwnerOnly(File file, boolean directory) {
