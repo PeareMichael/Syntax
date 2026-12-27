@@ -62,8 +62,7 @@ public final class PluginInstallTransactionJournal {
    List<Transaction> result=new ArrayList<>();
    for(File entry:entries){
     String name=entry.getName();
-    if(!name.startsWith(PREFIX))continue;
-    if(!name.endsWith(".json"))throw new IOException("Unexpected transaction journal entry");
+    if(!name.startsWith(PREFIX)||!name.endsWith(".json"))continue;
     String id=name.substring(PREFIX.length(),name.length()-5);
     if(!id.matches("[a-f0-9-]{36}")||Files.isSymbolicLink(entry.toPath()))
      throw new IOException("Invalid transaction journal entry");
