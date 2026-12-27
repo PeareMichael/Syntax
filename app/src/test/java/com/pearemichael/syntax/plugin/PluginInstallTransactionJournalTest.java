@@ -44,6 +44,19 @@ public class PluginInstallTransactionJournalTest {
   assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,r.state);assertEquals(s.sha256,r.binding.sha256);
   assertEquals(Arrays.asList("storage.private@1","ui.panel.present@1"),r.binding.requestedCapabilities);
  }
+ @Test public void startupReclaimsOnlyAbandonedJournalTemporaryFiles()throws Exception{
+  File d=temporary.newFolder("abandoned-journal-temp");PluginPackageStagingStore.StagedPackage s=stage(d);
+  PluginInstallTransactionJournal j=journal(d);PluginInstallTransactionJournal.Transaction t=j.create(binding(s));
+  File dir=new File(d,"transactions");
+  File abandoned=new File(dir,"syntax-install-transaction-crash.tmp");
+  try(FileOutputStream out=new FileOutputStream(abandoned)){out.write("partial-json".getBytes(StandardCharsets.UTF_8));}
+  assertTrue(abandoned.isFile());
+  java.util.List<PluginInstallTransactionJournal.Transaction> recovered=journal(d).listTransactions();
+  assertFalse("A temp file left by process death must be reclaimed under the journal lock",abandoned.exists());
+  assertEquals(1,recovered.size());
+  assertEquals(t.id,recovered.get(0).id);
+  assertEquals(PluginInstallTransactionJournal.State.STAGED,recovered.get(0).state);
+ }
  @Test public void consentMustMatchExactTransactionDigest()throws Exception{
   File d=temporary.newFolder("consent-mismatch");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
   PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
