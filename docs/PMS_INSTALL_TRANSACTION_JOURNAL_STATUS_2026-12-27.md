@@ -1,0 +1,34 @@
+# Device 1 install transaction journal and admission boundary — 27 December 2026
+
+## Scope
+This increment adds a durable, journal-only package review state machine and a separate pure host admission-eligibility evaluator. It does not add an installer or an admission writer.
+
+## Durable transaction journal
+- Class: `PluginInstallTransactionJournal`.
+- Each record is bounded (16 KiB), versioned (`SYNTAX-INSTALL-TX-1`), UUID-addressed and stored in the caller-supplied private directory.
+- Binding includes staging ID, SHA-256, size, plugin ID, publisher ID, version, host API version, capability catalogue version and a sorted unique requested-capability set.
+- Writes use owner-only temporary files, file-descriptor sync, atomic replacement, owner-only final permissions and parent-directory sync. A no-follow OS file lock serializes cross-process access.
+- Recovery reopens and validates the exact record and binding; malformed, linked, oversized, unknown-schema or identity-mismatched records fail closed.
+- Allowed journal transitions: STAGED -> PREFLIGHTED -> CONSENTED -> ADMISSION_REVIEW_PENDING. A journal-only rollback path permits STAGED/PREFLIGHTED/CONSENTED/ADMISSION_REVIEW_PENDING -> ROLLBACK_PENDING -> ROLLED_BACK.
+- Repeated rollback requests are idempotent. A restart can read ROLLBACK_PENDING and resume the journal-only completion. No staged bytes are removed by rollback.
+
+## Consent and admission separation
+- `recordConsent` requires the existing host consent store to contain an exact plugin ID + publisher ID + version + SHA-256 match. A mismatched digest leaves the transaction PREFLIGHTED.
+- `PluginHostAdmissionDecision.evaluate` is a pure host boundary. It rechecks transaction state, staging ID/digest/size, staged-file integrity, current exact consent, current publisher trust, supported host API version and current catalogue version.
+- A positive result is named `ELIGIBLE_FOR_EXPLICIT_HOST_DECISION`; it is advisory evidence only. It does not change journal state, grant capabilities, or admit/install/enable/execute the package.
+- The journal intentionally has no ADMITTED, INSTALLING, INSTALLED, ENABLED or EXECUTED state or transition.
+
+## Tests added
+- Transaction binding survives journal reopen.
+- Consent digest mismatch is rejected without advancing state.
+- Exact consent advances only to CONSENTED and then ADMISSION_REVIEW_PENDING.
+- Out-of-order transitions fail closed.
+- Rollback is idempotent and ROLLBACK_PENDING survives journal reopen.
+- Corrupt journal fails closed.
+- Admission eligibility denies untrusted publisher, unsupported host API and stale catalogue; positive eligibility leaves journal state unchanged.
+
+## Validation boundary
+- Run latest-head no-emulator JVM CI and contract validation on the exact commit before claiming tests pass.
+- Instrumentation sources may compile in CI; instrumentation tests are not executed.
+- No APK assembly/signing, emulator, physical-device validation, production contract migration, PR merge, release, package admission, install, enablement or execution is part of this increment.
+- Android-specific directory-fsync, no-follow and cross-process locking behavior remains unverified on the physical target device.
