@@ -904,3 +904,40 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 
 ### Immediate next action
 Device 1 performs a read-only inventory of the Device 2 repository at its recorded immutable heads, identifies the minimum safe assets needed, then creates a Device 1-owned adoption plan with exact file/commit provenance and tests. Implement only the first bounded, low-risk adoption after review; leave all other assets untouched until their dependencies and security boundaries are established.
+
+
+## NEXT MILESTONE — PERSONAL RELEASE APK WITH BUILT-IN PMS — 27 DECEMBER 2026
+
+**Priority:** First active milestone under single-device development. This supersedes the previous immediate next action to inventory Device 2 assets. Device 1 (`PeareMichael/Syntax`) is the sole active owner; Device 2 remains a read-only reference archive.
+
+**Objective:** Deliver an updated personal-use SYNTAX APK that can update the existing personal installation and includes the built-in Plugin Management System (PMS). Do not equate a visible PMS screen with secure real-plugin installation or runtime; report each capability separately.
+
+### Fastest safe execution plan
+
+1. **Release baseline (read-only):** establish the actual current Device 1 product branch/HEAD, current app package/version, installed signing-certificate continuity, updater contract and existing release artifacts. Do not assume an old workflow pin is current.
+2. **PMS gap audit:** inspect current host source and tests; classify PMS UI/navigation, persisted plugin records, package intake/preflight, publisher trust, consent/permissions, installation, runtime/lifecycle, diagnostics and removal as implemented/tested, partial, blocked or absent. Prioritise the minimum complete, safe personal-use PMS path; do not import Device 2 code unless this is demonstrably the critical path.
+3. **Release workflow correction:** reconcile `.github/workflows/android-browser-personal-release.yml` against the verified product source, app version and existing signing/updater identity. The workflow currently inspected is pinned to `0d3045c28aa98aa54447e26b4c11f8924f8a515a` and hardcodes versionCode `4` / versionName `0.2.2`; these are stale candidates until independently reconciled. Do not dispatch it while the pin/version are unresolved.
+4. **Implement only critical gaps:** make the smallest reviewable Device 1 changes needed for PMS integration and upgrade-safe release. Preserve package ID, signing certificate, app data, browser and updater behaviour. No emulator testing.
+5. **Batch verification:** run relevant JVM/unit, package/contract, static and CI checks on the exact candidate commit; inspect failures and rerun affected tests. Record test counts and exact commit, not inferred success.
+6. **Release candidate validation:** verify package name, versionCode/versionName, signature certificate continuity, APK alignment/signature, updater manifest compatibility and SHA-256. Record workflow run and artifact ID.
+7. **Approval checkpoint:** stop and request the separate explicit approval for APK build/signing before dispatch. This milestone priority is not itself that approval. No credentials/key changes.
+8. **Owner install and acceptance:** after approved artifact handoff, user installs it. Check update-in-place, launch, PMS UI and persisted state, supported PMS operations, restart persistence, browser/updater continuity and report unsupported functions honestly. User performs physical-device testing; assistant does not operate the phone.
+
+### Acceptance checklist
+
+- [ ] Exact active product source branch and HEAD verified.
+- [ ] Current installed package/version/signer and updater constraints established.
+- [ ] PMS feature/gap matrix backed by source and executed tests.
+- [ ] Minimum required host PMS gaps implemented and regression-tested.
+- [ ] Release workflow source pin and version metadata reconciled.
+- [ ] Exact-commit tests/CI pass; failures and unrun checks disclosed.
+- [ ] Candidate APK metadata, signature, certificate continuity and digest verified.
+- [ ] Separate explicit user approval obtained before build/signing dispatch.
+- [ ] Approved APK delivered as a personal-use artifact (no public release).
+- [ ] User-reported physical-device upgrade and PMS acceptance recorded.
+
+**Boundaries:** No public release/distribution, deployment, merge, production contract migration, publisher trust enrollment, capability grant or irreversible action without its own approval. Preserve Device 2 source/PRs. No APK build/signing until separately approved. No assistant-performed device installation.
+
+**Status when recorded:** NOT STARTED — milestone priority and execution breakdown recorded only. No source implementation, workflow dispatch, APK build/signing or installation is claimed.
+
+**Immediate action:** Device 1 performs steps 1–3 as a read-only audit, then implements the shortest safe critical path.
