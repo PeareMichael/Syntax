@@ -100,27 +100,27 @@ public final class PluginInstallReviewCoordinator {
 
     /**
      * User-confirmed cancellation for a persisted review when the original in-memory staged
-     * handle is unavailable after process death. Exact package consent is withdrawn first;
-     * durable rollback then authorizes only digest/size-bound staged-byte cleanup.
+     * handle is unavailable after process death. Active/rollback-pending reviews withdraw
+     * exact consent before durable rollback. A ROLLED_BACK record is cleanup-only: it must not
+     * revoke consent that may now belong to a newer active review of the same package.
      */
     public boolean cancelReviewByTransactionId(
             String transactionId, PluginPackageStagingStore stagingStore,
             LocalPluginInstallConsentStore consentStore) throws IOException {
         if (stagingStore == null || consentStore == null)
             throw new IllegalArgumentException("staging and consent stores required");
-        PluginInstallTransactionJournal.Transaction current = journal.get(transactionId);
-        PluginInstallTransactionJournal.Transaction unique =
-                journal.findByStagingId(current.binding.stagingId);
-        if (unique == null || !unique.id.equals(current.id)) {
-            throw new IOException("Review cancellation is ambiguous for this staged package");
+        PluginInstallTransactionJournal.Transaction current = null;
+        for (PluginInstallTransactionJournal.Transaction candidate : journal.listTransactions()) {
+            if (candidate.id.equals(transactionId)) current = candidate;
         }
-        consentStore.revoke(current.binding.pluginId, current.binding.publisherId,
-                current.binding.version, current.binding.sha256);
-        if (consentStore.hasConsent(current.binding.pluginId, current.binding.publisherId,
-                current.binding.version, current.binding.sha256)) {
-            throw new IOException("Exact package consent could not be withdrawn for cancellation");
-        }
+        if (current == null) throw new IOException("No persisted review transaction exists");
         if (current.state != PluginInstallTransactionJournal.State.ROLLED_BACK) {
+            consentStore.revoke(current.binding.pluginId, current.binding.publisherId,
+                    current.binding.version, current.binding.sha256);
+            if (consentStore.hasConsent(current.binding.pluginId, current.binding.publisherId,
+                    current.binding.version, current.binding.sha256)) {
+                throw new IOException("Exact package consent could not be withdrawn for cancellation");
+            }
             if (current.state != PluginInstallTransactionJournal.State.ROLLBACK_PENDING) {
                 journal.requestRollback(transactionId);
             }
