@@ -6,6 +6,8 @@ import java.io.IOException;
 public final class PluginRuntimeLifecycleController {
     public interface RuntimeStopper {
         void stop(String pluginId, String reason);
+        default void beginTransition(String pluginId) { }
+        default void endTransition(String pluginId) { }
     }
 
     private final PluginLifecycle lifecycle;
@@ -27,24 +29,48 @@ public final class PluginRuntimeLifecycleController {
     }
 
     public boolean disable(String pluginId) throws IOException {
-        stopper.stop(pluginId, "user_disabled");
-        return lifecycle.disable(pluginId);
+        stopper.beginTransition(pluginId);
+        try {
+            stopper.stop(pluginId, "user_disabled");
+            return lifecycle.disable(pluginId);
+        } finally {
+            stopper.endTransition(pluginId);
+        }
     }
 
     public boolean revoke(String pluginId, String capability) throws IOException {
-        boolean removed = permissions.revoke(pluginId, capability);
-        stopper.stop(pluginId, "permission_revoked");
-        return removed;
+        stopper.beginTransition(pluginId);
+        try {
+            boolean removed = permissions.revoke(pluginId, capability);
+            stopper.stop(pluginId, "permission_revoked");
+            return removed;
+        } finally {
+            stopper.endTransition(pluginId);
+        }
     }
 
     public void recordExplicitDecision(String pluginId, String capability, boolean granted)
             throws IOException {
-        permissions.recordExplicitDecision(pluginId, capability, granted);
-        if (!granted) stopper.stop(pluginId, "permission_revoked");
+        if (granted) {
+            permissions.recordExplicitDecision(pluginId, capability, true);
+            return;
+        }
+        stopper.beginTransition(pluginId);
+        try {
+            permissions.recordExplicitDecision(pluginId, capability, false);
+            stopper.stop(pluginId, "permission_revoked");
+        } finally {
+            stopper.endTransition(pluginId);
+        }
     }
 
     public boolean remove(String pluginId) throws IOException {
-        stopper.stop(pluginId, "uninstall");
-        return lifecycle.removeRecord(pluginId);
+        stopper.beginTransition(pluginId);
+        try {
+            stopper.stop(pluginId, "uninstall");
+            return lifecycle.removeRecord(pluginId);
+        } finally {
+            stopper.endTransition(pluginId);
+        }
     }
 }
