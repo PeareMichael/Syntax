@@ -8,6 +8,12 @@ import org.junit.Test;
 
 public class BrowserUpdateCheckerTest {
     @Test
+    public void missingContextIsRejectedBeforeStartingUpdateCheck() {
+        assertThrows(IllegalArgumentException.class,
+            () -> BrowserUpdateChecker.checkForUpdate(null));
+    }
+
+    @Test
     public void officialHttpsApiEndpointIsTrusted() {
         assertTrue(BrowserUpdateChecker.isTrustedFinalUrl(
             "https://api.github.com/repos/PeareMichael/Syntax/releases/latest", true));
