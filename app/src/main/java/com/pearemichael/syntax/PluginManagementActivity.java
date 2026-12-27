@@ -153,16 +153,22 @@ public final class PluginManagementActivity extends Activity {
                 com.pearemichael.syntax.plugin.PluginInstallTransactionJournal journal =
                     new com.pearemichael.syntax.plugin.PluginInstallTransactionJournal(
                         new File(getFilesDir(), "syntax_plugin_install_transactions"));
+                com.pearemichael.syntax.plugin.PluginPackageStagingStore staging =
+                    new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
                 List<com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction> pending =
                     new ArrayList<>();
                 for (com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction tx
                         : journal.listTransactions()) {
-                    if (tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.STAGED
-                            || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.PREFLIGHTED
-                            || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.CONSENTED
-                            || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING) {
-                        pending.add(tx);
-                    }
+                    boolean activeReview =
+                        tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.STAGED
+                        || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.PREFLIGHTED
+                        || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.CONSENTED
+                        || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING;
+                    boolean rollbackCleanupPending =
+                        tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLBACK_PENDING
+                        || (tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLED_BACK
+                            && staging.hasStagingArtifacts(tx.binding.stagingId));
+                    if (activeReview || rollbackCleanupPending) pending.add(tx);
                 }
                 runOnUiThread(() -> showPendingReviewTransactionList(pending));
             } catch (IOException | RuntimeException failure) {
@@ -196,6 +202,9 @@ public final class PluginManagementActivity extends Activity {
 
     private void showPendingReviewTransactionDetails(
             com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction tx) {
+        boolean rollbackAlreadyRecorded =
+                tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLBACK_PENDING
+                || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLED_BACK;
         String message = "Plugin: " + tx.binding.pluginId
             + "\nPublisher: " + tx.binding.publisherId
             + "\nVersion: " + tx.binding.version
@@ -205,14 +214,19 @@ public final class PluginManagementActivity extends Activity {
             + "\n\nNo package is admitted, installed or executed by this review transaction."
             + "\nTo start a new review, cancel this transaction first, then choose Review package and consent "
             + "from the matching plugin record.";
+        String confirmationMessage = rollbackAlreadyRecorded
+            ? "This transaction is already durably rolled back. The app will withdraw any remaining exact "
+                + "package consent, then remove staged bytes only if the staging record, digest and size match. "
+                + "If consent withdrawal or evidence validation fails, package bytes are preserved."
+            : "This first withdraws the exact persisted package consent, then records durable rollback. "
+                + "Staged bytes are deleted only if the staging record, digest and size still match. "
+                + "If consent withdrawal or evidence validation fails, the package bytes are preserved.";
         new AlertDialog.Builder(this).setTitle("Package review details").setMessage(message)
-            .setPositiveButton("Cancel review and clean",
-                (dialog, which) -> new AlertDialog.Builder(this).setTitle("Cancel package review?")
-                    .setMessage("This first withdraws the exact persisted package consent, then records "
-                        + "durable rollback. Staged bytes are deleted only if the staging record, digest and "
-                        + "size still match. If consent withdrawal or evidence validation fails, "
-                        + "the package bytes are preserved.")
-                    .setPositiveButton("Confirm cancellation",
+            .setPositiveButton(rollbackAlreadyRecorded ? "Retry rollback cleanup" : "Cancel review and clean",
+                (dialog, which) -> new AlertDialog.Builder(this)
+                    .setTitle(rollbackAlreadyRecorded ? "Retry rollback cleanup?" : "Cancel package review?")
+                    .setMessage(confirmationMessage)
+                    .setPositiveButton(rollbackAlreadyRecorded ? "Confirm cleanup retry" : "Confirm cancellation",
                         (confirm, selected) -> cancelOrCleanupPendingReview(tx))
                     .setNegativeButton("Keep review", null).show())
             .setNegativeButton("Close", null).show();
