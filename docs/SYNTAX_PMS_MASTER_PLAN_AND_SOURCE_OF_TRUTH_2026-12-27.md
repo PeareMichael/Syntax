@@ -1282,3 +1282,22 @@ A template is marked proven only after its complete end-to-end acceptance flow h
 - Do not claim 0.2.4 physical-device behaviour has been independently verified by the assistant. Treat it as the user's stated working baseline until exact source/test/device evidence is recorded.
 - Do not rebuild the existing PMS/installer, change production contracts, build/sign APKs, publish releases, install plugins, execute plugins, grant capabilities, merge or deploy without the applicable explicit approval.
 - On every pause, show the next DEVELOPMENT action and resume from the latest read-back-verified checkpoint.
+
+
+---
+
+## DEVICE 1 RESUMED — SELF-UPDATE TEMPLATE CHECKPOINT — 27 DECEMBER 2026 23:21 UTC
+
+**Execution scope:** Device 1 resumed against the owner-reported installed SYNTAX 0.2.4 baseline. Device 2 was already active and was not restarted or modified by this action.
+
+**Source audit:** On `device-1/syntax-0.2.5-updater-preparation-2026-12-27`, exact source commit initially audited: `6f5c17ac877c61458fbcda1d03c2aee63fe0c2c7`. Confirmed the existing updater queries the official GitHub latest-release API, requires the exact `syntax-update.json` release asset, verifies the RSA-signed manifest using the app-pinned public key, verifies APK digest/package/version/Android signer, and hands installation to Android for user confirmation. This confirms Device 1's task is a repeatable publishing/update template and end-to-end qualification, not rebuilding the updater or PMS.
+
+**Device 1 changes saved and read back on its preparation branch:**
+- Added `docs/SYNTAX_SELF_UPDATE_TEMPLATE.md` (blob `4e2cd005bbda08c9433a0cfd67e743090fb1317f`): DRAFT template, exact updater contract, per-release inputs, repeatable preparation checklist, fail-closed checks, approvals and current evidence gaps.
+- Corrected `docs/UPDATE_MANIFEST_SPEC.md` (blob `2ac1bec95465ed16d5bfc707d5212c54b1646aca`): clearly distinguishes owner-reported installed baseline 0.2.4/versionCode 6 from preparation candidate 0.2.5/versionCode 7 and aligns planned tag/asset/acceptance references.
+- Both files were fetched again from the branch after writing. The obsolete 0.2.4-as-candidate statement is absent.
+- Latest preparation branch head at checkpoint: `616dca0d6fcddc44d71ef376b7ef76e8c56f9801`.
+
+**Verified limitations / not done:** No workflow_dispatch run exists for the initial candidate source commit; Actions secret values cannot be inspected. No APK build/signing, release publication, app installation, merge or deployment was performed. The self-update template remains DRAFT. The exact workflow is a manual signed validation workflow that creates a one-day artifact; it does not publish a GitHub Release. Physical-device discovery and update acceptance remain pending and approval-gated.
+
+**Next Device 1 actions:** (1) finish non-signing validation of version/asset/manifest consistency and workflow input repeatability; (2) audit whether the workflow's candidate values are maintained from one source or duplicated; (3) run permitted source-level checks without triggering build/signing; (4) request separate approval before any build/signing workflow; (5) request separate approval before release publication; (6) complete physical-device update acceptance only with owner participation.
