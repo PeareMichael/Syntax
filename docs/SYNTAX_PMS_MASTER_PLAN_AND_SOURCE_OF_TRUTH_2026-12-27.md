@@ -1,0 +1,320 @@
+# SYNTAX — Plugin Management System Master Plan and Single Source of Truth
+
+**Plan date:** 27 December 2026  
+**Status:** Consolidated execution plan; baseline and implementation state must be re-verified at each work start  
+**Authoritative home:** `PeareMichael/Syntax`  
+**Master branch:** `milestone/device-1-host-autonomous-remaining-work-2026-12-26`  
+**Companion Device 2 repository:** `PeareMichael/Syntax-plugin-foundation`  
+**Scope:** SYNTAX Android host, built-in Plugin Management System (PMS), universal plugin foundation, Universal Diagnostics, end-to-end integration and owner-device acceptance.
+
+This document is the single working plan for the SYNTAX PMS completion effort. It consolidates the goal, phases, two-device ownership split, dependencies, milestones, acceptance criteria, governance, evidence rules, progress reporting and next actions. If older planning documents, handoffs or checklists conflict with this document, follow this master plan and record the discrepancy; do not silently discard historical evidence. Supporting documents remain useful for implementation detail and history but are not competing roadmaps.
+
+---
+
+## 1. One overall goal
+
+Complete SYNTAX's built-in Android Plugin Management System so SYNTAX can securely manage real, compatible plugins from package intake through admission, consent, installation, execution, diagnostics, update/rollback where supported, stopping and removal.
+
+At the same time, complete a separate, reusable Universal Plugin Foundation so future SYNTAX plugins can be authored consistently using a shared template, SDK, package conventions, capability model, lifecycle/message semantics, test harness and conformance suite.
+
+Universal Diagnostics is the first reference plugin built on that universal foundation. It must be installed and run as an ordinary separate plugin through the actual host PMS. It must not receive special host privileges or be used to fake proof of host capability.
+
+**End-state flow:**
+
+1. A plugin is built using the Device 2 universal template and SDK.
+2. Its package, manifest, identity and byte inventory are validated.
+3. Device 1 checks publisher trust and host policy.
+4. The user is shown the required consent/permission request.
+5. Device 1 installs the package safely and atomically.
+6. Device 1 runs it through the host-controlled runtime and bounded broker.
+7. Universal Diagnostics, as a normal plugin, requests only its approved diagnostic capability and runs supported checks through host interfaces.
+8. The host validates, sanitises and stores the diagnostic report.
+9. The user can stop, disable, update/rollback where implemented, and remove the plugin safely.
+10. Tests and reports identify exactly what passed, failed, was blocked or was not run, and whether evidence came from plugin simulation, host CI, real host runtime or the owner's physical device.
+
+## 2. What completion means
+
+There are three separate completion gates. Never collapse them into one percentage or claim.
+
+### Gate A — Device 2 foundation complete
+
+The reusable plugin foundation, minimal non-Diagnostics example, Diagnostics reference plugin, package validation, report contract and plugin-side conformance tests are complete. Device 2 supplies a reproducible integration package and handoff.
+
+### Gate B — Device 1 host implementation complete
+
+The SYNTAX Android host PMS securely admits, permissions, installs, executes, diagnoses, stops and removes a compatible plugin, with host-side evidence and passing relevant tests/CI. Device 1 owns this gate.
+
+### Gate C — Overall owner-device acceptance complete
+
+After the user explicitly approves an APK build and installs it, the user personally checks the integrated PMS on the Galaxy A14 (Android 15). The assistant does not operate the phone. Physical-device acceptance is recorded separately from source/CI and host-runtime evidence.
+
+Overall SYNTAX PMS completion requires Gates A and B plus the separately approved owner-device acceptance in Gate C. Completing Device 1 or Device 2's workstream alone does not complete the whole project.
+
+## 3. Device ownership — strict separation
+
+### Device 1 — SYNTAX Android host
+
+**Repository:** `PeareMichael/Syntax`
+
+Device 1 is the host and the authority for:
+
+- Built-in PMS UI, navigation and persisted management records.
+- Host-side package admission and policy.
+- Publisher identity, signature verification, trust roots and trust decisions.
+- User consent and capability grant/deny/revocation.
+- Secure staging, installation, atomic activation, rollback and removal.
+- Host runtime, lifecycle, session/broker and capability enforcement.
+- Host adapters and actual host dispatch of diagnostics.
+- Report validation, provenance, redaction enforcement and storage.
+- Host-side integration/security tests and authoritative host evidence.
+- Any host-mediated GitHub/report publication boundary.
+
+Device 1 decides whether a package is trusted, admitted, consented to, installed and executable. Plugin declarations or plugin-side tests cannot grant themselves host authority.
+
+### Device 2 — Universal Plugin Foundation
+
+**Repository:** `PeareMichael/Syntax-plugin-foundation`
+
+Device 2 owns:
+
+- Universal Plugin Foundation Template used by all future SYNTAX plugins.
+- Plugin SDK and plugin-side lifecycle/capability declarations.
+- Manifest and package conventions, build/inspection tooling.
+- Universal Diagnostics as the first reference plugin.
+- At least one minimal non-Diagnostics example proving template reuse.
+- Plugin-side local harness, fixtures, tests and conformance suite.
+- Sanitised diagnostic report schema and redaction contract.
+- Host-reporting/publisher interface specification and plugin-side conformance tests.
+- Reproducible package artifacts and integration handoff.
+
+Device 2 does not own or claim Android host installation, host trust, host permission enforcement, production runtime, host broker enforcement, host report validation/storage or physical-device acceptance.
+
+### Shared boundary
+
+Device 2 supplies a pinned, reproducible package and contract evidence. Device 1 independently applies host trust, policy, consent, installation and runtime controls. The two repositories remain separate. No wholesale repository merge.
+
+## 4. Consolidated roadmap and phases
+
+Phases are the shared project sequence. Some Device 2 work and Device 1 host work can proceed in parallel after the initial baseline/contract boundaries are clear. A phase exit is evidence-based, not percentage-based.
+
+### Phase 0 — Recover, audit and establish the baseline
+
+**Owners:** Device 1 and Device 2 independently  
+**Start:** Immediately, before implementation changes.
+
+- [ ] Recover each repository's exact current branch and HEAD commit.
+- [ ] Record working-tree state available to the agent, relevant open PRs, CI status and latest test evidence.
+- [ ] Read current PMS, strict ZIP inspection, universal template, SDK, Diagnostics, report schema, contracts and prior handoffs.
+- [ ] Reconcile historical claims against live source and executed test evidence.
+- [ ] Build a file-level map: reuse as-is, adapt, replace test-only implementation, or defer.
+- [ ] Preserve existing approved browser/updater behaviour and UI layouts as regression constraints.
+- [ ] Record blockers, dependencies and approval gates in both repositories.
+
+**Exit:** Both devices have exact source baselines, verified evidence inventories, gap matrices and a shared list of contract dependencies. No broad merge is performed.
+
+### Phase 1 — Resolve and pin the production contract
+
+**Lead:** Device 1, with Device 2 contract-consumer review  
+**Start:** Once Phase 0 identifies the actual host and plugin contract versions.
+
+- [ ] Compare the host's recorded 0.1.0-draft / API 1.0.0 baseline with Device 2's recorded 0.2.0-draft / API 1.1.0 candidate and any later live changes.
+- [ ] Reconcile manifest, package profile, capability catalogue, Diagnostics request/response, permission semantics, lifecycle, messaging, error model, report schema and compatibility rules.
+- [ ] Document breaking changes and migration recommendation.
+- [ ] Obtain explicit owner acceptance before changing the production contract baseline.
+- [ ] Pin one accepted version and matching schema/fixtures in both repositories.
+
+**Exit:** One production contract is explicitly accepted and pinned, or the unresolved contract boundary is clearly documented. A draft/candidate is never silently treated as authoritative. Device 2 can continue contract-independent work while blocked.
+
+### Phase 2 — Complete the reusable plugin foundation
+
+**Lead:** Device 2  
+**Can run in parallel with:** Device 1's contract-compatible PMS host integration.
+
+- [ ] Complete universal manifest/package conventions.
+- [ ] Complete SDK and documented plugin API.
+- [ ] Define safe lifecycle, capability declarations, bounded messaging/session/error semantics and diagnostics result hooks.
+- [ ] Complete template tooling, fixtures, local harness and conformance tests.
+- [ ] Build/test a minimal non-Diagnostics example using only the template and SDK.
+- [ ] Ensure future plugins can use the same reusable structure; template is not Diagnostics-specific.
+
+**Exit:** The template/SDK are documented and tested; the minimal example conforms; reusable conventions and compatibility are pinned. Device 2's local tests are not host-runtime evidence.
+
+### Phase 3 — Integrate and complete the SYNTAX host PMS
+
+**Lead:** Device 1  
+**Can run in parallel with:** Device 2 Phase 2 and Phase 4 preparation, subject to accepted contract boundaries.
+
+- [ ] Integrate the PMS UI/navigation, records/repository, permission manager/store and lifecycle management into the current SYNTAX development source.
+- [ ] Preserve existing approved app UI and browser/updater behaviour.
+- [ ] Ensure records are persisted and management states are real, not fake adapter-only demonstrations.
+- [ ] Enforce deny-by-default and host-side capability decisions.
+- [ ] Connect strict package inspection to the real admission pipeline.
+- [ ] Add/repair host JVM tests and instrumentation-source tests; label compilation separately from executed tests.
+
+**Exit:** PMS management foundation is integrated into SYNTAX source, persisted state and host-side tests are verified. UI presence or fake adapters alone do not satisfy later installer/runtime phases.
+
+### Phase 4 — Secure package admission, installation and host runtime
+
+**Lead:** Device 1  
+**Device 2 contribution:** supply accepted package/schema requirements and test fixtures.
+
+- [ ] Enforce package size/count limits, strict archive paths, manifest/schema, identity/version binding and payload inventory.
+- [ ] Implement approved publisher identity and cryptographic signature verification against a host-controlled trust root.
+- [ ] Keep trust roots and signing credentials under host/release authority; never transfer private keys to Device 2 or plugins.
+- [ ] Implement explicit user consent and deny-by-default capability grant/deny/revocation with host enforcement at runtime.
+- [ ] Safely stage package bytes in app-private storage, verify integrity, activate atomically and roll back failures.
+- [ ] Implement host-controlled lifecycle, bounded broker/session and capability dispatch.
+- [ ] Ensure stop, disable, removal and failure cleanup leave package bytes, records and permissions consistent.
+- [ ] Test hostile archives, corrupt packages, invalid/untrusted signatures, unsupported contracts, denied/revoked capabilities, interruption, rollback and lifecycle/broker failures.
+
+**Exit:** A real package can pass host admission only when all approved trust and policy checks pass, can be installed atomically, and can be safely managed by the host runtime. Structural ZIP preflight alone is not admission.
+
+### Phase 5 — Complete Diagnostics and cross-device end-to-end integration
+
+**Joint owners:** Device 1 host integration; Device 2 plugin package and conformance.
+
+Device 2:
+- [ ] Rebuild/reconcile Universal Diagnostics as an ordinary plugin based on the universal template.
+- [ ] Request only the approved diagnostics capability.
+- [ ] Define versioned report schema, redaction rules, stable result IDs and evidence/provenance.
+- [ ] Implement deterministic package construction, validation and negative fixtures.
+- [ ] Define/test the host-mediated publisher interface. No plugin-held GitHub credentials or privileged direct publication.
+- [ ] Produce exact package digest, contract/schema/fixture pins and plugin-side test evidence.
+
+Device 1:
+- [ ] Consume the pinned package and contract without silently migrating APIs.
+- [ ] Independently apply host trust, admission, consent and permission policy.
+- [ ] Install Diagnostics through the PMS UI and real installer.
+- [ ] Invoke it through the host runtime/broker/session, not a local simulator.
+- [ ] Validate and store sanitised reports with host-side provenance.
+- [ ] Verify PMS list/detail, metadata, enable/disable, permission prompt, grant/deny/revocation, persistence, stop and removal.
+- [ ] Exercise installer admission, integrity, lifecycle, dispatch, permission grant/denial, timeout/session closure, error sanitisation, report delivery and persistence.
+- [ ] Repair failures and rerun affected checks.
+
+**Exit:** A reproducible real host-to-plugin flow succeeds with evidence for package admission, trust, consent, install, runtime, diagnostics, report validation/storage and removal. Each test result is classified PASS, FAIL, BLOCKED or NOT RUN.
+
+### Phase 6 — Regression, APK delivery and owner-device acceptance
+
+**Lead:** Device 1 prepares source and delivery; user owns physical-device testing.
+
+- [ ] Run relevant no-emulator source/JVM/CI regression checks on exact final commit(s).
+- [ ] Confirm app version/release metadata and identify the exact PMS-enabled build source.
+- [ ] Obtain separate explicit approval before any new APK build/signing operation.
+- [ ] If approved, produce and deliver the APK through the existing SYNTAX update path.
+- [ ] User installs and tests on the Galaxy A14 (Android 15); assistant does not operate the device.
+- [ ] User checks PMS UI, real Diagnostics installation, permission decisions, diagnostic run/report, restart persistence, removal and updater continuity.
+- [ ] Record owner-reported device checks separately from CI and host-runtime evidence.
+
+**Exit:** Source/CI, real host/plugin integration and user-run physical-device acceptance are separately evidenced. No public release, deployment or publication is implied.
+
+## 5. Exact workstream start and finish points
+
+### Device 1 start
+
+Fresh audit of `PeareMichael/Syntax`, exact host branch/HEAD, open PRs, CI and existing PMS/strict ZIP implementation. Pin the accepted production contract before contract-dependent work.
+
+### Device 1 finish
+
+Host implementation gate (Gate B) passes: host-controlled trust/admission, consent and enforced permissions, atomic installation/rollback, actual runtime/broker, real Diagnostics invocation, sanitised host-validated report, safe stop/removal, and passing relevant host tests/CI with exact evidence.
+
+### Device 2 start
+
+Fresh audit of `PeareMichael/Syntax-plugin-foundation`, exact branch/HEAD, template, SDK, Diagnostics, harness, schema, publisher contract and live Device 1 accepted contract. Verify reported local completion rather than assuming it.
+
+### Device 2 finish
+
+Foundation gate (Gate A) passes: reusable template/SDK, minimal non-Diagnostics example, Diagnostics conforming to the same foundation, deterministic validated package, tested report/publisher contracts, passing plugin-side tests/CI, and complete reproducible package handoff.
+
+### Shared integration finish
+
+Phase 5 passes with real host evidence. Device 2's local success is not sufficient. Device 1's host code without a compatible plugin package is not sufficient.
+
+### Overall finish
+
+Gate A + Gate B + separately approved and user-completed Gate C.
+
+## 6. One shared acceptance checklist
+
+- [ ] Phase 0: both repository baselines and evidence inventories reconciled.
+- [ ] Phase 1: accepted production contract pinned in both repositories.
+- [ ] Phase 2: universal template/SDK and non-Diagnostics example conform.
+- [ ] Phase 3: built-in PMS is integrated into SYNTAX and persists real records.
+- [ ] Phase 4: host admission, trust, consent, permissions, secure install/rollback and runtime are implemented and tested.
+- [ ] Phase 5: Diagnostics is a normal template-based plugin and completes real host-to-plugin integration.
+- [ ] Phase 5: sanitised report is validated/stored by host with evidence provenance.
+- [ ] Phase 5: stop/removal and failure/revocation paths are verified.
+- [ ] Phase 6: no-emulator source/CI regression evidence recorded.
+- [ ] Phase 6: APK build/signing has separate explicit approval.
+- [ ] Phase 6: owner-run physical-device acceptance recorded.
+- [ ] Final records contain exact commits, artifact digest, contract/schema versions, tests, CI, blockers and approvals.
+
+## 7. Autonomous execution rules
+
+Both devices work autonomously on routine engineering tasks within their own repository and milestone. They should make routine technical, implementation, sequencing and test-repair decisions without repeatedly asking the user. They should continue safe independent work when the other device is blocked.
+
+They must:
+- Use the shortest safe dependency path and small, reviewable changes.
+- Preserve repository separation, approved UI layouts, existing updater/browser behaviour and recoverable branches/PRs.
+- Record decisions and rationale, progress, blockers, test results, approvals and next actions in GitHub.
+- Read back saved records and verify exact branch, path and commit before claiming work was saved.
+- Mark work PASS/FAIL/BLOCKED/NOT RUN with evidence.
+- Show the next DEVELOPMENT action whenever work pauses.
+- Never fabricate progress, tests, CI, package digests, trust or runtime results.
+
+Interrupt the user only for essential decisions, genuine blockers, explicit approval gates, irreversible/external actions, credentials/security-sensitive access, spending, legal commitments, APK build/signing, merge, release, deployment or publication.
+
+## 8. Non-negotiable security and approval boundaries
+
+- No emulator testing; preserve the user's no-emulator preference.
+- No APK build/install/signing operation without separate explicit user approval.
+- User personally performs physical-device testing after an approved APK build.
+- No merge, public release, external publication or deployment without applicable explicit approval.
+- No trust-root enrolment or key changes as a shortcut. Never expose or transfer private signing keys.
+- No plugin-held GitHub credentials. Publisher/report export is host-mediated.
+- No production contract migration without explicit acceptance.
+- No use of placeholder signatures or test-only packages as trusted/installable production packages.
+- No treating strict archive preflight as admission.
+- No treating source compilation as executed tests, local simulations as host runtime, or host-runtime tests as physical-device acceptance.
+- Do not change unrelated app behaviour, dependencies, workflows, settings or release configuration unless required and authorised.
+
+## 9. Evidence and progress reporting standard
+
+Every milestone report must include:
+
+- Repository, branch and exact HEAD commit.
+- Relevant PRs and CI run URLs/status.
+- Changed paths and read-back verified records.
+- Requirements marked PASS / FAIL / BLOCKED / NOT RUN.
+- Exact test commands and actual executed results.
+- Contract and schema versions.
+- Package filename and SHA-256 digest where applicable.
+- Distinction between plugin-local, host-source/CI, real host-runtime and physical-device evidence.
+- Current blockers, approval gates and next action.
+
+Progress percentages must be estimates calculated from the phase checklist and explicit weighting. Report Device 1, Device 2, integration and overall completion separately. Do not reuse historical percentages without a fresh evidence audit. Do not award completion credit merely because a document or plan was created.
+
+## 10. Historical baseline snapshot — verify before relying on it
+
+The 26 December 2026 planning snapshot recorded:
+- Device 1 PR #19 `fix/installer-retained-state-lifecycle` at head `0d3045c28aa98aa54447e26b4c11f8924f8a515a`, open/draft at that snapshot.
+- Device 1 PR #20 `device-1/plugin-contract-reconciliation-2026-12-26`, open/draft at that snapshot; it recorded host 0.1.0-draft / API 1.0.0 and Device 2 0.2.0-draft / API 1.1.0 candidate. It was not production contract acceptance.
+- Device 1 strict ZIP inspection implemented strong archive and manifest/publisher-statement structural validation. Its preflight result explicitly remained `admitted=false`; no production installer called it at that snapshot.
+- Device 2 Diagnostics candidate was local/test-only, with placeholder signature, trust NOT_EVALUATED, host test BLOCKED and `hostInstallable=false`.
+- Device 2 local foundation was previously reported complete, but host integration was 0% at that snapshot.
+- Prior test counts and CI runs in older handoffs are historical evidence for their exact revisions only.
+
+These details are historical checkpoints, not a substitute for Phase 0 live reconciliation. Re-check current branches, PRs, commits and CI before making implementation or progress claims.
+
+## 11. Supporting records (history and detail, not competing roadmaps)
+
+- Device 1 PMS + Diagnostics phase detail: `docs/milestones/PMS_DIAGNOSTICS_END_TO_END_MILESTONE_2026-12-26.md`.
+- Device 1 strict ZIP implementation boundary: `docs/PMS_STRICT_ZIP_INSPECTION_STATUS_2026-12-26.md`.
+- Device 1 autonomous host milestone: `docs/handoffs/DEVICE_1_SYNTAX_ANDROID_HOST_AUTONOMOUS_MILESTONE_2026-12-26.md`.
+- Device 2 autonomous foundation milestone: `docs/handoffs/DEVICE_2_UNIVERSAL_PLUGIN_FOUNDATION_AUTONOMOUS_MILESTONE_2026-12-26.md`.
+- Device 2 universal foundation/Diagnostics design handoff: `docs/handoffs/UNIVERSAL_PLUGIN_FOUNDATION_AND_DIAGNOSTICS_HANDOFF_2026-12-26.md` (verify current path/branch if unavailable from the current ref).
+
+This master plan governs sequencing and acceptance. Supporting records provide detail and historical traceability.
+
+## 12. Immediate next action
+
+Start Phase 0 on both devices. Device 1 audits the live SYNTAX host and Device 2 audits the live plugin foundation independently. Both return exact baseline commits, open PR/CI state, gap matrices and evidence. Then Device 1 leads Phase 1 contract pinning while both continue safe contract-independent tasks. Do not begin a broad merge or claim the master plan itself is implementation progress.
