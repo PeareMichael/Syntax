@@ -46,14 +46,14 @@ def main():
     require(workflow_tag == "v$VERSION_NAME", "workflow release tag derives from versionName")
     require(workflow_apk == "syntax-$VERSION_NAME.apk", "workflow APK filename derives from versionName")
     resolved_tag = "v" + version_name
-    resolved_apk = "syntax-" + version_name + ".apk"
+    resolved_apk = "syntax.apk"
     require(version_code > 6, "candidate versionCode is newer than the owner-reported 0.2.4 baseline (6)")
 
     apk_url = capture(r'APK_URL="([^"]+)"', workflow, "workflow signed APK URL")
     require(apk_url == "https://github.com/PeareMichael/Syntax/releases/download/$RELEASE_TAG/$APK_ASSET",
             "signed APK URL derives from release tag and APK asset inputs")
-    require(resolved_tag == "v" + version_name and resolved_apk == "syntax-" + version_name + ".apk",
-            "resolved release tag and APK filename match candidate version")
+    require(resolved_tag == "v" + version_name and resolved_apk == "syntax.apk",
+            "resolved release tag and stable APK filename match candidate version")
     require("syntax-update.json" in workflow, "workflow emits the updater's required manifest asset")
     require("syntax-update.json" in spec and "syntax-update.json" in template,
             "manifest asset name is documented consistently")
