@@ -109,7 +109,7 @@ public final class PluginHostHealthSummaryProvider
             }
             return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                     ? "ok" : "degraded";
-        } catch (SecurityException | RuntimeException failure) {
+        } catch (RuntimeException failure) {
             return "unknown";
         }
     }
