@@ -441,3 +441,20 @@ The owner inspected the browser toolbar and built-in Installer & Updates screen 
 - No merge, APK build/signing, release publication, deployment, key/trust change or physical-device install was performed.
 
 **Current status:** Follow-up source/workflow changes are committed and draft PR #27 is open. Contract validation PASS; JVM tests PENDING; address-bar physical acceptance NOT RUN; updater end-to-end test BLOCKED pending publication approval. Continue with the personal PMS update milestone; Device 2 remains read-only.
+
+## PERSONAL PMS UPDATE — DISABLED PACKAGE INSTALL IMPLEMENTATION CHECKPOINT — 27 DECEMBER 2026
+
+- Active follow-up branch: `device-1/personal-pms-browser-updater-followup-2026-12-27`.
+- Draft PR #27 remains open and unmerged: https://github.com/PeareMichael/Syntax/pull/27.
+- The next PMS-enabled app candidate is version `0.2.4` / versionCode `6`; 0.2.3 remains the earlier browser validation candidate. The manual signed workflow is aligned to 0.2.4 but has not been dispatched.
+- Added a private installed-disabled package store with atomic placement and digest/size verification.
+- Added a separate final **Install disabled** confirmation after fresh publisher/trust/consent/API/catalogue review. Successful installation persists `INSTALLED_DISABLED` metadata and a durable transaction state. It does not load or execute plugin code and grants no capabilities.
+- Added startup reconciliation for exact digest-bound interrupted install completion; installed packages are excluded from review cancellation and rollback.
+- Added JVM tests for private package storage, tampering, explicit final confirmation and durable installed-disabled state.
+- The existing JVM workflow was still queued/pending while rapid source commits were being pushed; previous intermediate runs were cancelled by the workflow's configured same-branch concurrency policy. Contract validation passed on `f34298ec9cf3236b4de27821c4a0f5543dc24738`, but that result predates the final installation and version changes. Latest combined exact-head CI is pending; no tests are claimed passed for it yet.
+- The browser address field's horizontal text scrolling is in source but physical expand-while-typing acceptance remains open. Preserve the approved compact neon-green toolbar.
+- The app updater still uses the signed official GitHub release + `syntax-update.json` path. The phone screenshot's 404 is expected while no matching release has been published. The short-lived CI artifact is not a release asset. End-to-end updater installation requires separate approval to publish the matching signed APK and manifest, then owner-run device verification.
+- No APK build/signing, merge, release publication, deployment, key/trust change or physical-device installation was performed.
+- Device 1 remains the sole active developer; Device 2 remains read-only reference.
+
+**Status:** Disabled-package installation source path implemented but exact-head JVM/contract validation pending. Plugin execution/runtime, capability enforcement, uninstall and device acceptance remain open.
