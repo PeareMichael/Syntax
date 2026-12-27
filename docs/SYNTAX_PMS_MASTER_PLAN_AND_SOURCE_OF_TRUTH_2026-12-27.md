@@ -718,3 +718,13 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 - Android instrumentation test-source compilation: **SUCCESS**. Instrumentation tests themselves were not executed. No APK assembly/signing, emulator or physical-device test occurred.
 - PR #23 remains open, draft and unmerged. No trust enrollment, production contract pin, admission/install/activation, capability grant, merge or release occurred.
 - Next safe action: inspect pending-review list/cancellation behavior for Activity recreation, consent-store failure and races with startup reconciliation; then rerun exact-head CI.
+
+
+## Device 1 latest compile-clean source checkpoint — 27 December 2026
+
+- Removed a duplicate Java collection import from `PluginManagementActivity` after the persisted-review cancellation UI was added. No runtime behavior or authority boundary changed.
+- Latest exact Device 1 source/test HEAD: `b2bad39b1c531600b5e90492da54eb69e3587df2`.
+- Exact-head JVM workflow [52053531253](https://github.com/PeareMichael/Syntax/actions/runs/52053531253): **SUCCESS**. Artifact ID `17953268453`, SHA-256 `140da431a68f5f4d61fb39bd1aa5714a52f49966983592e2216b07a6710b6ae2`. All 15 JUnit XML suites independently parsed: **204 tests, 0 failures, 0 errors, 0 skipped**. Coordinator suite 31/31.
+- Android instrumentation test-source compilation: **SUCCESS**. Instrumentation tests themselves were not executed.
+- Exact-head contract workflow [52053531216](https://github.com/PeareMichael/Syntax/actions/runs/52053531216) remained pending with no job result at this update. Contract validation is not claimed for this head; the preceding source head's contract workflow status remains as previously recorded.
+- PR #23 remains open, draft and unmerged. No APK assembly/signing, emulator/device test, trust enrollment, production contract pin, admission/install/activation, capability grant, merge or release occurred.
