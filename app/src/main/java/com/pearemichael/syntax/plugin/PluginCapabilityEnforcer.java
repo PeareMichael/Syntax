@@ -114,6 +114,8 @@ public final class PluginCapabilityEnforcer {
         PluginRecord record=plugins.get(session.pluginId);
         if(record==null || record.state!=PluginRecord.State.ENABLED || !record.version.equals(session.pluginVersion))
             throw new IOException("Plugin session is no longer current");
+        if(!installedPackageVerifier.verifyInstalledPackageAndCurrentPublisherTrust(record))
+            throw new IOException("Installed package or publisher trust is no longer valid");
         Map<String,Integer> result=new LinkedHashMap<>();
         for(String id:record.declaredCapabilities) {
             Integer version=supportedCapabilities.get(id);
