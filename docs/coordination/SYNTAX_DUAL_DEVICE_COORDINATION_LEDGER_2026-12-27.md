@@ -495,3 +495,13 @@ The owner inspected the browser toolbar and built-in Installer & Updates screen 
 - CI started for exact head: Android JVM workflow #52138398890 in progress; plugin contract workflow #52138398847 pending. Previous ad3 JVM success (238 tests) remains valid only for ad3; no pass is claimed yet for 8b23871.
 - This remains a security boundary only. No production verifier/runtime implementation is wired into an executable plugin host yet; no plugin code executes.
 - No APK build/signing, physical-device test, merge, release publication, deployment or signing/trust-key changes occurred.
+## PERSONAL PMS UPDATE — EXACT-HEAD CI PASS FOR PACKAGE-VERIFIED CAPABILITY GATE — 27 DECEMBER 2026
+
+- Follow-up implementation branch exact head: `8b238719db84a106d1e0daca19cd34879c667084`.
+- Android no-emulator workflow #52138398890: **SUCCESS**. Downloaded and inspected JUnit XML artifact `17987269909`: **240 tests, 0 failures, 0 errors, 0 skipped**; `PluginCapabilityEnforcerTest` contributed 12 passing cases. Android instrumentation test-source compilation passed. No emulator/instrumentation execution or APK assembly.
+- Plugin contract validation #52138398847: **SUCCESS** on the same exact head; Draft 2020-12 schema/fixture/semantic validation and independent Ajv cross-check both passed.
+- The capability session now requires an injected installed-package/current-publisher-trust verifier; false results prevent session creation and I/O failures propagate. The enforcer checks live plugin state/version/declaration/catalogue and explicit permission on each authorization call.
+- Updater source guard changes are included: missing app context is rejected before release-check network activity; retained update context and version metadata are validated before APK re-verification.
+- CI report artifact `17987269909` (`syntax-browser-unit-test-reports`) uploaded successfully; retention through 3 January 2027.
+- PR #27 remains open, draft, and unmerged. No production runtime, sandbox, package-verifier implementation, UI permission wiring, or end-to-end updater publication/device acceptance is claimed.
+- No APK build/signing, physical-device test, merge, release publication, deployment or signing/trust-key changes occurred.
