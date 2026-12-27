@@ -136,6 +136,29 @@ public class PluginPackageStagingStoreTest {
         assertTrue(store.delete(staged));
     }
 
+    @Test public void stagingTempRecoveryFailsClosedBeforeScanningOversizedDirectory() throws Exception {
+        byte[] bytes = "bounded-staging-recovery".getBytes(StandardCharsets.UTF_8);
+        File source = temporary.newFile("bounded-recovery-source.zip");
+        try (FileOutputStream out = new FileOutputStream(source)) { out.write(bytes); }
+        File privateDirectory = new File(temporary.getRoot(), "oversized-staging-recovery");
+        assertTrue(privateDirectory.mkdirs());
+        for (int i = 0; i < 1024; i++) {
+            assertTrue(new File(privateDirectory, "unrelated-" + i).createNewFile());
+        }
+        File abandoned = new File(privateDirectory, "syntax-package-abandoned.part");
+        Files.write(abandoned.toPath(), "partial".getBytes(StandardCharsets.UTF_8));
+
+        try {
+            new PluginPackageStagingStore(privateDirectory).stage(source, descriptor(bytes));
+            fail("Expected bounded staging recovery to reject an oversized directory");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("directory entry limit"));
+        }
+        assertTrue("Oversized recovery must not delete partial data before failing closed",
+                abandoned.isFile());
+        assertFalse(new File(privateDirectory, "syntax-package-abandoned.part").length() == 0);
+    }
+
     @Test public void nextOperationPreservesPayloadWhenItsStagingJournalIsMissing() throws Exception {
         byte[] originalBytes = "transaction-bound-orphan-payload".getBytes(StandardCharsets.UTF_8);
         File originalSource = temporary.newFile("orphan-payload-source.zip");
