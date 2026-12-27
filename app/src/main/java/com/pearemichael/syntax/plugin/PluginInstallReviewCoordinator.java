@@ -1,0 +1,116 @@
+package com.pearemichael.syntax.plugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Coordinates the host's preflight-to-consent review boundary.
+ * This class never admits, installs, enables, executes, or grants capabilities.
+ */
+public final class PluginInstallReviewCoordinator {
+    private final PluginInstallTransactionJournal journal;
+
+    public PluginInstallReviewCoordinator(File privateJournalDirectory) {
+        if (privateJournalDirectory == null) throw new IllegalArgumentException("journal directory required");
+        journal = new PluginInstallTransactionJournal(privateJournalDirectory);
+    }
+
+    /** Call only after PluginPackagePreflightService has accepted the staged package. */
+    public PluginInstallTransactionJournal.Transaction beginReview(
+            PluginPackageStagingStore.StagedPackage staged, PluginPackageDescriptor descriptor,
+            PluginRecord record, String publisherId, String hostApiVersion,
+            String catalogueVersion, Map<String, Integer> supportedCapabilities) throws IOException {
+        if (staged == null || descriptor == null || record == null || supportedCapabilities == null
+                || publisherId == null) throw new IllegalArgumentException("review evidence required");
+        if (!staged.isIntact() || !staged.sha256.equals(descriptor.sha256)
+                || staged.sizeBytes != descriptor.sizeBytes || !record.id.equals(descriptor.pluginId)
+                || !record.version.equals(descriptor.version)) {
+            throw new IOException("Preflight package evidence does not match staged package");
+        }
+        List<String> requested = new ArrayList<>();
+        for (String capability : record.declaredCapabilities) {
+            Integer version = supportedCapabilities.get(capability);
+            if (version == null || version < 1) {
+                throw new IOException("Host capability catalogue does not support " + capability);
+            }
+            requested.add(capability + "@" + version);
+        }
+        PluginInstallTransactionJournal.Binding binding =
+                new PluginInstallTransactionJournal.Binding(staged.stagingId, staged.sha256,
+                        staged.sizeBytes, record.id, publisherId, record.version,
+                        hostApiVersion, catalogueVersion, requested);
+        PluginInstallTransactionJournal.Transaction created = journal.create(binding);
+        try {
+            return journal.markPreflighted(created.id);
+        } catch (IOException failure) {
+            try {
+                journal.requestRollback(created.id);
+                journal.completeRollback(created.id);
+            } catch (IOException recoveryFailure) {
+                failure.addSuppressed(recoveryFailure);
+            }
+            throw failure;
+        }
+    }
+
+    /** Records the already-persisted explicit consent and stops at ADMISSION_REVIEW_PENDING. */
+    public PluginInstallTransactionJournal.Transaction recordExplicitConsent(
+            String transactionId, PluginPackageStagingStore.StagedPackage staged,
+            LocalPluginInstallConsentStore consentStore) throws IOException {
+        if (staged == null || consentStore == null) throw new IllegalArgumentException("review evidence required");
+        PluginInstallTransactionJournal.Transaction current = journal.get(transactionId);
+        verifyStagedBinding(current, staged);
+        if (!staged.isIntact()) throw new IOException("Staged package integrity check failed");
+        if (current.state == PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING) return current;
+        if (current.state == PluginInstallTransactionJournal.State.PREFLIGHTED) {
+            current = journal.recordConsent(transactionId, consentStore);
+        }
+        if (current.state == PluginInstallTransactionJournal.State.CONSENTED) {
+            return journal.requestAdmissionReview(transactionId);
+        }
+        throw new IOException("Transaction is not awaiting explicit package consent");
+    }
+
+    /** Safe cancellation path; it only closes the review journal and deletes staged bytes. */
+    public PluginInstallTransactionJournal.Transaction cancelReview(
+            String transactionId, PluginPackageStagingStore.StagedPackage staged) throws IOException {
+        if (staged == null) throw new IllegalArgumentException("staged package required");
+        PluginInstallTransactionJournal.Transaction current = journal.get(transactionId);
+        verifyStagedBinding(current, staged);
+        if (current.state == PluginInstallTransactionJournal.State.ROLLED_BACK) return current;
+        if (current.state == PluginInstallTransactionJournal.State.ROLLBACK_PENDING) {
+            return journal.completeRollback(transactionId);
+        }
+        if (current.state != PluginInstallTransactionJournal.State.STAGED
+                && current.state != PluginInstallTransactionJournal.State.PREFLIGHTED
+                && current.state != PluginInstallTransactionJournal.State.CONSENTED
+                && current.state != PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING) {
+            throw new IOException("Transaction cannot be cancelled from " + current.state);
+        }
+        journal.requestRollback(transactionId);
+        return journal.completeRollback(transactionId);
+    }
+
+    /** Reopens both durable records after process restart and verifies their exact binding. */
+    public PluginInstallTransactionJournal.Transaction recoverReview(
+            String stagingId, PluginPackageStagingStore stagingStore) throws IOException {
+        if (stagingStore == null) throw new IllegalArgumentException("staging store required");
+        PluginPackageStagingStore.StagedPackage staged = stagingStore.recover(stagingId);
+        PluginInstallTransactionJournal.Transaction transaction = journal.findByStagingId(stagingId);
+        if (transaction == null) throw new IOException("No transaction is bound to staged package");
+        verifyStagedBinding(transaction, staged);
+        return transaction;
+    }
+
+    private static void verifyStagedBinding(PluginInstallTransactionJournal.Transaction transaction,
+            PluginPackageStagingStore.StagedPackage staged) throws IOException {
+        if (transaction == null || !transaction.binding.stagingId.equals(staged.stagingId)
+                || !transaction.binding.sha256.equals(staged.sha256)
+                || transaction.binding.sizeBytes != staged.sizeBytes) {
+            throw new IOException("Staged package does not match transaction journal");
+        }
+    }
+}

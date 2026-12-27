@@ -202,20 +202,40 @@ public final class PluginManagementActivity extends Activity {
                 return;
             }
             final com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage ready = staged;
+            final com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consentStore =
+                new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir());
+            final com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator review =
+                new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
+                    new File(getFilesDir(), "syntax_plugin_install_transactions"));
+            final com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction transaction =
+                review.beginReview(ready, descriptor, record, result.publisherId, "1.0.0",
+                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION,
+                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions());
             runOnUiThread(() -> PluginInstallConsentConfirmation.show(this, descriptor,
-                result.publisherId, ready,
-                new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir()),
+                result.publisherId, ready, consentStore,
                 new PluginInstallConsentConfirmation.Callback() {
                     @Override public void onConsentRecorded() {
-                        status.setText("Explicit package consent saved. Admission and installation remain pending.");
+                        new Thread(() -> {
+                            try {
+                                com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction pending =
+                                    review.recordExplicitConsent(transaction.id, ready, consentStore);
+                                showImportStatus("Consent recorded. Transaction " + pending.id
+                                    + " is awaiting a separate host admission decision. No installation occurred.");
+                            } catch (Exception failure) {
+                                try { consentStore.revoke(descriptor.pluginId, result.publisherId,
+                                    descriptor.version, descriptor.sha256); } catch (IOException ignored) { }
+                                discardReview(review, transaction.id, staging, ready,
+                                    "Consent was saved but journal confirmation failed; consent was revoked where possible.");
+                            }
+                        }).start();
                     }
                     @Override public void onConsentFailed(String reason) {
-                        status.setText("Consent not saved: " + reason);
-                        try { staging.delete(ready); } catch (IOException ignored) { }
+                        discardReview(review, transaction.id, staging, ready,
+                            "Consent not saved: " + reason);
                     }
                     @Override public void onConsentCancelled() {
-                        status.setText("Package consent cancelled; no decision was recorded.");
-                        try { staging.delete(ready); } catch (IOException ignored) { }
+                        discardReview(review, transaction.id, staging, ready,
+                            "Package consent cancelled; no decision was recorded.");
                     }
                 }));
             staged = null;
@@ -228,6 +248,24 @@ public final class PluginManagementActivity extends Activity {
         } finally {
             if (source != null) source.delete();
         }
+    }
+
+
+    private void discardReview(
+            com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator review,
+            String transactionId,
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore staging,
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged,
+            String message) {
+        new Thread(() -> {
+            try {
+                review.cancelReview(transactionId, staged);
+                staging.delete(staged);
+                showImportStatus(message + " Review transaction safely rolled back; staged bytes removed.");
+            } catch (IOException failure) {
+                showImportStatus(message + " Cleanup requires recovery; no admission or installation occurred.");
+            }
+        }).start();
     }
 
     private void showImportStatus(String message) {
