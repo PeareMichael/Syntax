@@ -35,6 +35,8 @@ final class PluginPackageInstallStore {
             throw new IOException("Installed package path escaped private storage");
         if (target.exists() || Files.isSymbolicLink(target.toPath())) {
             verify(target, descriptor);
+            if (!ownerOnly(target, false))
+                throw new IOException("Cannot confirm private permissions on existing installed package");
             return target;
         }
         File temporary = File.createTempFile("syntax-plugin-install-", ".part", root);
