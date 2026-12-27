@@ -133,6 +133,11 @@ public final class PluginPackageManifestValidator {
                 Integer supported = supportedCapabilities.get(capId);
                 if (supported == null || supported != capVersion) return fail("capability-unsupported");
             }
+            // Bind the signed package's requests to the host metadata record. A package cannot
+            // silently expand or substitute its requested capability set during review.
+            if (!seenCapabilities.equals(new HashSet<>(record.declaredCapabilities))) {
+                return fail("capability-record-binding-mismatch");
+            }
 
             JSONArray dependencies = array(root, "dependencies");
             if (dependencies.length() != 0) return fail("dependencies-not-supported");
