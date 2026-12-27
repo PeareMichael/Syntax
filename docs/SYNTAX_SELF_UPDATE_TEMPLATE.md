@@ -113,3 +113,11 @@ No build/signing, release publication, merge, deployment, key change or physical
 - An intermediate validator run failed because the new publisher-key regex was over-escaped; the matcher was corrected and the exact final commit passed. This was a validator implementation error, not evidence of a changed publisher key or release workflow execution.
 - Latest Device 1 branch head at this revision: `1f8a7b6a6392adfdce35894e0629597b01d91915`.
 - No signed build workflow was run. No APK was assembled or signed, no release was published, no app was installed, and no physical-device update was accepted. The template remains DRAFT pending separately approved signed validation and owner-device acceptance.
+
+
+## 10. Least-privilege build-step separation — 27 December 2026
+
+- The release workflow separates unprivileged JVM unit tests from signed APK assembly. JVM tests run before any Android signing credentials are injected; only the dedicated `assembleRelease` step receives the keystore password, alias and key password. The keystore Base64 secret remains limited to identity verification, and updater private-key secrets remain limited to publisher-key verification.
+- Added regression coverage for the canonical manifest payload's exact field order, lowercase digest and no trailing newline, plus zero, negative and out-of-range version codes.
+- The no-secrets validator now asserts that JVM tests execute without any Android signing environment and that only the dedicated release assembly step receives the three required signing values.
+- These changes remain source-only until the exact-head non-signing CI workflows pass. No signed workflow is dispatched.
