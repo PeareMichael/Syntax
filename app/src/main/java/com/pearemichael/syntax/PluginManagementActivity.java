@@ -236,9 +236,11 @@ public final class PluginManagementActivity extends Activity {
                 review.beginReview(ready, descriptor, record, result.publisherId, "1.0.0",
                     com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION,
                     com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions());
-            runOnUiThread(() -> PluginInstallConsentConfirmation.show(this, descriptor,
-                result.publisherId, ready, consentStore,
-                new PluginInstallConsentConfirmation.Callback() {
+            runOnUiThread(() -> {
+                try {
+                    PluginInstallConsentConfirmation.show(this, descriptor,
+                        result.publisherId, ready, consentStore,
+                        new PluginInstallConsentConfirmation.Callback() {
                     @Override public void onConsentRecorded() {
                         new Thread(() -> {
                             try {
@@ -282,7 +284,12 @@ public final class PluginManagementActivity extends Activity {
                         discardReview(review, transaction.id, staging, ready,
                             "Package consent cancelled; no decision was recorded.");
                     }
-                }));
+                    });
+                } catch (RuntimeException dialogFailure) {
+                    discardReview(review, transaction.id, staging, ready,
+                        "Consent confirmation could not be opened. No new consent was recorded.");
+                }
+            });
             staged = null;
         } catch (Exception failure) {
             if (staged != null) {
