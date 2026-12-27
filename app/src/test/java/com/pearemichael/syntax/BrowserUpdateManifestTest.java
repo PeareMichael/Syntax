@@ -113,8 +113,8 @@ public final class BrowserUpdateManifestTest {
 
     @Test
     public void canonicalPayloadUsesExactFieldOrderAndNoTrailingNewline() {
-        assertEquals("com.pearemichael.syntax\\n7\\n0.2.5\\n"
-                + "https://github.com/PeareMichael/Syntax/releases/download/v0.2.5/syntax.apk\\n"
+        assertEquals("com.pearemichael.syntax\n7\n0.2.5\n"
+                + "https://github.com/PeareMichael/Syntax/releases/download/v0.2.5/syntax.apk\n"
                 + "abcdef",
             BrowserUpdateManifest.canonicalPayload(
                 "com.pearemichael.syntax", 7L, "0.2.5",
