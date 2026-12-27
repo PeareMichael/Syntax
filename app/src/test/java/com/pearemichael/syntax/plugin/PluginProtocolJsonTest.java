@@ -72,6 +72,37 @@ public final class PluginProtocolJsonTest {
                 + "\"params\":{\"key\":\"x\",\"value\":" + values + "}}");
     }
 
+
+    @Test public void rejectsOversizedLifecycleEventBeforeTransportWrite() {
+        StringBuilder payload = new StringBuilder(PluginProtocolJson.MAX_MESSAGE_BYTES + 1);
+        for (int i = 0; i <= PluginProtocolJson.MAX_MESSAGE_BYTES; i++) payload.append('x');
+        try {
+            PluginProtocolJson.encodeEvent("lifecycle.start",
+                    Collections.<String,Object>singletonMap("payload", payload.toString()));
+            fail("accepted an event larger than the protocol message ceiling");
+        } catch (IllegalArgumentException expected) {}
+    }
+
+    @Test public void rejectsLifecycleEventsBeyondDepthAndMemberBounds() {
+        Map<String,Object> nested = Collections.<String,Object>singletonMap("leaf", "x");
+        for (int i = 0; i < 17; i++) {
+            nested = Collections.<String,Object>singletonMap("child", nested);
+        }
+        try {
+            PluginProtocolJson.encodeEvent("lifecycle.start",
+                    Collections.<String,Object>singletonMap("nested", nested));
+            fail("accepted an event beyond the nesting ceiling");
+        } catch (IllegalArgumentException expected) {}
+
+        java.util.List<Object> values = new java.util.ArrayList<>();
+        for (int i = 0; i < 257; i++) values.add(i);
+        try {
+            PluginProtocolJson.encodeEvent("lifecycle.start",
+                    Collections.<String,Object>singletonMap("values", values));
+            fail("accepted an event beyond the member ceiling");
+        } catch (IllegalArgumentException expected) {}
+    }
+
     private static void reject(String value) {
         try { PluginProtocolJson.parseRequest(value.getBytes(StandardCharsets.UTF_8)); fail("accepted invalid request"); }
         catch(IllegalArgumentException expected) {}
