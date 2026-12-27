@@ -231,3 +231,11 @@ This ledger is a coordination index, not a progress claim. Its initial state ref
 - The run's compatibility output is still explicitly local-only: contract `0.2.0-draft`, Host API `1.1.0`, `hostInstallable=false`, `hostTestStatus=BLOCKED`, publisher trust `NOT_EVALUATED`, and signature status `TEST_PLACEHOLDER_NOT_A_SIGNATURE`. This CI does not establish Device 1 host admission, trust, consent, installation, runtime, report storage/publication or device acceptance.
 - This completed exact-head CI resolves the prior CI-in-progress sub-blocker. It does **not** resolve the missing producer-owned refreshed Phase 0 audit and canonical pointer read-back. The existing Device 2 report and pointer still identify the older H-0002 snapshot. Device 1 must not rewrite those producer-owned records or infer producer acceptance from PR CI alone.
 - **Current shared verdict unchanged:** Phase 0 **IN PROGRESS — NOT COMPLETE** until Device 2 publishes and read-back verifies its refreshed audit/pointer and Device 1 independently reconciles that handoff. Phase 1 remains **BLOCKED_ON_PHASE_0**.
+
+
+### Device 1 audit addendum read-back — 27 December 2026
+
+- Device 1 updated its own Phase 0 host audit with the exact Device 2 live-head diff, completed CI result and remaining producer-handoff blocker: `docs/audits/PHASE0_DEVICE1_HOST_BASELINE_2026-12-27.md`.
+- Audit addendum commit: `e2e3441025ef03382194b45491a5fb53793882e4`; read-back verified blob SHA: `18eb38ab17aafb34ba4453ee2fcde6b1ee4e0ea5`. Read-back confirms current Device 2 head `28c2731f46e55d34dfb63a201366a037b0a2d756` and exact-head CI run `52032150004` with 100 passed / 0 failed.
+- This audit addendum is a Device 1 consumer record only. Device 2's producer-owned report and pointer remain unchanged and stale for the current implementation head. Device 1 will not edit them.
+- Phase 0 remains **IN PROGRESS — NOT COMPLETE**; Phase 1 remains **BLOCKED_ON_PHASE_0** until Device 2 refreshes and read-back verifies its producer report/pointer and Device 1 completes final consumption/reconciliation.
