@@ -221,6 +221,23 @@ public final class PluginHostAdmissionReviewServiceTest {
         assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
                 journal.get(transaction.id).state);
         assertTrue("Read-only admission review must preserve staged bytes", staged.isIntact());
+
+        // A later explicit consent decision cannot compensate for publisher-key revocation.
+        // Re-recording consent simulates a separate user action; trust remains independently
+        // controlled by the host and the revoked key ID cannot be silently re-enrolled.
+        consents.recordExplicitConsent(descriptor.pluginId, "com.example.publisher",
+                descriptor.version, descriptor.sha256, System.currentTimeMillis() + 1L);
+        assertTrue(trust.revoke("com.example.publisher", "test-key-1"));
+        PluginHostAdmissionReviewService.Result revokedPublisher = service.review(transaction,
+                staged, record, consents, trust, PluginCapabilityCatalog.supportedVersions(),
+                "1.0.0", PluginCapabilityCatalog.VERSION);
+        assertFalse("Publisher trust must be revalidated at every admission review",
+                revokedPublisher.eligibleForExplicitHostDecision);
+        assertTrue("The denial must identify publisher verification failure",
+                revokedPublisher.reason.toLowerCase(java.util.Locale.ROOT).contains("publisher"));
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                journal.get(transaction.id).state);
+        assertTrue("Publisher revocation review must preserve staged bytes", staged.isIntact());
     }
 
     private static void put(ZipOutputStream zip, String name, byte[] bytes) throws Exception {
