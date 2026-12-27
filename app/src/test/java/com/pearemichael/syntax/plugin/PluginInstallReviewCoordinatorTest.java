@@ -42,6 +42,43 @@ public class PluginInstallReviewCoordinatorTest {
         return new PluginInstallReviewCoordinator(new File(root,"transactions"));
     }
 
+    @Test public void startupReviewRecoveryCanRetryAfterStagingEvidenceIsRepaired() throws Exception {
+        File root=temporary.newFolder("startup-review-retry");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        File payload=staged.fileForHostInstaller();
+        byte[] originalPayload=java.nio.file.Files.readAllBytes(payload.toPath());
+        File stageRecord=new File(new File(root,"staged"),staged.stagingId+".record");
+        byte[] originalRecord=java.nio.file.Files.readAllBytes(stageRecord.toPath());
+        java.nio.file.Files.write(stageRecord.toPath(),"corrupt".getBytes(StandardCharsets.US_ASCII));
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+
+        try {
+            coordinator(root).recoverInterruptedReviewStates(store,consents);
+            fail("Corrupt staged evidence must stop startup review recovery");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("record") || expected.getMessage().contains("staged"));
+        }
+        assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
+        assertArrayEquals("Failed recovery must preserve package bytes",originalPayload,
+                java.nio.file.Files.readAllBytes(payload.toPath()));
+
+        java.nio.file.Files.write(stageRecord.toPath(),originalRecord);
+        PluginInstallReviewCoordinator.StartupReviewRecoveryResult retried=
+                coordinator(root).recoverInterruptedReviewStates(store,consents);
+        assertEquals(1,retried.awaitingExplicitConsent);
+        assertEquals(0,retried.awaitingHostDecision);
+        assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,
+                coordinator(root).recoverReview(staged.stagingId,store).state);
+        assertArrayEquals(originalPayload,java.nio.file.Files.readAllBytes(payload.toPath()));
+    }
+
     @Test public void startupRecoveryReconcilesPersistedConsentAndPreservesReviewPackage() throws Exception {
         File root=temporary.newFolder("startup-consent-recovery");
         PluginPackageStagingStore store=staging(root);
