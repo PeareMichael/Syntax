@@ -310,3 +310,52 @@ This ledger is a coordination index, not a progress claim. Its initial state ref
 
 DEVICE_1 begins Phase 1 contract comparison against the exact host source baseline and Device 2 immutable candidate snapshot; DEVICE_2 supplies consumer-side compatibility analysis against its pinned snapshot. Record the proposed compatibility decision and breaking-change matrix, then request explicit owner acceptance before pinning or migrating anything.
 
+
+
+---
+
+### Phase 1 contract comparison — compatibility matrix recorded; owner gate remains closed — 27 December 2026
+
+**Status:** DEVICE_1 comparison complete; DEVICE_2 consumer review pending; owner acceptance pending. No production pin or migration.
+
+#### Authoritative records and exact refs recovered
+
+- Master plan: `docs/SYNTAX_PMS_MASTER_PLAN_AND_SOURCE_OF_TRUTH_2026-12-27.md`, blob `2201116c7d39984f50c73fb5fcf5e6bb1b815098`. Phase 1 requires full descriptor/schema/protocol/capability/package/Diagnostics/fixture/compatibility comparison and explicit owner acceptance before pinning.
+- This canonical ledger was fetched before the update at blob `b4a2ab8e2350d42d8bcc94e6d1238f00ea344c4f`.
+- Device 1 host product baseline: `PeareMichael/Syntax:fix/installer-retained-state-lifecycle`, exact HEAD `0d3045c28aa98aa54447e26b4c11f8924f8a515a`; descriptor blob `7bd84c02b187a9d630e8c868b68c4be8d67f4e85`; capability catalogue blob `801743cb9babc85a8eec833cae999f2653a77db6`; fixture index blob `8f7fb7e18738bba74f39b3228fa608f25aae237c`. Baseline is 0.1.0-draft / Host API 1.0.0.
+- Device 2 immutable candidate: `PeareMichael/Syntax@293baa3555d3292b93427fbc203b01d3415c805f`; reproducible validator pin `d2ad1276fc4633f06011c1a1e254c1870d80bc8d); copied Device 2 snapshot branch `contract/0.2.0-draft-snapshot` at `1f9d3233befd44851fcf4e8e934891b8f6a022ea`. Core descriptor/schema/catalogue/fixture/report/package blobs were checked and match the documented immutable candidate. Candidate is 0.2.0-draft / Host API 1.1.0, not production accepted.
+- Device 2 PR #4 live head has advanced to `116978af8577b0129f247fb04e1233375f2bcdfa`, 14 commits after the prior producer-audit source/test head `d311a63c00bb05becb95c8e1840782062a407136`. The diff is SDK/types/tests and progress/start documentation, not contract files. No push or pull-request workflow run was returned for this latest head at review time. This does not move the separate immutable candidate snapshot.
+- Device 1 PR #20 remains OPEN/DRAFT/UNMERGED at `7edd3331473f76f55c4aa02b848b81b4951a19e8`; it is a proposal, not acceptance.
+
+#### Executed candidate reference validation
+
+- Device 1 run [51708715008](https://github.com/PeareMichael/Syntax/actions/runs/51708715008), job `schema-and-fixtures` ID `159847388764`: completed SUCCESS. Logs show checkout of candidate validator pin `d2ad1276fc4633f06011c1a1e254c1870d80bc8d`, 82 Python checks, independent Ajv validation and 44 deterministic hostile ZIP vectors.
+- Device 2 copied-snapshot run [51709366395](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/51709366395), job `contract-conformance` ID `159850199233`: completed SUCCESS. Logs show copied snapshot `1f9d3233befd44851fcf4e8e934891b8f6a022ea`, pinned candidate `293baa3555d3292b93427fbc203b01d3415c805f`, 82 checks and 44 hostile ZIP vectors.
+- These are reference/schema/semantic/structural-corpus checks only. Logs disclaim production extraction, signature trust, production broker, plugin execution and Android runtime.
+
+#### Findings recorded in the compatibility matrix
+
+- New default-deny `diagnostics.report.present@1` capability and closed request/result; host-generated native report; no report data returned to plugin; foreground/user-initiated, one request per launch and dispatch-time revocation requirements.
+- Protocol major remains `syntax.plugin/1`; candidate adds the Diagnostics method and lifecycle capability ID. Old 0.1.0 hosts do not know the method and must reject it. No forward/backward compatibility is assumed.
+- Manifest schema remains v1 but `files.maxItems` tightens 200 → 61.
+- Package format remains `syntax-plugin-zip/1`, but candidate tightens payload count 200 → 61, total expanded bytes 50 MiB → 25 MiB, total ZIP entries to 64, forbids explicit directory entries and forbids data descriptors. Publisher schema is byte-identical; this does not establish publisher trust.
+- Candidate fixture index grows positive fixtures 6 → 10 and hostile archive cases 42 → 44, but negative-schema fixtures drop 4 → 3 and negative-semantic fixtures drop 11 → 3. Nine previously indexed negative fixtures are omitted and require restoration or an explicit equivalent indexed-test disposition.
+- Host source mismatch: manifest validator still permits 200 payload files; strict ZIP inspector uses 205 entries / 50 MiB expanded and accepts valid data descriptors; candidate requires 64 / 25 MiB and rejects data descriptors. Host package descriptor permits 50 MiB while inspector caps archives at 25 MiB. Host package prose permits safe directory entries while inspector rejects them.
+- Host `PluginRecord` and `PluginPackageDescriptor` require `packageName`, which is not a manifest field; `manifest.id` is bound to `PluginRecord.id`, but explicit handling of this extra host field remains undefined.
+- Runtime remains proposed/unverified; production admission, publisher trust, atomic installer/rollback, enforced broker/runtime, host Diagnostics rendering/report storage and device acceptance remain open.
+
+#### Device 1 recommendation (not approval)
+
+Do **not** promote or pin the current 0.2.0 snapshot as production yet. Keep the 0.1.0 host baseline unchanged while Device 2 reviews the matrix and restores/replaces the nine omitted negative fixtures, and Device 1 resolves source mapping and aligns parser/resource ceilings and data-descriptor handling. Then both devices must run exact-pin cross-consumer and compatibility tests and complete threat/privacy/trust/limit reviews. Return the revised immutable pins for explicit owner acceptance before any production pin or migration.
+
+- Full matrix: `docs/contract-reconciliation/PHASE1_PRODUCTION_CONTRACT_COMPATIBILITY_MATRIX_2026-12-27.md`
+- Matrix commit: `4c680bb66b497541f79a1411904512464ae5b03e`
+- Matrix blob, read-back verified: `dbab522a9b31a2efb00c2886faa3977df2beabd0`
+- Device 2 consumer review: PENDING.
+- Explicit owner acceptance: PENDING.
+- Production contract pin/migration: NOT PERFORMED.
+- Phase 1 status: **REVIEW RECORDED — NOT ACCEPTED / NOT PINNED**. No production code, contract source, schema, fixture, dependency, workflow, PR state, signing, trust, APK, release or deployment changed.
+
+#### Next owned action
+
+DEVICE_2 independently reviews the exact matrix and returns a compatibility disposition against its immutable 0.2.0 snapshot. DEVICE_1 then reconciles the response and presents the final owner acceptance decision. Do not pin or migrate until explicit owner acceptance.
