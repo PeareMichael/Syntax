@@ -227,12 +227,13 @@ public final class PluginPackageStagingStore {
         }
         synchronized (LOCK) {
             ensurePrivateDirectory();
-            return withCrossProcessLock(() -> {
-                File payload = new File(directory, stagingId);
-                File record = journalFile(stagingId);
-                return Files.exists(payload.toPath(), LinkOption.NOFOLLOW_LINKS)
-                        || Files.exists(record.toPath(), LinkOption.NOFOLLOW_LINKS);
-            });
+            File payload = new File(directory, stagingId);
+            File record = journalFile(stagingId);
+            // This is a display-only snapshot. The destructive cleanup path revalidates every
+            // entry under the cross-process lock before acting, so a race here can only show
+            // a stale queue row, never authorize deletion.
+            return Files.exists(payload.toPath(), LinkOption.NOFOLLOW_LINKS)
+                    || Files.exists(record.toPath(), LinkOption.NOFOLLOW_LINKS);
         }
     }
 
