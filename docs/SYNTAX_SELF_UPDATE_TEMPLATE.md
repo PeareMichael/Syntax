@@ -1,0 +1,86 @@
+# SYNTAX Self-Update Template
+
+**Status:** DRAFT — source contract audited; no candidate build, signed artifact, published release or physical-device update has been accepted.
+**Baseline:** SYNTAX 0.2.4 installed on the owner's physical device (owner-reported).
+**Current preparation candidate:** 0.2.5 / versionCode 7 / tag `v0.2.5`.
+**Owner:** Device 1 — `PeareMichael/Syntax`.
+
+## 1. Purpose and separation
+
+This template standardises how future SYNTAX Android app updates are prepared so the updater already present in SYNTAX can discover them. It does not rebuild the existing updater or Plugin Management System. App updates are separate from plugin package installation.
+
+The installed 0.2.4 version is the starting baseline, not the next update candidate. A candidate must have a strictly higher Android versionCode than the installed version.
+
+## 2. Contract read from the installed updater source
+
+The updater currently:
+- Requests `https://api.github.com/repos/PeareMichael/Syntax/releases/latest`.
+- Requires a release asset named exactly `syntax-update.json`.
+- Verifies the manifest using the RSA public key pinned in the Android app resource `browser_update_public_key`.
+- Accepts only the documented manifest fields: `packageName`, `versionCode`, `versionName`, `apkUrl`, `sha256`, `signature`.
+- Requires package `com.pearemichael.syntax`, a strictly newer versionCode, a valid versionName, a 64-character SHA-256 digest and an APK URL under the official repository's GitHub release-download path.
+- Verifies the RSA-SHA256 signature over the UTF-8 canonical payload: packageName, versionCode, versionName, apkUrl and lowercase sha256, separated by single newlines with no trailing newline.
+- Downloads and checks the APK digest, package/version metadata and installed Android signer compatibility before presenting Android's user-confirmed package installer.
+- Does not silently install updates.
+
+The release must contain both assets:
+- `syntax-update.json`
+- The exact APK filename referenced by the manifest's `apkUrl` (for the current candidate: `syntax-0.2.5.apk`).
+
+## 3. Per-release inputs
+
+For every future update, record and cross-check these values before building:
+
+| Input | Current candidate |
+|---|---|
+| Application ID | `com.pearemichael.syntax` |
+| Installed baseline | `0.2.4 / versionCode 6` |
+| Candidate version | `0.2.5 / versionCode 7` |
+| Release tag | `v0.2.5` |
+| APK asset | `syntax-0.2.5.apk` |
+| Manifest asset | `syntax-update.json` |
+| Discovery endpoint | GitHub latest release API for PeareMichael/Syntax |
+| Android signer | Existing approved SYNTAX certificate only |
+| Manifest publisher key | Existing app-pinned key only |
+
+Never reuse a versionCode, publish a candidate that is not newer than the installed baseline, or change the Android signer or updater publisher trust anchor as part of routine release preparation.
+
+## 4. Repeatable preparation checklist
+
+1. Read the installed updater contract and this template at the exact source commit being prepared.
+2. Choose a new versionName, strictly increasing versionCode, release tag and matching APK filename.
+3. Update Android version metadata and workflow metadata from the same release inputs; check there are no stale version strings.
+4. Run source-level and non-signing validation first: package ID, version consistency, manifest schema/canonical payload, asset naming, workflow pinning, release URL and expected artifact pairing.
+5. Review the complete diff and exact branch/commit. Do not change the default branch.
+6. Obtain separate explicit approval before any APK build or signing workflow. Confirm the existing authorized signing secrets are provisioned without revealing them.
+7. On the approved run, verify the existing Android certificate fingerprint, APK package/version, alignment, APK SHA-256 and signed update manifest against the already-pinned public key. Do not generate or rotate keys.
+8. Inspect the exact workflow run and artifact. A CI artifact is not a published GitHub Release and is not discoverable by the app.
+9. Obtain separate explicit approval before publishing a GitHub Release. Publish the APK and `syntax-update.json` together under the exact tag and filenames.
+10. Verify the release appears as the latest release and exposes both expected assets at the URLs signed into the manifest.
+11. Obtain the user's physical-device update acceptance. Verify discovery, download, signature/digest checks, Android install prompt, installed version and continuity of app data, settings, browser and plugins.
+12. Record exact source commit, workflow run, artifact hashes, release URL, test evidence, owner-reported device outcome and any limitations.
+
+## 5. Required fail-closed checks
+
+- Wrong application ID, reused/lower versionCode, invalid versionName or inconsistent version metadata.
+- Missing or duplicate manifest/APK assets; mismatched release tag, filename or manifest URL.
+- Missing or invalid updater signing secret; derived public key differs from the existing app-pinned key.
+- Invalid manifest signature, unknown manifest fields or malformed canonical payload.
+- APK digest mismatch, oversized/corrupt APK, wrong package/version or Android signer mismatch.
+- Non-HTTPS, non-official or unexpected release asset URLs.
+- Cancelled/failed Android installation must leave the installed version and user data intact.
+
+## 6. Current candidate state — 27 December 2026
+
+- Preparation branch: `device-1/syntax-0.2.5-updater-preparation-2026-12-27`.
+- Candidate source commit at initial template preparation: `6f5c17ac877c61458fbcda1d03c2aee63fe0c2c7`.
+- The branch prepares versionCode 7 / versionName 0.2.5 and a manual signed validation workflow.
+- The workflow is not automatic release publication. It creates a one-day CI artifact only.
+- No workflow_dispatch run exists for the recorded candidate commit at the time of this audit.
+- The Actions secret values cannot be inspected through repository access; the existing private key's presence and match are not yet proven by a run.
+- No 0.2.5 APK build, signed artifact, GitHub Release, updater discovery or physical-device update is evidenced.
+- The template remains DRAFT until the complete owner-device flow in section 4 succeeds.
+
+## 7. Approval boundaries
+
+No build/signing, release publication, merge, deployment, key change or physical installation is authorised by this template. Obtain separate explicit approval for each protected action. Never put private key material in source, logs, ChatGPT, issues or workflow inputs.
