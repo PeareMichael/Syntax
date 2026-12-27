@@ -136,6 +136,45 @@ public class PluginPackageStagingStoreTest {
         assertTrue(store.delete(staged));
     }
 
+    @Test public void readOnlyRecoveryArtifactCheckTracksPayloadAndRecordWithoutDeletingThem() throws Exception {
+        File root=temporary.newFolder("read-only-recovery-artifacts");
+        PluginPackageStagingStore store=new PluginPackageStagingStore(root);
+        byte[] bytes="read-only-recovery-check".getBytes(StandardCharsets.UTF_8);
+        File source=temporary.newFile("read-only-recovery-source.zip");
+        try(FileOutputStream out=new FileOutputStream(source)){out.write(bytes);}
+        PluginPackageStagingStore.StagedPackage staged=store.stage(source,descriptor(bytes));
+        File payload=staged.fileForHostInstaller();
+        File record=new File(root,staged.stagingId+".record");
+
+        assertTrue(store.hasStagingArtifacts(staged.stagingId));
+        assertTrue(payload.isFile());
+        assertTrue(record.isFile());
+        assertTrue(store.delete(staged));
+        assertFalse(store.hasStagingArtifacts(staged.stagingId));
+    }
+
+    @Test public void readOnlyRecoveryArtifactCheckCountsSymlinkWithoutFollowingIt() throws Exception {
+        File root=temporary.newFolder("read-only-linked-recovery-artifact");
+        PluginPackageStagingStore store=new PluginPackageStagingStore(root);
+        byte[] bytes="read-only-link-check".getBytes(StandardCharsets.UTF_8);
+        File source=temporary.newFile("read-only-link-source.zip");
+        try(FileOutputStream out=new FileOutputStream(source)){out.write(bytes);}
+        PluginPackageStagingStore.StagedPackage staged=store.stage(source,descriptor(bytes));
+        File payload=staged.fileForHostInstaller();
+        assertTrue(payload.delete());
+        assertTrue(new File(root,staged.stagingId+".record").delete());
+        File target=new File(root,"nonexistent-target");
+        try {
+            Files.createSymbolicLink(payload.toPath(),target.toPath());
+        } catch(UnsupportedOperationException|IOException|SecurityException unavailable) {
+            org.junit.Assume.assumeNoException("Symbolic links unavailable in this test environment",unavailable);
+        }
+
+        assertTrue(store.hasStagingArtifacts(staged.stagingId));
+        assertTrue(Files.isSymbolicLink(payload.toPath()));
+        assertFalse(target.exists());
+    }
+
     @Test public void stagingTempRecoveryFailsClosedBeforeScanningOversizedDirectory() throws Exception {
         byte[] bytes = "bounded-staging-recovery".getBytes(StandardCharsets.UTF_8);
         File source = temporary.newFile("bounded-recovery-source.zip");
