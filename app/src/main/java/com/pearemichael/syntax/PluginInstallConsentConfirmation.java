@@ -57,12 +57,30 @@ public final class PluginInstallConsentConfirmation {
                             callback.onConsentFailed("Staged package changed after preflight");
                             return;
                         }
+                    } catch (IOException failure) {
+                        callback.onConsentFailed("Staged package integrity could not be rechecked");
+                        return;
+                    }
+                    try {
                         consentStore.recordExplicitConsent(descriptor.pluginId, publisherId,
                                 descriptor.version, descriptor.sha256, System.currentTimeMillis());
-                        callback.onConsentRecorded();
                     } catch (IOException | IllegalArgumentException failure) {
-                        callback.onConsentFailed("Consent could not be safely persisted");
+                        boolean consentRemovalVerified = false;
+                        try {
+                            consentStore.revoke(descriptor.pluginId, publisherId,
+                                    descriptor.version, descriptor.sha256);
+                            consentRemovalVerified = !consentStore.hasConsent(descriptor.pluginId,
+                                    publisherId, descriptor.version, descriptor.sha256);
+                        } catch (IOException | IllegalArgumentException ignored) {
+                            // Report uncertainty rather than claiming an ambiguous write was undone.
+                        }
+                        String recovery = consentRemovalVerified
+                                ? " The exact consent record is confirmed absent."
+                                : " WARNING: exact consent removal could not be verified; consent may remain stored.";
+                        callback.onConsentFailed("Consent persistence failed." + recovery);
+                        return;
                     }
+                    callback.onConsentRecorded();
                 }).show();
     }
 }
