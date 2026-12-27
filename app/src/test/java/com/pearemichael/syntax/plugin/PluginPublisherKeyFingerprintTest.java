@@ -16,7 +16,7 @@ public final class PluginPublisherKeyFingerprintTest {
         assertEquals(first, second);
         assertTrue(first.startsWith("SHA-256:"));
         assertEquals("SHA-256:".length() + 64, first.length());
-        assertEquals(first.toLowerCase(java.util.Locale.ROOT), first);
+        assertTrue(first.substring("SHA-256:".length()).matches("[0-9a-f]{64}"));
     }
 
     @Test public void differentPublisherKeysHaveDifferentFingerprints() throws Exception {
