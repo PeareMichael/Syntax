@@ -134,6 +134,18 @@ public final class PluginHostOperationBroker {
             String method, Map<String, Object> rawParams) {
         if (session == null) return error(requestId, "SESSION_CLOSED",
                 "The plugin session is closed.");
+        synchronized (sessions) {
+            // A closed session takes precedence over request validation and is reaped
+            // even when the caller submits a malformed follow-up request.
+            if (session.isClosed()) {
+                SessionState closedState = sessions.get(session);
+                if (closedState != null) {
+                    closedState.closed = true;
+                    if (closedState.inFlight == 0) sessions.remove(session);
+                }
+                return error(requestId, "SESSION_CLOSED", "The plugin session is closed.");
+            }
+        }
         if (requestId == null || !requestId.matches("[A-Za-z0-9._-]{1,64}")) {
             return error(requestId, "INVALID_MESSAGE", "The request identifier is invalid.");
         }
