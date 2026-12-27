@@ -238,3 +238,31 @@ The runtime security review on the earlier v0.1 branch explicitly says no produc
 - Phase 1: **BLOCKED_ON_PHASE_0**. Host/plugin contract mismatch remains unresolved and requires Phase 1 comparison plus explicit owner acceptance.
 - No merge, source integration, APK build/signing, emulator/device test, trust-root change, publisher enrolment, release, deployment or publication was performed.
 
+
+
+## Addendum — Device 2 exact-head recheck and current Phase 0 disposition (27 December 2026)
+
+This addendum supersedes only the older Device 2 live-head/CI observation above. It does not alter the original H-0002 acceptance or Device 1's host source findings.
+
+### Current Device 2 refs and producer read-back
+
+- Device 2 canonical milestone branch remains `d73642f7176f74fdd2bd74c4462ca52eac712f8e`; it is still one pointer-only commit beyond the H-0002 report commit `66ad7d3e3eb4505931d78e6a980c7503eac5cea9`.
+- Canonical producer report remains `docs/audits/PHASE0_DEVICE2_PLUGIN_FOUNDATION_BASELINE_2026-12-27.md`, blob `df005127efe66895ffc8451bd162c1b46dc2d22e). It does not identify current PR #4 head `28c2731f46e55d34dfb63a201366a037b0a2d756`.
+- Canonical producer pointer remains `docs/handoffs/SYNTAX_MASTER_PLAN_DEVICE_2_WORKING_POINTER_2026-12-27.md`, blob `b00b32fdf883b97e177507cfc027cbde29c05805`; it still points to the original H-0002 report and prior implementation SHA/CI. No refreshed producer read-back exists yet.
+- PR #4 remains OPEN/DRAFT/UNMERGED. Its live implementation branch and PR head are both `28c2731f46e55d34dfb63a201366a037b0a2d756`; PR contains 120 commits and 35 changed files.
+- Compared with the previously observed `fcda9c0206044c8d2023ed89d2c6b863c4237788`, current head is 20 commits ahead. The intervening comparison includes SDK source and tests, contract reconciliation documentation, host handoff/start/progress documents and the foundation audit. SDK source changes harden UTC timestamp validation, redact untrusted host error messages, contain hostile response/panel objects, protect transport lifecycle cleanup and safely handle request-ID factory exceptions. Corresponding SDK regression tests were added. This is an independently inspected source/test diff, not inferred from the PR narrative.
+
+### Exact-head CI now verified
+
+- Exact-head Actions run [`52032150004`](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/52032150004), event `push`, completed SUCCESS on `28c2731f46e55d34dfb63a201366a037b0a2d756`.
+- Job `contract-conformance`, ID `160880948193`, completed SUCCESS. Its log reports **100 tests passed, 0 failed**; Python contract/semantic validation passed 82 checks; Diagnostics report schema/privacy validation passed 2 valid, 4 structural-negative and 5 semantic-negative fixtures; independent Ajv checks passed; hostile ZIP structural probe/corpus, deferred package/streaming cases, universal generator/package smoke and deterministic package reproduction passed.
+- The exact run's generated compatibility output still labels the package local-only: contract `0.2.0-draft`, Host API `1.1.0`, `hostInstallable=false`, `hostTestStatus=BLOCKED`, publisher trust `NOT_EVALUATED`, and signature `TEST_PLACEHOLDER_NOT_A_SIGNATURE`. No Device 1 host admission, trust, consent, installation, runtime, report storage/publication or physical-device acceptance is established.
+- CI completion resolves the exact-head test-evidence sub-blocker. It does not replace the producer-owned refreshed audit and pointer.
+
+### Updated Phase 0 verdict
+
+- Device 1 host baseline audit and host gap matrix remain **COMPLETE AS A BASELINE AUDIT**; no host implementation gap listed above is closed by Device 2 plugin-side CI.
+- H-0002 remains **ACCEPTED only for its original submitted report snapshot**.
+- Shared Phase 0 remains **IN PROGRESS — NOT COMPLETE** because Device 2 has not published/read-back verified a refreshed producer report and canonical pointer identifying current implementation head `28c2731f46e55d34dfb63a201366a037b0a2d756` and exact-head run `52032150004`; Device 1 must then independently consume and reconcile that refreshed handoff.
+- Phase 1 remains **BLOCKED_ON_PHASE_0**. The contract mismatch remains Device 1 `0.1.0-draft` / Host API `1.0.0` versus Device 2 `0.2.0-draft` / Host API `1.1.0`; neither is promoted or accepted.
+- No merge, cherry-pick, source integration, APK build/signing, installation, trust-root change, publisher enrolment, production contract migration, release, deployment or publication was performed.
