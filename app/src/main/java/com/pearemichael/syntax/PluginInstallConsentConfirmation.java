@@ -64,14 +64,14 @@ public final class PluginInstallConsentConfirmation {
                     try {
                         consentStore.recordExplicitConsent(descriptor.pluginId, publisherId,
                                 descriptor.version, descriptor.sha256, System.currentTimeMillis());
-                    } catch (IOException | IllegalArgumentException failure) {
+                    } catch (IOException | RuntimeException failure) {
                         boolean consentRemovalVerified = false;
                         try {
                             consentStore.revoke(descriptor.pluginId, publisherId,
                                     descriptor.version, descriptor.sha256);
                             consentRemovalVerified = !consentStore.hasConsent(descriptor.pluginId,
                                     publisherId, descriptor.version, descriptor.sha256);
-                        } catch (IOException | IllegalArgumentException ignored) {
+                        } catch (IOException | RuntimeException ignored) {
                             // Report uncertainty rather than claiming an ambiguous write was undone.
                         }
                         String recovery = consentRemovalVerified
