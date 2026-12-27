@@ -194,7 +194,14 @@ public final class PluginInstallReviewCoordinator {
         if (stagingStore == null) throw new IllegalArgumentException("staging store required");
         int completed = 0;
         int removed = 0;
-        for (PluginInstallTransactionJournal.Transaction tx : journal.listTransactions()) {
+        List<PluginInstallTransactionJournal.Transaction> transactions = journal.listTransactions();
+        java.util.Set<String> stagingIds = new java.util.HashSet<>();
+        for (PluginInstallTransactionJournal.Transaction tx : transactions) {
+            if (!stagingIds.add(tx.binding.stagingId)) {
+                throw new IOException("Multiple transactions reference one staged package; rollback cleanup is ambiguous");
+            }
+        }
+        for (PluginInstallTransactionJournal.Transaction tx : transactions) {
             if (tx.state != PluginInstallTransactionJournal.State.ROLLBACK_PENDING
                     && tx.state != PluginInstallTransactionJournal.State.ROLLED_BACK) continue;
             PluginInstallTransactionJournal.Transaction durable = tx;
