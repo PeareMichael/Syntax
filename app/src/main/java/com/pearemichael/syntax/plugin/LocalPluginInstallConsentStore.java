@@ -6,6 +6,11 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.FileOutputStream;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.file.StandardOpenOption;
+import java.util.UUID;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -22,6 +27,7 @@ import java.util.List;
 public final class LocalPluginInstallConsentStore {
     private static final Object LOCK = new Object();
     private static final String FILE_NAME = "syntax_plugin_install_consents.json";
+    private static final String LOCK_NAME = ".syntax-plugin-consent.lock";
     private static final int MAX_FILE_BYTES = 256 * 1024;
     private static final int MAX_RECORDS = 512;
     private final File dataFile;
@@ -36,11 +42,14 @@ public final class LocalPluginInstallConsentStore {
             String sha256, long decidedAt) throws IOException {
         validate(pluginId, publisherId, version, sha256, decidedAt);
         synchronized (LOCK) {
-            List<Consent> all = readAll();
-            all.removeIf(item -> item.matches(pluginId, publisherId, version, sha256));
-            if (all.size() >= MAX_RECORDS) throw new IOException("Install consent record limit reached");
-            all.add(new Consent(pluginId, publisherId, version, sha256, decidedAt));
-            writeAll(all);
+            withFileLock(() -> {
+                List<Consent> all = readAll();
+                all.removeIf(item -> item.matches(pluginId, publisherId, version, sha256));
+                if (all.size() >= MAX_RECORDS) throw new IOException("Install consent record limit reached");
+                all.add(new Consent(pluginId, publisherId, version, sha256, decidedAt));
+                writeAll(all);
+                return null;
+            });
         }
     }
 
@@ -49,10 +58,12 @@ public final class LocalPluginInstallConsentStore {
             throws IOException {
         validate(pluginId, publisherId, version, sha256, 1L);
         synchronized (LOCK) {
-            for (Consent item : readAll()) {
-                if (item.matches(pluginId, publisherId, version, sha256)) return true;
-            }
-            return false;
+            return withFileLock(() -> {
+                for (Consent item : readAll()) {
+                    if (item.matches(pluginId, publisherId, version, sha256)) return true;
+                }
+                return false;
+            });
         }
     }
 
@@ -60,10 +71,12 @@ public final class LocalPluginInstallConsentStore {
             throws IOException {
         validate(pluginId, publisherId, version, sha256, 1L);
         synchronized (LOCK) {
-            List<Consent> all = readAll();
-            boolean removed = all.removeIf(item -> item.matches(pluginId, publisherId, version, sha256));
-            if (removed) writeAll(all);
-            return removed;
+            return withFileLock(() -> {
+                List<Consent> all = readAll();
+                boolean removed = all.removeIf(item -> item.matches(pluginId, publisherId, version, sha256));
+                if (removed) writeAll(all);
+                return removed;
+            });
         }
     }
 
@@ -119,25 +132,71 @@ public final class LocalPluginInstallConsentStore {
         byte[] bytes = array.toString().getBytes(StandardCharsets.UTF_8);
         if (bytes.length > MAX_FILE_BYTES) throw new IOException("Install consent store size limit");
         File parent = dataFile.getParentFile();
-        if (parent == null || (!parent.exists() && !parent.mkdirs() && !parent.isDirectory())) {
-            throw new IOException("Cannot create install consent directory");
-        }
-        if (Files.isSymbolicLink(parent.toPath())
-                || !Files.isDirectory(parent.toPath(), LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Install consent directory invalid");
-        }
-        File temporary = new File(parent, FILE_NAME + ".tmp");
+        ensurePrivateDirectory(parent);
+        File temporary = File.createTempFile(FILE_NAME + "-", ".tmp", parent);
         try {
-            Files.write(temporary.toPath(), bytes);
+            if (!setOwnerOnly(temporary, false)) throw new IOException("Cannot restrict consent temp permissions");
+            try (FileOutputStream output = new FileOutputStream(temporary, false)) {
+                output.write(bytes);
+                output.flush();
+                output.getFD().sync();
+            }
             try {
                 Files.move(temporary.toPath(), dataFile.toPath(),
                         StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
                 throw new IOException("Atomic install consent persistence unavailable", unsupported);
             }
+            if (!setOwnerOnly(dataFile, false)) throw new IOException("Cannot restrict consent file permissions");
         } finally {
             Files.deleteIfExists(temporary.toPath());
         }
+    }
+
+    private interface IoOperation<T> { T run() throws IOException; }
+
+    private <T> T withFileLock(IoOperation<T> operation) throws IOException {
+        File parent = dataFile.getParentFile();
+        ensurePrivateDirectory(parent);
+        File lockFile = new File(parent, LOCK_NAME);
+        if (Files.isSymbolicLink(lockFile.toPath())) throw new IOException("Consent lock is a link");
+        try (FileChannel channel = FileChannel.open(lockFile.toPath(),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+            if (!setOwnerOnly(lockFile, false)) throw new IOException("Cannot restrict consent lock permissions");
+            try (FileLock ignored = channel.lock()) {
+                File[] files = parent.listFiles();
+                if (files == null) throw new IOException("Cannot enumerate consent directory");
+                for (File candidate : files) {
+                    if (candidate.getName().startsWith(FILE_NAME + "-")
+                            && candidate.getName().endsWith(".tmp")) {
+                        if (Files.isSymbolicLink(candidate.toPath())
+                                || !Files.isRegularFile(candidate.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                            throw new IOException("Consent recovery entry has invalid type");
+                        }
+                        Files.deleteIfExists(candidate.toPath());
+                    }
+                }
+                return operation.run();
+            }
+        }
+    }
+
+    private static void ensurePrivateDirectory(File directory) throws IOException {
+        if (directory == null) throw new IOException("Consent directory unavailable");
+        if (Files.isSymbolicLink(directory.toPath())) throw new IOException("Consent directory is a link");
+        if (!directory.exists() && !directory.mkdirs() && !directory.isDirectory()) {
+            throw new IOException("Cannot create consent directory");
+        }
+        if (!Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS)
+                || !setOwnerOnly(directory, true)) throw new IOException("Consent directory invalid");
+        if (!directory.getAbsoluteFile().toPath().normalize().equals(
+                directory.getCanonicalFile().toPath())) throw new IOException("Consent path is not canonical");
+    }
+
+    private static boolean setOwnerOnly(File file, boolean directory) {
+        return file.setReadable(false, false) && file.setWritable(false, false)
+                && file.setExecutable(false, false) && file.setReadable(true, true)
+                && file.setWritable(true, true) && (!directory || file.setExecutable(true, true));
     }
 
     private static void validate(String id, String publisher, String version, String digest, long time) {
