@@ -170,6 +170,17 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         port.postMessage(Message.createStringMessage(PluginProtocolJson.encodeEvent(event,params)));
     }
 
+    /** Read-only runtime support probe; it never creates a sandbox or evaluates plugin code. */
+    public static boolean isRuntimeSupported() {
+        return JavaScriptSandbox.isSupported();
+    }
+
+    /** True only while the isolated runtime has completed startup and remains open. */
+    public static boolean isRuntimeActive() {
+        AndroidXPluginRuntime current=activeRuntime;
+        return current!=null && !current.closed;
+    }
+
     /** Stop is fail-closed: notify, revoke the session immediately, then terminate the process. */
     /** PMS lifecycle hook: immediately revoke the matching active plugin session. */
     public static void stopPlugin(String pluginId,String reason) {
