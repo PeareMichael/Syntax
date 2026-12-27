@@ -495,4 +495,26 @@ public class PluginZipInventoryPreflightTest {
                 StandardCharsets.UTF_8));
     }
 
+    @Test public void publisherTrustStoreRejectsOversizedPersistedFile() throws Exception {
+        File trustDirectory = temporary.newFolder("oversized-trust-store");
+        File trustFile = new File(trustDirectory, "syntax_publisher_trust.json");
+        try (FileOutputStream out = new FileOutputStream(trustFile)) {
+            byte[] block = new byte[8192];
+            int remaining = 256 * 1024 + 1;
+            while (remaining > 0) {
+                int count = Math.min(remaining, block.length);
+                out.write(block, 0, count);
+                remaining -= count;
+            }
+        }
+        LocalPluginPublisherTrustStore store = new LocalPluginPublisherTrustStore(trustDirectory);
+        boolean rejected = false;
+        try {
+            store.findTrustedKey("com.example.publisher", "key-1");
+        } catch (java.io.IOException expected) {
+            rejected = true;
+        }
+        assertTrue("Oversized trust data must be rejected", rejected);
+    }
+
 }
