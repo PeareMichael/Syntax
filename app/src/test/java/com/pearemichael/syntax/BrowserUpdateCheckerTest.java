@@ -96,34 +96,34 @@ public class BrowserUpdateCheckerTest {
 
     @Test
     public void manifestAndApkAssetsRejectAuthorityAndSuffixConfusion() throws Exception {
-        String manifestPrefix = "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax-update.json";
-        String apkPrefix = "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax.apk";
+        String[] invalidManifestUrls = {
+            "https://user@github.com/PeareMichael/Syntax/releases/download/v1/syntax-update.json",
+            "https://github.com.evil.example/PeareMichael/Syntax/releases/download/v1/syntax-update.json",
+            "https://github.com./PeareMichael/Syntax/releases/download/v1/syntax-update.json",
+            "https://github.com:444/PeareMichael/Syntax/releases/download/v1/syntax-update.json",
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax-update.json?download=1",
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax-update.json#fragment",
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/%2e%2e/syntax-update.json"
+        };
+        String[] invalidApkUrls = {
+            "https://user@github.com/PeareMichael/Syntax/releases/download/v1/syntax.apk",
+            "https://github.com.evil.example/PeareMichael/Syntax/releases/download/v1/syntax.apk",
+            "https://github.com./PeareMichael/Syntax/releases/download/v1/syntax.apk",
+            "https://github.com:444/PeareMichael/Syntax/releases/download/v1/syntax.apk",
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax.apk?download=1",
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax.apk#fragment",
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/%2e%2e/syntax.apk"
+        };
 
-        for (String suffix : new String[] {
-                "?download=1", "#fragment", ":444", "@evil.example",
-                ".evil.example", "%2e%2e/syntax-update.json"
-        }) {
-            String manifestUrl = suffix.startsWith("@")
-                    ? "https://github.com" + suffix + "/PeareMichael/Syntax/releases/download/v1/syntax-update.json"
-                    : suffix.startsWith(".")
-                        ? "https://github.com" + suffix + "/PeareMichael/Syntax/releases/download/v1/syntax-update.json"
-                        : suffix.equals("%2e%2e/syntax-update.json")
-                            ? "https://github.com/PeareMichael/Syntax/releases/download/v1/" + suffix
-                            : manifestPrefix + suffix;
-            assertThrows("Manifest URL must reject " + suffix,
+        for (String url : invalidManifestUrls) {
+            assertThrows("Manifest URL must reject " + url,
                     java.security.GeneralSecurityException.class,
-                    () -> BrowserUpdateChecker.validateManifestAssetUrl(manifestUrl));
-
-            String apkUrl = suffix.startsWith("@")
-                    ? "https://github.com" + suffix + "/PeareMichael/Syntax/releases/download/v1/syntax.apk"
-                    : suffix.startsWith(".")
-                        ? "https://github.com" + suffix + "/PeareMichael/Syntax/releases/download/v1/syntax.apk"
-                        : suffix.equals("%2e%2e/syntax-update.json")
-                            ? "https://github.com/PeareMichael/Syntax/releases/download/v1/" + suffix
-                            : apkPrefix + suffix;
-            assertThrows("APK URL must reject " + suffix,
+                    () -> BrowserUpdateChecker.validateManifestAssetUrl(url));
+        }
+        for (String url : invalidApkUrls) {
+            assertThrows("APK URL must reject " + url,
                     java.security.GeneralSecurityException.class,
-                    () -> BrowserUpdateManifest.validateReleaseUrl(apkUrl));
+                    () -> BrowserUpdateManifest.validateReleaseUrl(url));
         }
 
         BrowserUpdateChecker.validateManifestAssetUrl(
