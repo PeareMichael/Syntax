@@ -90,3 +90,12 @@ Focused JVM tests cover valid inventory, digest mismatch, undeclared/missing fil
 - The confirmation stores consent only. It does not create/update a PluginRecord, admit, install, enable, grant capabilities, activate or execute the package. The existing metadata record must already exist and match the selected package's plugin ID, package name and version.
 - Remaining: verify Java NIO file locks/no-follow behaviour on supported Android versions/filesystems; consider parent-directory fsync for power-loss durability; replace the empty capability map with the authoritative host catalogue; implement a durable install transaction journal, admission, installation and rollback. A journalled staged package can persist across process restart but remains inert until a future separately approved installation transaction.
 - The corrected unit tests and latest Android-source compilation are pending CI on the new commit. No APK assembly or emulator is part of that validation.
+
+
+### Follow-up corrections and validation state
+
+- The first CI run on the revised staging tests exposed the two assertion defects recorded above. The corrected assertions now ignore the persistent lock file and safely handle a directory that does not exist.
+- Review of the new journal code caught and corrected an escaped-newline serialization issue before treating journal recovery as valid. The writer now stores actual line separators; the bounded parser requires the exact four-field, newline-terminated format.
+- The host package-review action is wired into the existing Plugin Management Activity for an existing metadata record. It uses Android's document picker, bounded private copying, durable staging, staged-byte integrity validation, strict manifest/ZIP preflight, active publisher-key verification, and then the explicit consent dialog.
+- The package-review path uses an empty host capability catalogue for now. That is a deliberate fail-closed limitation, not a grant: packages requesting any capability will not pass until the authoritative catalogue is integrated.
+- CI on the exact final head is still pending. Previous run `52037078098` failed before these latest corrections; its result must not be presented as validation of the new head.
