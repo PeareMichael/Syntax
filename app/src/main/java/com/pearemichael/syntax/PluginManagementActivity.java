@@ -431,6 +431,7 @@ public final class PluginManagementActivity extends Activity {
 
     /** Keep root-owned session maps in sync; the static fallback covers pre-root sessions. */
     private void stopPluginRuntime(String pluginId, String reason) {
+        if (runApproval != null) runApproval.clearPlugin(pluginId);
         if (runtimeRoot != null) runtimeRoot.stop(pluginId, reason);
         else com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(pluginId, reason);
     }
