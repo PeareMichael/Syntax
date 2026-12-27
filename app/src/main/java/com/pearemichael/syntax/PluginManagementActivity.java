@@ -114,6 +114,12 @@ public final class PluginManagementActivity extends Activity {
                         + review.recoveryFailures + " need staged-package/journal review; "
                         + rollback.stagedPackagesRemoved + " rollback package(s) removed. "
                         + "Failed active reviews were preserved. No package was admitted or installed.");
+                    if (review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
+                        runOnUiThread(() -> {
+                            startupRecoveryStarted = false;
+                            if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
+                        });
+                    }
                 }
             } catch (IOException | RuntimeException failure) {
                 showImportStatus("PMS recovery is pending; unverified staged data was not deliberately deleted. "
