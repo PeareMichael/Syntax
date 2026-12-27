@@ -431,6 +431,21 @@ public final class PluginManagementActivity extends Activity {
         return runtimeRoot;
     }
 
+    private com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController.RuntimeStopper
+            lifecycleRuntimeStopper() {
+        return new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void stop(String pluginId, String reason) {
+                stopPluginRuntime(pluginId, reason);
+            }
+            @Override public void beginTransition(String pluginId) {
+                com.pearemichael.syntax.plugin.AndroidXPluginRuntime.beginLifecycleTransition(pluginId);
+            }
+            @Override public void endTransition(String pluginId) {
+                com.pearemichael.syntax.plugin.AndroidXPluginRuntime.endLifecycleTransition(pluginId);
+            }
+        };
+    }
+
     /** Keep root-owned session maps in sync; the static fallback covers pre-root sessions. */
     private void stopPluginRuntime(String pluginId, String reason) {
         if (runApproval != null) runApproval.clearPlugin(pluginId);
@@ -739,7 +754,7 @@ public final class PluginManagementActivity extends Activity {
                         new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
                             new LocalPluginRepository(this),
                             new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
-                            this::stopPluginRuntime).revoke(record.id, capability);
+                            lifecycleRuntimeStopper()).revoke(record.id, capability);
                         showPermissionManager(record);
                     } catch (IOException error) {
                         status.setText("Could not revoke capability decision");
@@ -753,7 +768,7 @@ public final class PluginManagementActivity extends Activity {
             new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
                 new LocalPluginRepository(this),
                 new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
-                this::stopPluginRuntime).recordExplicitDecision(record.id, capability, granted);
+                lifecycleRuntimeStopper()).recordExplicitDecision(record.id, capability, granted);
             showPermissionManager(record);
         } catch (IOException | IllegalArgumentException error) {
             status.setText("Could not save capability decision");
@@ -774,7 +789,7 @@ public final class PluginManagementActivity extends Activity {
                 new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
                     new LocalPluginRepository(this),
                     new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
-                    this::stopPluginRuntime);
+                    lifecycleRuntimeStopper());
             boolean changed = enable ? lifecycle.enable(record.id) : lifecycle.disable(record.id);
             status.setText(changed ? "Plugin state saved" : "Plugin state was not changed");
             refresh();
@@ -788,7 +803,7 @@ public final class PluginManagementActivity extends Activity {
             boolean removed = new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
                 new LocalPluginRepository(this),
                 new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
-                this::stopPluginRuntime).remove(record.id);
+                lifecycleRuntimeStopper()).remove(record.id);
             status.setText(removed ? "Plugin record removed" : "Plugin record was not removed");
             refresh();
         } catch (IOException error) {
