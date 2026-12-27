@@ -22,12 +22,19 @@ public class PluginInstallReviewCoordinatorTest {
     }
     private PluginPackageStagingStore staging(File root) { return new PluginPackageStagingStore(new File(root,"staged")); }
     private PluginPackageStagingStore.StagedPackage stage(File root) throws Exception {
-        return stage(root,staging(root));
+        return stage(root,staging(root),"validated-package");
+    }
+    private PluginPackageStagingStore.StagedPackage stage(File root, String payload) throws Exception {
+        return stage(root,staging(root),payload);
     }
     private PluginPackageStagingStore.StagedPackage stage(
             File root, PluginPackageStagingStore store) throws Exception {
-        byte[] bytes="validated-package".getBytes(StandardCharsets.UTF_8);
-        File source=new File(root,"source.zip");
+        return stage(root,store,"validated-package");
+    }
+    private PluginPackageStagingStore.StagedPackage stage(
+            File root, PluginPackageStagingStore store, String payload) throws Exception {
+        byte[] bytes=payload.getBytes(StandardCharsets.UTF_8);
+        File source=new File(root,"source-"+java.util.UUID.randomUUID()+".zip");
         try(FileOutputStream out=new FileOutputStream(source)){out.write(bytes);}
         return store.stage(source,new PluginPackageDescriptor(ID,"org.example.plugin",VER,hash(bytes),bytes.length));
     }
@@ -150,8 +157,8 @@ public class PluginInstallReviewCoordinatorTest {
     @Test public void startupRecoveryContinuesAfterRevokedConsentAndReportsConsentIssue() throws Exception {
         File root=temporary.newFolder("startup-isolated-revoked-consent");
         PluginPackageStagingStore store=staging(root);
-        PluginPackageStagingStore.StagedPackage revoked=stage(root);
-        PluginPackageStagingStore.StagedPackage valid=stage(root);
+        PluginPackageStagingStore.StagedPackage revoked=stage(root,"revoked-package");
+        PluginPackageStagingStore.StagedPackage valid=stage(root,"valid-package");
         PluginInstallReviewCoordinator review=coordinator(root);
         PluginInstallTransactionJournal.Transaction revokedTx=review.beginReview(revoked,
                 new PluginPackageDescriptor(ID,"org.example.plugin",VER,revoked.sha256,revoked.sizeBytes),
@@ -183,7 +190,7 @@ public class PluginInstallReviewCoordinatorTest {
     @Test public void startupRecoveryContinuesAfterCorruptStagingAndReportsFailure() throws Exception {
         File root=temporary.newFolder("startup-isolated-corrupt-staging");
         PluginPackageStagingStore store=staging(root);
-        PluginPackageStagingStore.StagedPackage corrupt=stage(root);
+        PluginPackageStagingStore.StagedPackage corrupt=stage(root,"corrupt-package");
         PluginPackageStagingStore.StagedPackage valid=stage(root);
         PluginInstallReviewCoordinator review=coordinator(root);
         PluginInstallTransactionJournal.Transaction corruptTx=review.beginReview(corrupt,
