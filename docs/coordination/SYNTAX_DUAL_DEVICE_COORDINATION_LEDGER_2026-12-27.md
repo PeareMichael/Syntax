@@ -83,3 +83,17 @@ For each device update, record:
 ## Initialisation note
 
 This ledger is a coordination index, not a progress claim. Its initial state reflects the known records at creation time. Each device must reconcile live GitHub state before relying on it.
+
+
+## Verified coordination-system installation
+
+- Master plan path: `docs/SYNTAX_PMS_MASTER_PLAN_AND_SOURCE_OF_TRUTH_2026-12-27.md`
+- Master plan commit: `db89277553a225a644c45544f879df2ae4f03c78`
+- Master plan blob SHA: `2201116c7d39984f50c73fb5fcf5e6bb1b815098`
+- Protocol path: `docs/coordination/SYNTAX_DUAL_DEVICE_COORDINATION_PROTOCOL_2026-12-27.md`
+- Protocol blob SHA: `37d2cdf4be241842ec6a710bfb3ad4ac11eb2d52`
+- Device 2 pointer path: `docs/handoffs/SYNTAX_MASTER_PLAN_DEVICE_2_WORKING_POINTER_2026-12-27.md`
+- Device 2 pointer commit: `6c851a040e23a704ab2901efc842a1de688ff7b9`
+- Device 2 pointer blob SHA: `96251952b607549c3f7aa53815abefd7d584765a`
+- Read-back verification: all four coordination/master/ledger/pointer files were fetched from their exact target branches after writing; the master plan contains the permanent protocol section, the protocol and ledger exist, and Device 2 pointer contains the Device 2 startup/continuation rules.
+
