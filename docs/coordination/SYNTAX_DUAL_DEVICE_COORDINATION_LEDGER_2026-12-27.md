@@ -505,3 +505,16 @@ The owner inspected the browser toolbar and built-in Installer & Updates screen 
 - CI report artifact `17987269909` (`syntax-browser-unit-test-reports`) uploaded successfully; retention through 3 January 2027.
 - PR #27 remains open, draft, and unmerged. No production runtime, sandbox, package-verifier implementation, UI permission wiring, or end-to-end updater publication/device acceptance is claimed.
 - No APK build/signing, physical-device test, merge, release publication, deployment or signing/trust-key changes occurred.
+## PERSONAL PMS UPDATE — CONCRETE INSTALLED-PACKAGE VERIFIER AND PROTOCOL BROKER FOUNDATION — 27 DECEMBER 2026
+
+- Device 1 follow-up branch: `device-1/personal-pms-browser-updater-followup-2026-12-27`; current source head `ef891b420fb2eec5627272f03af04d09d7eb34a6`; PR #27 remains open, draft and unmerged.
+- Added `LocalInstalledPluginPackageVerifier`: re-reads the host plugin record, requires the current record to remain enabled and unchanged, finds exactly one matching host-private package, rejects missing/ambiguous/symlink/non-regular files, verifies directory/file privacy and exact size/SHA-256, then revalidates the manifest, payload inventory and Ed25519 publisher signature using a fresh lookup in the host-owned trust store.
+- Added `PluginPackagePreflightService.inspectInstalledPackage` for read-only verification of already installed bytes and strengthened installed-store revalidation to check canonical private directory and owner-only package file permissions.
+- Added 7 verifier JVM tests: valid trusted package, immediate trust revocation, byte tampering, missing package, stale/disabled record, ambiguous package match, and symbolic-link rejection.
+- Added `PluginHostOperationBroker`, a typed dispatch boundary for the existing `syntax.plugin/1` allowlist. It binds identity to the host session, checks exact method parameter shapes, bounds values and request counts, enforces unique request IDs, re-runs the capability gate on each request, sanitizes host errors, and exposes cooperative cancellation checks for deadline/session-close/permission-revocation.
+- Added broker JVM tests for fresh grants, rejection of caller-supplied identity, request ID reuse, unknown/unregistered methods, malformed IDs/params, disable/close, and sanitized exceptions.
+- Plugin contract workflow #52141348903: **SUCCESS** on exact head `ef891b4...` (Draft 2020-12 and independent Ajv).
+- Android JVM workflow #52141348909: **IN PROGRESS** on exact head `ef891b4...`; tests are running. No pass claimed until completion and JUnit XML inspection. Prior 240-test success on `8b238719...` does not cover these later additions.
+- No actual JS runtime/sandbox, transport parser, production host handler set, hard cancellation/termination adapter, storage quota enforcement, active-session trust invalidation, or UI wiring is implemented. The broker is a typed dispatch foundation only; cancellation is cooperative.
+- Publisher identity enrollment and trust-anchor selection remain unapproved; no key was enrolled or changed.
+- Candidate remains 0.2.4 / code 6. No APK build/signing, physical-device test, merge, release publication or deployment occurred.
