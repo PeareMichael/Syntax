@@ -289,6 +289,37 @@ def catalogue_semantic_errors(
     return errors
 
 
+
+def host_java_catalogue_errors(catalogue: dict[str, Any]) -> list[str]:
+    """Ensure the Android host's immutable capability snapshot matches the JSON authority."""
+    source_path = ROOT / "app/src/main/java/com/pearemichael/syntax/plugin/PluginCapabilityCatalog.java"
+    try:
+        source = source_path.read_text(encoding="utf-8")
+    except OSError as error:
+        return [f"host Java capability catalogue unavailable: {error}"]
+    version_match = re.search(r'public static final String VERSION = "([^"]+)";', source)
+    if version_match is None or version_match.group(1) != catalogue.get("version"):
+        return ["host Java capability catalogue version differs from contracts/plugin-capabilities.json"]
+    java_entries = {
+        capability_id: int(version)
+        for capability_id, version in re.findall(
+            r'values\\.put\\("([a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*)+)",\\s*(\\d+)\\);',
+            source,
+        )
+    }
+    contract_entries = {
+        item.get("id"): item.get("version")
+        for item in catalogue.get("capabilities", [])
+        if isinstance(item, dict)
+    }
+    if java_entries != contract_entries:
+        return [
+            "host Java capability IDs/versions differ from contracts/plugin-capabilities.json: "
+            f"java={java_entries!r}, contract={contract_entries!r}"
+        ]
+    return []
+
+
 def main() -> int:
     try:
         descriptor = load_json("contracts/host-contract.json")
@@ -311,7 +342,10 @@ def main() -> int:
         semantic_catalogue = catalogue_semantic_errors(catalogue, schemas["protocol"])
         if semantic_catalogue:
             raise ContractError("catalogue semantic failure: " + "; ".join(semantic_catalogue))
-        print("PASS capability catalogue: schema and semantic consistency")
+        java_catalogue_errors = host_java_catalogue_errors(catalogue)
+        if java_catalogue_errors:
+            raise ContractError("host capability catalogue failure: " + "; ".join(java_catalogue_errors))
+        print("PASS capability catalogue: schema, semantic and Android host consistency")
 
         descriptor_schemas = {
             descriptor["manifest"]["schema"],
