@@ -9,12 +9,15 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.nio.channels.SeekableByteChannel;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.KeyFactory;
 import java.security.PublicKey;
 import java.security.spec.X509EncodedKeySpec;
@@ -154,17 +157,20 @@ public final class LocalPluginPublisherTrustStore implements PluginPublisherTrus
     }
 
 
-    /** Reads at most MAX_FILE_BYTES plus one sentinel byte, including across file-growth races. */
+    /** Opens without following links and reads at most MAX_FILE_BYTES, including file-growth races. */
     private static byte[] readBounded(File file) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (FileInputStream input = new FileInputStream(file)) {
-            byte[] buffer = new byte[8192];
+        try (SeekableByteChannel input = Files.newByteChannel(file.toPath(),
+                StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)) {
+            ByteBuffer buffer = ByteBuffer.allocate(8192);
             int count;
             while ((count = input.read(buffer)) != -1) {
+                if (count == 0) continue;
                 if (bytes.size() + (long) count > MAX_FILE_BYTES) {
                     throw new IOException("Publisher trust store size limit");
                 }
-                bytes.write(buffer, 0, count);
+                bytes.write(buffer.array(), 0, count);
+                buffer.clear();
             }
         }
         return bytes.toByteArray();
