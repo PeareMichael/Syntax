@@ -49,6 +49,13 @@ public final class PluginInstallTransactionJournal {
      throw new IOException("Multiple transactions reference one staged package");
     if(existing.binding.stagingId.equals(b.stagingId))
      throw new IOException("Staged package already has a transaction journal");
+    if(existing.state!=State.ROLLED_BACK
+      && existing.binding.pluginId.equals(b.pluginId)
+      && existing.binding.publisherId.equals(b.publisherId)
+      && existing.binding.version.equals(b.version)
+      && existing.binding.sha256.equals(b.sha256)
+      && existing.binding.sizeBytes==b.sizeBytes)
+     throw new IOException("An active transaction already exists for this exact package identity");
    }
    String id=UUID.randomUUID().toString();
    Transaction t=new Transaction(id,b,State.STAGED,System.currentTimeMillis());
