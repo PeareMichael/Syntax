@@ -427,3 +427,17 @@ The owner inspected the browser toolbar and built-in Installer & Updates screen 
 - No source implementation, workflow dispatch, APK build/signing, release publication, merge, deployment, key/trust change or device installation was performed by this addendum.
 
 **Status:** Scope amendment recorded; both new requirements are OPEN / NOT IMPLEMENTED / NOT DEVICE-VERIFIED.
+
+## PERSONAL PMS UPDATE — FOLLOW-UP IMPLEMENTATION CHECKPOINT — 27 DECEMBER 2026
+
+- Follow-up branch: `device-1/personal-pms-browser-updater-followup-2026-12-27`.
+- Draft PR #27: `https://github.com/PeareMichael/Syntax/pull/27`; base is the current PMS candidate branch `device-1/package-inventory-preflight-2026-12-26` at `61899b86c2807eea47595e6bd7d45fcf639bc968`; follow-up head `359d1a4245b9eb3dc434451825ac3ed3d01da29f`.
+- MainActivity now carries the approved compact single-row neon-green toolbar and Home action into the PMS candidate; existing PMS menu and Installer & Updates navigation are preserved. The single-line address field is configured for horizontal scrolling. Physical-device expansion behaviour remains OPEN / NOT VERIFIED.
+- The personal-use signed validation workflow now asserts package `com.pearemichael.syntax`, versionCode 5, versionName 0.2.3 and artifact filename `syntax-0.2.3.apk`. It remains manual-dispatch only; no build was triggered.
+- Added the follow-up branch to the no-emulator JVM and contract-validation workflow branch filters.
+- Exact-head contract-validation run `52136133621` on `359d1a4245b9eb3dc434451825ac3ed3d01da29f` completed SUCCESS.
+- Exact-head JVM unit-test run `52136133592` on the same commit is PENDING / QUEUED at this checkpoint; no JVM test result is claimed.
+- Read-only updater review: `BrowserUpdateChecker` queries the official GitHub latest-release API and requires the signed `syntax-update.json` release asset. The phone's 404 / “No published SYNTAX release was found” is explained by the absence of a published release; the short-lived Actions artifact is not discoverable through this API. `InstallerActivity` correctly keeps download/install/retry disabled until a newer signed manifest/package is selected and verified. `BrowserUpdateInstaller` performs bounded download, digest, package/signer checks, private retention and Android user-confirmed handoff. End-to-end update installation remains BLOCKED on a separately approved release publication and physical-device test; do not bypass the approval gate.
+- No merge, APK build/signing, release publication, deployment, key/trust change or physical-device install was performed.
+
+**Current status:** Follow-up source/workflow changes are committed and draft PR #27 is open. Contract validation PASS; JVM tests PENDING; address-bar physical acceptance NOT RUN; updater end-to-end test BLOCKED pending publication approval. Continue with the personal PMS update milestone; Device 2 remains read-only.
