@@ -9,7 +9,7 @@
 
 This template standardises how future SYNTAX Android app updates are prepared so the updater already present in SYNTAX can discover them. It does not rebuild the existing updater or Plugin Management System. App updates are separate from plugin package installation.
 
-The installed 0.2.4 version is the starting baseline, not the next update candidate. A candidate must have a strictly higher Android versionCode than the installed version.
+The installed 0.2.4 version is the starting baseline, not the next update candidate. The workflow declares `INSTALLED_BASELINE_VERSION_CODE=6`; the secret-free validator requires the candidate versionCode to be strictly greater than that declared baseline. For every future update, advance the baseline to the version currently installed before selecting the next candidate.
 
 ## 2. Contract read from the installed updater source
 
