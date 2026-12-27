@@ -140,3 +140,12 @@ This ledger is a coordination index, not a progress claim. Its initial state ref
 2. Device 1: discover and independently verify that handoff; record consumer disposition in this ledger and read it back.
 3. Repeat the test using the runbook; only then score the handshake PASS/PARTIAL/FAIL.
 4. Continue Device 1's remaining Phase 0 host audit independently; do not wait idle for Device 2.
+
+
+### Read-back verification of coordination repair — 27 December 2026
+
+- Protocol: `docs/coordination/SYNTAX_DUAL_DEVICE_COORDINATION_PROTOCOL_2026-12-27.md`; blob SHA `a44d9b8b570cadfe7366316a3ef58753119563c4`; content fetched from the exact Device 1 milestone branch and the new Section 11 handshake rules were confirmed present. Update commit: `07d81245448f1c027a52aabe934959338ca1b47e`.
+- Test runbook: `docs/coordination/SYNTAX_DUAL_DEVICE_COORDINATION_TEST_RUNBOOK_2026-12-27.md`; blob SHA `f01e48ee578cd3293e4c3c27d7d0312a47805923`; content fetched from the exact Device 1 milestone branch and H-0002 / repeatable execution / verdict rules were confirmed present. Creation commit: `f86d654fbfa8b1127a1e5ead69a0bbc57e8bb00f`.
+- Ledger: fetched after update; blob SHA `48f65da87fc054ce533bd3b2781548389466eb48`; H-0002 and the PARTIAL first-test assessment were confirmed present.
+- Device 1 canonical branch HEAD after these writes: `f263660ad800bb39234696caf1856630b75b5405`.
+- The protocol and runbook writes are verified. H-0002 remains awaiting Device 2; no producer response or consumer acceptance is claimed.
