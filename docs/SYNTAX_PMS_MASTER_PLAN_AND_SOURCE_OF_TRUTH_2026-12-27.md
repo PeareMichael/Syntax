@@ -11,6 +11,8 @@ This document is the single working plan for the SYNTAX PMS completion effort. I
 
 **Current two-device execution allocation:** follow the companion [SYNTAX Parallel Device Completion & Joint Integration Plan](SYNTAX_PARALLEL_DEVICE_COMPLETION_AND_INTEGRATION_PLAN_2026-12-27.md) for the detailed Device 1 / Device 2 work split, matched-readiness gates and joint integration checklist. This supplement does not change the ownership boundaries or approval gates in this master plan; it supersedes the earlier temporary direction that Device 2 move to maintenance-only mode.
 
+**Next shared milestone: SM-01 — Dual-device matched readiness.** Device 1 Gate A (host-ready) and Device 2 Gate B (plugin-ready) will be completed in parallel using the mapped work packages and Device 2 five-cycle mapping in the companion plan. Once both gates pass and exact commits/contracts/package digests are frozen, the next milestone is SM-02 — joint integration, review and end-to-end verification. The overlap review found no duplicated implementation ownership; contract, Diagnostics, package validation, publisher identity and lifecycle/capability boundaries have explicit lead/consumer or client/host sequencing.
+
 ---
 
 ## 1. One overall goal
