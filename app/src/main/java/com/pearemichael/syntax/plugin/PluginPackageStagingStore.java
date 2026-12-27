@@ -66,7 +66,7 @@ public final class PluginPackageStagingStore {
         File root = directory.getCanonicalFile();
         File temporary = File.createTempFile("syntax-package-", ".part", root);
         File destination = new File(root, UUID.randomUUID().toString() + ".zip");
-        boolean published = false;
+        boolean retained = false;
         try {
             MessageDigest digest = sha256Digest();
             long copied = 0L;
@@ -99,16 +99,17 @@ public final class PluginPackageStagingStore {
             }
             // Fail closed when the filesystem cannot guarantee atomic publication.
             Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE);
-            published = true;
             if (Files.isSymbolicLink(destination.toPath())
                     || !Files.isRegularFile(destination.toPath(), LinkOption.NOFOLLOW_LINKS)
                     || destination.length() != descriptor.sizeBytes) {
                 throw new IOException("Published staged package failed final validation");
             }
-            return new StagedPackage(destination.getName(), actualDigest, copied, destination);
+            StagedPackage result = new StagedPackage(destination.getName(), actualDigest, copied, destination);
+            retained = true;
+            return result;
         } finally {
             Files.deleteIfExists(temporary.toPath());
-            if (!published || !destination.isFile()) Files.deleteIfExists(destination.toPath());
+            if (!retained) Files.deleteIfExists(destination.toPath());
         }
     }
 
