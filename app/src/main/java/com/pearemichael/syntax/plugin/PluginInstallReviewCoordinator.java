@@ -273,7 +273,8 @@ public final class PluginInstallReviewCoordinator {
         int recoveryFailures = 0;
         for (PluginInstallTransactionJournal.Transaction tx : transactions) {
             if (tx.state == PluginInstallTransactionJournal.State.ROLLBACK_PENDING
-                    || tx.state == PluginInstallTransactionJournal.State.ROLLED_BACK) continue;
+                    || tx.state == PluginInstallTransactionJournal.State.ROLLED_BACK
+                    || tx.state == PluginInstallTransactionJournal.State.INSTALLED_DISABLED) continue;
             PluginInstallTransactionJournal.Transaction recovered;
             try {
                 recovered = reconcileInterruptedReview(tx.binding.stagingId, stagingStore, consentStore);
