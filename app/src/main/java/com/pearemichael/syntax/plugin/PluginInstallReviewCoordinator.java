@@ -95,6 +95,24 @@ public final class PluginInstallReviewCoordinator {
         return journal.completeRollback(transactionId);
     }
 
+    /**
+     * Safely discards a staged package after review setup fails. If a transaction was
+     * durably created, rollback must complete before digest-bound cleanup; if no transaction
+     * exists, only the store-issued staged handle may be deleted. Corrupt/ambiguous journals
+     * fail closed and preserve the staged bytes.
+     */
+    public boolean rollbackAndCleanupReviewIfPresent(
+            PluginPackageStagingStore.StagedPackage staged,
+            PluginPackageStagingStore stagingStore) throws IOException {
+        if (staged == null || stagingStore == null)
+            throw new IllegalArgumentException("staged package and staging store required");
+        PluginInstallTransactionJournal.Transaction transaction =
+                journal.findByStagingId(staged.stagingId);
+        if (transaction == null) return stagingStore.delete(staged);
+        cancelReview(transaction.id, staged);
+        return cleanupRolledBackReview(staged.stagingId, stagingStore);
+    }
+
     /** Reopens durable records without changing state; retained for read-only inspection. */
     public PluginInstallTransactionJournal.Transaction recoverReview(
             String stagingId, PluginPackageStagingStore stagingStore) throws IOException {
