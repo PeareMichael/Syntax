@@ -394,3 +394,15 @@ The inspected `.github/workflows/android-browser-personal-release.yml` was pinne
 Acceptance must distinguish PMS UI/records from actual secure package admission, consent, installation, execution, permission enforcement, diagnostics and removal. No capability is marked complete without evidence. Preserve app identity, signing/updater keys, user data, browser and updater behaviour. No emulator, public release, merge, production contract migration, trust enrollment or assistant-performed device install.
 
 **Status:** NOT STARTED — priority and breakdown recorded; no implementation/build/sign/install has been performed. The user's milestone request does not waive the separate explicit approval required before APK build/signing.
+
+
+## PERSONAL PMS APK MILESTONE — LIVE AUDIT PROGRESS — 27 DECEMBER 2026
+
+- Active owner remains Device 1 only. Device 2 remains read-only.
+- Verified Device 1 candidate: `device-1/package-inventory-preflight-2026-12-26` @ `20685da4edbfc4db1288d79d38746616b4f638d0`; PR #23 OPEN / DRAFT / UNMERGED.
+- Exact-head JVM report artifact `17955081351` inspected: **222 tests, 0 failures, 0 errors, 0 skipped**. Instrumentation test sources compiled; instrumentation tests NOT RUN. Exact-head contract validation passed.
+- PMS source audit confirms the built-in UI, metadata persistence, private staging, strict preflight, signature/trust checks, consent and transaction recovery exist. The flow stops at read-only admission review; production install/runtime/broker/enforced capabilities/Diagnostics execution and actual package removal are not present or proven. Metadata toggles remain metadata-only.
+- Prepared the milestone-branch personal-release workflow to check out the exact PMS-enabled candidate commit. Workflow commit `63b85fc824cd6cc42398f2e906309a2cea305b89`, blob `583a2a2d9664ea990c7db93495b0718fba969a9f`, read-back verified. No workflow dispatch or APK build/signing.
+- Default-branch release workflow still points at the older non-PMS source; candidate PR workflow has stale 2 / 0.2.0 assertions. Both are explicitly excluded from dispatch.
+- User's installed version/signer remain unverified. Upgrade-in-place cannot yet be claimed.
+- Next: finish release/updater history and owner-install baseline audit, then lock the minimum personal-use scope. Stop for explicit APK build/signing approval.
