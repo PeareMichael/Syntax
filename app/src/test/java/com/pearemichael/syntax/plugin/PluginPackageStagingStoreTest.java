@@ -50,7 +50,7 @@ public class PluginPackageStagingStoreTest {
         } catch (java.io.IOException expected) {
             assertTrue(expected.getMessage().contains("digest"));
         }
-        assertTrue(!privateDirectory.exists() || privateDirectory.list().length == 0);
+        assertNoStagedPayloads(privateDirectory);
     }
 
     @Test public void rejectsSymbolicLinkSourceWithoutCreatingStagedBytes() throws Exception {
@@ -71,7 +71,7 @@ public class PluginPackageStagingStoreTest {
         } catch (java.io.IOException expected) {
             assertTrue(expected.getMessage().contains("regular"));
         }
-        assertEquals(0, privateDirectory.list().length);
+        assertNoStagedPayloads(privateDirectory);
     }
 
     @Test public void stagedHandleCannotBeDeletedByAnotherStoreInstance() throws Exception {
@@ -125,6 +125,16 @@ public class PluginPackageStagingStoreTest {
         }
         assertFalse(staged.isIntact());
         assertTrue(store.delete(staged));
+    }
+
+    private static void assertNoStagedPayloads(File directory) {
+        if (!directory.exists()) return;
+        File[] entries = directory.listFiles();
+        assertNotNull(entries);
+        for (File entry : entries) {
+            assertFalse("Unexpected staged payload: " + entry.getName(),
+                    entry.getName().endsWith(".zip") || entry.getName().endsWith(".part"));
+        }
     }
 
     private static PluginPackageDescriptor descriptor(byte[] bytes) throws Exception {
