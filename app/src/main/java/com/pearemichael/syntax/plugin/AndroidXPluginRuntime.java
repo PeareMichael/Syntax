@@ -56,11 +56,14 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     /** Blocking startup intended for a host-owned worker thread, never the UI thread. */
     public static synchronized AndroidXPluginRuntime start(Context context,
             PluginCapabilityEnforcer.Session authenticatedSession,
-            PluginHostOperationBroker broker,String verifiedEntrySource) throws Exception {
+            PluginHostOperationBroker broker,VerifiedPluginEntrypoint verifiedEntrypoint) throws Exception {
         if(activeRuntime!=null&&!activeRuntime.isClosed())
             throw new IllegalStateException("Only one active plugin runtime is permitted");
         if(context==null||authenticatedSession==null||authenticatedSession.isClosed()
-                ||broker==null||verifiedEntrySource==null)throw new IllegalArgumentException("Missing verified runtime inputs");
+                ||broker==null||verifiedEntrypoint==null
+                ||!authenticatedSession.pluginId.equals(verifiedEntrypoint.pluginId))
+            throw new IllegalArgumentException("Missing or mismatched verified runtime inputs");
+        String verifiedEntrySource=verifiedEntrypoint.sourceForRuntime();
         byte[] source=verifiedEntrySource.getBytes(StandardCharsets.UTF_8);
         if(source.length==0||source.length>MAX_ENTRY_BYTES)throw new IllegalArgumentException("Plugin entrypoint size limit");
         if(!JavaScriptSandbox.isSupported())throw new IllegalStateException("Isolated JavaScript runtime unsupported");

@@ -5,6 +5,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.util.Map;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipEntry;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.ByteBuffer;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 
 /**
  * Concrete read-only verifier for installed packages. It resolves the exact host-private
@@ -37,6 +47,76 @@ public final class LocalInstalledPluginPackageVerifier
         this.supportedCapabilities = java.util.Collections.unmodifiableMap(
                 new java.util.HashMap<>(supportedCapabilities));
         this.hostApiVersion = hostApiVersion;
+    }
+
+    /**
+     * Returns executable source only after rechecking current host metadata, package bytes,
+     * manifest inventory and current publisher trust. The token cannot be constructed by callers
+     * outside this package; it binds the source to the verified plugin ID/version.
+     */
+    public VerifiedPluginEntrypoint loadVerifiedEntrypoint(PluginRecord requested) throws IOException {
+        if (requested == null || requested.state != PluginRecord.State.ENABLED) return null;
+        if (!verifyInstalledPackageAndCurrentPublisherTrust(requested)) return null;
+        PluginRecord current = plugins.get(requested.id);
+        if (current == null || !current.equals(requested)) return null;
+        File[] entries = packageDirectory.listFiles();
+        if (entries == null || entries.length > MAX_DIRECTORY_ENTRIES) throw new IOException("Installed package directory unavailable");
+        String prefix = current.id + "-" + current.version + "-";
+        File candidate = null;
+        String digest = null;
+        for (File entry : entries) {
+            String name = entry.getName();
+            if (!name.startsWith(prefix) || !name.endsWith(".zip")) continue;
+            String possible = name.substring(prefix.length(), name.length() - 4);
+            if (!possible.matches("[a-f0-9]{64}")) continue;
+            if (candidate != null) throw new IOException("Ambiguous installed package");
+            candidate = entry; digest = possible;
+        }
+        if (candidate == null || Files.isSymbolicLink(candidate.toPath())
+                || !Files.isRegularFile(candidate.toPath(), LinkOption.NOFOLLOW_LINKS)) return null;
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor(current.id,current.packageName,
+                current.version,digest,Files.size(candidate.toPath()));
+        byte[] manifestBytes = readUnique(candidate,"manifest.json",
+                PluginStrictZipArchiveInspector.MAX_MANIFEST_BYTES);
+        PluginPackageManifestValidator.Result manifest = PluginPackageManifestValidator.validate(
+                manifestBytes,current,supportedCapabilities,hostApiVersion);
+        if (!manifest.valid) throw new IOException("Installed manifest failed validation");
+        PluginStrictZipArchiveInspector.ExpectedFile expected=manifest.inventory.get(manifest.entryPath);
+        if(expected==null||expected.size>AndroidXPluginRuntime.MAX_ENTRY_BYTES)
+            throw new IOException("Installed entrypoint exceeds runtime bounds");
+        byte[] source=readUnique(candidate,manifest.entryPath,AndroidXPluginRuntime.MAX_ENTRY_BYTES);
+        if(source.length!=expected.size||!expected.sha256.equals(sha256(source)))
+            throw new IOException("Installed entrypoint digest mismatch");
+        try{
+            String decoded=StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(source)).toString();
+            return new VerifiedPluginEntrypoint(current.id,current.version,decoded);
+        }catch(CharacterCodingException invalid){throw new IOException("Installed entrypoint is not valid UTF-8",invalid);}
+    }
+
+    private static byte[] readUnique(File archive,String name,int maxBytes)throws IOException{
+        try(ZipFile zip=new ZipFile(archive)){
+            ZipEntry selected=null;java.util.Enumeration<? extends ZipEntry> all=zip.entries();
+            while(all.hasMoreElements()){ZipEntry item=all.nextElement();if(name.equals(item.getName())){
+                if(selected!=null||item.isDirectory()||item.getSize()<0||item.getSize()>maxBytes)
+                    throw new IOException("Ambiguous or oversized package entry");
+                selected=item;
+            }}
+            if(selected==null)throw new IOException("Required package entry missing");
+            try(InputStream in=zip.getInputStream(selected);ByteArrayOutputStream out=new ByteArrayOutputStream()){
+                byte[] buffer=new byte[4096];int n;
+                while((n=in.read(buffer))!=-1){if(out.size()+n>maxBytes)throw new IOException("Package entry size limit");out.write(buffer,0,n);}
+                if(out.size()!=selected.getSize())throw new IOException("Package entry length mismatch");
+                return out.toByteArray();
+            }
+        }
+    }
+    private static String sha256(byte[] bytes)throws IOException{
+        try{byte[] digest=MessageDigest.getInstance("SHA-256").digest(bytes);StringBuilder out=new StringBuilder(64);
+            for(byte b:digest)out.append(String.format(java.util.Locale.ROOT,"%02x",b&255));return out.toString();}
+        catch(NoSuchAlgorithmException unavailable){throw new IOException("SHA-256 unavailable",unavailable);}
     }
 
     @Override public boolean verifyInstalledPackageAndCurrentPublisherTrust(PluginRecord requested)

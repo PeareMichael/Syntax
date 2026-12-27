@@ -107,6 +107,17 @@ public final class LocalInstalledPluginPackageVerifierTest {
         assertTrue(fixture.verifier.verifyInstalledPackageAndCurrentPublisherTrust(fixture.record));
     }
 
+    @Test public void entrypointSourceIsReturnedOnlyFromVerifiedInstalledPackage() throws Exception {
+        Fixture fixture = new Fixture(temporary.newFolder());
+        VerifiedPluginEntrypoint entry = fixture.verifier.loadVerifiedEntrypoint(fixture.record);
+        assertNotNull(entry);
+        assertEquals(PLUGIN, entry.pluginId);
+        assertEquals(VERSION, entry.version);
+        assertEquals("export default 1;", entry.sourceForRuntime());
+        assertTrue(fixture.trust.revoke(PUBLISHER, KEY_ID));
+        assertNull(fixture.verifier.loadVerifiedEntrypoint(fixture.record));
+    }
+
     @Test public void revokedPublisherKeyImmediatelyInvalidatesInstalledPackage() throws Exception {
         Fixture fixture = new Fixture(temporary.newFolder());
         assertTrue(fixture.verifier.verifyInstalledPackageAndCurrentPublisherTrust(fixture.record));
