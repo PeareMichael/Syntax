@@ -53,3 +53,13 @@ Focused JVM tests cover valid inventory, digest mismatch, undeclared/missing fil
 - The API returns a handle to the staged copy and supports explicit deletion of that issued handle. It never changes plugin metadata state and does not admit, install, activate, or execute a package.
 - Added JVM test source for verified copy/delete, digest mismatch cleanup, and symbolic-link source rejection.
 - Important remaining review items: concurrent source-path replacement resistance, directory/file permission hardening, crash recovery/orphan cleanup, cross-process locking, and installer transaction semantics. No tests are claimed passed until a latest-head workflow reports results.
+
+
+## 27 December 2026 — staging ownership hardening and explicit install consent
+
+- Staging now opens source bytes with a no-follow link option, restricts the staging directory and package files to the app's OS account, serializes in-process stage/delete operations, and binds each staged handle to the store instance that issued it. A different store instance cannot use that handle to delete the staged package.
+- Added regression coverage for cross-instance handle rejection.
+- Added a separate `LocalPluginInstallConsentStore`. Consent is persisted against the exact tuple of plugin ID, publisher ID, version and SHA-256 digest, with timestamp; it supports exact-match lookup and revocation. Corrupt or linked stores fail closed, and writes require atomic replacement.
+- The consent API is intentionally separate from capability permissions and preflight. Its explicit-record method must only be invoked by a future user-confirmation UI action. It does not itself admit, install or activate packages.
+- Not yet implemented: safe crash-orphan recovery (must avoid deleting active cross-process staging files), a cross-process lock, durable installation transaction journal, and a production UI caller for explicit consent. Source-path replacement races are reduced by no-follow open but still require platform-specific validation on target Android/filesystem.
+- Latest-head tests remain unexecuted unless a matching CI run reports otherwise.
