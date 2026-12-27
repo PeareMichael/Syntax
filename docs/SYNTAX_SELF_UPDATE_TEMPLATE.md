@@ -79,6 +79,9 @@ Never reuse a versionCode, publish a candidate that is not newer than the instal
 - No workflow_dispatch run exists for the recorded candidate commit at the time of this audit.
 - The Actions secret values cannot be inspected through repository access; the existing private key's presence and match are not yet proven by a run.
 - No 0.2.5 APK build, signed artifact, GitHub Release, updater discovery or physical-device update is evidenced.
+- Secret-free metadata validator added at `tools/validate_syntax_update_release_config.py`; CI workflow `.github/workflows/syntax-update-config-validation.yml` runs it independently of signing/build/release.
+- Exact-head configuration validation run `52187732821` completed SUCCESS on commit `b9b7805f45c8b375d828a7fe3e341180179a6270`; all 19 checks passed, including package/version/tag/asset/manifest consistency and confirmation that the validation workflow does not build, sign or publish.
+- The earlier audit concern about an APK filename restriction was a false alarm: the `syntax.apk` pattern applies to redirect-host classification in `BrowserUpdateChecker`; the actual manifest APK URL validator accepts official release asset filenames ending in `.apk`, including `syntax-0.2.5.apk`. No source change was required for this.
 - The template remains DRAFT until the complete owner-device flow in section 4 succeeds.
 
 ## 7. Approval boundaries
