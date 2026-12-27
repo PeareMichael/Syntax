@@ -233,7 +233,7 @@ public class PluginPackageStagingStoreTest {
         assertTrue(store.delete(staged));
     }
 
-    @Test public void nextOperationRemovesUnjournaledPublishedPackage() throws Exception {
+    @Test public void nextOperationPreservesUnjournaledPublishedPackageForTransactionAwareRecovery() throws Exception {
         byte[] bytes = "cleanup-trigger".getBytes(StandardCharsets.UTF_8);
         File source = temporary.newFile("cleanup.zip");
         try (FileOutputStream out = new FileOutputStream(source)) { out.write(bytes); }
@@ -241,14 +241,18 @@ public class PluginPackageStagingStoreTest {
         assertTrue(privateDirectory.mkdirs());
         String orphanName = "12345678-1234-1234-1234-123456789abc.zip";
         File orphan = new File(privateDirectory, orphanName);
-        try (FileOutputStream out = new FileOutputStream(orphan)) { out.write("orphan".getBytes(StandardCharsets.UTF_8)); }
+        byte[] orphanBytes = "orphan".getBytes(StandardCharsets.UTF_8);
+        try (FileOutputStream out = new FileOutputStream(orphan)) { out.write(orphanBytes); }
 
         PluginPackageStagingStore store = new PluginPackageStagingStore(privateDirectory);
         PluginPackageStagingStore.StagedPackage staged = store.stage(source, descriptor(bytes));
 
-        assertFalse(orphan.exists());
+        assertTrue("An unjournalled final package may still be referenced by a transaction journal",
+                orphan.isFile());
+        assertArrayEquals(orphanBytes, Files.readAllBytes(orphan.toPath()));
         assertTrue(staged.isIntact());
         assertTrue(store.delete(staged));
+        assertTrue(orphan.delete());
     }
 
     private static void assertNoStagedPayloads(File directory) {
