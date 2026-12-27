@@ -134,6 +134,10 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
                 throw new IllegalStateException("Plugin session closed during startup");
             return runtime;
         }catch(Exception failure){
+            AndroidXPluginRuntime active=runtimeRef.get();
+            if(active!=null){active.closed=true;broker.closeSession(authenticatedSession);}
+            synchronized(AndroidXPluginRuntime.class){if(activeRuntime==active)activeRuntime=null;}
+            STOP_REQUESTS.remove(authenticatedSession.pluginId);
             if(port!=null)try{port.close();}catch(RuntimeException ignored){}
             if(isolate!=null)try{isolate.close();}catch(RuntimeException ignored){}
             if(sandbox!=null)try{sandbox.close();}catch(RuntimeException ignored){}
