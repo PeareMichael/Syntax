@@ -26,6 +26,17 @@ public class PluginInstallTransactionJournalTest {
   return new PluginInstallTransactionJournal.Binding(s.stagingId,s.sha256,s.sizeBytes,ID,PUB,VER,API,CAT,
    Arrays.asList("storage.private@1","ui.panel.present@1"));
  }
+ @Test public void duplicateTransactionCannotBindSameStagedPackage()throws Exception{
+  File d=temporary.newFolder("duplicate-staging-binding");
+  PluginPackageStagingStore.StagedPackage s=stage(d);
+  PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction original=j.create(binding(s));
+  try{journal(d).create(binding(s));fail("A staged package must have at most one transaction journal");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("already has a transaction"));}
+  assertEquals(1,journal(d).listTransactions().size());
+  assertEquals(original.id,journal(d).findByStagingId(s.stagingId).id);
+  assertEquals(PluginInstallTransactionJournal.State.STAGED,journal(d).get(original.id).state);
+ }
  @Test public void persistsBindingAndRecoversAfterReopen()throws Exception{
   File d=temporary.newFolder("restart");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
   PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
