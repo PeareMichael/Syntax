@@ -23,7 +23,7 @@ final class PluginPrivateStorage {
     synchronized Map<String,Object> get(String plugin,String key)throws IOException{
         JSONObject data=read(plugin);
         if(!data.has(key))return Collections.<String,Object>singletonMap("found",false);
-        try{Map<String,Object> out=new LinkedHashMap<>();out.put("found",true);out.put("value",data.get(key));return out;}
+        try{Map<String,Object> out=new LinkedHashMap<>();out.put("found",true);out.put("value",toJavaValue(data.get(key)));return out;}
         catch(JSONException e){throw new IOException("Invalid plugin data",e);}
     }
     synchronized Map<String,Object> put(String plugin,String key,Object value)throws IOException{
