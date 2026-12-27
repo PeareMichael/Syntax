@@ -518,3 +518,14 @@ The owner inspected the browser toolbar and built-in Installer & Updates screen 
 - No actual JS runtime/sandbox, transport parser, production host handler set, hard cancellation/termination adapter, storage quota enforcement, active-session trust invalidation, or UI wiring is implemented. The broker is a typed dispatch foundation only; cancellation is cooperative.
 - Publisher identity enrollment and trust-anchor selection remain unapproved; no key was enrolled or changed.
 - Candidate remains 0.2.4 / code 6. No APK build/signing, physical-device test, merge, release publication or deployment occurred.
+## EXACT-HEAD PMS VERIFIER + BROKER CI ACCEPTANCE — 27 DECEMBER 2026
+
+- Follow-up source head: `0a19f789b0c4fa1f419cd91e4bc38ad821cf905e`; branch and draft PR #27 head were read back and matched. PR remains open, draft, unmerged.
+- Android no-emulator workflow #52141525705: **SUCCESS** on exact head. Downloaded and inspected artifact `17989176693` (`syntax-browser-unit-test-reports`): **255 tests, 0 failures, 0 errors, 0 skipped across 19 XML suites**. The 7 `LocalInstalledPluginPackageVerifierTest` cases and 8 `PluginHostOperationBrokerTest` cases all passed.
+- Android instrumentation test-source compilation passed. No emulator/instrumentation execution or APK assembly.
+- Plugin contract workflow #52141525693: **SUCCESS** on exact same head, including Draft 2020-12 schema/fixture/semantic checks and independent Ajv cross-check.
+- First JVM run on predecessor `ef891b4...` exposed two test expectation mismatches: the concrete verifier deliberately throws I/O integrity/ambiguity errors rather than returning false. Tests were corrected to assert fail-closed exceptions; exact-head rerun passed all 255 tests.
+- Concrete verifier checks current host metadata, exact installed package uniqueness, canonical/private storage, regular file/no symlink, size/SHA-256, manifest/inventory and current publisher signature/trust. Revocation and byte-tamper regression cases passed.
+- Typed protocol broker foundation enforces method allowlist, exact request parameter shapes, bounded values, per-session unique request IDs, per-operation capability authorization, and cooperative cancellation checks; host handler registry remains injected, with no production handler set wired.
+- Next runtime adapter is already specified by the unchanged host contract as AndroidX JavaScriptSandbox. Current app module has not added the engine dependency or runtime bridge yet. Research confirms stable `androidx.javascriptengine:javascriptengine:1.1.1` (release 23 Sep 2026); use stable rather than 1.2 alpha. Require dedicated legacy/isolated process support, heap limit, message ports, and termination support before enabling plugin execution. Device support still needs testing.
+- No independent publisher identity enrollment/trust-anchor policy, APK build/signing, physical-device test, merge, release publication, deployment or signing/trust-key changes occurred.
