@@ -152,6 +152,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
 
     private void onMessage(Message message){
         if(closed||session.isClosed())return;
+        if(!lifecycleStarted){failClosed();return;}
         if(message.getType()!=Message.TYPE_STRING){failClosed();return;}
         try{
             String payload=message.getString();
@@ -194,10 +195,16 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
 
     /** Stop is fail-closed: notify, revoke the session immediately, then terminate the process. */
     /** PMS lifecycle hook: immediately revoke the matching active plugin session. */
+    static void clearStopRequest(String pluginId) {
+        if(pluginId!=null)STOP_REQUESTS.remove(pluginId);
+    }
+
     public static void stopPlugin(String pluginId,String reason) {
+        if(pluginId==null)return;
         AndroidXPluginRuntime current=activeRuntime;
         if(current!=null && current.session!=null && current.session.pluginId.equals(pluginId))
             current.stop(reason);
+        else STOP_REQUESTS.add(pluginId);
     }
 
     public synchronized void stop(){ stop("host_shutdown"); }
@@ -220,6 +227,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         try{sandbox.close();}catch(RuntimeException ignored){}
         callbacks.shutdownNow();
         synchronized(AndroidXPluginRuntime.class){if(activeRuntime==this)activeRuntime=null;}
+        STOP_REQUESTS.remove(session.pluginId);
     }
     private void failClosed(){stop("runtime_failure");}
     @Override public void close(){stop();}
