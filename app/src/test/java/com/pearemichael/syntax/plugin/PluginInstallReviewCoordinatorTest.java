@@ -680,6 +680,41 @@ public class PluginInstallReviewCoordinatorTest {
         assertTrue(staged.isIntact());
     }
 
+    @Test public void cancellationRejectsDuplicateTransactionBindingsBeforeRevokingConsentOrChangingState() throws Exception {
+        File root=temporary.newFolder("cancel-duplicate-bindings");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,staged.sha256,1234L);
+        review.recordExplicitConsent(tx.id,staged,consents);
+        PluginInstallTransactionJournal journal=new PluginInstallTransactionJournal(new File(root,"transactions"));
+        String duplicateId=java.util.UUID.randomUUID().toString();
+        File originalFile=new File(new File(root,"transactions"),"syntax-install-transaction-"+tx.id+".json");
+        String originalJson=new String(java.nio.file.Files.readAllBytes(originalFile.toPath()),StandardCharsets.UTF_8);
+        String duplicateJson=new org.json.JSONObject(originalJson).put("id",duplicateId)
+                .put("state","STAGED").toString();
+        java.nio.file.Files.write(new File(new File(root,"transactions"),
+                "syntax-install-transaction-"+duplicateId+".json").toPath(),
+                duplicateJson.getBytes(StandardCharsets.UTF_8));
+
+        try {
+            coordinator(root).cancelReviewByTransactionId(tx.id,store,consents);
+            fail("Ambiguous staging bindings must block cancellation before consent or journal changes");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("Multiple transactions"));
+        }
+
+        assertTrue(consents.hasConsent(ID,PUB,VER,staged.sha256));
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,journal.get(tx.id).state);
+        assertEquals(PluginInstallTransactionJournal.State.STAGED,journal.get(duplicateId).state);
+        assertTrue(staged.isIntact());
+    }
+
     @Test public void startupRecoveryPreservesAdmissionPendingPackageAndJournal() throws Exception {
         File root=temporary.newFolder("startup-preserves-admission-pending");
         PluginPackageStagingStore store=staging(root);
