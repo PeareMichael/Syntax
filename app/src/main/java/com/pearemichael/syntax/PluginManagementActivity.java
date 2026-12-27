@@ -35,6 +35,7 @@ public final class PluginManagementActivity extends Activity {
     private static final int REQUEST_PLUGIN_PACKAGE = 7402;
     private PluginRecord pendingImportRecord;
     private boolean rollbackRecoveryStarted;
+    private boolean statusMessageActive;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -101,7 +102,7 @@ public final class PluginManagementActivity extends Activity {
         content.removeAllViews();
         try {
             List<PluginRecord> records = new LocalPluginRepository(this).list();
-            status.setText(records.size() + " plugin record(s)");
+            if (!statusMessageActive) status.setText(records.size() + " plugin record(s)");
             if (records.isEmpty()) {
                 TextView empty = text("No plugins yet", 18, GREEN);
                 empty.setGravity(Gravity.CENTER);
@@ -312,17 +313,20 @@ public final class PluginManagementActivity extends Activity {
         new Thread(() -> {
             try {
                 review.cancelReview(transactionId, staged);
-            } catch (IOException rollbackFailure) {
+            } catch (IOException | RuntimeException rollbackFailure) {
                 showImportStatus(message + " Rollback could not be confirmed for transaction "
                     + transactionId + "; staged data has not been deliberately deleted. "
                     + "Do not retry this package until the journal is reviewed. No admission or installation occurred.");
                 return;
             }
             try {
-                review.cleanupRolledBackReview(staged.stagingId, staging);
+                boolean payloadRemoved = review.cleanupRolledBackReview(staged.stagingId, staging);
+                String cleanupOutcome = payloadRemoved
+                    ? "the staged package payload was removed."
+                    : "no staged package payload remains; any matching orphan record was cleaned up.";
                 showImportStatus(message + " Transaction " + transactionId
-                    + " is durably rolled back; staged package data was removed.");
-            } catch (IOException cleanupFailure) {
+                    + " is durably rolled back; " + cleanupOutcome);
+            } catch (IOException | RuntimeException cleanupFailure) {
                 showImportStatus(message + " Transaction " + transactionId
                     + " is durably rolled back, but staged cleanup remains pending. "
                     + "Reopen Plugin Management to retry rollback-only startup cleanup. "
@@ -332,7 +336,10 @@ public final class PluginManagementActivity extends Activity {
     }
 
     private void showImportStatus(String message) {
-        runOnUiThread(() -> status.setText(message));
+        runOnUiThread(() -> {
+            statusMessageActive = true;
+            status.setText(message);
+        });
     }
 
     private static String digest(File file) throws IOException {
