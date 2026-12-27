@@ -88,3 +88,15 @@ Never reuse a versionCode, publish a candidate that is not newer than the instal
 ## 7. Approval boundaries
 
 No build/signing, release publication, merge, deployment, key change or physical installation is authorised by this template. Obtain separate explicit approval for each protected action. Never put private key material in source, logs, ChatGPT, issues or workflow inputs.
+
+
+## 8. Additional non-signing audit — 27 December 2026
+
+- The signed workflow's generated APK is copied to `release-evidence/syntax.apk`; the artifact upload now includes that exact file, `release-evidence/syntax-update.json` and `release-evidence/release-evidence.txt`. The prior stale upload path `syntax-0.2.5.apk` was corrected before any signed workflow was run.
+- Signing secrets are step-scoped rather than job-scoped. The Android keystore Base64 secret is exposed only to the identity-verification step; the keystore password/alias values are exposed to identity verification and the release build step only; updater private-key secrets are exposed only to the publisher-key verification step. Checkout, Gradle setup/cache and artifact-upload actions do not receive those secret environment variables.
+- The no-secrets metadata validator now checks the unique artifact upload step, exact APK and manifest artifact paths, absence of the stale versioned APK path, and absence of a job-level environment block. It also retains package/version/baseline/tag/asset/manifest consistency checks and confirms the release workflow remains manual-only and non-publishing.
+- Final exact-head configuration validation: **SUCCESS**, run `52188712183`, commit `d0410310ab5a291a96988fd1a73a7efb24980756`.
+- Final exact-head no-emulator JVM workflow: **SUCCESS**, run `52188712229`, same commit. JVM unit tests passed, instrumentation test sources compiled, and report artifact `18008265144` was uploaded (SHA-256 `aebce4a040f717fa209174df69759000c00a101a09e0ab3dff64aeeb02ce1ac8`). This did not assemble an APK, run an emulator, sign, publish, install or deploy.
+- Validator failures during this audit were caused by the validator's first implementation checking for a shell variable reference where the artifact upload correctly contains the concrete asset path, and by a regex indentation matcher. Both validator defects were corrected; the final exact-head validation passed. The initial artifact upload path mismatch was a genuine workflow defect and is now fixed.
+- Current Device 1 branch head at this checkpoint: `d0410310ab5a291a96988fd1a73a7efb24980756`.
+- The template remains DRAFT. No signed build workflow was run, no release was published, and no physical-device update acceptance has occurred.
