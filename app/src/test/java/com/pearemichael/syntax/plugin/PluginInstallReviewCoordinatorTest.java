@@ -284,7 +284,18 @@ public class PluginInstallReviewCoordinatorTest {
         PluginInstallTransactionJournal.Transaction rolledBack=journal.create(binding);
         journal.requestRollback(rolledBack.id);
         journal.completeRollback(rolledBack.id);
-        PluginInstallTransactionJournal.Transaction active=journal.create(binding);
+        // Simulate a legacy/externally duplicated durable record. The current create()
+        // API rejects duplicate staging bindings before they can be introduced.
+        String activeId = java.util.UUID.randomUUID().toString();
+        File rolledBackFile = new File(new File(root,"transactions"),
+                "syntax-install-transaction-" + rolledBack.id + ".json");
+        String rolledBackJson = new String(java.nio.file.Files.readAllBytes(rolledBackFile.toPath()),
+                StandardCharsets.UTF_8);
+        String duplicateJson = new org.json.JSONObject(rolledBackJson)
+                .put("id", activeId).put("state", "STAGED").toString();
+        java.nio.file.Files.write(new File(new File(root,"transactions"),
+                "syntax-install-transaction-" + activeId + ".json").toPath(),
+                duplicateJson.getBytes(StandardCharsets.UTF_8));
 
         try {
             coordinator(root).recoverInterruptedRollbackCleanup(store);
@@ -294,7 +305,7 @@ public class PluginInstallReviewCoordinatorTest {
         }
 
         assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,journal.get(rolledBack.id).state);
-        assertEquals(PluginInstallTransactionJournal.State.STAGED,journal.get(active.id).state);
+        assertEquals(PluginInstallTransactionJournal.State.STAGED,journal.get(activeId).state);
         assertTrue("No payload may be deleted while another transaction still references it",
                 staged.fileForHostInstaller().isFile());
         assertTrue(staged.isIntact());
