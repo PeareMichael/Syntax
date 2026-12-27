@@ -107,6 +107,14 @@ public final class PluginPackagePreflightService {
             PluginPublisherTrustStore trustStore) {
         if (source == null || stagingDirectory == null || descriptor == null || record == null
                 || supportedCapabilities == null) return new Result(false, "missing-input");
+        // Reject links and special files before opening the untrusted package source. The staged
+        // copy is still independently size/digest checked; this guard prevents the ordinary
+        // symlink-following path from silently changing the source object being copied.
+        if (java.nio.file.Files.isSymbolicLink(source.toPath())
+                || !java.nio.file.Files.isRegularFile(source.toPath(),
+                        java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            return new Result(false, "package-source-file-invalid");
+        }
         if (!stagingDirectory.isDirectory() || !stagingDirectory.canWrite()
                 || java.nio.file.Files.isSymbolicLink(stagingDirectory.toPath())) {
             return new Result(false, "private-staging-directory-invalid");
