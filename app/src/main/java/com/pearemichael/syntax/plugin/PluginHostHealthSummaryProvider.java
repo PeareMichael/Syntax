@@ -3,11 +3,14 @@ package com.pearemichael.syntax.plugin;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageInfo;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.webkit.WebView;
+
+import com.pearemichael.syntax.R;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -39,8 +42,7 @@ public final class PluginHostHealthSummaryProvider
         }
         List<Map<String, Object>> subsystems = new ArrayList<>();
         subsystems.add(subsystem("browser", browserStatus()));
-        // Update status remains unknown until a user-initiated update check provides evidence.
-        subsystems.add(subsystem("update", "unknown"));
+        subsystems.add(subsystem("update", updateStatus()));
         subsystems.add(subsystem("plugin_runtime", runtimeStatus()));
         subsystems.add(subsystem("plugin_storage", storageStatus()));
         subsystems.add(subsystem("network", networkStatus()));
@@ -70,6 +72,20 @@ public final class PluginHostHealthSummaryProvider
                 return WebView.getCurrentWebViewPackage() == null ? "unavailable" : "ok";
             }
             return "unknown";
+        } catch (PackageManager.NameNotFoundException | RuntimeException failure) {
+            return "unavailable";
+        }
+    }
+
+    /** Checks local updater configuration only; it deliberately performs no network request. */
+    private String updateStatus() {
+        try {
+            String pinnedKey = app.getString(R.string.browser_update_public_key);
+            if (pinnedKey == null || pinnedKey.trim().isEmpty()) return "unavailable";
+            PackageInfo info = app.getPackageManager().getPackageInfo(app.getPackageName(), 0);
+            long versionCode = Build.VERSION.SDK_INT >= 28
+                    ? info.getLongVersionCode() : info.versionCode;
+            return versionCode > 0 ? "ok" : "unavailable";
         } catch (PackageManager.NameNotFoundException | RuntimeException failure) {
             return "unavailable";
         }
