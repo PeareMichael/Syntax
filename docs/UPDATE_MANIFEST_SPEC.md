@@ -8,9 +8,9 @@
 - Installed owner-device baseline: `0.2.4` / versionCode `6` (owner-reported).
 - Current preparation candidate: `0.2.5` / versionCode `7`.
 - Planned release tag: `v0.2.5`.
-- APK asset: `syntax-0.2.5.apk`.
+- APK asset: `syntax.apk`.
 - Manifest asset: `syntax-update.json`.
-- Planned APK URL: `https://github.com/PeareMichael/Syntax/releases/download/v0.2.5/syntax-0.2.5.apk`.
+- Planned APK URL: `https://github.com/PeareMichael/Syntax/releases/download/v0.2.5/syntax.apk`.
 
 The candidate must be strictly newer than the installed baseline. These values describe the current preparation branch and manual validation workflow; they do not establish that an APK has been built, signed, installed or published.
 
@@ -74,7 +74,7 @@ The app may need the user to enable its Android “Install unknown apps” permi
 
 - The configured updater private-key secret has not been verified against the pinned public key. Do not change, expose or rotate existing signing material.
 - No signed update manifest and APK have been published together in a GitHub release; the repository Releases API was empty at the last read-back.
-- The current preparation branch targets version code `7` / version name `0.2.5`, tag `v0.2.5` and asset `syntax-0.2.5.apk`; `0.2.4` / versionCode `6` is the installed owner-reported baseline, not the candidate.
+- The current preparation branch targets version code `7` / version name `0.2.5`, tag `v0.2.5` and asset `syntax.apk`; `0.2.4` / versionCode `6` is the installed owner-reported baseline, not the candidate.
 - The current workflow is a manual validation workflow. It creates a short-lived CI artifact and does not create or publish a GitHub release. It must not be treated as permission to publish a release.
 - Download/cancel lifecycle, process-death recovery and real Android installer behaviour still require physical-device validation. Unit tests are not a substitute.
 - The latest no-emulator CI workflow did not assemble an APK, run an emulator/device, or execute the manual signed validation workflow.
