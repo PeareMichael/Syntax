@@ -513,3 +513,18 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 - Exact-head contract workflow [52049485901](https://github.com/PeareMichael/Syntax/actions/runs/52049485901): **SUCCESS**. Instrumentation test-source compilation: **SUCCESS**; instrumentation tests were not executed.
 - No APK build/signing, installation, trust enrollment, capability grant, emulator/device test, merge or release occurred.
 - Next safe action: continue reviewing failed/cancelled review recovery and ensure no outer exception path can delete transaction-bound staged data without durable rollback. Keep SM-01 incomplete until Gate A/Gate B matched readiness and owner-approved contract/interface dependencies are resolved.
+
+
+## Device 1 transaction-aware staging orphan preservation — 27 December 2026
+
+- Further review found `PluginPackageStagingStore.cleanupAbandonedPartFiles` automatically deleted a final `.zip` payload whenever its staging record was missing, and deleted a staging record whenever its payload was missing. The staging store cannot establish whether a separate transaction journal still references either entry.
+- Changed automatic staging-store recovery to delete only abandoned partial-write files. Final payloads or staging records with a missing counterpart are preserved for transaction-aware coordinator review; generic staging operations no longer silently delete them. This intentionally prefers safe retention over automatic orphan reclamation until a transaction-aware disposition is available.
+- Regression tests create actual transaction journal bindings, then remove the staging record or payload and trigger a subsequent staging operation. They assert that the remaining transaction-bound payload/record and payload bytes are preserved. The earlier test that expected unjournalled final payload deletion was updated to assert preservation.
+- Startup rollback recovery now also catches unexpected runtime failures and presents a rollback-only review warning instead of silently losing the recovery status.
+- Exact source/test HEAD: `15879b164105c2a1fdea981347fe7b606d554922`.
+- Activity blob: `65fbc7cd7020630d430df5744ae77d0f0b37ff2c`; review coordinator blob: `e96830a3b519602dfae75bbe8bbf3023846a8136`; staging store blob: `0015a0e56ecf9427daeba32d23fefecd82815f05`; coordinator regression tests blob: `8d06dee4873faee5f69e71508cc3b9991009ab6e`; staging-store regression tests blob: `cc1e3d36404ca7e7bc833898486da89af1aeca0c`.
+- Exact-head JVM workflow [52050038042](https://github.com/PeareMichael/Syntax/actions/runs/52050038042): **SUCCESS**. Artifact `17952400917`, SHA-256 `d4cf9d88d9339380d6e14271b5dd1edc080dd9942c24ce58cff1191ba04c07dd`. All 15 JUnit XML suites independently parsed: **175 tests, 0 failures, 0 errors, 0 skipped**.
+- Exact-head contract workflow [52050037996](https://github.com/PeareMichael/Syntax/actions/runs/52050037996): **SUCCESS**. Android instrumentation test-source compilation: **SUCCESS**. Instrumentation tests themselves were not executed.
+- Prior CI #498 instrumentation-source compilation was blocked by Maven Central HTTP 429 for `kotlinx-coroutines-core-jvm:1.7.1`; this was external dependency throttling. The retry was cancelled when the newer exact-head run was started; the newer run completed successfully.
+- No APK assembly/signing, emulator, physical-device test, package admission, installation, activation, capability grant, trust enrollment, merge or release occurred.
+- Next safe action: continue checking for transaction-bound cleanup through other staging-store entry points and make any remaining orphan cleanup explicitly transaction-aware. Keep SM-01 incomplete until both device gates are matched and owner-approved contract/interface dependencies are resolved.
