@@ -13,6 +13,7 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
     private final PluginCapabilityEnforcer enforcer;
     private final PluginHostOperationBroker broker;
     private final ExplicitRunAuthorizer runAuthorizer;
+    private boolean closed;
 
     /** Must consume a one-shot approval created only by a direct, explicit user Run action. */
     public interface ExplicitRunAuthorizer {
@@ -35,6 +36,7 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
     /** Admission always starts from the host's current installed package and trust verifier. */
     public synchronized AndroidXPluginRuntime start(String pluginId,VerifiedPluginEntrypoint entrypoint)
             throws Exception {
+        if(closed)throw new IllegalStateException("PMS runtime host is closed");
         if(pluginId==null||entrypoint==null||!pluginId.equals(entrypoint.pluginId))
             throw new IllegalArgumentException("Plugin identity mismatch");
         if(runtimes.containsKey(pluginId))throw new IllegalStateException("Plugin already running");
@@ -80,6 +82,8 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
     }
 
     @Override public synchronized void close() {
+        if(closed)return;
+        closed=true;
         for(String id:new java.util.ArrayList<>(sessions.keySet()))stop(id,"host_shutdown");
     }
 }
