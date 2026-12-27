@@ -322,6 +322,63 @@ public final class PluginHostOperationBrokerTest {
         assertTrue(reused.ok);
     }
 
+
+    @Test public void closedSessionRetainsAdmissionSlotUntilInFlightHandlerDrains() throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        PluginHostOperationBroker bounded = new PluginHostOperationBroker(f.enforcer,
+                Collections.singletonMap(CAP, (pluginId, params, cancellation) -> {
+                    if ("hold".equals(params.get("title"))) {
+                        entered.countDown();
+                        if (!release.await(5, TimeUnit.SECONDS)) {
+                            throw new IllegalStateException("test handler release timeout");
+                        }
+                        cancellation.throwIfCancelled();
+                    }
+                    Map<String,Object> result = new HashMap<>();
+                    result.put("panelId", "panel-1");
+                    result.put("presentation", "accepted");
+                    return result;
+                }));
+
+        for (int i = 0; i < 127; i++) {
+            PluginCapabilityEnforcer.Session filler = f.enforcer.openSession(ID);
+            assertTrue(bounded.dispatch(filler, "filler-" + i, CAP, panelParams()).ok);
+        }
+
+        PluginCapabilityEnforcer.Session draining = f.enforcer.openSession(ID);
+        Map<String,Object> heldParams = panelParams();
+        heldParams.put("title", "hold");
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        try {
+            Future<PluginHostOperationBroker.Response> pending = worker.submit(() ->
+                    bounded.dispatch(draining, "draining-request", CAP, heldParams));
+            assertTrue("in-flight handler did not start", entered.await(5, TimeUnit.SECONDS));
+            bounded.closeSession(draining);
+
+            PluginCapabilityEnforcer.Session replacement = f.enforcer.openSession(ID);
+            PluginHostOperationBroker.Response blocked = bounded.dispatch(
+                    replacement, "replacement-before-drain", CAP, panelParams());
+            assertFalse("closed but still draining session must retain its slot", blocked.ok);
+            assertEquals("RESOURCE_LIMIT", blocked.errorCode);
+
+            release.countDown();
+            PluginHostOperationBroker.Response cancelled = pending.get(5, TimeUnit.SECONDS);
+            assertFalse(cancelled.ok);
+            assertEquals("REQUEST_TIMEOUT", cancelled.errorCode);
+
+            PluginHostOperationBroker.Response admitted = bounded.dispatch(
+                    replacement, "replacement-after-drain", CAP, panelParams());
+            assertTrue("slot should be reusable after in-flight handler exits", admitted.ok);
+        } finally {
+            release.countDown();
+            bounded.closeSession(draining);
+            worker.shutdownNow();
+        }
+    }
+
     @Test public void handlerExceptionsAreSanitized() throws Exception {
         Fixture f = new Fixture();
         f.permissions.granted = true;
