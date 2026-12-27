@@ -122,6 +122,7 @@ public final class PluginPackageStagingStore {
             }
             // Fail closed when the filesystem cannot guarantee atomic publication.
             Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            syncDirectory(root);
             if (Files.isSymbolicLink(destination.toPath())
                     || !Files.isRegularFile(destination.toPath(), LinkOption.NOFOLLOW_LINKS)
                     || destination.length() != descriptor.sizeBytes) {
@@ -191,6 +192,7 @@ public final class PluginPackageStagingStore {
             }
             Files.move(temporary.toPath(), journal.toPath(), StandardCopyOption.ATOMIC_MOVE);
             if (!setOwnerOnly(journal, false)) throw new IOException("Cannot restrict staging journal permissions");
+            syncDirectory(directory);
         } finally {
             Files.deleteIfExists(temporary.toPath());
         }
@@ -224,7 +226,8 @@ public final class PluginPackageStagingStore {
             throw new IOException("Staged package file type is invalid");
         }
         boolean removed = Files.deleteIfExists(candidate.toPath());
-        Files.deleteIfExists(journalFile(staged.stagingId).toPath());
+        boolean journalRemoved = Files.deleteIfExists(journalFile(staged.stagingId).toPath());
+        if (removed || journalRemoved) syncDirectory(directory);
         return removed;
     }
 
@@ -249,8 +252,10 @@ public final class PluginPackageStagingStore {
         File lockFile = new File(directory, LOCK_FILE);
         if (Files.isSymbolicLink(lockFile.toPath())) throw new IOException("Staging lock is a link");
         try (FileChannel channel = FileChannel.open(lockFile.toPath(),
-                StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
             if (!setOwnerOnly(lockFile, false)) throw new IOException("Cannot restrict staging lock permissions");
+            channel.force(true);
+            syncDirectory(directory);
             try (FileLock ignored = channel.lock()) {
                 cleanupAbandonedPartFiles();
                 return operation.run();
@@ -260,6 +265,7 @@ public final class PluginPackageStagingStore {
 
     /** Recover abandoned partials and unpublished/unreferenced final objects under the OS lock. */
     private void cleanupAbandonedPartFiles() throws IOException {
+        boolean changed = false;
         File[] entries = directory.listFiles();
         if (entries == null) throw new IOException("Cannot enumerate staging directory");
         for (File entry : entries) {
@@ -269,7 +275,7 @@ public final class PluginPackageStagingStore {
                         || !Files.isRegularFile(entry.toPath(), LinkOption.NOFOLLOW_LINKS)) {
                     throw new IOException("Abandoned staging entry has unexpected file type");
                 }
-                Files.deleteIfExists(entry.toPath());
+                changed |= Files.deleteIfExists(entry.toPath());
             }
         }
         entries = directory.listFiles();
@@ -281,13 +287,28 @@ public final class PluginPackageStagingStore {
                 if (Files.isSymbolicLink(entry.toPath()) || Files.isSymbolicLink(journal.toPath())) {
                     throw new IOException("Staged package recovery entry is a link");
                 }
-                if (!journal.isFile()) Files.deleteIfExists(entry.toPath());
+                if (!journal.isFile()) changed |= Files.deleteIfExists(entry.toPath());
             } else if (name.matches("[a-f0-9-]{36}\\.zip\\.record")) {
                 String packageName = name.substring(0, name.length() - ".record".length());
                 File payload = new File(directory, packageName);
                 if (Files.isSymbolicLink(entry.toPath())) throw new IOException("Staging journal is a link");
-                if (!payload.isFile()) Files.deleteIfExists(entry.toPath());
+                if (!payload.isFile()) changed |= Files.deleteIfExists(entry.toPath());
             }
+        }
+        if (changed) syncDirectory(directory);
+    }
+
+    /**
+     * Persists directory-entry changes after atomic publication/deletion. If the platform cannot
+     * open and sync this app-private directory, the operation fails closed rather than claiming
+     * crash durability that the filesystem has not confirmed.
+     */
+    private static void syncDirectory(File directory) throws IOException {
+        try (FileChannel channel = FileChannel.open(directory.toPath(), StandardOpenOption.READ,
+                LinkOption.NOFOLLOW_LINKS)) {
+            channel.force(true);
+        } catch (UnsupportedOperationException unsupported) {
+            throw new IOException("Filesystem does not support durable directory sync", unsupported);
         }
     }
 
