@@ -45,6 +45,29 @@ public class LocalPluginInstallConsentStoreTest {
         assertArrayEquals(corrupt, Files.readAllBytes(file.toPath()));
     }
 
+    @Test public void consentStoreRejectsSymbolicLinkLockWithoutTouchingTarget() throws Exception {
+        File directory = temporary.newFolder("linked-consent-lock");
+        File target = temporary.newFile("consent-lock-target");
+        byte[] sentinel = "preserve-lock-target".getBytes(StandardCharsets.UTF_8);
+        Files.write(target.toPath(), sentinel);
+        File lock = new File(directory, ".syntax-plugin-consent.lock");
+        try {
+            Files.createSymbolicLink(lock.toPath(), target.toPath());
+        } catch (UnsupportedOperationException | java.io.IOException | SecurityException unavailable) {
+            org.junit.Assume.assumeNoException("Symbolic links unavailable in this test environment", unavailable);
+        }
+
+        try {
+            new LocalPluginInstallConsentStore(directory).recordExplicitConsent(
+                    ID, PUBLISHER, VERSION, DIGEST, 1234L);
+            fail("Expected linked consent lock rejection");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().toLowerCase(java.util.Locale.ROOT).contains("lock")
+                    || expected.getMessage().toLowerCase(java.util.Locale.ROOT).contains("symbolic"));
+        }
+        assertArrayEquals(sentinel, Files.readAllBytes(target.toPath()));
+    }
+
     @Test public void invalidIdentityCannotBeRecorded() throws Exception {
         LocalPluginInstallConsentStore store =
                 new LocalPluginInstallConsentStore(temporary.newFolder("invalid-consents"));
