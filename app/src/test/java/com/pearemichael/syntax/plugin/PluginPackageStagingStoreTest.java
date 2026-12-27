@@ -74,6 +74,30 @@ public class PluginPackageStagingStoreTest {
         assertNoStagedPayloads(privateDirectory);
     }
 
+    @Test public void rejectsSymbolicLinkLockFileWithoutTouchingTarget() throws Exception {
+        File privateDirectory = temporary.newFolder("linked-lock-stage");
+        File target = temporary.newFile("lock-target");
+        byte[] sentinel = "do-not-modify".getBytes(StandardCharsets.UTF_8);
+        Files.write(target.toPath(), sentinel);
+        File lock = new File(privateDirectory, ".syntax-plugin-staging.lock");
+        try {
+            Files.createSymbolicLink(lock.toPath(), target.toPath());
+        } catch (UnsupportedOperationException | java.io.IOException | SecurityException unavailable) {
+            org.junit.Assume.assumeNoException("Symbolic links unavailable in this test environment", unavailable);
+        }
+        byte[] packageBytes = "lock-link-package".getBytes(StandardCharsets.UTF_8);
+        File source = temporary.newFile("lock-source.zip");
+        try (FileOutputStream out = new FileOutputStream(source)) { out.write(packageBytes); }
+
+        try {
+            new PluginPackageStagingStore(privateDirectory).stage(source, descriptor(packageBytes));
+            fail("Expected linked lock rejection");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("lock") || expected.getMessage().contains("symbolic"));
+        }
+        assertArrayEquals(sentinel, Files.readAllBytes(target.toPath()));
+    }
+
     @Test public void stagedHandleCannotBeDeletedByAnotherStoreInstance() throws Exception {
         byte[] bytes = "owned-staged-package".getBytes(StandardCharsets.UTF_8);
         File source = temporary.newFile("owned.zip");
