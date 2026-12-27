@@ -60,6 +60,24 @@ Each row that requires plugin execution needs its own explicit user approval for
 | PMS-10 | Remove plugin during startup or execution | Runtime stops before permissions and metadata are removed. |
 | PMS-11 | Force-stop the app or simulate process death | No active runtime is treated as surviving; a fresh explicit Run is required. |
 
+## Read-only Device 1 inventory procedure
+
+Run these commands only after the designated Device 1 is connected and identified. They inspect the existing device and installed candidate; they do not build, sign, install, launch or execute a plugin.
+
+```sh
+adb devices
+adb shell getprop ro.product.manufacturer
+adb shell getprop ro.product.model
+adb shell getprop ro.build.version.release
+adb shell getprop ro.build.version.sdk
+adb shell getprop ro.build.fingerprint
+adb shell dumpsys webviewupdate
+adb shell dumpsys package com.pearemichael.syntax | grep -E 'versionName|versionCode'
+adb shell pm path com.pearemichael.syntax
+```
+
+Record the complete outputs in the evidence sheet. For signing identity, copy the already-installed base APK to the workstation using the exact `base.apk` path returned by `pm path`, then inspect that copy with the locally available Android Build Tools `apksigner verify --print-certs`. This is read-only inspection of the installed package; do not reinstall the copied APK. If the package is absent or its version/signing identity differs from the approved candidate, stop and record the gate as blocked.
+
 ## Device evidence to capture
 
 - [ ] Device model, Android release/API, WebView provider/version and runtime feature support.
@@ -97,7 +115,7 @@ Complete this section from the actual designated Device 1 before any device acce
 For every physical-device test, record:
 
 - Session date/time and device identifier (non-sensitive lab label only).
-- Test ID from RT-01–RT-12 or PMS-01–PMS-11.
+- Test ID from RT-01–RT-15 or PMS-01–PMS-11.
 - Installed app version, versionCode and signing-certificate fingerprint.
 - Runtime support result and each required sandbox feature.
 - Synthetic fixture plugin ID, version and source/package digest.
