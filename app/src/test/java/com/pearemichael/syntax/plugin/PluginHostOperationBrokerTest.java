@@ -1,0 +1,131 @@
+package com.pearemichael.syntax.plugin;
+
+import org.junit.Test;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import static org.junit.Assert.*;
+
+public final class PluginHostOperationBrokerTest {
+    private static final String ID = "example.plugin";
+    private static final String CAP = "ui.panel.present";
+
+    private static final class Plugins implements PluginRepository {
+        PluginRecord record;
+        @Override public void put(PluginRecord value) { record = value; }
+        @Override public PluginRecord get(String id) { return record != null && record.id.equals(id) ? record : null; }
+        @Override public List<PluginRecord> list() { return record == null ? Collections.emptyList() : Arrays.asList(record); }
+        @Override public boolean remove(String id) { if (get(id) == null) return false; record = null; return true; }
+    }
+    private static final class Permissions implements PluginPermissionStore {
+        boolean granted;
+        @Override public Decision get(String id, String cap) { return granted ? new Decision(id, cap, true, 1) : null; }
+        @Override public void put(Decision d) { granted = d.granted; }
+        @Override public boolean remove(String id, String cap) { boolean old=granted;granted=false;return old; }
+        @Override public List<Decision> list(String id) { return Collections.emptyList(); }
+        @Override public boolean removeAll(String id) { boolean old=granted;granted=false;return old; }
+    }
+
+    private static final class Fixture {
+        final Plugins plugins = new Plugins();
+        final Permissions permissions = new Permissions();
+        final PluginCapabilityEnforcer enforcer;
+        final PluginCapabilityEnforcer.Session session;
+        final PluginHostOperationBroker broker;
+        Fixture() throws Exception {
+            plugins.record = new PluginRecord(ID, "com.example.plugin", "Example", "1.0.0",
+                    "", "", Arrays.asList(CAP), PluginRecord.State.ENABLED);
+            enforcer = new PluginCapabilityEnforcer(plugins, permissions,
+                    Collections.singletonMap(CAP, 1), record -> true);
+            session = enforcer.openSession(ID);
+            Map<String, PluginHostOperationBroker.OperationHandler> handlers = new HashMap<>();
+            handlers.put(CAP, (pluginId, params, cancellation) -> {
+                cancellation.throwIfCancelled();
+                assertEquals(ID, pluginId);
+                return Collections.<String,Object>singletonMap("presentation", "accepted");
+            });
+            broker = new PluginHostOperationBroker(enforcer, handlers);
+        }
+    }
+
+    @Test public void dispatchRequiresFreshExplicitCapabilityGrant() throws Exception {
+        Fixture f = new Fixture();
+        PluginHostOperationBroker.Response denied = f.broker.dispatch(f.session, "r-1", CAP,
+                Collections.emptyMap());
+        assertFalse(denied.ok);
+        assertEquals("PERMISSION_DENIED", denied.errorCode);
+        f.permissions.granted = true;
+        PluginHostOperationBroker.Response allowed = f.broker.dispatch(f.session, "r-2", CAP,
+                Collections.emptyMap());
+        assertTrue(allowed.ok);
+        assertEquals("accepted", allowed.result.get("presentation"));
+    }
+
+    @Test public void callerCannotSelectAnotherPluginIdentity() throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        Map<String,Object> params = new HashMap<>();
+        params.put("pluginId", "attacker.plugin");
+        PluginHostOperationBroker.Response response = f.broker.dispatch(f.session, "r-1", CAP, params);
+        assertTrue(response.ok);
+        assertEquals(ID, f.plugins.record.id);
+    }
+
+    @Test public void requestIdsCannotBeReusedWithinSession() throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        assertTrue(f.broker.dispatch(f.session, "same", CAP, Collections.emptyMap()).ok);
+        PluginHostOperationBroker.Response second = f.broker.dispatch(f.session, "same", CAP, Collections.emptyMap());
+        assertFalse(second.ok);
+        assertEquals("INVALID_MESSAGE", second.errorCode);
+    }
+
+    @Test public void unknownMethodAndUnregisteredHandlerFailClosed() throws Exception {
+        Fixture f = new Fixture();
+        assertEquals("UNKNOWN_METHOD", f.broker.dispatch(f.session, "r-1", "filesystem.read",
+                Collections.emptyMap()).errorCode);
+        assertEquals("HOST_UNAVAILABLE", f.broker.dispatch(f.session, "r-2", "storage.get",
+                Collections.emptyMap()).errorCode);
+    }
+
+    @Test public void invalidRequestIdsAndParametersAreRejected() throws Exception {
+        Fixture f = new Fixture();
+        assertEquals("INVALID_MESSAGE", f.broker.dispatch(f.session, "bad id", CAP,
+                Collections.emptyMap()).errorCode);
+        Map<String,Object> params = new HashMap<>();
+        params.put("unsupported", new Object());
+        assertEquals("INVALID_PARAMS", f.broker.dispatch(f.session, "r-1", CAP, params).errorCode);
+    }
+
+    @Test public void disablingPluginDeniesNextBrokerRequest() throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        f.plugins.record = f.plugins.record.withState(PluginRecord.State.INSTALLED_DISABLED);
+        assertEquals("PLUGIN_DISABLED", f.broker.dispatch(f.session, "r-1", CAP,
+                Collections.emptyMap()).errorCode);
+    }
+
+    @Test public void closeSessionDeniesFurtherRequests() throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        f.broker.closeSession(f.session);
+        assertEquals("SESSION_CLOSED", f.broker.dispatch(f.session, "r-1", CAP,
+                Collections.emptyMap()).errorCode);
+    }
+
+    @Test public void handlerExceptionsAreSanitized() throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        PluginHostOperationBroker broker = new PluginHostOperationBroker(f.enforcer,
+                Collections.singletonMap(CAP, (pluginId, params, cancellation) -> {
+                    throw new IllegalStateException("secret internal detail");
+                }));
+        PluginHostOperationBroker.Response response = broker.dispatch(f.session, "r-1", CAP,
+                Collections.emptyMap());
+        assertFalse(response.ok);
+        assertEquals("INTERNAL_ERROR", response.errorCode);
+        assertFalse(response.errorMessage.contains("secret"));
+    }
+}
