@@ -205,6 +205,22 @@ public final class PluginHostAdmissionReviewServiceTest {
                 "1.0.0", PluginCapabilityCatalog.VERSION);
         assertTrue(eligible.reason, eligible.eligibleForExplicitHostDecision);
         assertTrue(eligible.reason.contains("no admission occurred"));
+
+        // A package that was intact at review start must be rejected if its staged bytes
+        // change before the next host decision. Restore the fixture after proving fail-closed
+        // behavior so subsequent independent checks use the original verified package.
+        File stagedPayload = staged.fileForHostInstaller();
+        byte[] originalStagedBytes = java.nio.file.Files.readAllBytes(stagedPayload.toPath());
+        java.nio.file.Files.write(stagedPayload.toPath(), new byte[] { 0x13, 0x37, 0x00 });
+        PluginHostAdmissionReviewService.Result tamperedPackage = service.review(transaction,
+                staged, record, consents, trust, PluginCapabilityCatalog.supportedVersions(),
+                "1.0.0", PluginCapabilityCatalog.VERSION);
+        assertFalse("Changed staged bytes must never remain eligible for host admission",
+                tamperedPackage.eligibleForExplicitHostDecision);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                journal.get(transaction.id).state);
+        java.nio.file.Files.write(stagedPayload.toPath(), originalStagedBytes);
+        assertTrue("The test must restore the original staged package", staged.isIntact());
         PluginPackageStagingStore.StagedPackage differentStagingHandle = staging.stage(archive, descriptor);
         PluginHostAdmissionReviewService.Result wrongStaging = service.review(transaction,
                 differentStagingHandle, record, consents, trust,
