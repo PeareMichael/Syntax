@@ -160,7 +160,8 @@ public final class PluginPackageStagingStore {
                 }
                 String[] fields = new String(Files.readAllBytes(journal.toPath()),
                         java.nio.charset.StandardCharsets.US_ASCII).split("\\n", -1);
-                if (fields.length != 3 || !"SYNTAX-STAGE-1".equals(fields[0])
+                if (fields.length != 4 || !fields[3].isEmpty()
+                        || !"SYNTAX-STAGE-1".equals(fields[0])
                         || !fields[1].matches("[a-f0-9]{64}")) {
                     throw new IOException("Staged package journal invalid");
                 }
