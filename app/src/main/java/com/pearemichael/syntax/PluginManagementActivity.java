@@ -202,9 +202,11 @@ public final class PluginManagementActivity extends Activity {
 
     private void showPendingReviewTransactionDetails(
             com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction tx) {
-        boolean rollbackAlreadyRecorded =
-                tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLBACK_PENDING
-                || tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLED_BACK;
+        boolean rollbackPending =
+                tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLBACK_PENDING;
+        boolean rollbackComplete =
+                tx.state == com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.State.ROLLED_BACK;
+        boolean rollbackAlreadyRecorded = rollbackPending || rollbackComplete;
         String message = "Plugin: " + tx.binding.pluginId
             + "\nPublisher: " + tx.binding.publisherId
             + "\nVersion: " + tx.binding.version
@@ -214,13 +216,18 @@ public final class PluginManagementActivity extends Activity {
             + "\n\nNo package is admitted, installed or executed by this review transaction."
             + "\nTo start a new review, cancel this transaction first, then choose Review package and consent "
             + "from the matching plugin record.";
-        String confirmationMessage = rollbackAlreadyRecorded
-            ? "This transaction is already durably rolled back. The app will withdraw any remaining exact "
-                + "package consent, then remove staged bytes only if the staging record, digest and size match. "
-                + "If consent withdrawal or evidence validation fails, package bytes are preserved."
-            : "This first withdraws the exact persisted package consent, then records durable rollback. "
-                + "Staged bytes are deleted only if the staging record, digest and size still match. "
-                + "If consent withdrawal or evidence validation fails, the package bytes are preserved.";
+        String confirmationMessage = rollbackPending
+            ? "Rollback has been durably requested but is not yet complete. The app will withdraw any "
+                + "remaining exact package consent, complete rollback, then remove staged bytes only if the "
+                + "staging record, digest and size match. If consent withdrawal or evidence validation fails, "
+                + "package bytes are preserved."
+            : rollbackComplete
+                ? "This transaction is already durably rolled back. The app will withdraw any remaining exact "
+                    + "package consent, then remove staged bytes only if the staging record, digest and size match. "
+                    + "If consent withdrawal or evidence validation fails, package bytes are preserved."
+                : "This first withdraws the exact persisted package consent, then records durable rollback. "
+                    + "Staged bytes are deleted only if the staging record, digest and size still match. "
+                    + "If consent withdrawal or evidence validation fails, the package bytes are preserved.";
         new AlertDialog.Builder(this).setTitle("Package review details").setMessage(message)
             .setPositiveButton(rollbackAlreadyRecorded ? "Retry rollback cleanup" : "Cancel review and clean",
                 (dialog, which) -> new AlertDialog.Builder(this)
