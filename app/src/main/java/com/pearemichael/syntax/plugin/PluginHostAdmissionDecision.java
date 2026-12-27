@@ -1,6 +1,7 @@
 package com.pearemichael.syntax.plugin;
 
 import java.io.IOException;
+import java.util.Map;
 
 /**
  * Pure host-owned admission eligibility boundary. A positive result is advisory only:
@@ -16,10 +17,10 @@ public final class PluginHostAdmissionDecision {
  private PluginHostAdmissionDecision(){}
  public static Decision evaluate(PluginInstallTransactionJournal.Transaction tx,
    PluginPackageStagingStore.StagedPackage staged,LocalPluginInstallConsentStore consents,
-   boolean publisherCurrentlyTrusted,String supportedHostApiVersion,String currentCatalogueVersion){
+   boolean publisherCurrentlyTrusted,Map<String,String> supportedCapabilities,
+   String supportedHostApiVersion,String currentCatalogueVersion){
   if(tx==null||staged==null||consents==null)return denied("Required host evidence is unavailable");
-  if(tx.state!=PluginInstallTransactionJournal.State.CONSENTED
-    &&tx.state!=PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING)
+  if(tx.state!=PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING)
    return denied("Transaction is not at the consented review boundary");
   PluginInstallTransactionJournal.Binding b=tx.binding;
   if(!b.stagingId.equals(staged.stagingId)||!b.sha256.equals(staged.sha256)||b.sizeBytes!=staged.sizeBytes)
@@ -30,6 +31,8 @@ public final class PluginHostAdmissionDecision {
     return denied("Exact package consent is absent or revoked");
   }catch(IOException|IllegalArgumentException failure){return denied("Staged package or consent evidence could not be verified");}
   if(!publisherCurrentlyTrusted)return denied("Publisher is not currently trusted");
+  if(supportedCapabilities==null)return denied("Host capability catalogue is unavailable");
+  for(String request:b.requestedCapabilities){int split=request.lastIndexOf(64);if(split<=0)return denied("Capability request is malformed");String id=request.substring(0,split),version=request.substring(split+1);if(!version.equals(supportedCapabilities.get(id)))return denied("Requested capability is unsupported: "+id);}
   if(supportedHostApiVersion==null||!b.hostApiVersion.equals(supportedHostApiVersion))
    return denied("Host API version is unsupported");
   if(currentCatalogueVersion==null||!b.catalogueVersion.equals(currentCatalogueVersion))
