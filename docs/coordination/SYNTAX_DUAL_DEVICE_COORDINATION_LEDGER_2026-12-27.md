@@ -470,3 +470,20 @@ The owner inspected the browser toolbar and built-in Installer & Updates screen 
 - Draft PR #27 remains open and unmerged. Follow-up documentation-only commit records the exact-head validation result.
 
 **Status:** Source/JVM and contract gates pass for the tested source head. Physical-device UI acceptance, updater end-to-end publication/install, plugin runtime execution, capability enforcement and uninstall remain open.
+## PERSONAL PMS UPDATE — CAPABILITY GATE AND UPDATER HARDENING — 27 DECEMBER 2026
+
+- Follow-up implementation branch: `device-1/personal-pms-browser-updater-followup-2026-12-27`.
+- Draft PR #27 remains open, draft and unmerged: https://github.com/PeareMichael/Syntax/pull/27.
+- Current follow-up source head: `ad3b7f6b1490c5d44134a1639929deee08c29235`.
+- Added `PluginCapabilityEnforcer`, a fail-closed per-operation authorization decision point. Every authorization re-reads the current plugin record and explicit permission store; it checks session open/closed state, plugin existence and enabled state, version binding, declared capability and exact host-supported capability version. Absent/revoked permission denies; storage errors propagate rather than allowing.
+- Added 10 JVM tests covering deny-by-default, explicit grant, undeclared capability, unsupported version, disabled plugin, disable during a session, permission revocation during a session, plugin version change, closed session and missing plugin.
+- Hardened updater source: `BrowserUpdateChecker.checkForUpdate(null)` now fails before network activity; retained update verification rejects null app context and malformed version-name metadata before inspecting retained bytes.
+- Read-back verified the branch points to the same head as PR #27, the capability enforcer performs a per-operation permission read and explicitly does not cache authorization, and the retained updater context/version guard is present.
+- Android no-emulator workflow #52137967327 **SUCCESS** on exact source head `ad3b7f6...`; 238 JVM tests passed, 0 failures, 0 errors, 0 skipped (verified by downloaded XML report artifact `17987596618`). Android instrumentation test-source compilation passed. No emulator, instrumentation execution or APK assembly.
+- Plugin contract validation #52137967307 is pending/queued on the same exact head. Earlier exact-head success #52137464329 on `81081ba...` predates these new source changes and is not substituted for the pending run.
+- CI report artifact `17987596618` (`syntax-browser-unit-test-reports`) was uploaded successfully.
+- `PluginCapabilityEnforcer` is an authorization gate only, not a plugin runtime or sandbox. Runtime composition must still verify installed package bytes and current publisher trust before opening a session, then call this gate for every host operation. Runtime isolation, resource limits, IPC/session broker, cancellation, timeouts, in-flight revocation and UI wiring remain incomplete.
+- Browser updater still needs a separately approved signed GitHub release containing both the APK and `syntax-update.json` before the phone's release checker can discover an update. The CI report artifact is not a release asset.
+- No APK build/signing, physical-device test, merge, release publication, deployment or signing/trust-key changes occurred.
+
+**Status:** Per-operation capability authorization foundation and small updater fail-closed guards implemented. JVM suite passed on exact head; contract validation remains pending. Production runtime and end-to-end device acceptance are not complete.
