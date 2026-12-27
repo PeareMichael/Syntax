@@ -1358,3 +1358,14 @@ Device 1's self-update and host PMS workstreams remain separate and were not mod
 **Still not done / approval gates:** No APK build/signing, no release publication, no app installation, no physical-device update acceptance, no merge or deployment. The self-update template remains DRAFT. The exact private signing secret values are not visible to repository read access and must only be verified through a separately approved signed validation workflow.
 
 **Next Device 1 actions:** Continue non-signing review of the updater manifest/asset pairing, ensure the template's candidate checklist uses the fixed asset name consistently, inspect unit test report details if available, and prepare a final non-signing readiness summary. Ask for explicit approval before any build/signing; request separate approval before publishing a GitHub Release. Device 2's plugin work remains independent.
+
+
+## DEVICE 1 FOLLOW-UP — BASELINE-AWARE TEMPLATE VALIDATION — 27 DECEMBER 2026 23:30 UTC
+
+- Hardened the reusable validator so it no longer hardcodes the original 0.2.4 baseline. The signed workflow now declares `INSTALLED_BASELINE_VERSION_CODE=6`; the secret-free validator requires the candidate versionCode to be strictly greater than that declared installed baseline. Future releases must advance this input to the version actually installed before choosing a new candidate.
+- Corrected the validator's shell-variable extraction to anchor exact variable names. A prior run failed because the unanchored `VERSION_CODE` regex also matched the suffix in `INSTALLED_BASELINE_VERSION_CODE`. This was a validator bug, not an app or workflow build failure; it has been fixed and re-run successfully.
+- Final secret-free configuration validation: **SUCCESS**, run `52188198598`, exact head `c63b666bdb177185b9050f22fa93754107a581c1`.
+- Final no-emulator Android JVM unit-test workflow: **SUCCESS**, run `52188198634`, same exact head `c63b666bdb177185b9050f22fa93754107a581c1`. JVM tests passed; Android instrumentation sources compiled; no APK was assembled and no emulator/device task ran. Report artifact ID `18005899761`, SHA-256 `fc5e22b3cbc23c1350cf760d52209fd14ad8f3d897197a64152dbb28944552d7`.
+- The intermediate validator failure on `219267f1d2dbd36d7791e4a1dbf70b40b335917f` is retained in Actions history; final corrected validation on the later exact head passed.
+- Device 1 branch head at this checkpoint: `c63b666bdb177185b9050f22fa93754107a581c1`.
+- Still no APK build/signing, no release publication, no app install, no physical-device update acceptance, no merge or deployment. The template remains DRAFT pending the approval-gated signed validation and owner-device discovery/update test. Device 2 remains independent and active.
