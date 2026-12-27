@@ -99,3 +99,50 @@ Focused JVM tests cover valid inventory, digest mismatch, undeclared/missing fil
 - The host package-review action is wired into the existing Plugin Management Activity for an existing metadata record. It uses Android's document picker, bounded private copying, durable staging, staged-byte integrity validation, strict manifest/ZIP preflight, active publisher-key verification, and then the explicit consent dialog.
 - The package-review path uses an empty host capability catalogue for now. That is a deliberate fail-closed limitation, not a grant: packages requesting any capability will not pass until the authoritative catalogue is integrated.
 - CI on the exact final head is still pending. Previous run `52037078098` failed before these latest corrections; its result must not be presented as validation of the new head.
+
+
+## 27 December 2026 — host capability catalogue and transaction boundary design
+
+### Host capability compatibility
+
+- Added `PluginCapabilityCatalog`, an immutable Android host snapshot of the three capability ID/version pairs in `contracts/plugin-capabilities.json` (`1.0.0-draft`): `ui.panel.present@1`, `storage.private@1`, and `health.summary.read@1`.
+- The contract validator now checks the Java host snapshot against the JSON authority on every contract-validation run. A mismatch in catalogue version, ID or version fails CI.
+- PMS package review now passes this host-owned map into manifest validation instead of an empty map. Unknown IDs and unsupported versions are rejected.
+- Manifest capability requests must exactly match the capability declarations on the existing host PluginRecord. This prevents a package update from expanding or substituting its declared request set during review.
+- This is compatibility validation only. No capability is granted, no permission decision is written, and package-level consent remains a separate record. Capability decisions remain independently deny-by-default and must be explicitly granted/revoked by the user.
+- Tests cover an accepted host-supported capability, unknown capability rejection, unsupported version rejection, metadata-record binding mismatch, and package-preflight integration.
+
+### Filesystem hardening
+
+- Staging lock-file open now includes `NOFOLLOW_LINKS`, in addition to the pre-open symbolic-link check, to close the check/open symlink-following gap.
+- The lock file is forced after permission restriction; the staging directory is synced after lock metadata changes.
+- Parent-directory metadata is synced after staged ZIP publication, journal publication, failed-publication cleanup, recovery cleanup and staged-object deletion. A directory sync failure aborts the operation rather than claiming crash durability.
+- Added a regression test proving a symbolic-link lock file is rejected without modifying its target.
+- Android-specific confirmation remains outstanding: the JVM CI environment can validate the Java NIO behaviour available to it, but cannot establish that directory `FileChannel.force(true)`, `NOFOLLOW_LINKS`, atomic rename and cross-process file locks behave identically on the supported Android API 26+ private-storage filesystem. Device validation is deferred until an APK is separately approved and built.
+
+### Proposed durable install transaction and admission boundary (design only)
+
+No admission or installation code is activated by this change. The intended host-owned state machine is:
+
+1. `STAGED`: private package object and digest-bound staging journal exist.
+2. `PREFLIGHTED`: strict ZIP inventory, manifest, host API, capability catalogue, publisher statement, active publisher-key trust and PluginRecord binding all passed against the same staged bytes.
+3. `PACKAGE_CONSENTED`: user explicitly accepted the exact plugin ID, publisher ID, version, package digest and size. This is package-level consent only.
+4. `ADMISSION_PENDING`: a separate host-owned admission review is required. Recheck staged bytes, trust-key active status, metadata identity, host API and supported capability requests. Revoke/deny or stale consent must block admission.
+5. `ADMITTED`: only a distinct, durable host admission decision may cross this boundary. Admission is not installation or execution.
+6. `INSTALL_PREPARED`: installer transaction captures the prior package/metadata state and a rollback reference before changing any installed state.
+7. `PACKAGE_PUBLISHED`: verified bytes are atomically placed into the host-owned installed-package area; never execute from staging.
+8. `METADATA_COMMITTED`: metadata is persisted as `INSTALLED_DISABLED`; capability grants remain independent and default-deny.
+9. `COMPLETED_DISABLED`: package is installed but not enabled or executed. Activation requires a separate later user action and runtime checks.
+
+The durable transaction record should be versioned and bounded, keyed by a random transaction ID, and bind: staging ID, package SHA-256/size, plugin ID, publisher ID, version, host API version, capability-catalogue ID/version, requested capability ID/version set, publisher key ID/fingerprint, explicit package-consent timestamp, current state, prior metadata snapshot digest, installed target identifier and rollback reference. Never persist private publisher keys or trust-store secrets in this record.
+
+State transitions must be monotonic and idempotent. Each transition is written to a unique owner-only temporary record, flushed and synced, atomically replaced, then the parent directory is synced. Recovery validates the entire record and package digest before resuming. Unknown, malformed, out-of-order, mismatched or unsupported states fail closed and require explicit repair; recovery must not infer user consent or silently resume an admission decision.
+
+Rollback must be journalled before package publication. If package publication succeeds but metadata commit fails, recovery restores the previous package and metadata snapshot; if rollback cannot be proven complete, the plugin remains unavailable/disabled and the transaction is marked for manual repair. No activation or execution is part of the installation transaction.
+
+Admission and installation must remain separate interfaces and commits from preflight/consent. Package consent does not imply capability grants. Capability grants do not imply package consent. Publisher trust does not imply either. A valid package is not admitted until the distinct admission decision is durable.
+
+### Explicitly not implemented
+
+- No durable install transaction journal, admission decision writer, installer, package publication, rollback executor, activation or runtime dispatch is added here.
+- No production contract migration, APK build/sign, release, merge or physical-device acceptance is performed.
