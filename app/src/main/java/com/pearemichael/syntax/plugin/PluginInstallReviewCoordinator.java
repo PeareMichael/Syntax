@@ -233,7 +233,7 @@ public final class PluginInstallReviewCoordinator {
                 recovered = reconcileInterruptedReview(tx.binding.stagingId, stagingStore, consentStore);
             } catch (IOException failure) {
                 String message = failure.getMessage();
-                if (message != null && message.toLowerCase(java.util.Locale.ROOT).contains("consent")) {
+                if (message != null && message.startsWith("Exact package consent")) {
                     consentFailures++;
                 } else {
                     recoveryFailures++;
