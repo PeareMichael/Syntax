@@ -3,7 +3,7 @@ package com.pearemichael.syntax.plugin;
 import android.content.Context;
 
 import java.io.File;
-import java.io.FileInputStream;
+import java.io.InputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.security.MessageDigest;
@@ -23,19 +23,23 @@ public final class PluginPackageStagingStore {
         public final String sha256;
         public final long sizeBytes;
         private final File file;
+        private final String storeToken;
 
-        private StagedPackage(String stagingId, String sha256, long sizeBytes, File file) {
+        private StagedPackage(String stagingId, String sha256, long sizeBytes, File file, String storeToken) {
             this.stagingId = stagingId;
             this.sha256 = sha256;
             this.sizeBytes = sizeBytes;
             this.file = file;
+            this.storeToken = storeToken;
         }
 
         /** Package-private access for the future host-owned installer and same-package tests. */
         File fileForHostInstaller() { return file; }
     }
 
+    private static final Object LOCK = new Object();
     private final File directory;
+    private final String storeToken = UUID.randomUUID().toString();
 
     public PluginPackageStagingStore(Context context) {
         if (context == null) throw new IllegalArgumentException("context is required");
@@ -54,6 +58,10 @@ public final class PluginPackageStagingStore {
      * directly. The final name is unpredictable and the final placement must be atomic.
      */
     public StagedPackage stage(File source, PluginPackageDescriptor descriptor) throws IOException {
+        synchronized (LOCK) { return stageLocked(source, descriptor); }
+    }
+
+    private StagedPackage stageLocked(File source, PluginPackageDescriptor descriptor) throws IOException {
         if (source == null || descriptor == null) throw new IllegalArgumentException("inputs are required");
         if (Files.isSymbolicLink(source.toPath())
                 || !Files.isRegularFile(source.toPath(), LinkOption.NOFOLLOW_LINKS)) {
@@ -70,7 +78,8 @@ public final class PluginPackageStagingStore {
         try {
             MessageDigest digest = sha256Digest();
             long copied = 0L;
-            try (FileInputStream input = new FileInputStream(source);
+            if (!setOwnerOnly(temporary, false)) throw new IOException("Cannot restrict staged file permissions");
+            try (InputStream input = Files.newInputStream(source.toPath(), LinkOption.NOFOLLOW_LINKS);
                     FileOutputStream output = new FileOutputStream(temporary, false)) {
                 byte[] buffer = new byte[8192];
                 int read;
@@ -104,7 +113,8 @@ public final class PluginPackageStagingStore {
                     || destination.length() != descriptor.sizeBytes) {
                 throw new IOException("Published staged package failed final validation");
             }
-            StagedPackage result = new StagedPackage(destination.getName(), actualDigest, copied, destination);
+            if (!setOwnerOnly(destination, false)) throw new IOException("Cannot restrict published package permissions");
+            StagedPackage result = new StagedPackage(destination.getName(), actualDigest, copied, destination, storeToken);
             retained = true;
             return result;
         } finally {
@@ -115,7 +125,12 @@ public final class PluginPackageStagingStore {
 
     /** Deletes only a staging object issued by this store instance and contained in its directory. */
     public boolean delete(StagedPackage staged) throws IOException {
+        synchronized (LOCK) { return deleteLocked(staged); }
+    }
+
+    private boolean deleteLocked(StagedPackage staged) throws IOException {
         if (staged == null) return false;
+        if (!storeToken.equals(staged.storeToken)) throw new IOException("Staged package handle belongs to another store instance");
         File root = directory.getCanonicalFile();
         File candidate = staged.fileForHostInstaller().getCanonicalFile();
         if (!root.equals(candidate.getParentFile())
@@ -138,10 +153,19 @@ public final class PluginPackageStagingStore {
         }
         if (!Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS)
                 || !directory.canWrite()) throw new IOException("Staging directory is invalid");
+        if (!setOwnerOnly(directory, true)) throw new IOException("Cannot restrict staging directory permissions");
         File canonical = directory.getCanonicalFile();
         if (!directory.getAbsoluteFile().toPath().normalize().equals(canonical.toPath())) {
             throw new IOException("Staging directory path is not canonical");
         }
+    }
+
+    /** Restricts app-private staging objects to the current OS account. */
+    private static boolean setOwnerOnly(File file, boolean directory) {
+        return file.setReadable(false, false) && file.setWritable(false, false)
+                && file.setExecutable(false, false)
+                && file.setReadable(true, true) && file.setWritable(true, true)
+                && (!directory || file.setExecutable(true, true));
     }
 
     private static MessageDigest sha256Digest() throws IOException {
