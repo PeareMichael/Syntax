@@ -23,14 +23,14 @@ public class PluginInstallTransactionJournalTest {
  private PluginInstallTransactionJournal journal(File dir){return new PluginInstallTransactionJournal(new File(dir,"transactions"));}
  private PluginInstallTransactionJournal.Binding binding(PluginPackageStagingStore.StagedPackage s){
   return new PluginInstallTransactionJournal.Binding(s.stagingId,s.sha256,s.sizeBytes,ID,PUB,VER,API,CAT,
-   Arrays.asList("storage.private","ui.panel.present"));
+   Arrays.asList("storage.private@1","ui.panel.present@1"));
  }
  @Test public void persistsBindingAndRecoversAfterReopen()throws Exception{
   File d=temporary.newFolder("restart");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
   PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
   PluginInstallTransactionJournal.Transaction r=journal(d).get(t.id);
   assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,r.state);assertEquals(s.sha256,r.binding.sha256);
-  assertEquals(Arrays.asList("storage.private","ui.panel.present"),r.binding.requestedCapabilities);
+  assertEquals(Arrays.asList("storage.private@1","ui.panel.present@1"),r.binding.requestedCapabilities);
  }
  @Test public void consentMustMatchExactTransactionDigest()throws Exception{
   File d=temporary.newFolder("consent-mismatch");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
@@ -76,11 +76,11 @@ public class PluginInstallTransactionJournalTest {
   File d=temporary.newFolder("admission-boundary");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
   PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
   LocalPluginInstallConsentStore c=new LocalPluginInstallConsentStore(new File(d,"consents"));c.recordExplicitConsent(ID,PUB,VER,s.sha256,1234L);
-  PluginInstallTransactionJournal.Transaction consented=j.recordConsent(t.id,c);
-  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,false,API,CAT).isEligible());
-  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,"9.9.9",CAT).isEligible());
-  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,API,"9.9.9").isEligible());
-  assertTrue(PluginHostAdmissionDecision.evaluate(consented,s,c,true,API,CAT).isEligible());
+  j.recordConsent(t.id,c);PluginInstallTransactionJournal.Transaction consented=j.requestAdmissionReview(t.id);
+  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,false,java.util.Collections.emptyMap(),API,CAT).isEligible());
+  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,java.util.Collections.singletonMap("storage.private","1"),"9.9.9",CAT).isEligible());
+  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,java.util.Collections.singletonMap("storage.private","1"),API,"9.9.9").isEligible());
+  assertTrue(PluginHostAdmissionDecision.evaluate(consented,s,c,true,java.util.Collections.singletonMap("storage.private","1"),API,CAT).isEligible());
   assertEquals(PluginInstallTransactionJournal.State.CONSENTED,j.get(t.id).state);
  }
  private static String repeat(char c,int n){char[] a=new char[n];Arrays.fill(a,c);return new String(a);}
