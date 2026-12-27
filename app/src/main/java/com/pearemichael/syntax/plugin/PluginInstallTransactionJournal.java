@@ -160,6 +160,8 @@ public final class PluginInstallTransactionJournal {
   * proves no cooperating writer currently owns these files, so only validated temp entries are reclaimed. */
  private void cleanupAbandonedTemporaryFiles()throws IOException{
   File[] entries=dir.listFiles();if(entries==null)throw new IOException("Cannot enumerate transaction journal");
+  if(entries.length>MAX_DIRECTORY_ENTRIES)
+   throw new IOException("Transaction journal directory entry limit exceeded");
   boolean removed=false;
   for(File entry:entries){
    String name=entry.getName();
