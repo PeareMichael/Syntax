@@ -1,0 +1,90 @@
+package com.pearemichael.syntax.plugin;
+
+import static org.junit.Assert.*;
+
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.MessageDigest;
+
+public class PluginPackageStagingStoreTest {
+    @Rule public TemporaryFolder temporary = new TemporaryFolder();
+
+    @Test public void stagesVerifiedCopyAndDeletesOnlyThatCopy() throws Exception {
+        byte[] bytes = "verified-package-bytes".getBytes(StandardCharsets.UTF_8);
+        File source = temporary.newFile("source.zip");
+        try (FileOutputStream out = new FileOutputStream(source)) { out.write(bytes); }
+        File privateDirectory = new File(temporary.getRoot(), "private-stage");
+        PluginPackageStagingStore store = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageDescriptor descriptor = descriptor(bytes);
+
+        PluginPackageStagingStore.StagedPackage staged = store.stage(source, descriptor);
+
+        assertNotNull(staged);
+        assertTrue(staged.fileForHostInstaller().isFile());
+        assertNotSame(source.getCanonicalFile(), staged.fileForHostInstaller().getCanonicalFile());
+        assertArrayEquals(bytes, Files.readAllBytes(staged.fileForHostInstaller().toPath()));
+        assertEquals(descriptor.sha256, staged.sha256);
+        assertEquals(bytes.length, staged.sizeBytes);
+        assertTrue(store.delete(staged));
+        assertFalse(staged.fileForHostInstaller().exists());
+    }
+
+    @Test public void rejectsDigestMismatchWithoutLeavingStagedBytes() throws Exception {
+        byte[] bytes = "tampered-package".getBytes(StandardCharsets.UTF_8);
+        File source = temporary.newFile("tampered.zip");
+        try (FileOutputStream out = new FileOutputStream(source)) { out.write(bytes); }
+        File privateDirectory = new File(temporary.getRoot(), "digest-stage");
+        PluginPackageStagingStore store = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor("com.example.plugin",
+                "org.example.plugin", "1.0.0", repeat('0', 64), bytes.length);
+
+        try {
+            store.stage(source, descriptor);
+            fail("Expected digest mismatch");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("digest"));
+        }
+        assertEquals(0, privateDirectory.list().length);
+    }
+
+    @Test public void rejectsSymbolicLinkSourceWithoutCreatingStagedBytes() throws Exception {
+        byte[] bytes = "linked-source".getBytes(StandardCharsets.UTF_8);
+        File actual = temporary.newFile("actual.zip");
+        try (FileOutputStream out = new FileOutputStream(actual)) { out.write(bytes); }
+        File link = new File(temporary.getRoot(), "linked.zip");
+        try {
+            Files.createSymbolicLink(link.toPath(), actual.toPath());
+        } catch (UnsupportedOperationException | java.io.IOException | SecurityException unavailable) {
+            org.junit.Assume.assumeNoException("Symbolic links unavailable", unavailable);
+        }
+        File privateDirectory = new File(temporary.getRoot(), "link-stage");
+        PluginPackageStagingStore store = new PluginPackageStagingStore(privateDirectory);
+        try {
+            store.stage(link, descriptor(bytes));
+            fail("Expected symbolic link rejection");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("regular"));
+        }
+        assertEquals(0, privateDirectory.list().length);
+    }
+
+    private static PluginPackageDescriptor descriptor(byte[] bytes) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
+        StringBuilder hex = new StringBuilder();
+        for (byte value : digest) hex.append(String.format("%02x", value & 0xff));
+        return new PluginPackageDescriptor("com.example.plugin", "org.example.plugin",
+                "1.0.0", hex.toString(), bytes.length);
+    }
+
+    private static String repeat(char value, int count) {
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < count; i++) result.append(value);
+        return result.toString();
+    }
+}
