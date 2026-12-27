@@ -166,7 +166,7 @@ public class PluginPackageStagingStoreTest {
         File target=new File(root,"nonexistent-target");
         try {
             Files.createSymbolicLink(payload.toPath(),target.toPath());
-        } catch(UnsupportedOperationException|IOException|SecurityException unavailable) {
+        } catch(UnsupportedOperationException|java.io.IOException|SecurityException unavailable) {
             org.junit.Assume.assumeNoException("Symbolic links unavailable in this test environment",unavailable);
         }
 
