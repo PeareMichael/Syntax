@@ -217,6 +217,25 @@ public final class PluginPackageStagingStore {
         return new File(directory, stagingId + ".record");
     }
 
+    /**
+     * Read-only recovery-queue check. Counts payloads and records without following links or
+     * treating their presence as proof that either entry is safe to delete.
+     */
+    public boolean hasStagingArtifacts(String stagingId) throws IOException {
+        if (stagingId == null || !stagingId.matches("[a-f0-9-]{36}\\.zip")) {
+            throw new IOException("Invalid staged package identifier");
+        }
+        synchronized (LOCK) {
+            ensurePrivateDirectory();
+            return withCrossProcessLock(() -> {
+                File payload = new File(directory, stagingId);
+                File record = journalFile(stagingId);
+                return Files.exists(payload.toPath(), LinkOption.NOFOLLOW_LINKS)
+                        || Files.exists(record.toPath(), LinkOption.NOFOLLOW_LINKS);
+            });
+        }
+    }
+
     /** Deletes only a staging object issued by this store instance and contained in its directory. */
     public boolean delete(StagedPackage staged) throws IOException {
         synchronized (LOCK) {
