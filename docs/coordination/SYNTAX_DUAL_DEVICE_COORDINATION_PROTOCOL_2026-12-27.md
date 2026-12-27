@@ -123,3 +123,55 @@ The protocol is operational when:
 - Cross-device dependencies use explicit request → producer handoff → consumer verification/acceptance.
 - The ledger records evidence and current state without claiming unseen work.
 - Approval and repository separation boundaries remain unchanged.
+
+
+## 11. Enforced coordination handshake and freshness rules
+
+The coordination channel is GitHub, not elapsed time or simultaneous-looking activity. A pair of commits on separate repositories is independent activity until a producer handoff is discovered and a consumer acceptance is recorded.
+
+### 11.1 Canonical record locations
+
+- Device 1 authoritative plan/protocol/ledger: `PeareMichael/Syntax`, branch `milestone/device-1-host-autonomous-remaining-work-2026-12-26`, under `docs/coordination/`.
+- Device 2 producer handoffs/status: `PeareMichael/Syntax-plugin-foundation`, branch `milestone/device-2-plugin-foundation-autonomous-remaining-work-2026-12-26`, under `docs/handoffs/` or `docs/coordination/`.
+- A feature/PR branch may contain implementation work, but it is not the canonical coordination pointer unless its handoff is explicitly referenced from the Device 2 coordination branch and read back.
+- A PR description, commit message, CI run, or old general handoff is not by itself a current coordination handoff.
+
+### 11.2 Required producer handoff envelope
+
+Every cross-device response must include all of:
+1. Unique handoff ID and the request ID it answers.
+2. Producer and consumer device IDs.
+3. Producer repository, exact branch, exact HEAD commit, and canonical handoff file path.
+4. Implementation PR and PR head, if relevant, explicitly distinguished from the coordination branch.
+5. Summary of deliverables and exact paths.
+6. Tests actually executed, command/workflow run IDs, exact tested commit, result, and evidence category.
+7. Known limitations, unverified claims, and explicit consumer actions.
+8. A proposed ledger event; the producer must not claim consumer acceptance.
+
+The producer first writes the handoff to its own repository, then fetches it back and verifies branch, path, commit and content. It must publish a discoverable pointer from its canonical coordination branch. No cross-repository write is implied.
+
+### 11.3 Consumer discovery and acceptance
+
+On every Continue/Development/Coordinate request, the consumer must:
+1. Fetch the canonical counterpart coordination branch and enumerate its current handoff/status records.
+2. Fetch the exact referenced handoff file and verify that its recorded producer HEAD and PR head match live GitHub state.
+3. Check that the request ID, task ownership, prerequisites and acceptance criteria match the ledger/master plan.
+4. Verify CI against the exact commit claimed; never transfer a workflow result to a different commit.
+5. Record one of `ACCEPTED`, `REJECTED`, or `NEEDS_CHANGES` in the consumer-owned canonical ledger, with evidence and reason.
+6. Only after `ACCEPTED` may the dependent task be marked unblocked. A producer's status remains `HANDED_OFF_PENDING_CONSUMER` until then.
+
+If no current handoff exists, record `NOT_FOUND` or `NOT_SUBMITTED`, keep the dependency blocked, and continue safe independent work.
+
+### 11.4 Stale, missing, and mismatched records
+
+- Record branch HEADs independently from PR heads. Do not assume a feature branch advances the canonical coordination branch.
+- A coordination pointer that has not been updated after a new handoff is stale, even if the feature PR has new commits.
+- If a referenced file is missing, the ref cannot be fetched, the commit differs, or CI is not tied to the exact source commit, acceptance is `NEEDS_CHANGES` or `NOT_RUN`, not PASS.
+- Preserve previous handoff events; append a new event rather than rewriting history to make a test look successful.
+- Timestamp records in UTC. Timing is useful for ordering, but a 30-second run duration is not proof of coordination.
+
+### 11.5 Repeatable coordination test outcome
+
+A test run is PASS only when both devices independently identify their roles, select owned work, publish read-back-verified canonical status, one device submits a uniquely identified handoff, the other discovers and verifies it, and the consumer records acceptance/rejection with a reason in the canonical ledger. A run with two independent commits but no consumed handoff is PARTIAL/FAIL for cross-device coordination.
+
+Do not create artificial cross-device dependencies merely to make a test pass. Use a small documentation/status handoff that is safe, owned by the producer, and independently verifiable.
