@@ -20,6 +20,7 @@ public class PluginInstallTransactionJournalTest {
   return new PluginPackageStagingStore(new File(dir,"staged")).stage(src,
    new PluginPackageDescriptor(ID,"org.example.plugin",VER,hash(bytes),bytes.length));
  }
+ private static java.util.Map<String,String> supported(String storageVersion){java.util.Map<String,String> m=new java.util.HashMap<>();m.put("storage.private",storageVersion);m.put("ui.panel.present","1");return m;}
  private PluginInstallTransactionJournal journal(File dir){return new PluginInstallTransactionJournal(new File(dir,"transactions"));}
  private PluginInstallTransactionJournal.Binding binding(PluginPackageStagingStore.StagedPackage s){
   return new PluginInstallTransactionJournal.Binding(s.stagingId,s.sha256,s.sizeBytes,ID,PUB,VER,API,CAT,
@@ -78,9 +79,10 @@ public class PluginInstallTransactionJournalTest {
   LocalPluginInstallConsentStore c=new LocalPluginInstallConsentStore(new File(d,"consents"));c.recordExplicitConsent(ID,PUB,VER,s.sha256,1234L);
   j.recordConsent(t.id,c);PluginInstallTransactionJournal.Transaction consented=j.requestAdmissionReview(t.id);
   assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,false,java.util.Collections.emptyMap(),API,CAT).isEligible());
-  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,java.util.Collections.singletonMap("storage.private","1"),"9.9.9",CAT).isEligible());
-  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,java.util.Collections.singletonMap("storage.private","1"),API,"9.9.9").isEligible());
-  assertTrue(PluginHostAdmissionDecision.evaluate(consented,s,c,true,java.util.Collections.singletonMap("storage.private","1"),API,CAT).isEligible());
+  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,supported("1"),"9.9.9",CAT).isEligible());
+  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,supported("1"),API,"9.9.9").isEligible());
+  assertFalse(PluginHostAdmissionDecision.evaluate(consented,s,c,true,supported("2"),API,CAT).isEligible());
+  assertTrue(PluginHostAdmissionDecision.evaluate(consented,s,c,true,supported("1"),API,CAT).isEligible());
   assertEquals(PluginInstallTransactionJournal.State.CONSENTED,j.get(t.id).state);
  }
  private static String repeat(char c,int n){char[] a=new char[n];Arrays.fill(a,c);return new String(a);}
