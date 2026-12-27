@@ -46,7 +46,7 @@ def main():
     require(workflow_package == package, "workflow package matches Gradle applicationId")
     pinned_key = capture(r'<string name="browser_update_public_key">([^<]+)</string>',
                          strings, "app-pinned updater publisher public key")
-    workflow_keys = re.findall(r'EXPECTED_UPDATE_PUBLIC_KEY:\\s*"([^"]+)"', workflow)
+    workflow_keys = re.findall(r'EXPECTED_UPDATE_PUBLIC_KEY:\s*"([^"]+)"', workflow)
     require(len(workflow_keys) == 2 and all(key == pinned_key for key in workflow_keys),
             "both workflow publisher-key checks match the app-pinned trust anchor")
     trigger_block = workflow.split("jobs:", 1)[0]
