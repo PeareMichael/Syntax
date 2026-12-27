@@ -229,8 +229,23 @@ public final class BrowserUpdateInstaller {
         }
     }
 
+    static boolean isExpectedVerifiedUpdateDirectory(File cacheDirectory, File directory) {
+        if (cacheDirectory == null || directory == null) return false;
+        try {
+            File canonicalCache = cacheDirectory.getCanonicalFile();
+            File expected = new File(canonicalCache, "verified-updates");
+            // Do not follow a symlink at the final cache subdirectory: cleanup must never
+            // enumerate a directory redirected outside the app's own verified-update area.
+            return expected.equals(directory.getCanonicalFile())
+                    && expected.getAbsoluteFile().equals(expected.getCanonicalFile());
+        } catch (IOException | SecurityException ignored) {
+            return false;
+        }
+    }
+
     static void removeExpiredVerifiedUpdates(Context context, File directory) {
-        if (context == null || directory == null) return;
+        if (context == null || directory == null
+                || !isExpectedVerifiedUpdateDirectory(context.getCacheDir(), directory)) return;
         File[] files = directory.listFiles();
         if (files == null) return;
         long expiry = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L;
