@@ -1424,3 +1424,15 @@ Device 1's self-update and host PMS workstreams remain separate and were not mod
 - Downloaded and inspected artifact `18008031812`: 327 tests, 28 XML suites, 0 failures, 0 errors, 0 skipped. SHA-256 `483acc29f4a46bc19d0b25ee9ac2ada5c1bf317ee1c1cc9e539e85408bb6c4f9`.
 - Self-update template updated and read-back verified in commit `6171bad791c6df90028c172905f508e7710b2564`, blob `3bfadee947a23e179e378481cf7f75415e7966c4`, recording the failure cause, narrow correction and exact-head evidence.
 - No signed workflow dispatch, APK build/signing, release publication, device installation, merge or deployment occurred. Approval boundaries remain unchanged. Device 2 remains independent.
+
+
+## DEVICE 1 — FINAL SELF-UPDATE TEMPLATE HEAD VALIDATION — 27 DECEMBER 2026 23:48 UTC
+
+- Final self-update template/source branch: `device-1/syntax-0.2.5-updater-preparation-2026-12-27`.
+- Latest template branch head: `6171bad791c6df90028c172905f508e7710b2564`; template blob: `3bfadee947a23e179e378481cf7f75415e7966c4`.
+- Exact-head secret-free configuration validation [#52190138422](https://github.com/PeareMichael/Syntax/actions/runs/52190138422): **SUCCESS**.
+- Exact-head Android/JVM workflow [#52190138416](https://github.com/PeareMichael/Syntax/actions/runs/52190138416): **SUCCESS**. JVM tests passed and instrumentation test sources compiled; no APK was assembled and no emulator/device was run.
+- Downloaded and inspected report artifact `18007857311`: 327 tests, 28 XML suites, 0 failures, 0 errors, 0 skipped. SHA-256 `0e649ecbd431cb8e220be5013e57abc69194bb3bc41becef22a5471a86676353`.
+- The template's section 11 records the prior test-only failure, narrow correction and preceding exact-head run. The current final template-head run independently confirms the documentation revision and source still pass both workflows.
+- Read-after-write verification of this master-plan update is required before treating this ledger entry as recorded.
+- No signed build workflow was dispatched; no APK was assembled or signed, no release was published, and no physical-device updater flow was executed. Do not cross those gates without the user's separate approvals. Device 2 remains independent.
