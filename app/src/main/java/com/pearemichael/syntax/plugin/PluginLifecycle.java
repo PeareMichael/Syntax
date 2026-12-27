@@ -46,6 +46,11 @@ public final class PluginLifecycle {
         synchronized (PluginPermissionGate.LOCK) {
             PluginRecord current = repository.get(id);
             if (current == null || current.state == PluginRecord.State.INSTALL_PENDING) return false;
+            // If metadata removal fails, never leave an enabled record after its grants
+            // have been cleared. The operation remains fail-safe and can be retried.
+            if (current.state == PluginRecord.State.ENABLED) {
+                repository.put(current.withState(PluginRecord.State.INSTALLED_DISABLED));
+            }
             permissions.removeAll(id);
             return repository.remove(id);
         }
