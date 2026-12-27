@@ -20,16 +20,16 @@ The Android app queries the official GitHub latest-release API:
 
 `https://api.github.com/repos/PeareMichael/Syntax/releases/latest`
 
-The release must contain an asset named `syntax-update.json`. The manifest asset and APK URL are constrained to HTTPS GitHub release-download paths for `PeareMichael/Syntax`. Manifest discovery redirects are restricted to GitHub's release asset hosts. The APK digest and pinned publisher signature remain the trust controls for the downloaded bytes.
+The release must contain an asset named `syntax-update.json`. The manifest asset and APK URL are constrained to HTTPS GitHub release-download paths for `PeareMichael/Syntax`. The current installed updater's GitHub redirect allowlist accepts only the literal APK filename `syntax.apk` (not `syntax-0.2.5.apk`); keep that stable asset name unless the app's allowlist is changed in a separately qualified app update. Manifest discovery redirects are restricted to GitHub's release asset hosts. The APK digest and pinned publisher signature remain the trust controls for the downloaded bytes.
 
 ## Manifest fields
 
 ```json
 {
   "packageName": "com.pearemichael.syntax",
-  "versionCode": 6,
-  "versionName": "0.2.4",
-  "apkUrl": "https://github.com/PeareMichael/Syntax/releases/download/v0.2.4/syntax-0.2.4.apk",
+  "versionCode": 7,
+  "versionName": "0.2.5",
+  "apkUrl": "https://github.com/PeareMichael/Syntax/releases/download/v0.2.5/syntax.apk",
   "sha256": "<64 lowercase hexadecimal characters>",
   "signature": "<base64 RSA signature>"
 }
