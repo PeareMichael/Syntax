@@ -117,6 +117,7 @@ public class PluginCapabilityEnforcerTest {
     }
 
     @Test public void lifecycleGrantSnapshotRechecksCurrentPublisherTrust() throws Exception {
+        grant();
         PluginCapabilityEnforcer.Session session = session();
         assertTrue(enforcer.grantedCapabilities(session).containsKey(CAP));
         packageVerified = false;
