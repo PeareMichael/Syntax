@@ -129,6 +129,8 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             enforcer.grantedCapabilities(authenticatedSession);
             runtime.sendEvent("lifecycle.start",runtime.startParams(enforcer));
             runtime.lifecycleStarted=true;
+            if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
+                throw new IllegalStateException("Plugin start cancelled before entrypoint evaluation");
             isolate.evaluateJavaScriptAsync(verifiedEntrySource).get(10,TimeUnit.SECONDS);
             if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
                 throw new IllegalStateException("Plugin session closed during startup");
