@@ -67,7 +67,7 @@ def main():
             "manifest asset name is documented consistently")
     require(f"versionCode `{version_code}`" in spec and f"`{version_name}`" in spec,
             "manifest specification documents the current candidate")
-    require(re.search(r"^    env:\\s*$", workflow, re.MULTILINE) is None,
+    require(re.search(r"^    env:\s*$", workflow, re.MULTILINE) is None,
             "release workflow has no job-wide environment (secrets remain step-scoped)")
     require("SYNTAX_DEV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 }}" in workflow,
             "Android keystore material is injected only into the identity-verification step")
