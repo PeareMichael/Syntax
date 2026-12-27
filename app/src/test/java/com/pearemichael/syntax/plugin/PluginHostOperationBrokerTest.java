@@ -2,6 +2,12 @@ package com.pearemichael.syntax.plugin;
 
 import org.junit.Test;
 import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -164,6 +170,61 @@ public final class PluginHostOperationBrokerTest {
                 "health.summary.read",Collections.emptyMap());
         assertFalse(rejected.ok);
         assertEquals("INTERNAL_ERROR",rejected.errorCode);
+    }
+
+    @Test public void concurrentRequestsAreCappedAtSixteenPerSession() throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        CountDownLatch entered = new CountDownLatch(16);
+        CountDownLatch release = new CountDownLatch(1);
+        PluginHostOperationBroker blocking = new PluginHostOperationBroker(f.enforcer,
+                Collections.singletonMap(CAP, (pluginId, params, cancellation) -> {
+                    entered.countDown();
+                    if (!release.await(5, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("test handler release timeout");
+                    }
+                    cancellation.throwIfCancelled();
+                    Map<String,Object> result = new HashMap<>();
+                    result.put("panelId", "panel-1");
+                    result.put("presentation", "accepted");
+                    return result;
+                }));
+        ExecutorService workers = Executors.newFixedThreadPool(16);
+        List<Future<PluginHostOperationBroker.Response>> pending = new ArrayList<>();
+        try {
+            for (int i = 0; i < 16; i++) {
+                final int request = i;
+                pending.add(workers.submit(() ->
+                        blocking.dispatch(f.session, "parallel-" + request, CAP, panelParams())));
+            }
+            assertTrue("All sixteen bounded handler slots should become occupied",
+                    entered.await(5, TimeUnit.SECONDS));
+            PluginHostOperationBroker.Response overflow =
+                    blocking.dispatch(f.session, "parallel-overflow", CAP, panelParams());
+            assertFalse(overflow.ok);
+            assertEquals("RESOURCE_LIMIT", overflow.errorCode);
+            release.countDown();
+            for (Future<PluginHostOperationBroker.Response> result : pending) {
+                assertTrue(result.get(5, TimeUnit.SECONDS).ok);
+            }
+        } finally {
+            release.countDown();
+            workers.shutdownNow();
+        }
+    }
+
+    @Test public void lifetimeRequestCountIsCappedAt1024PerSession() throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        for (int i = 0; i < 1024; i++) {
+            PluginHostOperationBroker.Response response =
+                    f.broker.dispatch(f.session, "bounded-" + i, CAP, panelParams());
+            assertTrue("Request " + i + " should fit within the lifetime cap", response.ok);
+        }
+        PluginHostOperationBroker.Response overflow =
+                f.broker.dispatch(f.session, "bounded-overflow", CAP, panelParams());
+        assertFalse(overflow.ok);
+        assertEquals("RESOURCE_LIMIT", overflow.errorCode);
     }
 
     @Test public void handlerExceptionsAreSanitized() throws Exception {

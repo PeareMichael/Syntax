@@ -20,6 +20,25 @@ public final class PluginRuntimeResourcePolicyTest {
         assertEquals(256 * 1024, PluginRuntimeResourcePolicy.MAX_ENTRY_BYTES);
     }
 
+    @Test public void callbackQueueNeverExceedsTheFixedCapacity() {
+        assertTrue(PluginRuntimeResourcePolicy.isCallbackQueueWithinLimit(0));
+        assertTrue(PluginRuntimeResourcePolicy.isCallbackQueueWithinLimit(
+                PluginRuntimeResourcePolicy.MAX_CALLBACK_QUEUE));
+        assertFalse(PluginRuntimeResourcePolicy.isCallbackQueueWithinLimit(-1));
+        assertFalse(PluginRuntimeResourcePolicy.isCallbackQueueWithinLimit(
+                PluginRuntimeResourcePolicy.MAX_CALLBACK_QUEUE + 1));
+    }
+
+    @Test public void startupTimeoutPolicyRejectsZeroAndUnboundedWaits() {
+        assertFalse(PluginRuntimeResourcePolicy.isValidStartupTimeout(0));
+        assertFalse(PluginRuntimeResourcePolicy.isValidStartupTimeout(-1));
+        assertTrue(PluginRuntimeResourcePolicy.isValidStartupTimeout(1));
+        assertTrue(PluginRuntimeResourcePolicy.isValidStartupTimeout(
+                PluginRuntimeResourcePolicy.SANDBOX_CONNECT_TIMEOUT_MS));
+        assertFalse(PluginRuntimeResourcePolicy.isValidStartupTimeout(
+                PluginRuntimeResourcePolicy.SANDBOX_CONNECT_TIMEOUT_MS + 1));
+    }
+
     @Test public void startupStagesHaveIndependentFiniteDeadlines() {
         assertEquals(15_000L, PluginRuntimeResourcePolicy.SANDBOX_CONNECT_TIMEOUT_MS);
         assertEquals(5_000L, PluginRuntimeResourcePolicy.BOOTSTRAP_TIMEOUT_MS);
