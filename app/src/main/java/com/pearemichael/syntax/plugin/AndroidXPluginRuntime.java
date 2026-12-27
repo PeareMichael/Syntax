@@ -171,6 +171,13 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     }
 
     /** Stop is fail-closed: notify, revoke the session immediately, then terminate the process. */
+    /** PMS lifecycle hook: immediately revoke the matching active plugin session. */
+    public static void stopPlugin(String pluginId,String reason) {
+        AndroidXPluginRuntime current=activeRuntime;
+        if(current!=null && current.session!=null && current.session.pluginId.equals(pluginId))
+            current.stop(reason);
+    }
+
     public synchronized void stop(){ stop("host_shutdown"); }
     public synchronized void stop(String reason){
         if(closed)return;
