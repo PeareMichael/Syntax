@@ -265,7 +265,7 @@ public class PluginInstallReviewCoordinatorTest {
         byte[] original=java.nio.file.Files.readAllBytes(payload.toPath());
         File stagingRecord=new File(new File(root,"staged"),staged.stagingId+".record");
         java.nio.file.Files.write(stagingRecord.toPath(),
-                ("SYNTAX-STAGE-1\\n"+repeat('0',64)+"\\n"+staged.sizeBytes+"\\n")
+                ("SYNTAX-STAGE-1\n0000000000000000000000000000000000000000000000000000000000000000\n"+staged.sizeBytes+"\n")
                         .getBytes(StandardCharsets.US_ASCII));
 
         try {
