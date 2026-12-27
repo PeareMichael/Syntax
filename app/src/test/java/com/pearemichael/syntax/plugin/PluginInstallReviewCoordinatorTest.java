@@ -815,6 +815,73 @@ public class PluginInstallReviewCoordinatorTest {
         assertTrue(consents.hasConsent(ID,PUB,VER,staged.sha256));
     }
 
+    @Test public void rollbackCleanupRevalidatesQueueSnapshotWhenStagingRecordDisappears() throws Exception {
+        File root=temporary.newFolder("rollback-queue-record-disappears");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root,store);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        PluginInstallTransactionJournal journal=new PluginInstallTransactionJournal(new File(root,"transactions"));
+        journal.requestRollback(tx.id);
+        journal.completeRollback(tx.id);
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        File recordFile=new File(new File(root,"staged"),staged.stagingId+".record");
+        byte[] originalRecord=java.nio.file.Files.readAllBytes(recordFile.toPath());
+        assertTrue(store.hasStagingArtifacts(staged.stagingId));
+        assertTrue(recordFile.delete());
+        assertTrue(store.hasStagingArtifacts(staged.stagingId));
+
+        try {
+            coordinator(root).cancelReviewByTransactionId(tx.id,store,consents);
+            fail("Cleanup must revalidate a queue snapshot when its staging record disappears");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("recovery journal"));
+        }
+        assertTrue(staged.fileForHostInstaller().isFile());
+
+        java.nio.file.Files.write(recordFile.toPath(),originalRecord);
+        assertTrue(coordinator(root).cancelReviewByTransactionId(tx.id,store,consents));
+        assertFalse(store.hasStagingArtifacts(staged.stagingId));
+    }
+
+    @Test public void rollbackCleanupPreservesMismatchedOrphanRecordUntilItsBindingIsRepaired() throws Exception {
+        File root=temporary.newFolder("rollback-mismatched-orphan-record");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root,store);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        PluginInstallTransactionJournal journal=new PluginInstallTransactionJournal(new File(root,"transactions"));
+        journal.requestRollback(tx.id);
+        journal.completeRollback(tx.id);
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        File recordFile=new File(new File(root,"staged"),staged.stagingId+".record");
+        byte[] originalRecord=java.nio.file.Files.readAllBytes(recordFile.toPath());
+        assertTrue(staged.fileForHostInstaller().delete());
+        String tampered=new String(originalRecord,StandardCharsets.US_ASCII)
+                .replace(staged.sha256,"0000000000000000000000000000000000000000000000000000000000000000");
+        java.nio.file.Files.write(recordFile.toPath(),tampered.getBytes(StandardCharsets.US_ASCII));
+        assertTrue(store.hasStagingArtifacts(staged.stagingId));
+
+        try {
+            coordinator(root).cancelReviewByTransactionId(tx.id,store,consents);
+            fail("Cleanup must not remove a mismatched orphan staging record");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("does not match transaction"));
+        }
+        assertTrue(recordFile.isFile());
+        assertFalse(staged.fileForHostInstaller().exists());
+
+        java.nio.file.Files.write(recordFile.toPath(),originalRecord);
+        assertFalse(coordinator(root).cancelReviewByTransactionId(tx.id,store,consents));
+        assertFalse(store.hasStagingArtifacts(staged.stagingId));
+    }
+
     @Test public void startupCleanupRepairsOldRollbackOrphanRecordWithoutRevokingNewReviewConsent() throws Exception {
         File root=temporary.newFolder("startup-old-rollback-orphan-record");
         PluginPackageStagingStore store=staging(root);
