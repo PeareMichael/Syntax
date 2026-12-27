@@ -289,7 +289,7 @@ public class PluginInstallTransactionJournalTest {
    String id=String.format(java.util.Locale.ROOT,"00000000-0000-0000-0000-%012d",i);
    org.json.JSONObject copiedRecord=new org.json.JSONObject(json).put("id",id);
    copiedRecord.getJSONObject("binding").put("stagingId",id+".zip");
-   copiedRecord.getJSONObject("binding").put("pluginId","com.example.synthetic");
+   copiedRecord.getJSONObject("binding").put("pluginId","com.example.synthetic"+i);
    String copy=copiedRecord.toString();
    java.nio.file.Files.write(new File(directory,"syntax-install-transaction-"+id+".json").toPath(),
            copy.getBytes(StandardCharsets.UTF_8));
@@ -305,7 +305,7 @@ public class PluginInstallTransactionJournalTest {
   String overflowId="00000000-0000-0000-0000-999999999999";
   org.json.JSONObject overflowRecord=new org.json.JSONObject(json).put("id",overflowId);
   overflowRecord.getJSONObject("binding").put("stagingId",overflowId+".zip");
-  overflowRecord.getJSONObject("binding").put("pluginId","com.example.synthetic");
+  overflowRecord.getJSONObject("binding").put("pluginId","com.example.overflow");
   String overflow=overflowRecord.toString();
   java.nio.file.Files.write(new File(directory,"syntax-install-transaction-"+overflowId+".json").toPath(),
           overflow.getBytes(StandardCharsets.UTF_8));
