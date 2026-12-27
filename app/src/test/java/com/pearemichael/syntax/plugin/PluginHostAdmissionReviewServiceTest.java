@@ -207,6 +207,8 @@ public final class PluginHostAdmissionReviewServiceTest {
                 "1.0.0", PluginCapabilityCatalog.VERSION);
         assertTrue(eligible.reason, eligible.eligibleForExplicitHostDecision);
         assertTrue(eligible.reason.contains("no admission occurred"));
+        PluginInstallTransactionJournal journal =
+                new PluginInstallTransactionJournal(new File(root, "transactions"));
 
         // A package that was intact at review start must be rejected if its staged bytes
         // change before the next host decision. Restore the fixture after proving fail-closed
