@@ -188,7 +188,8 @@ public final class PluginHostOperationBroker {
             cancellation.throwIfCancelled();
             Map<String, Object> result = handler.handle(session.pluginId, params, cancellation);
             cancellation.throwIfCancelled();
-            if (result == null) throw new IllegalStateException("Host handler returned no result");
+            if (result == null || !validResult(method,result))
+                throw new IllegalStateException("Host handler returned an invalid method result");
             return new Response(requestId, result);
         } catch (java.util.concurrent.CancellationException cancelled) {
             return error(requestId, "REQUEST_TIMEOUT", "The host operation was cancelled or exceeded its deadline.");
@@ -237,6 +238,29 @@ public final class PluginHostOperationBroker {
     }
 
     /** Exact method-specific parameter allowlists from syntax.plugin/1. */
+
+    /** Exact response contracts prevent one host handler from returning another method's data. */
+    private static boolean validResult(String method,Map<String,Object> result) {
+        if("storage.put".equals(method))
+            return result.keySet().equals(Collections.singleton("stored"))&&Boolean.TRUE.equals(result.get("stored"));
+        if("storage.delete".equals(method))
+            return result.keySet().equals(Collections.singleton("deleted"))&&result.get("deleted") instanceof Boolean;
+        if("storage.get".equals(method)) {
+            Object found=result.get("found");
+            if(!(found instanceof Boolean))return false;
+            if(Boolean.TRUE.equals(found))
+                return result.keySet().equals(new HashSet<>(java.util.Arrays.asList("found","value")))
+                        &&validJsonValue(result.get("value"),0);
+            return result.keySet().equals(Collections.singleton("found"));
+        }
+        if("ui.panel.present".equals(method))
+            return result.keySet().equals(Collections.singleton("presented"))&&Boolean.TRUE.equals(result.get("presented"));
+        if("health.summary.read".equals(method))
+            return result.keySet().equals(Collections.singleton("summary"))
+                    &&result.get("summary") instanceof String&&((String)result.get("summary")).length()<=2048;
+        return false;
+    }
+
     private static boolean validParams(String method, Map<String, Object> params) {
         if ("ui.panel.present".equals(method)) {
             if (!params.keySet().equals(new HashSet<>(java.util.Arrays.asList(
