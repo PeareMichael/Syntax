@@ -156,7 +156,7 @@ public class PluginPackageStagingStoreTest {
         }
         assertTrue("Oversized recovery must not delete partial data before failing closed",
                 abandoned.isFile());
-        assertFalse(new File(privateDirectory, "syntax-package-abandoned.part").length() == 0);
+        assertArrayEquals("partial".getBytes(StandardCharsets.UTF_8), Files.readAllBytes(abandoned.toPath()));
     }
 
     @Test public void nextOperationPreservesPayloadWhenItsStagingJournalIsMissing() throws Exception {
