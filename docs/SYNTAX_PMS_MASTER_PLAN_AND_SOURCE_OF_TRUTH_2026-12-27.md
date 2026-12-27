@@ -768,3 +768,15 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 - Android instrumentation test-source compilation: **SUCCESS**. Instrumentation tests themselves were not executed; no APK was assembled or signed and no emulator/physical-device test occurred.
 - PR #23 remains open, draft and unmerged. No trust enrollment, production contract pin, admission/install/activation, capability grant, merge or release occurred.
 - Next safe action: inspect persisted-review cancellation under consent-store corruption and repeated cancellation, and verify the pending-review UI does not present completed rollback records or allow a stale transaction to be cancelled after state changes. Preserve all approval boundaries.
+
+
+## Device 1 cancellation ambiguity guard — latest exact-head verification — 27 December 2026
+
+- Hardened persisted-review cancellation to re-resolve the transaction by its staging ID and require that the resolved unique journal entry is the same transaction ID before revoking consent or changing state. Duplicate/ambiguous transaction bindings now fail closed before consent withdrawal or cleanup.
+- Regression coverage asserts cancellation rejects duplicate transaction bindings before revoking consent or changing journal state. Existing cancellation tests cover repeated cancellation, already-rolled-back cleanup, consent-store failure, exact consent revocation and corrupted staging evidence.
+- Latest exact Device 1 source/test HEAD: `8236b8e78ed22cb2bf10ecc663aa393043f6eaab`. Coordinator source blob: `6ec3574487107cb9281fba9dda3d3d86c5928f6c`; Plugin Management Activity blob: `edd6f655dfb3bf32ac8ba1ff6c65fe0ae274f24d`; coordinator tests blob: `304c8c080fc4435134fbdff69116d6c74c687c8e`.
+- Exact-head JVM workflow [52053936961](https://github.com/PeareMichael/Syntax/actions/runs/52053936961): **SUCCESS**. Artifact ID `17953866753`, SHA-256 `0e5837d867d4b1a29e185131016b8297f435e3fdbd5992316bf1ad3eadd65c27`. All 15 JUnit XML suites independently parsed: **207 tests, 0 failures, 0 errors, 0 skipped**. Review coordinator 34/34; consent store 10/10; transaction journal 18/18; staging store 13/13.
+- Exact-head contract workflow [52053936951](https://github.com/PeareMichael/Syntax/actions/runs/52053936951): **SUCCESS**, including Draft 2020-12 schema/fixture/semantic validation and independent Ajv cross-check.
+- Android instrumentation test-source compilation: **SUCCESS**. Instrumentation tests themselves were not executed. No APK assembly/signing, emulator or physical-device test occurred.
+- PR #23 remains open, draft and unmerged. No trust enrollment, production contract pin, package admission/install/activation, capability grant, merge or release occurred.
+- Next safe review: inspect repeated cancellation when consent has already been revoked, cancellation while startup recovery is concurrently reconciling, and whether all user-visible failure paths preserve the transaction for retry.
