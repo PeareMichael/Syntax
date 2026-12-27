@@ -34,7 +34,7 @@ public final class PluginInstallTransactionJournal {
 
  /** Finds the unique durable transaction bound to one staged package after process restart. */
  public Transaction findByStagingId(String stagingId)throws IOException{
-  if(stagingId==null||!stagingId.matches("[a-f0-9-]{36}\\\\.zip"))
+  if(stagingId==null||!stagingId.matches("[a-f0-9-]{36}\\.zip"))
    throw new IOException("Invalid staged package identifier");
   synchronized(JVM_LOCK){return locked(()->{
    File[] entries=dir.listFiles();if(entries==null)throw new IOException("Cannot enumerate transaction journal");

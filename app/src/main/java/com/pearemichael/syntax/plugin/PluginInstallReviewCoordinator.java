@@ -74,7 +74,7 @@ public final class PluginInstallReviewCoordinator {
         throw new IOException("Transaction is not awaiting explicit package consent");
     }
 
-    /** Safe cancellation path; it only closes the review journal and deletes staged bytes. */
+    /** Safe cancellation path; it only closes the review journal. The caller owns staged-byte cleanup. */
     public PluginInstallTransactionJournal.Transaction cancelReview(
             String transactionId, PluginPackageStagingStore.StagedPackage staged) throws IOException {
         if (staged == null) throw new IllegalArgumentException("staged package required");
