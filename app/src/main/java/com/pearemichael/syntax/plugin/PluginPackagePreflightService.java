@@ -19,10 +19,13 @@ public final class PluginPackagePreflightService {
         public final boolean structurallyValid;
         public final boolean admitted;
         public final String reason;
-        private Result(boolean valid, String reason) {
+        public final String publisherId;
+        private Result(boolean valid, String reason) { this(valid, reason, null); }
+        private Result(boolean valid, String reason, String publisherId) {
             this.structurallyValid = valid;
             this.admitted = false;
             this.reason = reason;
+            this.publisherId = publisherId;
         }
     }
 
@@ -73,9 +76,27 @@ public final class PluginPackagePreflightService {
             if (!zip.valid) return new Result(false, zip.reason);
             return new Result(true, signatureTrusted
                     ? "publisher-signature-valid-user-consent-required"
-                    : "manifest-and-publisher-statement-bound-pending-signature-verification-and-trust");
+                    : "manifest-and-publisher-statement-bound-pending-signature-verification-and-trust",
+                    manifest.publisherId);
         } catch (IOException invalid) {
             return new Result(false, "package-read-failed");
+        }
+    }
+
+    /** Runs the complete host preflight against an already durable staged package. */
+    public Result inspectStagedPackage(PluginPackageStagingStore.StagedPackage staged,
+            PluginPackageDescriptor descriptor, PluginRecord record,
+            Map<String, Integer> supportedCapabilities, String hostApiVersion,
+            PluginPublisherTrustStore trustStore) {
+        if (staged == null || descriptor == null || record == null || trustStore == null) {
+            return new Result(false, "missing-input");
+        }
+        try {
+            if (!staged.isIntact()) return new Result(false, "staged-package-integrity-failed");
+            return inspectManifestBacked(staged.fileForHostInstaller(), descriptor, record,
+                    supportedCapabilities, hostApiVersion, trustStore);
+        } catch (IOException invalid) {
+            return new Result(false, "staged-package-read-failed");
         }
     }
 
