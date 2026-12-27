@@ -10,6 +10,11 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
+import java.util.zip.ZipOutputStream;
+import java.util.zip.ZipEntry;
+import java.security.Signature;
+import java.security.KeyPairGenerator;
+import java.security.KeyPair;
 import static org.junit.Assert.*;
 
 public final class PluginHostAdmissionReviewServiceTest {
@@ -114,8 +119,6 @@ public final class PluginHostAdmissionReviewServiceTest {
         assertEquals(PluginInstallTransactionJournal.State.STAGED, journal.get(transaction.id).state);
         assertTrue("Read-only review must preserve staged bytes", staged.isIntact());
     }
-
-}
 
 
     @Test public void trustedExactConsentReviewIsEligibleButNeverAdmitsAndRevocationIsImmediate()
@@ -232,3 +235,5 @@ public final class PluginHostAdmissionReviewServiceTest {
         for (byte value : digest) hex.append(String.format("%02x", value & 0xff));
         return hex.toString();
     }
+
+}
