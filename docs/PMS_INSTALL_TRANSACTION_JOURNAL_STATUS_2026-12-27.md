@@ -40,3 +40,21 @@ This increment adds a durable, journal-only package review state machine and a s
 - Implemented and committed bounded, no-follow journal reads. The reader opens the record itself with `NOFOLLOW_LINKS` and reads at most 16 KiB plus one detection byte; it no longer relies on a check-then-`readAllBytes` sequence.
 - Added JVM regressions for a journal path replaced with a symbolic link and for a record larger than the 16 KiB limit.
 - Source and test changes are committed on the existing draft PR branch. Exact-head CI is required before this hardening can be marked validated; no APK or device work is included.
+
+
+## Host review-flow integration — 27 December 2026
+
+- Added `PluginInstallReviewCoordinator` to bind the preflight-accepted staged package to a durable journal transaction. It records plugin/publisher/version, staging ID, exact digest and size, host API version, capability-catalogue version, and the supported versions of the manifest-declared capabilities.
+- Wired the built-in Device 1 PMS package-review path to create the `PREFLIGHTED` transaction before showing the explicit consent dialog.
+- After the user explicitly consents, the existing exact-digest consent store is checked by the journal coordinator and the transaction advances through `CONSENTED` to `ADMISSION_REVIEW_PENDING`. This is the terminal state of this flow; there is no admission/install action.
+- Consent cancellation or journal failure attempts a journal rollback and removes staged bytes. If cleanup fails, the UI reports that recovery is required and does not claim the package was admitted or installed.
+- Added lookup by staging ID and coordinator recovery that reopens both the staged package and its journal binding after process restart.
+- Added JVM tests for the preflight-to-consent flow, exact staged-package binding, recovery by staging ID, cancellation and unsupported capability rejection.
+- Follow-up correction: the staging-ID recovery regex uses the same literal-dot ZIP suffix convention as the staging store. The coordinator's cancellation method changes only journal state; the Activity owns staged-byte deletion.
+- Exact-head CI for this integration and correction is pending. Do not reuse the earlier `bbd0035c7726b71def0d5d24128139d681edea74` CI result for these new source changes.
+
+## Exact-head validation evidence
+
+- `bbd0035c7726b71def0d5d24128139d681edea74`: contract workflow `52039755069` SUCCESS; JVM workflow `52039755072` SUCCESS. The JVM job ran the JVM unit-test task and compiled Android instrumentation test sources only; instrumentation tests were not executed. The test-report artifact is `17948045671`.
+- Latest integration source commit before this documentation checkpoint: `eec7fa7dd791db1a974d4fa50aaa761399516e49`. Its no-emulator CI must be read from Actions after the documentation push; no results are claimed yet.
+- PR #23 remains open, draft and unmerged. No APK build/sign, merge, release, package admission, installation, enablement, execution or capability grant was performed.
