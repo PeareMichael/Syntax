@@ -56,6 +56,61 @@ public class PluginInstallReviewCoordinatorTest {
         assertTrue(staged.isIntact());
     }
 
+
+    @Test public void recoveryCompletesCrashAfterConsentPersistedBeforeJournalAdvance() throws Exception {
+        File root=temporary.newFolder("crash-after-consent");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator coordinator=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=coordinator.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=new LocalPluginInstallConsentStore(new File(root,"consents"));
+        // Simulates process death immediately after the confirmation UI durably writes consent.
+        consents.recordExplicitConsent(ID,PUB,VER,staged.sha256,1234L);
+        PluginInstallTransactionJournal.Transaction recovered=coordinator(root)
+                .reconcileInterruptedReview(staged.stagingId,store,consents);
+        assertEquals(tx.id,recovered.id);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,recovered.state);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                coordinator(root).recoverReview(staged.stagingId,store).state);
+    }
+
+    @Test public void recoveryCompletesInterruptedPreflightAndRollbackTransitions() throws Exception {
+        File root=temporary.newFolder("crash-transitions");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallTransactionJournal journal=new PluginInstallTransactionJournal(new File(root,"transactions"));
+        PluginInstallTransactionJournal.Transaction tx=journal.create(new PluginInstallTransactionJournal.Binding(
+                staged.stagingId,staged.sha256,staged.sizeBytes,ID,PUB,VER,"1.0.0","1.0.0-draft",
+                Arrays.asList("storage.private@1","ui.panel.present@1")));
+        LocalPluginInstallConsentStore consents=new LocalPluginInstallConsentStore(new File(root,"consents"));
+        PluginInstallTransactionJournal.Transaction recovered=coordinator(root)
+                .reconcileInterruptedReview(staged.stagingId,store,consents);
+        assertEquals(tx.id,recovered.id);
+        assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,recovered.state);
+        journal.requestRollback(tx.id); // Simulates process death after durable rollback intent.
+        recovered=coordinator(root).reconcileInterruptedReview(staged.stagingId,store,consents);
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,recovered.state);
+        assertTrue(staged.isIntact()); // Journal reconciliation does not delete package bytes.
+    }
+
+    @Test public void recoveryDoesNotInventConsentWhenConsentRecordIsAbsent() throws Exception {
+        File root=temporary.newFolder("no-consent-recovery");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator coordinator=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=coordinator.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=new LocalPluginInstallConsentStore(new File(root,"consents"));
+        PluginInstallTransactionJournal.Transaction recovered=coordinator(root)
+                .reconcileInterruptedReview(staged.stagingId,store,consents);
+        assertEquals(tx.id,recovered.id);
+        assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,recovered.state);
+        assertFalse(consents.hasConsent(ID,PUB,VER,staged.sha256));
+    }
+
     @Test public void mismatchedStagedDigestCannotRecordConsent() throws Exception {
         File root=temporary.newFolder("mismatch");
         PluginPackageStagingStore.StagedPackage staged=stage(root);

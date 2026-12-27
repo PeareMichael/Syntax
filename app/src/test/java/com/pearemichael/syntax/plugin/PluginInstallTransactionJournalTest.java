@@ -85,6 +85,30 @@ public class PluginInstallTransactionJournalTest {
   assertTrue(PluginHostAdmissionDecision.evaluate(consented,s,c,true,supported("1"),API,CAT).isEligible());
   assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,j.get(t.id).state);
  }
+
+ @Test public void revokedConsentDeniesReadOnlyAdmissionEligibility()throws Exception{
+  File d=temporary.newFolder("revoked-consent");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
+  LocalPluginInstallConsentStore c=new LocalPluginInstallConsentStore(new File(d,"consents"));
+  c.recordExplicitConsent(ID,PUB,VER,s.sha256,1234L);j.recordConsent(t.id,c);
+  PluginInstallTransactionJournal.Transaction pending=j.requestAdmissionReview(t.id);
+  assertTrue(c.revoke(ID,PUB,VER,s.sha256));
+  PluginHostAdmissionDecision.Decision decision=PluginHostAdmissionDecision.evaluate(
+   pending,s,c,true,supported("1"),API,CAT);
+  assertFalse(decision.isEligible());
+  assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,j.get(t.id).state);
+ }
+ @Test public void missingAdmissionEvidenceFailsClosedWithoutJournalMutation()throws Exception{
+  File d=temporary.newFolder("missing-admission-evidence");PluginPackageStagingStore.StagedPackage s=stage(d);PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction t=j.create(binding(s));j.markPreflighted(t.id);
+  LocalPluginInstallConsentStore c=new LocalPluginInstallConsentStore(new File(d,"consents"));
+  c.recordExplicitConsent(ID,PUB,VER,s.sha256,1234L);j.recordConsent(t.id,c);
+  PluginInstallTransactionJournal.Transaction pending=j.requestAdmissionReview(t.id);
+  assertFalse(PluginHostAdmissionDecision.evaluate(null,s,c,true,supported("1"),API,CAT).isEligible());
+  assertFalse(PluginHostAdmissionDecision.evaluate(pending,s,null,true,supported("1"),API,CAT).isEligible());
+  assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,j.get(t.id).state);
+ }
+
  @Test public void linkedJournalFailsClosedWithoutReadingTarget()throws Exception{
   File d=temporary.newFolder("linked-journal");PluginPackageStagingStore.StagedPackage s=stage(d);
   PluginInstallTransactionJournal j=journal(d);PluginInstallTransactionJournal.Transaction t=j.create(binding(s));

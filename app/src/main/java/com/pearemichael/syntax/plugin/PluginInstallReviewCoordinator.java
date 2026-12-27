@@ -94,7 +94,7 @@ public final class PluginInstallReviewCoordinator {
         return journal.completeRollback(transactionId);
     }
 
-    /** Reopens both durable records after process restart and verifies their exact binding. */
+    /** Reopens durable records without changing state; retained for read-only inspection. */
     public PluginInstallTransactionJournal.Transaction recoverReview(
             String stagingId, PluginPackageStagingStore stagingStore) throws IOException {
         if (stagingStore == null) throw new IllegalArgumentException("staging store required");
@@ -102,7 +102,39 @@ public final class PluginInstallReviewCoordinator {
         PluginInstallTransactionJournal.Transaction transaction = journal.findByStagingId(stagingId);
         if (transaction == null) throw new IOException("No transaction is bound to staged package");
         verifyStagedBinding(transaction, staged);
+        if (!staged.isIntact()) throw new IOException("Recovered staged package failed integrity validation");
         return transaction;
+    }
+
+    /**
+     * Reconciles only already-persisted review evidence after process death. It can complete
+     * STAGED->PREFLIGHTED because this journal is created only after successful host preflight;
+     * it can consume an exact consent record already persisted by the explicit confirmation UI.
+     * It never grants consent, evaluates publisher trust, admits, installs or grants capabilities.
+     */
+    public PluginInstallTransactionJournal.Transaction reconcileInterruptedReview(
+            String stagingId, PluginPackageStagingStore stagingStore,
+            LocalPluginInstallConsentStore consentStore) throws IOException {
+        if (stagingStore == null || consentStore == null)
+            throw new IllegalArgumentException("recovery stores required");
+        PluginPackageStagingStore.StagedPackage staged = stagingStore.recover(stagingId);
+        if (!staged.isIntact()) throw new IOException("Recovered staged package failed integrity validation");
+        PluginInstallTransactionJournal.Transaction current = journal.findByStagingId(stagingId);
+        if (current == null) throw new IOException("No transaction is bound to staged package");
+        verifyStagedBinding(current, staged);
+        if (current.state == PluginInstallTransactionJournal.State.ROLLBACK_PENDING)
+            return journal.completeRollback(current.id);
+        if (current.state == PluginInstallTransactionJournal.State.ROLLED_BACK) return current;
+        if (current.state == PluginInstallTransactionJournal.State.STAGED)
+            current = journal.markPreflighted(current.id);
+        if (current.state == PluginInstallTransactionJournal.State.PREFLIGHTED) {
+            if (!consentStore.hasConsent(current.binding.pluginId, current.binding.publisherId,
+                    current.binding.version, current.binding.sha256)) return current;
+            current = journal.recordConsent(current.id, consentStore);
+        }
+        if (current.state == PluginInstallTransactionJournal.State.CONSENTED)
+            current = journal.requestAdmissionReview(current.id);
+        return current;
     }
 
     private static void verifyStagedBinding(PluginInstallTransactionJournal.Transaction transaction,

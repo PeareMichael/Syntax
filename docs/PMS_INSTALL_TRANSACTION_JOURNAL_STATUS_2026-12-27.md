@@ -58,3 +58,14 @@ This increment adds a durable, journal-only package review state machine and a s
 - `bbd0035c7726b71def0d5d24128139d681edea74`: contract workflow `52039755069` SUCCESS; JVM workflow `52039755072` SUCCESS. The JVM job ran the JVM unit-test task and compiled Android instrumentation test sources only; instrumentation tests were not executed. The test-report artifact is `17948045671`.
 - Latest integration source commit before this documentation checkpoint: `eec7fa7dd791db1a974d4fa50aaa761399516e49`. Its no-emulator CI must be read from Actions after the documentation push; no results are claimed yet.
 - PR #23 remains open, draft and unmerged. No APK build/sign, merge, release, package admission, installation, enablement, execution or capability grant was performed.
+
+
+## Crash-recovery and read-only admission review hardening — 27 December 2026
+
+- Added `reconcileInterruptedReview` for process-death recovery. It reopens and integrity-checks the staged payload and matching journal binding before reconciling.
+- A durable `STAGED` record may be advanced to `PREFLIGHTED` because the review journal is created only after the host preflight has already accepted the package.
+- If explicit consent was durably recorded immediately before process death, recovery rechecks the exact consent tuple and advances `PREFLIGHTED -> CONSENTED -> ADMISSION_REVIEW_PENDING`. If no exact consent exists, it remains `PREFLIGHTED`; recovery never invents consent.
+- A durable `ROLLBACK_PENDING` state is completed idempotently to `ROLLED_BACK`. Reconciliation does not delete staged bytes; cleanup remains a separate caller-owned action.
+- Added simulated process-death JVM cases for the consent-write/journal-update window, interrupted initial state transition, interrupted rollback completion, and absent-consent recovery.
+- Expanded read-only admission evaluator coverage for revoked consent and missing evidence. The evaluator remains advisory and leaves the journal unchanged; it has no admission writer or installer integration.
+- Exact-head CI is pending for these new source and test changes. Earlier 147-test and contract results apply only to `26323a6c6607ce59dedc71ca951eaa326de9fa3f`.
