@@ -86,6 +86,55 @@ public class PluginInstallReviewCoordinatorTest {
         assertArrayEquals(originalPayload,java.nio.file.Files.readAllBytes(payload.toPath()));
     }
 
+    @Test public void startupReviewRecoveryContinuesPastOneRevokedTransactionAndCanRetryIt() throws Exception {
+        File root=temporary.newFolder("startup-multi-review-recovery");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage revokedStage=stage(root,store);
+        byte[] secondBytes="independent-package".getBytes(StandardCharsets.UTF_8);
+        File secondSource=new File(root,"second-source.zip");
+        try(FileOutputStream out=new FileOutputStream(secondSource)){out.write(secondBytes);}
+        PluginPackageStagingStore.StagedPackage awaitingStage=store.stage(secondSource,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,hash(secondBytes),secondBytes.length));
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction revokedTx=review.beginReview(revokedStage,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,revokedStage.sha256,revokedStage.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        PluginInstallTransactionJournal.Transaction awaitingTx=review.beginReview(awaitingStage,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,awaitingStage.sha256,awaitingStage.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
+        consents.recordExplicitConsent(ID,PUB,VER,revokedStage.sha256,1234L);
+        PluginInstallTransactionJournal journal=new PluginInstallTransactionJournal(new File(root,"transactions"));
+        journal.recordConsent(revokedTx.id,consents);
+        assertTrue(consents.revoke(ID,PUB,VER,revokedStage.sha256));
+
+        PluginInstallReviewCoordinator.StartupReviewRecoveryResult first=
+                coordinator(root).recoverInterruptedReviewStates(store,consents);
+
+        assertEquals(1,first.consentRevalidationFailures);
+        assertEquals(1,first.awaitingExplicitConsent);
+        assertEquals(0,first.awaitingHostDecision);
+        assertEquals(PluginInstallTransactionJournal.State.CONSENTED,journal.get(revokedTx.id).state);
+        assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,journal.get(awaitingTx.id).state);
+        assertTrue(revokedStage.isIntact());
+        assertTrue(awaitingStage.isIntact());
+
+        consents.recordExplicitConsent(ID,PUB,VER,revokedStage.sha256,2345L);
+        PluginInstallReviewCoordinator.StartupReviewRecoveryResult retried=
+                coordinator(root).recoverInterruptedReviewStates(store,consents);
+
+        assertEquals(0,retried.consentRevalidationFailures);
+        assertEquals(1,retried.consentTransitionsRecovered);
+        assertEquals(1,retried.awaitingExplicitConsent);
+        assertEquals(1,retried.awaitingHostDecision);
+        assertEquals(PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING,
+                journal.get(revokedTx.id).state);
+        assertEquals(PluginInstallTransactionJournal.State.PREFLIGHTED,journal.get(awaitingTx.id).state);
+        assertTrue(revokedStage.isIntact());
+        assertTrue(awaitingStage.isIntact());
+    }
+
     @Test public void startupRecoveryReconcilesPersistedConsentAndPreservesReviewPackage() throws Exception {
         File root=temporary.newFolder("startup-consent-recovery");
         PluginPackageStagingStore store=staging(root);
