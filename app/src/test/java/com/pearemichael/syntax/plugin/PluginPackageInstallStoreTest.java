@@ -82,7 +82,7 @@ public class PluginPackageInstallStoreTest {
         PluginRecord record = (PluginRecord) values[3];
         PluginPackageInstallStore store = new PluginPackageInstallStore(new File(root, "installed"));
         File installed = store.installDisabled(staged, descriptor, record);
-        java.nio.file.Files.write(installed.toPath(), "tampered".getBytes(StandardCharsets.UTF_8));
+        java.nio.file.Files.write(installed.toPath(), "tamper!".getBytes(StandardCharsets.UTF_8));
 
         try {
             store.verifyInstalled(record, descriptor);
