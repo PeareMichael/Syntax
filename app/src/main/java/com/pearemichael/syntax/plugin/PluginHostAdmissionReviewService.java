@@ -2,6 +2,7 @@ package com.pearemichael.syntax.plugin;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.HashMap;
 
 /**
  * Read-only host admission evidence review. Re-runs package and publisher-signature
@@ -53,8 +54,15 @@ public final class PluginHostAdmissionReviewService {
             return denied("Fresh package or publisher-trust verification failed: " + preflight.reason);
         }
 
+        Map<String, String> capabilityVersions = new HashMap<>();
+        for (Map.Entry<String, Integer> entry : supportedCapabilities.entrySet()) {
+            if (entry.getKey() == null || entry.getValue() == null) {
+                return denied("Host capability catalogue contains invalid evidence");
+            }
+            capabilityVersions.put(entry.getKey(), String.valueOf(entry.getValue()));
+        }
         PluginHostAdmissionDecision.Decision decision = PluginHostAdmissionDecision.evaluate(
-                transaction, staged, consentStore, true, supportedCapabilities,
+                transaction, staged, consentStore, true, capabilityVersions,
                 supportedHostApiVersion, currentCatalogueVersion);
         return new Result(decision.isEligible(), decision.reason);
     }
