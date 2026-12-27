@@ -382,3 +382,17 @@ This protocol adds coordination mechanics only. It does not change phase order, 
 - Host admission/installer source review at the same source HEAD confirms the service is explicitly read-only and advisory: fresh staged-byte/manifest/publisher-signature verification, current trust-store check, exact package consent and compatibility evaluation are prerequisites; a positive result does not admit/install/enable/execute. The install-review coordinator stops at `ADMISSION_REVIEW_PENDING`; cancellation/recovery paths are transaction-bound. No production admission/install route is claimed.
 - Focused negative regression verifies a mismatched current host plugin record is denied before trust review, with journal state and staged bytes unchanged.
 - Remaining gates: production contract acceptance; independently approved publisher identity/trust-anchor and key lifecycle; production host admission decision/installation authority and integration; runtime/PMS wiring; later separately approved APK build and owner-run physical-device acceptance.
+
+
+## Device 1 startup-recovery preservation regression — 27 December 2026
+
+- Source/test HEAD: `4e16b36ca2e784676ebd6167fa08ea6ea83cb298`, parent `0b78e0c10db3118eba23fda5adadb0f12e2da5c2`. PR #23 remains open/draft and unmerged.
+- Added `startupRecoveryPreservesAdmissionPendingPackageAndJournal` to `PluginInstallReviewCoordinatorTest`. It creates an exact-consented transaction at `ADMISSION_REVIEW_PENDING`, runs startup rollback cleanup, and asserts zero rollback completions/deletions, unchanged admission-pending journal state, staged bytes still intact, and consent still present.
+- Test source read-back verified at blob `895809df066a022144afb25f0d9009b7b4879a45`.
+- Exact-head JVM workflow [52046287022](https://github.com/PeareMichael/Syntax/actions/runs/52046287022): **SUCCESS** on the exact source/test HEAD. Downloaded artifact `17950194267`; SHA-256 `ed6513d7147329a874c39e5a00c6501b4a66cc8f7b974b517d226f6f3d30f156`.
+- Parsed all 15 JUnit XML suites: **167 tests, 0 failures, 0 errors, 0 skipped**. `PluginInstallReviewCoordinatorTest`: **11/11 passed**, including the new startup-recovery preservation regression. `PluginHostAdmissionReviewServiceTest`: 3/3; `PluginInstallTransactionJournalTest`: 11/11; `PluginPackageStagingStoreTest`: 10/10; `PluginZipInventoryPreflightTest`: 27/27; `PluginPublisherKeyFingerprintTest`: 3/3.
+- Instrumentation test sources compiled successfully; instrumentation tests were not executed. No APK assembly, emulator or device test was run.
+- Contract workflow [52046287091](https://github.com/PeareMichael/Syntax/actions/runs/52046287091): **SUCCESS**, Draft 2020-12 schema/fixture validation and independent Ajv cross-check.
+- The increment changes tests only; no production admission, trust enrollment, contract pin, installer, activation, runtime or capability-grant code was changed.
+- Approval gates remain unchanged: no publisher trust-root/key enrollment, production contract acceptance/pinning, package admission/installation/activation, APK build/signing, merge, release or physical-device acceptance occurred.
+- Next safe work: continue read-only review of the host admission-to-install boundary and identify further focused fail-closed/recovery regressions; production authority remains blocked pending the named owner approvals.
