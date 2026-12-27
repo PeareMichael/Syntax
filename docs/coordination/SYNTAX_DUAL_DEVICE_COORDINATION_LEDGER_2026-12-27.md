@@ -487,3 +487,11 @@ The owner inspected the browser toolbar and built-in Installer & Updates screen 
 - No APK build/signing, physical-device test, merge, release publication, deployment or signing/trust-key changes occurred.
 
 **Status:** Per-operation capability authorization foundation and small updater fail-closed guards implemented. JVM suite passed on exact head; contract validation remains pending. Production runtime and end-to-end device acceptance are not complete.
+## PERSONAL PMS UPDATE — REQUIRE PACKAGE VERIFICATION BEFORE CAPABILITY SESSION — 27 DECEMBER 2026
+
+- Follow-up branch advanced to `8b238719db84a106d1e0daca19cd34879c667084`; PR #27 head read-back matched this commit, remains open/draft/unmerged.
+- Tightened `PluginCapabilityEnforcer`: session opening now requires an injected `InstalledPackageVerifier` that must verify exact installed package bytes and the publisher's current trust status. A missing verifier is rejected at construction; a false verification result prevents session creation; verifier I/O errors propagate and cannot create a session.
+- Added JVM tests for unverified package rejection and package/current-trust verification failure propagation.
+- CI started for exact head: Android JVM workflow #52138398890 in progress; plugin contract workflow #52138398847 pending. Previous ad3 JVM success (238 tests) remains valid only for ad3; no pass is claimed yet for 8b23871.
+- This remains a security boundary only. No production verifier/runtime implementation is wired into an executable plugin host yet; no plugin code executes.
+- No APK build/signing, physical-device test, merge, release publication, deployment or signing/trust-key changes occurred.
