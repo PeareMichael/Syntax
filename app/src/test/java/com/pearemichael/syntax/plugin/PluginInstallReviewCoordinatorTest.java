@@ -247,4 +247,35 @@ public class PluginInstallReviewCoordinatorTest {
         assertTrue(staged.isIntact());
         assertTrue(consents.hasConsent(ID,PUB,VER,staged.sha256));
     }
+
+    @Test public void rollbackCleanupRejectsMismatchedStagingJournalWithoutDeletingPayload() throws Exception {
+        File root=temporary.newFolder("rollback-mismatched-staging-journal");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=review.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        PluginInstallTransactionJournal journal=
+                new PluginInstallTransactionJournal(new File(root,"transactions"));
+        journal.requestRollback(tx.id);
+        journal.completeRollback(tx.id);
+
+        File payload=staged.fileForHostInstaller();
+        byte[] original=java.nio.file.Files.readAllBytes(payload.toPath());
+        File stagingRecord=new File(new File(root,"staged"),staged.stagingId+".record");
+        java.nio.file.Files.write(stagingRecord.toPath(),
+                ("SYNTAX-STAGE-1\\n"+repeat('0',64)+"\\n"+staged.sizeBytes+"\\n")
+                        .getBytes(StandardCharsets.US_ASCII));
+
+        try {
+            coordinator(root).cleanupRolledBackReview(staged.stagingId,store);
+            fail("Mismatched staging journal must not authorize payload deletion");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("does not match transaction"));
+        }
+        assertTrue(payload.isFile());
+        assertArrayEquals(original,java.nio.file.Files.readAllBytes(payload.toPath()));
+        assertTrue(stagingRecord.isFile());
+    }
 }
