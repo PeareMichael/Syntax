@@ -62,6 +62,11 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
             }
             sessions.put(pluginId,session);
             runtimes.put(pluginId,runtime);
+            if(runtime.isClosed()) {
+                sessions.remove(pluginId,session);
+                runtimes.remove(pluginId,runtime);
+                throw new java.util.concurrent.CancellationException("Plugin startup was cancelled by a lifecycle action");
+            }
             return runtime;
         } catch(Exception failure) {
             if(session!=null){session.close();broker.closeSession(session);}
