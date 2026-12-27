@@ -55,8 +55,10 @@ public final class PluginInstallTransactionJournal {
       && existing.binding.version.equals(b.version)
       && existing.binding.sha256.equals(b.sha256)
       && existing.binding.sizeBytes==b.sizeBytes)
-     throw new IOException("An active transaction already exists for this exact package identity");
+     activePackageIdentityExists=true;
    }
+   if(activePackageIdentityExists)
+    throw new IOException("An active transaction already exists for this exact package identity");
    String id=UUID.randomUUID().toString();
    Transaction t=new Transaction(id,b,State.STAGED,System.currentTimeMillis());
    write(t);
