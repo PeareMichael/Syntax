@@ -125,9 +125,8 @@ public final class PluginPackageManifestValidator {
                 String capId = string(capability, "id", 96);
                 int capVersion = integer(capability, "version");
                 string(capability, "reason", 160);
-                String key = capId + "@" + capVersion;
                 if (!capId.matches("^[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*)+$")
-                        || capVersion < 1 || !seenCapabilities.add(key)) {
+                        || capVersion < 1 || !seenCapabilities.add(capId)) {
                     return fail("capability-request-invalid");
                 }
                 Integer supported = supportedCapabilities.get(capId);
