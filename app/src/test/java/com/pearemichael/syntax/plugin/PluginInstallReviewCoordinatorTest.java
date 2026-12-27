@@ -547,8 +547,10 @@ public class PluginInstallReviewCoordinatorTest {
         PluginInstallTransactionJournal.Transaction tx=coordinator.beginReview(staged,
                 new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
                 record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
 
-        assertTrue(coordinator.cancelReviewByTransactionId(tx.id,store));
+        assertTrue(coordinator.cancelReviewByTransactionId(tx.id,store,consents));
         assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,
                 new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
         assertFalse(staged.fileForHostInstaller().exists());
@@ -562,12 +564,14 @@ public class PluginInstallReviewCoordinatorTest {
         PluginInstallTransactionJournal.Transaction tx=coordinator.beginReview(staged,
                 new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
                 record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        LocalPluginInstallConsentStore consents=
+                new LocalPluginInstallConsentStore(new File(root,"consents"));
         byte[] original=java.nio.file.Files.readAllBytes(staged.fileForHostInstaller().toPath());
         File recordFile=new File(new File(root,"staged"),staged.stagingId+".record");
         java.nio.file.Files.write(recordFile.toPath(),"corrupt".getBytes(StandardCharsets.US_ASCII));
 
         try {
-            coordinator.cancelReviewByTransactionId(tx.id,store);
+            coordinator.cancelReviewByTransactionId(tx.id,store,consents);
             fail("Corrupt staging evidence must prevent package deletion");
         } catch(java.io.IOException expected) {
             assertTrue(expected.getMessage().contains("invalid") || expected.getMessage().contains("journal"));
