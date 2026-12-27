@@ -145,6 +145,9 @@ public final class PluginHostOperationBroker {
         catch (IllegalArgumentException invalid) {
             return error(requestId, "INVALID_PARAMS", "The request parameters are invalid or exceed limits.");
         }
+        if (!validParams(method, params)) {
+            return error(requestId, "INVALID_PARAMS", "The request parameters do not match the protocol method.");
+        }
 
         SessionState state;
         synchronized (sessions) {
@@ -211,6 +214,57 @@ public final class PluginHostOperationBroker {
         return new Response(id, code, message);
     }
 
+    /** Exact method-specific parameter allowlists from syntax.plugin/1. */
+    private static boolean validParams(String method, Map<String, Object> params) {
+        if ("ui.panel.present".equals(method)) {
+            if (!params.keySet().equals(new HashSet<>(java.util.Arrays.asList(
+                    "title", "body", "severity", "actions")))) return false;
+            Object title = params.get("title"), body = params.get("body");
+            Object severity = params.get("severity"), actions = params.get("actions");
+            return title instanceof String && !((String) title).isEmpty()
+                    && ((String) title).length() <= 80
+                    && body instanceof String && ((String) body).length() <= 8192
+                    && severity instanceof String && java.util.Arrays.asList(
+                            "info", "success", "warning", "error").contains(severity)
+                    && actions instanceof List && ((List<?>) actions).isEmpty();
+        }
+        if ("storage.get".equals(method) || "storage.delete".equals(method)) {
+            return params.keySet().equals(Collections.singleton("key"))
+                    && validStorageKey(params.get("key"));
+        }
+        if ("storage.put".equals(method)) {
+            return params.keySet().equals(new HashSet<>(java.util.Arrays.asList("key", "value")))
+                    && validStorageKey(params.get("key")) && validJsonValue(params.get("value"), 0);
+        }
+        return "health.summary.read".equals(method) && params.isEmpty();
+    }
+
+    private static boolean validStorageKey(Object value) {
+        return value instanceof String && ((String) value).matches("[a-z0-9][a-z0-9._-]{0,127}");
+    }
+
+    private static boolean validJsonValue(Object value, int depth) {
+        if (depth > 16) return false;
+        if (value == null || value instanceof Boolean || value instanceof Integer || value instanceof Long) return true;
+        if (value instanceof Double) return Double.isFinite((Double) value);
+        if (value instanceof String) return ((String) value).length() <= 16384;
+        if (value instanceof List) {
+            List<?> list = (List<?>) value;
+            if (list.size() > 256) return false;
+            for (Object item : list) if (!validJsonValue(item, depth + 1)) return false;
+            return true;
+        }
+        if (value instanceof Map) {
+            Map<?, ?> map = (Map<?, ?>) value;
+            if (map.size() > 256) return false;
+            for (Map.Entry<?, ?> item : map.entrySet()) {
+                if (!(item.getKey() instanceof String) || !validJsonValue(item.getValue(), depth + 1)) return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
     private static Map<String, Object> immutableMap(Map<String, Object> source) {
         if (source == null) throw new IllegalArgumentException("params required");
         Object copy = copyValue(source, 0, new int[] {0});
@@ -221,7 +275,8 @@ public final class PluginHostOperationBroker {
     private static Object copyValue(Object value, int depth, int[] members) {
         if (depth > 16 || ++members[0] > 256) throw new IllegalArgumentException("Value bounds");
         if (value == null || value instanceof String || value instanceof Boolean
-                || value instanceof Integer || value instanceof Long || value instanceof Double) return value;
+                || value instanceof Integer || value instanceof Long
+                || (value instanceof Double && Double.isFinite((Double) value))) return value;
         if (value instanceof Map) {
             Map<?, ?> input = (Map<?, ?>) value;
             if (input.size() > 256) throw new IllegalArgumentException("Object bounds");

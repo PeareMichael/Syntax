@@ -69,8 +69,8 @@ public final class PluginHostOperationBrokerTest {
         Map<String,Object> params = new HashMap<>();
         params.put("pluginId", "attacker.plugin");
         PluginHostOperationBroker.Response response = f.broker.dispatch(f.session, "r-1", CAP, params);
-        assertTrue(response.ok);
-        assertEquals(ID, f.plugins.record.id);
+        assertFalse(response.ok);
+        assertEquals("INVALID_PARAMS", response.errorCode);
     }
 
     @Test public void requestIdsCannotBeReusedWithinSession() throws Exception {
