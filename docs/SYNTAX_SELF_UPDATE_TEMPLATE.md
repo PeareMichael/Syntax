@@ -48,7 +48,7 @@ Never reuse a versionCode, publish a candidate that is not newer than the instal
 ## 4. Repeatable preparation checklist
 
 1. Read the installed updater contract and this template at the exact source commit being prepared.
-2. Choose a new versionName, strictly increasing versionCode, release tag and matching APK filename.
+2. Choose a new versionName, strictly increasing versionCode and release tag. Keep the APK asset name exactly `syntax.apk` until the installed updater's allowlist is deliberately migrated.
 3. Update Android version metadata and workflow metadata from the same release inputs; check there are no stale version strings.
 4. Run source-level and non-signing validation first: package ID, version consistency, manifest schema/canonical payload, asset naming, workflow pinning, release URL and expected artifact pairing.
 5. Review the complete diff and exact branch/commit. Do not change the default branch.
@@ -81,7 +81,7 @@ Never reuse a versionCode, publish a candidate that is not newer than the instal
 - No 0.2.5 APK build, signed artifact, GitHub Release, updater discovery or physical-device update is evidenced.
 - Secret-free metadata validator added at `tools/validate_syntax_update_release_config.py`; CI workflow `.github/workflows/syntax-update-config-validation.yml` runs it independently of signing/build/release.
 - Exact-head configuration validation run `52187732821` completed SUCCESS on commit `b9b7805f45c8b375d828a7fe3e341180179a6270`; all 19 checks passed, including package/version/tag/asset/manifest consistency and confirmation that the validation workflow does not build, sign or publish.
-- The earlier audit concern about an APK filename restriction was a false alarm: the `syntax.apk` pattern applies to redirect-host classification in `BrowserUpdateChecker`; the actual manifest APK URL validator accepts official release asset filenames ending in `.apk`, including `syntax.apk`. No source change was required for this.
+- The network redirect allowlist in `BrowserUpdateChecker.isTrustedFinalUrl` permits only the literal `syntax.apk` path on `github.com`, even though the manifest parser accepts broader `.apk` paths. The release workflow and template now use `syntax.apk`, and a regression test explicitly rejects the versioned `syntax-0.2.5.apk` path. This preserves compatibility with the installed 0.2.4 updater without changing production updater code.
 - The template remains DRAFT until the complete owner-device flow in section 4 succeeds.
 
 ## 7. Approval boundaries
