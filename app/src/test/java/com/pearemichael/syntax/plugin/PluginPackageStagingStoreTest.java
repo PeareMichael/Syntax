@@ -127,6 +127,42 @@ public class PluginPackageStagingStoreTest {
         assertTrue(store.delete(staged));
     }
 
+    @Test public void stagedHandleCanBeRecoveredByNewStoreInstance() throws Exception {
+        byte[] bytes = "restart-recovery-package".getBytes(StandardCharsets.UTF_8);
+        File source = temporary.newFile("restart.zip");
+        try (FileOutputStream out = new FileOutputStream(source)) { out.write(bytes); }
+        File privateDirectory = new File(temporary.getRoot(), "restart-stage");
+        PluginPackageStagingStore first = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageStagingStore.StagedPackage staged = first.stage(source, descriptor(bytes));
+
+        PluginPackageStagingStore afterRestart = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageStagingStore.StagedPackage recovered = afterRestart.recover(staged.stagingId);
+
+        assertEquals(staged.sha256, recovered.sha256);
+        assertEquals(staged.sizeBytes, recovered.sizeBytes);
+        assertTrue(recovered.isIntact());
+        assertTrue(afterRestart.delete(recovered));
+        assertFalse(new File(privateDirectory, staged.stagingId + ".record").exists());
+    }
+
+    @Test public void nextOperationRemovesUnjournaledPublishedPackage() throws Exception {
+        byte[] bytes = "cleanup-trigger".getBytes(StandardCharsets.UTF_8);
+        File source = temporary.newFile("cleanup.zip");
+        try (FileOutputStream out = new FileOutputStream(source)) { out.write(bytes); }
+        File privateDirectory = new File(temporary.getRoot(), "cleanup-stage");
+        assertTrue(privateDirectory.mkdirs());
+        String orphanName = "12345678-1234-1234-1234-123456789abc.zip";
+        File orphan = new File(privateDirectory, orphanName);
+        try (FileOutputStream out = new FileOutputStream(orphan)) { out.write("orphan".getBytes(StandardCharsets.UTF_8)); }
+
+        PluginPackageStagingStore store = new PluginPackageStagingStore(privateDirectory);
+        PluginPackageStagingStore.StagedPackage staged = store.stage(source, descriptor(bytes));
+
+        assertFalse(orphan.exists());
+        assertTrue(staged.isIntact());
+        assertTrue(store.delete(staged));
+    }
+
     private static void assertNoStagedPayloads(File directory) {
         if (!directory.exists()) return;
         File[] entries = directory.listFiles();
