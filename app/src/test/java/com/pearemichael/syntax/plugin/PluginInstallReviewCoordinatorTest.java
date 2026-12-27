@@ -450,7 +450,7 @@ public class PluginInstallReviewCoordinatorTest {
                 record(),PUB,"1.0.0","1.0.0-draft",capabilities());
         PluginInstallTransactionJournal.Transaction rollbackTx=review.beginReview(cancelled,
                 new PluginPackageDescriptor(ID,"org.example.plugin",VER,cancelled.sha256,cancelled.sizeBytes),
-                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+                record(),"org.example.otherpublisher","1.0.0","1.0.0-draft",capabilities());
         new PluginInstallTransactionJournal(new File(root,"transactions")).requestRollback(rollbackTx.id);
 
         PluginInstallReviewCoordinator.StartupRecoveryResult result =
