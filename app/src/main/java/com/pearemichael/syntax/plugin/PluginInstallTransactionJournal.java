@@ -143,7 +143,23 @@ public final class PluginInstallTransactionJournal {
   }finally{Files.deleteIfExists(tmp.toPath());}
  }
  private <T>T locked(Io<T> op)throws IOException{ensureDir();File lf=new File(dir,LOCK);if(Files.isSymbolicLink(lf.toPath()))throw new IOException("Transaction lock is a link");
-  try(FileChannel ch=FileChannel.open(lf.toPath(),StandardOpenOption.CREATE,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS)){if(!owner(lf,false))throw new IOException("Cannot restrict transaction lock");ch.force(true);syncDir();try(FileLock ignored=ch.lock()){return op.run();}}
+  try(FileChannel ch=FileChannel.open(lf.toPath(),StandardOpenOption.CREATE,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS)){if(!owner(lf,false))throw new IOException("Cannot restrict transaction lock");ch.force(true);syncDir();try(FileLock ignored=ch.lock()){cleanupAbandonedTemporaryFiles();return op.run();}}
+ }
+ /** A process may die after writing a temp journal but before its atomic rename. The journal lock
+  * proves no cooperating writer currently owns these files, so only validated temp entries are reclaimed. */
+ private void cleanupAbandonedTemporaryFiles()throws IOException{
+  File[] entries=dir.listFiles();if(entries==null)throw new IOException("Cannot enumerate transaction journal");
+  boolean removed=false;
+  for(File entry:entries){
+   String name=entry.getName();
+   if(!name.startsWith(PREFIX)||!name.endsWith(".tmp"))continue;
+   if(Files.isSymbolicLink(entry.toPath())
+      ||!Files.isRegularFile(entry.toPath(),LinkOption.NOFOLLOW_LINKS))
+    throw new IOException("Invalid transaction temporary journal entry");
+   if(!Files.deleteIfExists(entry.toPath()))throw new IOException("Cannot remove abandoned transaction temporary journal");
+   removed=true;
+  }
+  if(removed)syncDir();
  }
  private void ensureDir()throws IOException{if(Files.isSymbolicLink(dir.toPath()))throw new IOException("Transaction directory is a link");if(!dir.exists()&&!dir.mkdirs()&&!dir.isDirectory())throw new IOException("Cannot create transaction directory");
   if(!Files.isDirectory(dir.toPath(),LinkOption.NOFOLLOW_LINKS)||!owner(dir,true)||!dir.getAbsoluteFile().toPath().normalize().equals(dir.getCanonicalFile().toPath()))throw new IOException("Transaction directory invalid");}
