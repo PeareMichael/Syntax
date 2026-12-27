@@ -14,8 +14,12 @@ public final class PluginRuntimeLifecycleControllerTest {
     private static final class Repo implements PluginRepository {
         final List<String> events;
         PluginRecord record;
+        boolean failPut;
         Repo(List<String> events) { this.events = events; }
-        @Override public void put(PluginRecord value) { record = value; events.add("metadata:" + value.state.name()); }
+        @Override public void put(PluginRecord value) throws java.io.IOException {
+            if (failPut) throw new java.io.IOException("simulated metadata persistence failure");
+            record = value; events.add("metadata:" + value.state.name());
+        }
         @Override public PluginRecord get(String id) { return record != null && record.id.equals(id) ? record : null; }
         @Override public List<PluginRecord> list() { return record == null ? Collections.emptyList() : Arrays.asList(record); }
         @Override public boolean remove(String id) { events.add("metadata:removed"); if (get(id) == null) return false; record = null; return true; }
@@ -129,13 +133,9 @@ public final class PluginRuntimeLifecycleControllerTest {
 
     @Test public void disableReleasesStartFenceWhenMetadataPersistenceFails() throws Exception {
         List<String> events = new ArrayList<>();
-        Repo repo = new Repo(events) {
-            @Override public void put(PluginRecord value) throws java.io.IOException {
-                events.add("metadata:failed");
-                throw new java.io.IOException("simulated metadata persistence failure");
-            }
-        };
+        Repo repo = new Repo(events);
         repo.record = enabled();
+        repo.failPut = true;
         PluginRuntimeStartGate gate = new PluginRuntimeStartGate();
         PluginRuntimeLifecycleController.RuntimeStopper stopper =
                 new PluginRuntimeLifecycleController.RuntimeStopper() {
@@ -148,7 +148,7 @@ public final class PluginRuntimeLifecycleControllerTest {
 
         assertThrows(java.io.IOException.class, () -> controller.disable(ID));
         assertEquals(PluginRecord.State.ENABLED, repo.record.state);
-        assertEquals(Arrays.asList("stop:user_disabled", "metadata:failed"), events);
+        assertEquals(Collections.singletonList("stop:user_disabled"), events);
 
         long nextStart = gate.beginStart(ID);
         assertTrue("failed persistence must not leave future explicit starts permanently fenced",
