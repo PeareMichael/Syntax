@@ -37,6 +37,7 @@ final class PluginPrivateStorage {
         return Collections.<String,Object>singletonMap("deleted",removed);
     }
     private JSONObject read(String plugin)throws IOException{
+        if(Files.isSymbolicLink(root.toPath()))throw new IOException("Plugin storage root cannot be a symbolic link");
         File f=file(plugin);if(!f.exists())return new JSONObject();
         if(Files.isSymbolicLink(f.toPath())||!Files.isRegularFile(f.toPath(),java.nio.file.LinkOption.NOFOLLOW_LINKS)||f.length()>MAX_BYTES)
             throw new IOException("Plugin storage file invalid or over quota");
@@ -63,6 +64,9 @@ final class PluginPrivateStorage {
         if(bytes.length>MAX_BYTES)throw new IOException("Plugin storage quota exceeded");
         if(Files.isSymbolicLink(root.toPath())||(!root.exists()&&!root.mkdirs()&&!root.isDirectory())||!root.isDirectory())
             throw new IOException("Private plugin storage unavailable");
+        if(!root.setReadable(false,false)||!root.setWritable(false,false)||!root.setExecutable(false,false)
+                ||!root.setReadable(true,true)||!root.setWritable(true,true)||!root.setExecutable(true,true))
+            throw new IOException("Cannot restrict private plugin storage directory");
         File target=file(plugin),tmp=new File(root,plugin+".tmp");
         try{
             Files.write(tmp.toPath(),bytes);
