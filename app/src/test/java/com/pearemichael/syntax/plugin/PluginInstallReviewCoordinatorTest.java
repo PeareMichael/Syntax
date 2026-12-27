@@ -515,6 +515,44 @@ public class PluginInstallReviewCoordinatorTest {
         assertTrue(staged.isIntact());
     }
 
+    @Test public void recoveredReviewCanBeUserCancelledByTransactionIdAndCleaned() throws Exception {
+        File root=temporary.newFolder("cancel-recovered-review");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator coordinator=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=coordinator.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+
+        assertTrue(coordinator.cancelReviewByTransactionId(tx.id,store));
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
+        assertFalse(staged.fileForHostInstaller().exists());
+    }
+
+    @Test public void userCancellationByTransactionIdPreservesPayloadWhenStagingEvidenceIsCorrupt() throws Exception {
+        File root=temporary.newFolder("cancel-corrupt-recovered-review");
+        PluginPackageStagingStore store=staging(root);
+        PluginPackageStagingStore.StagedPackage staged=stage(root);
+        PluginInstallReviewCoordinator coordinator=coordinator(root);
+        PluginInstallTransactionJournal.Transaction tx=coordinator.beginReview(staged,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,staged.sha256,staged.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        byte[] original=java.nio.file.Files.readAllBytes(staged.fileForHostInstaller().toPath());
+        File recordFile=new File(new File(root,"staged"),staged.stagingId+".record");
+        java.nio.file.Files.write(recordFile.toPath(),"corrupt".getBytes(StandardCharsets.US_ASCII));
+
+        try {
+            coordinator.cancelReviewByTransactionId(tx.id,store);
+            fail("Corrupt staging evidence must prevent package deletion");
+        } catch(java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("invalid") || expected.getMessage().contains("journal"));
+        }
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,
+                new PluginInstallTransactionJournal(new File(root,"transactions")).get(tx.id).state);
+        assertArrayEquals(original,java.nio.file.Files.readAllBytes(staged.fileForHostInstaller().toPath()));
+    }
+
     @Test public void unsupportedCapabilityCannotEnterReviewJournal() throws Exception {
         File root=temporary.newFolder("unsupported");
         PluginPackageStagingStore.StagedPackage staged=stage(root);
