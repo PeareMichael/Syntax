@@ -112,6 +112,8 @@ public final class PluginHostOperationBroker {
     private final Map<PluginCapabilityEnforcer.Session, SessionState> sessions =
             new IdentityHashMap<>();
 
+    boolean isBoundTo(PluginCapabilityEnforcer candidate) { return enforcer == candidate; }
+
     public PluginHostOperationBroker(PluginCapabilityEnforcer enforcer,
             Map<String, OperationHandler> hostHandlers) {
         if (enforcer == null || hostHandlers == null) {

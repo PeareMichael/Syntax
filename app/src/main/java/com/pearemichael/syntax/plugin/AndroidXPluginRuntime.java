@@ -69,7 +69,8 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             throw new IllegalStateException("Only one active plugin runtime is permitted");
         if(context==null||enforcer==null||authenticatedSession==null||authenticatedSession.isClosed()
                 ||broker==null||verifiedEntrypoint==null
-                ||!authenticatedSession.isBoundTo(verifiedEntrypoint.pluginId,verifiedEntrypoint.version))
+                ||!authenticatedSession.isBoundTo(verifiedEntrypoint.pluginId,verifiedEntrypoint.version)
+                ||!broker.isBoundTo(enforcer))
             throw new IllegalArgumentException("Missing or mismatched verified runtime inputs");
         String verifiedEntrySource=verifiedEntrypoint.sourceForRuntime();
         byte[] source=verifiedEntrySource.getBytes(StandardCharsets.UTF_8);
@@ -118,6 +119,8 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             // onmessage handler are installed before any plugin entrypoint is evaluated.
             isolate.evaluateJavaScriptAsync(BOOTSTRAP).get(5,TimeUnit.SECONDS);
             if(runtime.closed||authenticatedSession.isClosed())throw new IllegalStateException("Plugin session closed during startup");
+            // Recheck package bytes and current publisher trust immediately before executing code.
+            enforcer.grantedCapabilities(authenticatedSession);
             isolate.evaluateJavaScriptAsync(verifiedEntrySource).get(10,TimeUnit.SECONDS);
             if(runtime.closed||authenticatedSession.isClosed())throw new IllegalStateException("Plugin session closed during startup");
             runtime.sendEvent("lifecycle.start",runtime.startParams(enforcer));
@@ -155,7 +158,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
 
     private Map<String,Object> startParams(PluginCapabilityEnforcer enforcer) throws java.io.IOException {
         java.util.List<Map<String,Object>> grants=new java.util.ArrayList<>();
-        for(Map.Entry<String,Integer> entry:enforcer.getGrantedCapabilities(session).entrySet()) {
+        for(Map.Entry<String,Integer> entry:enforcer.grantedCapabilities(session).entrySet()) {
             Map<String,Object> item=new java.util.LinkedHashMap<>();item.put("id",entry.getKey());item.put("version",entry.getValue());grants.add(item);
         }
         Map<String,Object> params=new java.util.LinkedHashMap<>();

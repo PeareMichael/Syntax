@@ -116,6 +116,18 @@ public class PluginCapabilityEnforcerTest {
         }
     }
 
+    @Test public void lifecycleGrantSnapshotRechecksCurrentPublisherTrust() throws Exception {
+        PluginCapabilityEnforcer.Session session = session();
+        assertTrue(enforcer.grantedCapabilities(session).containsKey(CAP));
+        packageVerified = false;
+        try {
+            enforcer.grantedCapabilities(session);
+            fail("A stale publisher trust state must not be exposed to runtime startup");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("Installed package"));
+        }
+    }
+
     @Test public void packageTrustVerificationFailurePropagatesAndCannotOpenSession() throws Exception {
         packageVerifierFailure = new IOException("trust store unavailable");
         try {
