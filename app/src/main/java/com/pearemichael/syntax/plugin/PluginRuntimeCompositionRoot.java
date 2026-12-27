@@ -1,27 +1,34 @@
 package com.pearemichael.syntax.plugin;
 
 import android.content.Context;
-import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Host-only PMS composition boundary. The app supplies its real UI presenter and explicitly
- * consent-gated health projection; plugins never construct or replace either dependency.
+ * Host-only PMS composition boundary. The app supplies host-owned UI and health adapters plus
+ * a one-shot explicit-run authorizer. Metadata enablement alone can never start plugin code.
  */
 public final class PluginRuntimeCompositionRoot implements AutoCloseable {
     private final Context app;
     private final PluginCapabilityEnforcer enforcer;
     private final PluginHostOperationBroker broker;
+    private final ExplicitRunAuthorizer runAuthorizer;
+
+    /** Must consume a one-shot approval created only by a direct, explicit user Run action. */
+    public interface ExplicitRunAuthorizer {
+        boolean consumeApproval(String pluginId, String version);
+    }
     private final Map<String,PluginCapabilityEnforcer.Session> sessions=new ConcurrentHashMap<>();
     private final Map<String,AndroidXPluginRuntime> runtimes=new ConcurrentHashMap<>();
 
     public PluginRuntimeCompositionRoot(Context context,PluginCapabilityEnforcer enforcer,
-            PluginHostHandlerRegistry.PanelPresenter panels,
-            PluginHostHandlerRegistry.HealthSummaryProvider health) {
-        if(context==null||enforcer==null)throw new IllegalArgumentException("Host context and enforcer required");
-        this.app=context.getApplicationContext();this.enforcer=enforcer;
-        PluginHostHandlerRegistry registry=new PluginHostHandlerRegistry(app,panels,health);
+            PluginHostOperationRegistry.PanelPresenter panels,
+            PluginHostOperationRegistry.HealthSummaryProvider health,
+            ExplicitRunAuthorizer runAuthorizer) {
+        if(context==null||enforcer==null||panels==null||health==null||runAuthorizer==null)
+            throw new IllegalArgumentException("Host context, enforcer, UI, health and explicit-run authorization are required");
+        this.app=context.getApplicationContext();this.enforcer=enforcer;this.runAuthorizer=runAuthorizer;
+        PluginHostOperationRegistry registry=new PluginHostOperationRegistry(app,panels,health);
         this.broker=new PluginHostOperationBroker(enforcer,registry.createHandlers());
     }
 
@@ -31,6 +38,9 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
         if(pluginId==null||entrypoint==null||!pluginId.equals(entrypoint.pluginId))
             throw new IllegalArgumentException("Plugin identity mismatch");
         if(runtimes.containsKey(pluginId))throw new IllegalStateException("Plugin already running");
+        PluginRecord current=enforcerRecord(pluginId);
+        if(current==null||!runAuthorizer.consumeApproval(pluginId,current.version))
+            throw new SecurityException("A fresh explicit user Run approval is required");
         PluginCapabilityEnforcer.Session session=enforcer.openSession(pluginId);
         if(session==null)throw new SecurityException("Plugin is not currently trusted and enabled");
         try {
@@ -39,6 +49,12 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
         } catch(Exception failure) {
             session.close();broker.closeSession(session);throw failure;
         }
+    }
+
+    private PluginRecord enforcerRecord(String pluginId) throws Exception {
+        // The approval is version-bound by the authorizer; package admission independently
+        // re-verifies the installed package, publisher trust, enabled state and current grants.
+        return new LocalPluginRepository(app).get(pluginId);
     }
 
     /** Permission revocation is immediate: close the host session before terminating the isolate. */
