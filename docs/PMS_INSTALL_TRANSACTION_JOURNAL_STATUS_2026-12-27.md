@@ -198,3 +198,13 @@ This section supersedes the earlier §29–30 test-count and pending-contract ch
 - Exact-head CI for the combined source increment is pending. Do not treat earlier contract/JVM runs as validation of these new changes.
 - The implementation remains a disabled package storage/install boundary only. It does not provide a plugin execution runtime, sandbox, capability broker, uninstall workflow or public marketplace. Those remain separate acceptance work.
 - No merge, APK build/signing, release publication, deployment, key/trust change or physical-device test occurred.
+
+## Exact-head validation after disabled-install test correction — 27 December 2026
+
+- Exact source head: `4be704752907efb6412be3e16fc190ded5ba4f88`.
+- Android no-emulator JVM workflow #52137310016: **SUCCESS**. JVM unit-test task passed; Android instrumentation test-source compilation passed. No emulator or APK assembly was run.
+- Plugin contract validation #52137310028: **SUCCESS** on the same exact head.
+- The preceding run `52137072078` had 227 tests with one failure in the newly authored tampering test. The test fixture was corrected to mutate the installed package with a same-length byte sequence, so the digest check is what rejects it. The latest exact-head run passed.
+- Workflow report artifact: `17987286771` (`syntax-browser-unit-test-reports`), not expired at upload; retention expires 3 January 2027.
+- These results validate source/JVM behavior and instrumentation-source compilation only. They do not validate Android filesystem semantics on-device, rendered UI, plugin runtime/execution, app updater publication or physical installation.
+- No APK build/signing, merge, release publication, deployment, key/trust changes or device test occurred.
