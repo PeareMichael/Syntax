@@ -81,6 +81,9 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
         if(!PluginRuntimeResourcePolicy.isValidEntryLength(source.length))throw new IllegalArgumentException("Plugin entrypoint size limit");
         if(!JavaScriptSandbox.isSupported())throw new IllegalStateException("Isolated JavaScript runtime unsupported");
         JavaScriptSandbox sandbox=null;JavaScriptIsolate isolate=null;MessagePort port=null;
+        java.util.concurrent.Future<JavaScriptSandbox> sandboxFuture=null;
+        java.util.concurrent.Future<String> bootstrapFuture=null;
+        java.util.concurrent.Future<String> entrypointFuture=null;
         AtomicReference<AndroidXPluginRuntime> runtimeRef=new AtomicReference<>();
         AtomicBoolean callbackOverflow=new AtomicBoolean(false);
         ExecutorService callbacks=new ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,
@@ -93,8 +96,8 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
                     if(active!=null)active.failClosed();
                 });
         try{
-            sandbox=JavaScriptSandbox.createConnectedInstanceAsync(context.getApplicationContext())
-                    .get(PluginRuntimeResourcePolicy.SANDBOX_CONNECT_TIMEOUT_MS,TimeUnit.MILLISECONDS);
+            sandboxFuture=JavaScriptSandbox.createConnectedInstanceAsync(context.getApplicationContext());
+            sandbox=sandboxFuture.get(PluginRuntimeResourcePolicy.SANDBOX_CONNECT_TIMEOUT_MS,TimeUnit.MILLISECONDS);
             java.util.Set<String> features=new java.util.HashSet<>();
             for(String feature:new String[]{JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,
                     JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,
@@ -122,7 +125,8 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             isolate.addOnTerminatedCallback(runtime.callbacks,termination->runtime.failClosed());
             // Promise-return support is mandatory: this waits until getNamedPort and its
             // onmessage handler are installed before any plugin entrypoint is evaluated.
-            isolate.evaluateJavaScriptAsync(BOOTSTRAP).get(PluginRuntimeResourcePolicy.BOOTSTRAP_TIMEOUT_MS,TimeUnit.MILLISECONDS);
+            bootstrapFuture=isolate.evaluateJavaScriptAsync(BOOTSTRAP);
+            bootstrapFuture.get(PluginRuntimeResourcePolicy.BOOTSTRAP_TIMEOUT_MS,TimeUnit.MILLISECONDS);
             if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
                 throw new IllegalStateException("Plugin session closed during startup");
             // Recheck package bytes and current publisher trust immediately before execution.
@@ -131,11 +135,13 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             runtime.lifecycleStarted=true;
             if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
                 throw new IllegalStateException("Plugin start cancelled before entrypoint evaluation");
-            isolate.evaluateJavaScriptAsync(verifiedEntrySource).get(PluginRuntimeResourcePolicy.ENTRYPOINT_TIMEOUT_MS,TimeUnit.MILLISECONDS);
+            entrypointFuture=isolate.evaluateJavaScriptAsync(verifiedEntrySource);
+            entrypointFuture.get(PluginRuntimeResourcePolicy.ENTRYPOINT_TIMEOUT_MS,TimeUnit.MILLISECONDS);
             if(runtime.closed||authenticatedSession.isClosed()||STOP_REQUESTS.contains(authenticatedSession.pluginId))
                 throw new IllegalStateException("Plugin session closed during startup");
             return runtime;
         }catch(Exception failure){
+            PluginRuntimeStartupCancellation.cancelPending(sandboxFuture,bootstrapFuture,entrypointFuture);
             AndroidXPluginRuntime active=runtimeRef.get();
             if(active!=null){active.closed=true;broker.closeSession(authenticatedSession);}
             synchronized(AndroidXPluginRuntime.class){if(activeRuntime==active)activeRuntime=null;}
