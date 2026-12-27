@@ -198,6 +198,11 @@ public final class PluginHostOperationBroker {
         } finally {
             synchronized (sessions) {
                 state.inFlight--;
+                // A closed session continues consuming its admission slot until all
+                // cooperative in-flight handlers have actually returned.
+                if (state.closed && state.inFlight == 0 && sessions.get(session) == state) {
+                    sessions.remove(session);
+                }
             }
         }
     }
@@ -228,8 +233,10 @@ public final class PluginHostOperationBroker {
         session.close();
         synchronized (sessions) {
             SessionState state = sessions.get(session);
-            if (state != null) state.closed = true;
-            sessions.remove(session);
+            if (state != null) {
+                state.closed = true;
+                if (state.inFlight == 0) sessions.remove(session);
+            }
         }
     }
 
