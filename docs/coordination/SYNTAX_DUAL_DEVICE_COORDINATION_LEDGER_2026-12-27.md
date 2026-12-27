@@ -563,3 +563,22 @@ The owner inspected the browser toolbar and built-in Installer & Updates screen 
 - Contract remains `0.1.0-draft`; app candidate remains `0.2.4` / code `6`; approved browser toolbar preserved.
 - Remaining: physical-device feature proof; production storage/UI/health handler registry and PMS composition-root/lifecycle wiring; method-specific result validation; runtime resource/termination hostile tests; full plugin install/enable/run/disable/revoke/uninstall acceptance. Native host handlers must be bounded and poll cooperative cancellation.
 - No APK build/signing, physical-device run, merge, release publication, deployment, or publisher-key/trust-anchor changes occurred.
+## Production PMS host-operation integration — 27 December 2026
+
+Implementation checkpoint: `e21eaa0f782919aca5f23d47407376464daa9dac` (branch and PR head read back matched; PR remains open, draft, unmerged).
+
+- Added `PluginHostCompositionRoot`: composes the current capability enforcer, permission store, lifecycle service and bounded host-operation registry into one host-owned broker.
+- Added `PluginHostOperationRegistry` with injected host-only panel and health providers plus private storage handlers for `storage.get`, `storage.put`, and `storage.delete`.
+- Added `PluginPrivateStorage`: plugin-ID-derived private namespace, atomic JSON replacement, symlink/path checks, 256 KiB total serialized quota, 512-key ceiling, 16 KiB per-value serialized ceiling, and owner-only file/directory permissions.
+- Broker now rejects method-specific response-shape mismatches. Storage response shapes follow protocol v1; panel success is `{panelId,presentation:"accepted"}`; health summary follows the fixed schemaVersion/checkedAt/overallStatus/subsystems shape and only the five enumerated subsystem IDs/status values.
+- Host panel and health adapters receive the authenticated plugin ID from the broker; plugin request parameters cannot choose another identity. The health provider is required and no health data is exposed if it cannot supply the fixed contract shape.
+- Added `AndroidXPluginRuntime.stopPlugin(pluginId, reason)` and `PluginHostCompositionRoot.disable/revoke/remove` lifecycle hooks. Permission revocation persists removal before terminating the matching active runtime; disable and uninstall stop the matching runtime before changing lifecycle metadata.
+- Fixed lifecycle grant snapshots to re-check installed package bytes and current publisher trust, rather than returning cached/unchecked grants.
+- Preserved contract `0.1.0-draft`, toolbar and candidate `0.2.4` / code `6`.
+
+Validation on exact head `e21eaa0f782919aca5f23d47407376464daa9dac`:
+- Plugin contract validation run #52145046656: in progress at time of this record.
+- JVM/Android unit-test workflow #52145046517: in progress at time of this record; no APK assembly, signing or emulator execution in this workflow.
+- Earlier exact-head runs on prior commits were cancelled by newer pushes and are not acceptance evidence for this head.
+- Physical-device validation, actual UI presenter integration, concrete health-summary provider integration, runtime host startup from the PMS screen, and full install/enable/execute/revoke/uninstall acceptance remain open.
+- No APK build/signing, physical-device run, merge, publication or deployment.
