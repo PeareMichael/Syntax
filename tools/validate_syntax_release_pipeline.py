@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/android-browser-personal-release.yml"
 GRADLE = ROOT / "app/build.gradle"
 STRINGS = ROOT / "app/src/main/res/values/strings.xml"
+CI_WORKFLOW = ROOT / ".github/workflows/syntax-release-pipeline-validation.yml"
 
 
 def check(condition, label):
@@ -19,6 +20,7 @@ def main():
     workflow = WORKFLOW.read_text(encoding="utf-8")
     gradle = GRADLE.read_text(encoding="utf-8")
     strings = STRINGS.read_text(encoding="utf-8")
+    ci_workflow = CI_WORKFLOW.read_text(encoding="utf-8")
     triggers = workflow.split("permissions:", 1)[0]
     check("workflow_dispatch:" in triggers, "manual dispatch only")
     check("authorize_signed_build:" in triggers and "type: boolean" in triggers
@@ -82,6 +84,10 @@ def main():
     check("No GitHub Release was created or changed." in workflow
           and "Remove temporary signing material" in workflow,
           "no publication claim and temporary signing files are cleaned")
+    check("Syntax-check embedded Bash workflow scripts" in ci_workflow
+          and 'system("bash", "-n", script)' in ci_workflow
+          and 'require "tmpdir"' in ci_workflow,
+          "CI extracts every workflow run block and validates embedded Bash syntax")
     check("keytool -genkey" not in workflow and "openssl genpkey" not in workflow,
           "no signing key generation or rotation")
     app_id = re.search(r"applicationId\s+'([^']+)'", gradle)
