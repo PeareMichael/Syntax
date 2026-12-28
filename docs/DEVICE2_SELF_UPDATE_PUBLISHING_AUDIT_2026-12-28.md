@@ -138,3 +138,13 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - The U1 structural validator now asserts the canonical URL derivation, equality guard, and HTTPS-only curl options. This complements the matching U2 assertion.
 - Exact-head push CI: [52204142951](https://github.com/PeareMichael/Syntax/actions/runs/52204142951), SUCCESS on validator head `2ce9349ebd7fc43875ea4b57d36a3341e8c5e59a`; 49 checks passed, including both U1/U2 origin assertions, parsing all three workflow YAML files, and Python compilation.
 - No build/signing, manifest signing, release publication, tag/asset mutation, merge or deployment was performed. Validation was secret-free and static.
+
+
+## 14. Embedded workflow Bash syntax validation
+
+- Source review identified a CI blind spot: YAML parsing and Python compilation did not syntax-check the Bash scripts embedded in the U1/U2 workflow `run:` blocks.
+- The secret-free validation workflow now extracts every `run:` block from U1, U2 and the validation workflow itself, writes each to a temporary script, and runs `bash -n` against it. This is syntax-only; it does not execute release workflow commands or access signing secrets.
+- The U1 structural validator asserts that this CI guard remains present.
+- An initial CI attempt on the intermediate workflow commit exposed a missing Ruby `tmpdir` require; that CI failure was corrected before acceptance. The exact final validator head passed both push and PR CI.
+- Exact-head PR CI: [52204315237](https://github.com/PeareMichael/Syntax/actions/runs/52204315237), SUCCESS on `5d750120de175ac67e3779adcda8949013a22d89`; 52 checks passed, 20 embedded Bash scripts syntax-checked, all three YAML files parsed, both Python validators compiled.
+- No workflow release job was dispatched; no build, signing, publication, merge or deployment occurred.
