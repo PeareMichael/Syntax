@@ -285,6 +285,33 @@ public class PluginZipInventoryPreflightTest {
         assertEquals("central-directory-invalid", expansionResult.reason);
     }
 
+
+    @Test public void strictInspectorRejectsUnsafePathVariants() throws Exception {
+        // Exercise the strict inspector's path policy directly. The older inventory
+        // preflight test above covers only a basic traversal case.
+        String[] unsafeNames = {
+                "../escape.js",
+                "/plugin/escape.js",
+                "plugin\\\\escape.js",
+                "plugin/C:/escape.js",
+                "plugin//nested.js",
+                "plugin/./nested.js",
+                "plugin/../escape.js",
+                "plugin/trailing-dot.",
+                "plugin/trailing-space ",
+                "plugin/CON.txt",
+                "plugin/LPT1.log"
+        };
+        for (String name : unsafeNames) {
+            File archive = packageFile(name, new byte[] {1});
+            PluginStrictZipArchiveInspector.Result result =
+                    PluginStrictZipArchiveInspector.inspect(archive, Collections.emptyMap());
+            assertFalse("Strict inspector accepted unsafe ZIP path: " + name, result.valid);
+            assertEquals("Strict inspector returned an unexpected rejection for: " + name,
+                    "unsafe-or-duplicate-path", result.reason);
+        }
+    }
+
     @Test public void manifestBackedPreflightDerivesInventoryAndNeverAdmits() throws Exception {
         byte[] payload = "manifest-bound".getBytes(StandardCharsets.UTF_8);
         String manifest = manifestJson(payload);
