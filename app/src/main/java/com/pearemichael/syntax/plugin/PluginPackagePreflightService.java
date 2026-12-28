@@ -4,6 +4,10 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.channels.Channels;
+import java.nio.channels.FileChannel;
+import java.nio.file.LinkOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.util.Enumeration;
 import java.util.Map;
@@ -180,7 +184,12 @@ public final class PluginPackagePreflightService {
             } else {
                 long copied = 0;
                 boolean withinLimit = true;
-                try (FileInputStream in = new FileInputStream(source);
+                // NOFOLLOW_LINKS closes the check/open race: even if the source path is
+                // replaced with a symlink after the metadata check above, the copy must not
+                // follow it. The copied bytes are still checked against the descriptor digest.
+                try (FileChannel sourceChannel = FileChannel.open(source.toPath(),
+                            StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
+                        InputStream in = Channels.newInputStream(sourceChannel);
                         java.io.FileOutputStream out = new java.io.FileOutputStream(staged, false)) {
                     byte[] buffer = new byte[8192];
                     int read;
