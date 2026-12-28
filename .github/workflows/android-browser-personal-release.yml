@@ -51,6 +51,9 @@ jobs:
           APP_ID="$(sed -nE "s/^[[:space:]]*applicationId[[:space:]]+'([^']+)'[[:space:]]*$/\1/p" app/build.gradle)"
           VERSION_CODE="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+)[[:space:]]*$/\1/p' app/build.gradle)"
           VERSION_NAME="$(sed -nE "s/^[[:space:]]*versionName[[:space:]]+'([^']+)'[[:space:]]*$/\1/p" app/build.gradle)"
+          test "$(grep -Ec "^[[:space:]]*applicationId[[:space:]]+'[^']+'[[:space:]]*$" app/build.gradle)" -eq 1
+          test "$(grep -Ec "^[[:space:]]*versionCode[[:space:]]+[0-9]+[[:space:]]*$" app/build.gradle)" -eq 1
+          test "$(grep -Ec "^[[:space:]]*versionName[[:space:]]+'[^']+'[[:space:]]*$" app/build.gradle)" -eq 1
           test "$APP_ID" = "com.pearemichael.syntax"
           test -n "$VERSION_CODE" && test -n "$VERSION_NAME"
           [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
