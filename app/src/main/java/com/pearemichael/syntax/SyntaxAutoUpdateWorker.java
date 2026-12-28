@@ -41,8 +41,22 @@ public final class SyntaxAutoUpdateWorker extends Worker {
             android.content.SharedPreferences pending =
                 context.getSharedPreferences(BrowserUpdateInstaller.PENDING_PREFERENCES, Context.MODE_PRIVATE);
             long pendingCode = pending.getLong("pending.versionCode", 0L);
+            String pendingName = pending.getString("pending.versionName", null);
+            String pendingDigest = pending.getString("pending.sha256", null);
             String pendingUri = pending.getString(BrowserUpdateInstaller.PENDING_URI_KEY, null);
-            if (pendingCode != update.versionCode || pendingUri == null || pendingUri.isEmpty()) {
+            boolean retainedValid = false;
+            if (pendingCode == update.versionCode && pendingName != null
+                    && pendingDigest != null && pendingUri != null && !pendingUri.isEmpty()) {
+                try {
+                    BrowserUpdateInstaller.verifyRetainedUpdate(context, Uri.parse(pendingUri),
+                        pendingCode, pendingName, pendingDigest);
+                    retainedValid = true;
+                } catch (Exception invalidRetainedPackage) {
+                    BrowserUpdateInstaller.discardRetainedUpdate(context, Uri.parse(pendingUri));
+                    pending.edit().clear().commit();
+                }
+            }
+            if (!retainedValid) {
                 Uri verified = BrowserUpdateInstaller.downloadAndVerify(context, update);
                 if (!InstallerActivity.persistPendingUpdate(context, verified, update.versionCode,
                         update.versionName, update.sha256)) {
