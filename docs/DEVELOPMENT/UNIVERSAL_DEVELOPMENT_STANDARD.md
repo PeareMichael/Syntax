@@ -187,3 +187,21 @@ A blocker applies only to the task or dependency it actually prevents. It is not
 - Never bypass the blocked task's approval, safety or acceptance boundary merely to keep moving; progress around it, not through it.
 
 **Required decision rule:** A blocked task means “skip this task for now and continue independent work,” not “stop development.”
+
+## 14. Simple weighted acceptance-point progress scoring
+
+Use this method for every software milestone, including when a new milestone is planned or opened.
+
+- Before implementation begins, translate the milestone's agreed scope and acceptance criteria into clear, independently verifiable requirements grouped under the approved workstreams.
+- Preserve the milestone's approved workstream weights and total possible points. Do not change the denominator or weights merely to improve the displayed percentage.
+- Divide each workstream's points among its requirements according to their importance to the milestone outcome and the effort or risk involved. The requirement allocations within each workstream must add up exactly to that workstream's existing weight.
+- Award points only when the corresponding requirement is supported by current, verifiable evidence. Award partial points only when the requirement can genuinely be partially satisfied and the evidence demonstrates that partial outcome.
+- Measure milestone outcomes, not activity volume. Task counts, test counts, lines changed or documentation volume do not earn progress by themselves.
+- Do not count the same evidence twice unless it independently proves distinct requirements.
+- Recalculate the percentage after each meaningful verified change and immediately before displaying progress. Use the latest authoritative scope, point allocations and evidence.
+- Keep engineering progress separate from formal milestone acceptance and any owner/device or release gate.
+- Keep the scoring straightforward. Do not add unnecessary scoring tiers, formulas or administrative steps. If a requirement or its point allocation cannot be judged objectively, clarify the acceptance criterion or report the percentage as unavailable rather than inventing precision.
+
+**Calculation:** verified acceptance points earned divided by total possible milestone points, multiplied by 100.
+
+For every new milestone, establish and record its weighted acceptance-point rubric before implementation; maintain the score in real time as requirements are verified.
