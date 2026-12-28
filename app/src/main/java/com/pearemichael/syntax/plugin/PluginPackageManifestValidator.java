@@ -172,6 +172,59 @@ public final class PluginPackageManifestValidator {
         }
     }
 
+    /**
+     * Reads only the candidate identity fields needed to stage an update. This is an
+     * untrusted hint, not admission: callers must still run the complete manifest, ZIP,
+     * publisher-signature, trust and consent checks before any host installation decision.
+     */
+    static PluginRecord readNewerUpdateCandidate(byte[] bytes, PluginRecord installed)
+            throws IOException {
+        if (installed == null || bytes == null) throw new IOException("Update candidate input missing");
+        try {
+            String json = StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes)).toString();
+            JSONObject root = StrictJson.parseObject(json);
+            if (!keys(root, "manifestVersion", "id", "version", "name", "description",
+                    "publisher", "entry", "runtime", "hostApi", "requestedCapabilities",
+                    "dependencies", "files", "dataSchemaVersion")
+                    || integer(root, "manifestVersion") != 1) {
+                throw new IOException("Update manifest structure is invalid");
+            }
+            String id = string(root, "id", 253);
+            String version = string(root, "version", 64);
+            if (!installed.id.equals(id) || !isSemver(version)
+                    || !isSemver(installed.version)
+                    || compareSemver(version, installed.version) <= 0) {
+                throw new IOException("Update candidate must be a newer version of the installed plugin");
+            }
+            String name = string(root, "name", 80);
+            String description = string(root, "description", 256);
+            JSONArray requested = array(root, "requestedCapabilities");
+            if (requested.length() > 16) throw new IOException("Update capability count limit");
+            Set<String> unique = new HashSet<>();
+            for (int i = 0; i < requested.length(); i++) {
+                JSONObject item = requested.getJSONObject(i);
+                if (!keys(item, "id", "version", "reason")) {
+                    throw new IOException("Update capability declaration is invalid");
+                }
+                String capability = string(item, "id", 96);
+                int capabilityVersion = integer(item, "version");
+                string(item, "reason", 160);
+                if (!capability.matches("^[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*)+$")
+                        || capabilityVersion < 1 || !unique.add(capability)) {
+                    throw new IOException("Update capability declaration is invalid");
+                }
+            }
+            return new PluginRecord(installed.id, installed.packageName, name, version,
+                    description, installed.compatibility, new ArrayList<>(unique),
+                    PluginRecord.State.INSTALLED_DISABLED);
+        } catch (CharacterCodingException | JSONException | IllegalArgumentException invalid) {
+            throw new IOException("Update candidate manifest is invalid", invalid);
+        }
+    }
+
     static JSONObject parseStrictJsonObject(byte[] bytes, int maxBytes) throws JSONException {
         if (bytes == null || bytes.length == 0 || bytes.length > maxBytes) {
             throw new JSONException("JSON size limit");
