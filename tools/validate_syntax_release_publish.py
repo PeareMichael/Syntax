@@ -39,6 +39,8 @@ def main():
           "APK package, signer and alignment are independently verified")
     check("openssl dgst -sha256 -verify" in text and "browser_update_public_key" in text,
           "manifest signature is verified against source commit trust anchor")
+    check("LATEST_SIGNATURE" in text and "latest-payload.txt" in text,
+          "latest published manifest signature is verified before version monotonicity is trusted")
     check('git rev-parse "$TAG^{commit}"' in text and "LOCAL_HASH" in text and "REMOTE_HASH" in text,
           "retry path verifies tag target and refuses asset replacement on digest mismatch")
     check("gh release create" in text and "gh release upload" in text
