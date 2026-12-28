@@ -93,9 +93,8 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 
 ## 9. Final code-tree validation and correction record
 
-- Final workflow/source tree SHA: `f4de1788b9fa324e252ef65e3bc7f376196aaf97`.
-- The validated implementation tree is `d6d0b6ab14adead4ed05fa4e4dd20f1851a7c7d3`, at Device 2 code commit `53ee3b4a133bb0d4aa26b28ebf07dc4297f21e4b`.
-- Final-tree PR validation: [52200234453](https://github.com/PeareMichael/Syntax/actions/runs/52200234453), SUCCESS; exact PR head `53ee3b4a133bb0d4aa26b28ebf07dc4297f21e4b`.
+- The validated implementation tree is `d6d0b6ab14adead4ed05fa4e4dd20f1851a7c7d3`, at Device 2 code commit `53ee3b4a133bb0d4aa26b28ebf07dc4297f21e4b`. The current PR head is `9ccc6046166bbb9fb00a44716d147a9971104693`; its only changes after the validated code commit update the audit evidence.
+- Final code-tree PR validation: [52200234453](https://github.com/PeareMichael/Syntax/actions/runs/52200234453), SUCCESS on code commit `53ee3b4a133bb0d4aa26b28ebf07dc4297f21e4b`.
 - U1 secret-free validator: 23 checks passed.
 - U2 secret-free publisher validator: 17 checks passed.
 - Ruby YAML parsing succeeded for all three workflow files; both Python validators compiled successfully.
