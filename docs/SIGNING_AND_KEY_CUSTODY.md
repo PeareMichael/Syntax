@@ -50,7 +50,7 @@ A backup is not considered verified merely because a file exists. Verification m
 
 ## 5. Signing workflow
 
-Every signing operation requires the user's explicit approval for that specific operation.
+The owner has approved the Milestone 1 design in which future ordinary SYNTAX releases are signed automatically by the protected CI workflow using the already-established SYNTAX signing identity. This replaces per-release manual key selection/signing. It does not authorize key creation, key rotation, identity changes, release publication, deployment or installation; those remain separate approval gates.
 
 Before signing:
 - Confirm the exact source commit, branch and build variant.
@@ -103,7 +103,8 @@ The owner confirmed on 24 December 2026 that the permanent SYNTAX Android applic
 - [ ] Backup hashes match the primary keystore.
 - [ ] Recovery route and password access verified.
 - [ ] No key or password appears in GitHub, logs or build artifacts.
-- [ ] User explicitly approves each APK signing operation.
+- [ ] Owner approves activation of the automated signing workflow and its protected-secret use (Milestone 1 requirement).
+- [ ] Every future automated APK build reuses the exact same keystore, alias and certificate fingerprint; missing/mismatched credentials fail closed.
 - [ ] Signed APK signature and fingerprint verified after each approved operation.
 
 **Current state:** This document governs the production/personal-use release-signing identity, which remains design-only. No production release key has been generated, copied, backed up, restored or used, and no release APK has been signed. A separate development-only Android keystore is documented in `docs/keys/SYNTAX_DEV_ANDROID_CERTIFICATE.md`; its GitHub secret presence and format were validated by workflow run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730). That validation did not perform an APK signing operation and does not authorise release-key creation or signing.
