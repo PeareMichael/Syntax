@@ -299,6 +299,124 @@ public final class PluginPackageUpdateCoordinatorTest {
         assertTrue("The previous package existed before the simulated crash", installedPrevious.isFile());
     }
 
+
+    @Test public void startupRecoveryRestoresSignedPreviousPackageAcrossEveryInterruptedUpdatePhase()
+            throws Exception {
+        PluginPackageUpdateJournal.State[] phases = {
+                PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED,
+                PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED,
+                PluginPackageUpdateJournal.State.METADATA_SWITCHED,
+                PluginPackageUpdateJournal.State.ROLLBACK_PENDING,
+                PluginPackageUpdateJournal.State.ROLLBACK_PENDING
+        };
+        boolean[] candidateIsCurrent = {false, false, false, true, true, false};
+        boolean[] candidateWasStored = {false, true, true, true, true, true};
+
+        for (int scenario = 0; scenario < phases.length; scenario++) {
+            PluginPackageUpdateJournal.State phase = phases[scenario];
+            File root = temporary.newFolder("crash-recovery-" + scenario + "-" + phase);
+            File installedDirectory = new File(root, "installed");
+            File transactionDirectory = new File(root, "transactions");
+            PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+            PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+            KeyPair keyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+            LocalPluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(root);
+            trust.recordExplicitEnrollment(TEST_PUBLISHER, TEST_KEY_ID,
+                    keyPair.getPublic().getEncoded(), true);
+            File previousArchive = signedPackage(root, previous, keyPair,
+                    "export default 1; // recovery previous");
+            File candidateArchive = signedPackage(root, candidate, keyPair,
+                    "export default 2; // recovery candidate");
+            PluginPackageDescriptor previousDescriptor = descriptor(previousArchive, previous);
+            PluginPackageDescriptor candidateDescriptor = descriptor(candidateArchive, candidate);
+            PluginPackageStagingStore staging = new PluginPackageStagingStore(new File(root, "staged"));
+            PluginPackageStagingStore.StagedPackage previousStaged =
+                    staging.stage(previousArchive, previousDescriptor);
+            new PluginPackageInstallStore(installedDirectory).installDisabled(
+                    previousStaged, previousDescriptor, previous);
+            assertTrue(staging.delete(previousStaged));
+
+            PluginPackageStagingStore.StagedPackage candidateStaged =
+                    staging.stage(candidateArchive, candidateDescriptor);
+            PluginInstallReviewCoordinator reviews = new PluginInstallReviewCoordinator(transactionDirectory);
+            PluginInstallTransactionJournal.Transaction review = reviews.beginReview(candidateStaged,
+                    candidateDescriptor, candidate, TEST_PUBLISHER, "1.0.0", "1.0.0-draft",
+                    Collections.singletonMap("storage.private", 1));
+            LocalPluginInstallConsentStore consent = new LocalPluginInstallConsentStore(root);
+            consent.recordExplicitConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                    candidateDescriptor.sha256, 3000L + scenario);
+            reviews.recordExplicitConsent(review.id, candidateStaged, consent);
+
+            PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
+            PluginPackageUpdateJournal.Transaction update = journal.begin(previous, previousDescriptor,
+                    candidate, candidateDescriptor, review.id);
+            if (candidateWasStored[scenario]) {
+                new PluginPackageInstallStore(installedDirectory).installDisabled(
+                        candidateStaged, candidateDescriptor, candidate);
+            }
+            LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(root);
+            permissions.put(new PluginPermissionStore.Decision(previous.id,
+                    "storage.private", true, 4000L + scenario));
+            if (phase == PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED
+                    || phase == PluginPackageUpdateJournal.State.METADATA_SWITCHED
+                    || (phase == PluginPackageUpdateJournal.State.ROLLBACK_PENDING
+                        && candidateIsCurrent[scenario])) {
+                permissions.removeAll(previous.id);
+            }
+            if (candidateIsCurrent[scenario]) repository(candidate).put(candidate);
+
+            PluginPackageUpdateJournal.State current = PluginPackageUpdateJournal.State.PREPARED;
+            if (phase != PluginPackageUpdateJournal.State.PREPARED) {
+                journal.advance(update.id, current, PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+                current = PluginPackageUpdateJournal.State.CANDIDATE_STORED;
+            }
+            if (phase == PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED
+                    || phase == PluginPackageUpdateJournal.State.METADATA_SWITCHED
+                    || phase == PluginPackageUpdateJournal.State.ROLLBACK_PENDING) {
+                journal.advance(update.id, current, PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED);
+                current = PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED;
+            }
+            if (phase == PluginPackageUpdateJournal.State.METADATA_SWITCHED
+                    || phase == PluginPackageUpdateJournal.State.ROLLBACK_PENDING) {
+                journal.advance(update.id, current, PluginPackageUpdateJournal.State.METADATA_SWITCHED);
+                current = PluginPackageUpdateJournal.State.METADATA_SWITCHED;
+            }
+            if (phase == PluginPackageUpdateJournal.State.ROLLBACK_PENDING) {
+                journal.advance(update.id, current, PluginPackageUpdateJournal.State.ROLLBACK_PENDING);
+            }
+
+            PluginRepository repository = repository(candidateIsCurrent[scenario] ? candidate : previous);
+            PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                    installedDirectory, transactionDirectory, repository);
+            int recovered = coordinator.recoverInterruptedUpdates(trust, permissions,
+                    Collections.singletonMap("storage.private", 1), "1.0.0", staging, consent);
+
+            assertEquals("One interrupted update must be recovered for phase " + phase, 1, recovered);
+            assertEquals("Recovery restores the previous disabled record for phase " + phase,
+                    previous, repository.get(previous.id));
+            assertEquals(PluginPackageUpdateJournal.State.ROLLED_BACK, journal.get(update.id).state);
+            assertTrue("Previous signed package remains intact for phase " + phase,
+                    new PluginPackageInstallStore(installedDirectory)
+                            .verifyInstalled(previous, previousDescriptor));
+            assertFalse("Candidate package is removed after restoration for phase " + phase,
+                    new PluginPackageInstallStore(installedDirectory)
+                            .verifyInstalled(candidate, candidateDescriptor));
+            assertFalse("Candidate staging and review consent are cleaned for phase " + phase,
+                    staging.hasStagingArtifacts(candidateStaged.stagingId));
+            assertFalse("Interrupted update review consent is withdrawn for phase " + phase,
+                    consent.hasConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                            candidateDescriptor.sha256));
+            if (phase == PluginPackageUpdateJournal.State.PREPARED) {
+                assertTrue("A PREPARED update never crossed the permission boundary",
+                        permissions.get(previous.id, "storage.private").granted);
+            } else {
+                assertNull("Later interrupted phases fail closed and do not restore grants",
+                        permissions.get(previous.id, "storage.private"));
+            }
+        }
+    }
+
     @Test public void updateRequiresSeparateExplicitConfirmationBeforeTouchingStores() throws Exception {
         File root = temporary.newFolder("update-confirmation");
         PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
