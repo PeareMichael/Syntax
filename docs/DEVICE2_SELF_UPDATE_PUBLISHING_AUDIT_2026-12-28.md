@@ -226,3 +226,12 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - Its `app/build.gradle` read-back matches Device 2's source metadata: package `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`. This is newer than published v0.2.5 / code 7 and satisfies the source-version monotonicity prerequisite at the Device 1 working-branch level.
 - PR #30's API snapshot still reports base SHA `7f8829b195a70118e632b445119d135b4aa9c6b8`. The newer Device 1 branch tip is recorded separately; this read-back does not establish that Device 1 has been integrated into `main`.
 - No signing, publication, merge or deployment was performed. The U1 and U2 explicit approval gates remain mandatory.
+
+
+## 23. Single-signer APK enforcement — exact-head validation
+
+- U1 signed-bundle verification and U2 publication verification now require exactly one signer certificate fingerprint in the `apksigner --print-certs` output. A multi-signer APK cannot pass merely because signer #1 matches the established Android certificate.
+- The U1 and U2 secret-free structural validators both assert the single-signer guard.
+- U1 workflow change: `8e91b070eadd5c7727574e0d6c315354af1819da`; U2 workflow change: `2c9608abd0d901e99ec5ce1ddfe41a60f6694d97`; U1 validator: `f7230b19e836eede06629854e730e294609e544f`; final U2 validator / exact code head: `2eb7e8478676141e303231abd5f3db84cea5bb5e`.
+- Exact-head secret-free validation: [52206814112](https://github.com/PeareMichael/Syntax/actions/runs/52206814112), **SUCCESS** on `2eb7e8478676141e303231abd5f3db84cea5bb5e`. U1 validator: 31 checks passed; U2 validator: 26 checks passed; all three workflow YAML files parsed; pinned actionlint, embedded Bash syntax checks, ShellCheck 0.9.0 and Python validator compilation completed successfully.
+- This is static/secret-free validation only. No signing secrets were accessed, no APK was assembled or signed, no U1/U2 release workflow was dispatched, no tag/release/asset was created or changed, and no merge or deployment occurred.
