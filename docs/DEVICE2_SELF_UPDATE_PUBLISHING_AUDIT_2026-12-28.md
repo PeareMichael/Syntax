@@ -264,3 +264,12 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - Both branches still carry matching package/version metadata: `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`. This satisfies the source-version monotonicity prerequisite relative to published v0.2.5 / code 7, but does not establish branch integration or main-branch readiness.
 - PR #30 remains open/draft and targets the Device 1 branch at the older common-ancestor checkpoint. No branch merge, PR merge, rebase, force-push or retarget was performed. These operations remain outside the current approval boundary.
 - U1 signing and U2 publication workflows remain explicitly restricted to `main`; neither workflow was dispatched. Static validation on the Device 2 branch does not constitute a signed bundle, published release or matched device acceptance.
+
+
+## 25. Default-branch execution readiness — owner integration gate
+
+- The live default branch `main` is not yet carrying the Device 2 release pipeline: `.github/workflows/android-browser-release-publish.yml` and `app/build.gradle` are absent on `main`.
+- The `main` version of `.github/workflows/android-browser-personal-release.yml` is still the older Goal 0 validation workflow (blob `525c0564f48e568f993224c741a938f2fb2d5609`), not the Device 2 U1 workflow. It checks out a fixed historical source commit and is not the current source-derived, main-gated U1 pipeline.
+- Latest published release read-back remains v0.2.5 / versionCode 7. Device 1 and Device 2 working branches both contain package `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`; however, the version bump and hardened U1/U2 workflows are not integrated into `main`.
+- Therefore the signed U1 and publishing U2 workflows must **not** be dispatched yet. The operator guide's precondition—Device 1 review and integration of the Device 2 pipeline into `main`—is not met.
+- No merge or retarget was performed. PR #30 remains open/draft; branch synchronization and default-branch integration remain owner approval gates. No signing, build, release or publication was performed.
