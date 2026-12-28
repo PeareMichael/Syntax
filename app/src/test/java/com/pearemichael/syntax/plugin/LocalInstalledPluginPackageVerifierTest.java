@@ -102,6 +102,51 @@ public final class LocalInstalledPluginPackageVerifierTest {
         }
     }
 
+
+    @Test public void managementStatusVerifiesDisabledPackageAndCurrentPublisherTrust()
+            throws Exception {
+        Fixture fixture = new Fixture(temporary.newFolder());
+        PluginRecord disabled = fixture.record.withState(PluginRecord.State.INSTALLED_DISABLED);
+        fixture.plugins.record = disabled;
+
+        LocalInstalledPluginPackageVerifier.ManagementStatus status =
+                fixture.verifier.inspectInstalledPackageForManagement(disabled);
+
+        assertTrue(status.packageBytesVerified);
+        assertTrue(status.publisherTrusted);
+        assertEquals(PUBLISHER, status.publisherId);
+        assertEquals(sha256(Files.readAllBytes(fixture.archive.toPath())), status.sha256);
+        assertEquals("publisher-signature-valid-user-consent-required", status.reason);
+    }
+
+    @Test public void managementStatusSeparatesVerifiedBytesFromRevokedPublisherTrust()
+            throws Exception {
+        Fixture fixture = new Fixture(temporary.newFolder());
+        PluginRecord disabled = fixture.record.withState(PluginRecord.State.INSTALLED_DISABLED);
+        fixture.plugins.record = disabled;
+        assertTrue(fixture.trust.revoke(PUBLISHER, KEY_ID));
+
+        LocalInstalledPluginPackageVerifier.ManagementStatus status =
+                fixture.verifier.inspectInstalledPackageForManagement(disabled);
+
+        assertTrue("The immutable package bytes still match their digest", status.packageBytesVerified);
+        assertFalse("A revoked key must not be shown as currently trusted", status.publisherTrusted);
+        assertNotEquals("publisher-signature-valid-user-consent-required", status.reason);
+    }
+
+    @Test public void managementStatusFailsClosedForTamperedPackageBytes() throws Exception {
+        Fixture fixture = new Fixture(temporary.newFolder());
+        try (FileOutputStream out = new FileOutputStream(fixture.archive, false)) {
+            out.write("tampered".getBytes(StandardCharsets.UTF_8));
+        }
+        try {
+            fixture.verifier.inspectInstalledPackageForManagement(fixture.record);
+            fail("Tampered package bytes must not be shown as verified");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("digest"));
+        }
+    }
+
     @Test public void exactInstalledBytesAndCurrentTrustedPublisherVerify() throws Exception {
         Fixture fixture = new Fixture(temporary.newFolder());
         assertTrue(fixture.verifier.verifyInstalledPackageAndCurrentPublisherTrust(fixture.record));
