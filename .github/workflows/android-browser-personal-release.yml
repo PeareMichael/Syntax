@@ -70,6 +70,7 @@ jobs:
           test "$LATEST_PACKAGE" = "$APP_ID"
           test "$LATEST_TAG" = "v$LATEST_NAME"
           test "$LATEST_URL" = "https://github.com/PeareMichael/Syntax/releases/download/$LATEST_TAG/syntax.apk"
+          [[ "$LATEST_CODE" =~ ^[1-9][0-9]*$ ]]
           [[ "$LATEST_SHA" =~ ^[0-9a-f]{64}$ ]]
           PINNED_PUBLIC="$(sed -n 's/.*<string name="browser_update_public_key">\([^<]*\)<\/string>.*/\1/p' app/src/main/res/values/strings.xml | tr -d '[:space:]')"
           test -n "$PINNED_PUBLIC"
