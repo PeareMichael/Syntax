@@ -21,6 +21,8 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.KeyFactory;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.PublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
@@ -52,6 +54,21 @@ public final class LocalPluginPublisherTrustStore implements PluginPublisherTrus
         }
     }
 
+    public static final class TrustEntrySummary {
+        public final String publisherId;
+        public final String keyId;
+        public final String fingerprint;
+        public final boolean active;
+
+        private TrustEntrySummary(String publisherId, String keyId, String fingerprint,
+                boolean active) {
+            this.publisherId = publisherId;
+            this.keyId = keyId;
+            this.fingerprint = fingerprint;
+            this.active = active;
+        }
+    }
+
     private final File dataFile;
 
     public LocalPluginPublisherTrustStore(Context context) {
@@ -63,6 +80,37 @@ public final class LocalPluginPublisherTrustStore implements PluginPublisherTrus
     LocalPluginPublisherTrustStore(File privateDirectory) {
         if (privateDirectory == null) throw new IllegalArgumentException("directory is required");
         this.dataFile = new File(privateDirectory, FILE_NAME);
+    }
+
+    /** Lists identities and fingerprints only; encoded public-key material is never exposed. */
+    public List<TrustEntrySummary> listEntries() throws IOException {
+        synchronized (LOCK) {
+            List<TrustEntrySummary> result = new ArrayList<>();
+            for (Entry entry : readAll()) {
+                byte[] encoded = Base64.getDecoder().decode(entry.encodedKey);
+                result.add(new TrustEntrySummary(entry.publisherId, entry.keyId,
+                        fingerprint(encoded), "ACTIVE".equals(entry.state)));
+            }
+            return Collections.unmodifiableList(result);
+        }
+    }
+
+    /** SHA-256 fingerprint of a validated Ed25519 X.509 public key, formatted as colon-separated hex. */
+    public static String fingerprint(byte[] x509PublicKey) throws IOException {
+        if (x509PublicKey == null || x509PublicKey.length == 0 || x509PublicKey.length > 256)
+            throw new IllegalArgumentException("Invalid Ed25519 public key encoding");
+        decode(Base64.getEncoder().encodeToString(x509PublicKey));
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(x509PublicKey);
+            StringBuilder value = new StringBuilder(digest.length * 3 - 1);
+            for (int i = 0; i < digest.length; i++) {
+                if (i > 0) value.append(':');
+                value.append(String.format(java.util.Locale.ROOT, "%02X", digest[i] & 0xff));
+            }
+            return value.toString();
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IOException("SHA-256 is unavailable", impossible);
+        }
     }
 
     @Override public PublicKey findTrustedKey(String publisherId, String keyId) throws IOException {
