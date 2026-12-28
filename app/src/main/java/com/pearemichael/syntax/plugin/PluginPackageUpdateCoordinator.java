@@ -224,8 +224,9 @@ public final class PluginPackageUpdateCoordinator {
             Map<String, Integer> supportedCapabilities, String hostApiVersion) throws IOException {
         if (!explicitHostConfirmation)
             throw new IOException("A separate explicit host rollback confirmation is required");
-        if (trustStore == null || permissionStore == null || supportedCapabilities == null)
-            throw new IllegalArgumentException("Complete rollback evidence is required");
+        if (trustStore == null || permissionStore == null || consentStore == null
+                || supportedCapabilities == null)
+            throw new IllegalArgumentException("Complete rollback evidence and consent storage are required");
         synchronized (PluginPermissionGate.LOCK) {
             PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
             PluginPackageUpdateJournal.Transaction tx = journal.get(updateId);
