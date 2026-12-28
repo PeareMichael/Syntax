@@ -4,6 +4,8 @@ Status: **prepared, not executed**. This plan does not build, sign, install, pub
 
 ## Fixed candidate and guardrails
 
+- Designated Device 1 target: the user's Samsung Galaxy A14, previously identified in SYNTAX project discussions as running Android 15. Reconfirm the live model/build and Android release at the start of the test session; the current API level, WebView provider/version, installed SYNTAX version and signing fingerprint remain unverified.
+
 - App package: `com.pearemichael.syntax`
 - Candidate source: `0.2.6`, versionCode `8` (from the consolidated Device 1 branch; this does not imply an APK has been built, signed or installed)
 - Plugin protocol contract: `0.1.0-draft`
@@ -95,8 +97,8 @@ Complete this section from the actual designated Device 1 before any device acce
 
 | Field | Captured value |
 |---|---|
-| Device manufacturer/model | Not captured |
-| Android release / API level | Not captured |
+| Device manufacturer/model | Samsung Galaxy A14 is the designated target; live identity not yet captured |
+| Android release / API level | Android 15 was previously identified; reverify current release and capture exact API level |
 | Build fingerprint | Not captured |
 | WebView provider package/version | Not captured |
 | AndroidX JavaScriptEngine library version | 1.1.1 (declared runtime adapter target; device support still requires probing) |
