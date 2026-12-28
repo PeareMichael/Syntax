@@ -92,6 +92,9 @@ def main():
     check("ShellCheck embedded Bash workflow scripts" in ci_workflow
           and "shellcheck --severity=error --shell=bash" in ci_workflow,
           "CI runs ShellCheck on all extracted workflow Bash scripts")
+    check("Validate GitHub Actions workflow semantics with pinned actionlint" in ci_workflow
+          and "github.com/rhysd/actionlint/cmd/actionlint@v1.7.7" in ci_workflow,
+          "CI runs a pinned actionlint version against all release and validation workflows")
     check("Syntax-check embedded Bash workflow scripts" in ci_workflow
           and 'system("bash", "-n", script)' in ci_workflow
           and 'require "tmpdir"' in ci_workflow,
