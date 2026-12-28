@@ -163,6 +163,10 @@ public final class MainActivity extends Activity {
   browserContainer.setOrientation(LinearLayout.VERTICAL);
   root.addView(browserContainer,new LinearLayout.LayoutParams(-1,0,1f));
   setContentView(root);
+  SyntaxAutoUpdateWorker.schedule(getApplicationContext());
+  if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+   requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},7201);
+  }
 
   home.setOnClickListener(v->{
    if(browser!=null)browser.loadUrl(BrowserPreferences.getHomePage(this));
