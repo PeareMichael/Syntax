@@ -102,6 +102,16 @@ When activated, it must:
 
 ### Button display and continuation
 
+### Concise issue and blocker disclosure
+
+- Whenever a continuation button is shown, briefly explain any newly discovered issues or blockers.
+- For each new issue, state its practical impact and whether owner approval is required before remediation or further action.
+- Explicitly state when the latest work found no new issues.
+- Identify any genuine blocker and what is needed to clear it; distinguish approval-gated work from ordinary technical limitations.
+- Keep this disclosure concise and limited to actionable changes or current blockers. Do not turn it into a routine progress report or repeat previously documented issues unless their status or impact has materially changed.
+- Preserve the user's preference for **NO REPORTS — JUST WORK** during active execution; provide this concise disclosure only when a continuation button is genuinely necessary.
+
+
 - Display the latest evidence-backed milestone percentage alongside the button when genuinely forced to stop and when a trustworthy percentage is available.
 - Do not display a guessed, stale or unsupported percentage as current progress.
 - If no trustworthy percentage is available, omit it.
