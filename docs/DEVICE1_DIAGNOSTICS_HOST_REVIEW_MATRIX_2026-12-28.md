@@ -271,3 +271,15 @@ This review does not change the production contract, capability catalogue, runti
 
 - Final status read-back at branch head 9175b9ec935288684ae77952e5c573ce648c49d0: PR #27 remains open/draft/unmerged; source blob 94b12ad14ca88ca0a42d04e7f268a9884526d089 and both regression test blobs are present unchanged from the tested-source candidate 980de7a0279ba73973a396d7124448c8d450eb2f. The two commits after that candidate modify documentation only.
 - Latest Android/JVM workflow 52204307112 remains pending with zero reported jobs and zero artifacts. No JUnit report exists for this candidate. Manual dispatch is required to obtain actual test execution evidence; do not mark the session cleanup or broker admission regression as passed.
+
+## 18. Fatal session close-listener isolation — 28 December 2026
+
+- Follow-on review identified a cleanup edge case beyond ordinary RuntimeException: a registered close listener throwing an Error could still abort the listener loop and prevent later cleanup callbacks (including broker admission release).
+- Session.close() now continues notifying remaining listeners after an Error, retains the first Error as primary, attaches later Error failures as suppressed, and rethrows the primary Error after all listeners have been attempted. RuntimeException isolation remains unchanged. The session remains terminal and repeated close remains idempotent.
+- Added `closeRunsRemainingListenersBeforeRethrowingFatalListenerError`, which verifies the exact Error instance is rethrown only after the later listener has run.
+- Source commit: `e0d3f32713ae225deb1f8976ae4e9ddfc5172828`; source blob: `505aa023af0c4502c6a52e96daab03cf382d0263`.
+- Test commit: `bd3c2d689c8351e80d4215159957a66d81419d52`; test blob: `e3594915b76308436c61bddad2d5b545027e51a4`.
+- This change is contract-independent: no Host API method, capability, schema, package acceptance rule, permission grant or Device 2 assignment changed.
+- Android/JVM CI remains blocked by the existing workflow anomaly. Run `52204307112` still reports zero jobs and zero artifacts; older run `52203955554` still has an in-progress `unit-tests` job but no steps/logs, and the connector log endpoint returned 404. The newly added Error-path regression is **not CI-verified**.
+- Exact branch read-back and a fresh workflow dispatch are required before counting the new regression as passed. No APK build, signing, plugin execution, physical-device test, merge, release or publication was performed.
+
