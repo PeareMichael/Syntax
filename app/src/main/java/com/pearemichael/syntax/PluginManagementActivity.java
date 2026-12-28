@@ -726,7 +726,8 @@ public final class PluginManagementActivity extends Activity {
                                                 com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
                                                 "1.0.0", com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION);
                                         if (!eligibility.eligibleForExplicitHostDecision) {
-                                            discardReview(activeReview, transaction.id, staging, ready,
+                                            discardUpdateReview(activeReview, transaction.id, staging, ready,
+                                                descriptor, result.publisherId, consentStore,
                                                 "Update admission review failed: " + eligibility.reason);
                                             return;
                                         }
@@ -738,14 +739,16 @@ public final class PluginManagementActivity extends Activity {
                                                 + "All existing capability decisions will be cleared and must be granted again. "
                                                 + "The update will not execute plugin code.")
                                             .setNegativeButton("Not now", (dialog, which) ->
-                                                discardReview(activeReview, transaction.id, staging, ready,
+                                                discardUpdateReview(activeReview, transaction.id, staging, ready,
+                                                    descriptor, result.publisherId, consentStore,
                                                     "Plugin update cancelled; no package version was switched."))
                                             .setPositiveButton("Update disabled", (dialog, which) ->
                                                 updateReviewedPackage(ready, staging, descriptor,
                                                     installedRecord, candidate, consentStore))
                                             .show());
                                     } catch (Exception failure) {
-                                        discardReview(activeReview, transaction.id, staging, ready,
+                                        discardUpdateReview(activeReview, transaction.id, staging, ready,
+                                            descriptor, result.publisherId, consentStore,
                                             "Update review failed closed: " + failure.getMessage());
                                     }
                                 }, "syntax-pms-update-admission-review").start();
@@ -846,6 +849,32 @@ public final class PluginManagementActivity extends Activity {
                     + ". The package remains disabled; review evidence is preserved for safe retry.");
             }
         }, "syntax-pms-install-disabled").start();
+    }
+
+    private void discardUpdateReview(
+            com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator review,
+            String transactionId,
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore staging,
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged,
+            com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor,
+            String publisherId,
+            com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consentStore,
+            String message) {
+        new Thread(() -> {
+            boolean consentAbsent = false;
+            try {
+                consentStore.revoke(descriptor.pluginId, publisherId,
+                    descriptor.version, descriptor.sha256);
+                consentAbsent = !consentStore.hasConsent(descriptor.pluginId, publisherId,
+                    descriptor.version, descriptor.sha256);
+            } catch (IOException | RuntimeException ignored) {
+                // The status below must not imply that consent withdrawal succeeded.
+            }
+            discardReview(review, transactionId, staging, staged, message
+                + (consentAbsent
+                    ? " Exact package consent was withdrawn and verified."
+                    : " WARNING: exact package consent withdrawal could not be verified."));
+        }, "syntax-pms-update-consent-withdrawal").start();
     }
 
     private void discardReview(
