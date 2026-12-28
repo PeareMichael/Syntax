@@ -246,7 +246,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     public synchronized void stop(){ stop("host_shutdown"); }
     public synchronized void stop(String reason){
         if(closed)return;
-        if(!java.util.Arrays.asList("user_disabled","user_stopped","permission_revoked","host_shutdown",
+        if(!java.util.Arrays.asList("user_disabled","user_stopped","permission_revoked","publisher_trust_revoked","host_shutdown",
                 "update","uninstall","runtime_failure","resource_limit").contains(reason))
             throw new IllegalArgumentException("Invalid lifecycle stop reason");
         closed=true;
