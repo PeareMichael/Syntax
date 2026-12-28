@@ -78,6 +78,25 @@ This is host-side metadata/lifecycle hardening only. It does not add Diagnostics
   - One runtime-controller event assertion did not include the newly required metadata-disable event before revocation; its expected order is now aligned with the fail-closed implementation.
 - Both corrections are committed at `7b2cc99e268f0d366c8e29440b080fd5a4a17475`. Exact-head validation of the corrected tree is pending; no passing claim is made for that corrected commit yet.
 
+
+### 5.3 Corrected exact-head verification
+
+- Corrected source/documentation checkpoint: `035c48298eb240b901e391bc4623d7354f7b583f`.
+- Android/JVM workflow [52201404642](https://github.com/PeareMichael/Syntax/actions/runs/52201404642): **336 passed, 0 failed, 0 errors, 0 skipped**. The workflow also successfully compiled Android instrumentation test sources.
+- Plugin contract validation [52201404718](https://github.com/PeareMichael/Syntax/actions/runs/52201404718): **success**.
+- These workflows run JVM tests and compile instrumentation test sources only. They do not assemble an APK, run an emulator, install on a phone, or establish physical-device acceptance.
+
+
+### 6.1 Owner decision options — no option selected
+
+**A — Retain current production contract.** Keep host contract `0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft` and the existing package acceptance profile. Diagnostics remains unsupported and contract-dependent work stays deferred.
+
+**B — Accept Device 2's candidate as-is.** Adopt contract `0.2.0-draft`, Host API `1.1.0`, catalogue `1.1.0-draft`, Diagnostics capability/method and its proposed package profile. This accepts the change from 200 to 61 maximum payload files, 50 MiB to 25 MiB expanded payload, forbids ZIP directory entries and forbids data descriptors. Existing packages outside those limits would be rejected.
+
+**C — Request a reconciled candidate.** Keep Diagnostics as an additive Host API 1.1.0 feature but separately version or preserve the existing package-acceptance profile, with explicit migration/compatibility rules. Device 2 would need to update its descriptor, validators, fixtures and cross-repository conformance pin to that reconciled profile. This is the compatibility-preserving route but requires additional Device 2 work.
+
+No option is inferred from an open PR, successful CI or the test-only contract consumer. Device 1 must not migrate the production contract until the owner explicitly selects an option and the two devices record the same immutable contract/schema/catalogue/fixture pin.
+
 ## 6. Required owner decision and implementation order
 
 The host remains on `syntax.plugin-host 0.1.0-draft` / Host API `1.0.0`. Device 2 proposes `0.2.0-draft` / API `1.1.0`, a new Diagnostics method/capability and stricter package limits. PR #20 is only a proposal. No production migration is made by this inventory.
