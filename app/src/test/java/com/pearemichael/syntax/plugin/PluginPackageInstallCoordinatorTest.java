@@ -10,11 +10,70 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.util.Collections;
 import java.util.List;
 
 public final class PluginPackageInstallCoordinatorTest {
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
+
+
+    @Test public void freshInstallClearsStaleCapabilityGrantsBeforeAdmittingPackage()
+            throws Exception {
+        File root = temporary.newFolder("fresh-install-clears-grants");
+        File installedDirectory = new File(root, "installed");
+        File transactionDirectory = new File(root, "transactions");
+        PluginRecord available = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example Plugin", "1.0.0", "description", "1.0.0",
+                Collections.singletonList("storage.private"), PluginRecord.State.AVAILABLE);
+        KeyPair keyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        LocalPluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(root);
+        trust.recordExplicitEnrollment(PluginPackageUpdateCoordinatorTest.TEST_PUBLISHER,
+                PluginPackageUpdateCoordinatorTest.TEST_KEY_ID, keyPair.getPublic().getEncoded(), true);
+        File archive = PluginPackageUpdateCoordinatorTest.signedPackage(root, available,
+                keyPair, "export default 1; // first install");
+        PluginPackageDescriptor descriptor =
+                PluginPackageUpdateCoordinatorTest.descriptor(archive, available);
+        PluginPackageStagingStore staging = new PluginPackageStagingStore(new File(root, "staged"));
+        PluginPackageStagingStore.StagedPackage staged = staging.stage(archive, descriptor);
+        PluginInstallReviewCoordinator reviews = new PluginInstallReviewCoordinator(transactionDirectory);
+        PluginInstallTransactionJournal.Transaction review = reviews.beginReview(staged, descriptor,
+                available, PluginPackageUpdateCoordinatorTest.TEST_PUBLISHER, "1.0.0",
+                "1.0.0-draft", Collections.singletonMap("storage.private", 1));
+        LocalPluginInstallConsentStore consent = new LocalPluginInstallConsentStore(root);
+        consent.recordExplicitConsent(available.id,
+                PluginPackageUpdateCoordinatorTest.TEST_PUBLISHER, available.version,
+                descriptor.sha256, 7000L);
+        reviews.recordExplicitConsent(review.id, staged, consent);
+
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(root);
+        permissions.put(new PluginPermissionStore.Decision(available.id,
+                "storage.private", true, 6000L));
+        PluginRepository repository = new PluginRepository() {
+            private PluginRecord current = available;
+            @Override public void put(PluginRecord record) { current = record; }
+            @Override public PluginRecord get(String id) {
+                return available.id.equals(id) ? current : null;
+            }
+            @Override public List<PluginRecord> list() { return Collections.singletonList(current); }
+            @Override public boolean remove(String id) { return false; }
+        };
+
+        PluginPackageInstallCoordinator coordinator = new PluginPackageInstallCoordinator(
+                installedDirectory, transactionDirectory, repository);
+        coordinator.installDisabled(staged, staging, descriptor, available, consent, trust,
+                Collections.singletonMap("storage.private", 1), "1.0.0", "1.0.0-draft", true);
+
+        assertEquals(PluginRecord.State.INSTALLED_DISABLED, repository.get(available.id).state);
+        assertNull("A fresh install must not inherit a stale pre-install capability grant",
+                permissions.get(available.id, "storage.private"));
+        assertTrue("The admitted signed package is stored in private installed storage",
+                new PluginPackageInstallStore(installedDirectory).verifyInstalled(
+                        repository.get(available.id), descriptor));
+        assertFalse("The staged copy is cleaned after durable installation",
+                staging.hasStagingArtifacts(staged.stagingId));
+    }
 
     @Test public void completedInstallRecoveryDoesNotDowngradeAnEnabledPlugin() throws Exception {
         File root = temporary.newFolder("enabled-recovery");
