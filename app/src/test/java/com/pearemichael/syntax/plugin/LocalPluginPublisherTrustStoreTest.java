@@ -194,6 +194,41 @@ public final class LocalPluginPublisherTrustStoreTest {
         }
     }
 
+    @Test public void revokedPublicKeyCannotBeReenrolledUnderAnAliasOrAnotherPublisher()
+            throws Exception {
+        File directory = Files.createTempDirectory("syntax-publisher-trust-revoked-alias-").toFile();
+        try {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+            KeyPair revokedPair = generator.generateKeyPair();
+            LocalPluginPublisherTrustStore store = new LocalPluginPublisherTrustStore(directory);
+            store.recordExplicitEnrollment(PUBLISHER, KEY_ID, revokedPair.getPublic().getEncoded(), true);
+            assertTrue(store.revoke(PUBLISHER, KEY_ID));
+
+            try {
+                store.recordExplicitEnrollment(PUBLISHER, "new-alias-key-id",
+                        revokedPair.getPublic().getEncoded(), true);
+                fail("A revoked public key must not be trusted again under a different key ID");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("Revoked public keys"));
+            }
+            try {
+                store.recordExplicitEnrollment("org.other.publisher", "other-publisher-key",
+                        revokedPair.getPublic().getEncoded(), true);
+                fail("A signing key must not be shared across publisher identities");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("shared across publisher identities"));
+            }
+
+            KeyPair rotatedPair = generator.generateKeyPair();
+            store.recordExplicitEnrollment(PUBLISHER, "rotated-key-id",
+                    rotatedPair.getPublic().getEncoded(), true);
+            assertNotNull("A genuinely new key pair may be enrolled for the same publisher",
+                    store.findTrustedKey(PUBLISHER, "rotated-key-id"));
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
     private static void deleteTree(File file) throws IOException {
         if (file == null || !file.exists()) return;
         File[] children = file.listFiles();
