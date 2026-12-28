@@ -89,7 +89,7 @@ public final class LocalInstalledPluginPackageVerifier
                 || java.nio.file.Files.isSymbolicLink(packageDirectory.toPath())
                 || !java.nio.file.Files.isDirectory(packageDirectory.toPath(),
                         java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-            return new ManagementStatus(false, false, null, null,
+            return new ManagementStatus(false, false, null, null, null,
                     "installed-package-directory-unavailable");
         }
         PluginPackageInstallStore installed = new PluginPackageInstallStore(packageDirectory);
@@ -100,7 +100,7 @@ public final class LocalInstalledPluginPackageVerifier
                         current, supportedCapabilities, hostApiVersion, trustStore);
         boolean trusted = review.structurallyValid && review.publisherId != null
                 && "publisher-signature-valid-user-consent-required".equals(review.reason);
-        return new ManagementStatus(true, trusted, review.publisherId,
+        return new ManagementStatus(true, trusted, review.publisherId, review.publisherKeyId,
                 descriptor.sha256, review.reason);
     }
 
