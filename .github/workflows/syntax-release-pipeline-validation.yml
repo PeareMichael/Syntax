@@ -44,6 +44,13 @@ jobs:
             .github/workflows/android-browser-personal-release.yml \
             .github/workflows/android-browser-release-publish.yml \
             .github/workflows/syntax-release-pipeline-validation.yml
+      - name: Validate GitHub Actions workflow semantics with pinned actionlint
+        run: |
+          set -euo pipefail
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 \
+            .github/workflows/android-browser-personal-release.yml \
+            .github/workflows/android-browser-release-publish.yml \
+            .github/workflows/syntax-release-pipeline-validation.yml
       - name: Syntax-check embedded Bash workflow scripts
         run: |
           set -euo pipefail
