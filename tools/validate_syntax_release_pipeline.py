@@ -40,6 +40,11 @@ def main():
           "bundle workflow cannot publish a GitHub Release")
     check("app/build.gradle" in workflow and "versionCode" in workflow and "versionName" in workflow,
           "version metadata is read from selected source")
+    check(workflow.count("grep -Ec") >= 3
+          and "applicationId[[:space:]]+" in workflow
+          and "versionCode[[:space:]]+" in workflow
+          and "versionName[[:space:]]+" in workflow,
+          "source package and version fields must each have exactly one literal declaration")
     check("gh api repos/PeareMichael/Syntax/releases/latest" in workflow
           and 'test "$VERSION_CODE" -gt "$LATEST_CODE"' in workflow,
           "versionCode must exceed latest published manifest")
