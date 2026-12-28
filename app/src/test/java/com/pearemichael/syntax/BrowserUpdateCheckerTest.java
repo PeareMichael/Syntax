@@ -8,6 +8,22 @@ import org.junit.Test;
 
 public class BrowserUpdateCheckerTest {
     @Test
+    public void updateRequestsDisableHttpCachingAndRequireFreshMetadata() throws Exception {
+        java.net.HttpURLConnection connection =
+            (java.net.HttpURLConnection) new java.net.URL("https://api.github.com/").openConnection();
+        try {
+            BrowserUpdateChecker.configureNoCache(connection);
+            assertFalse(connection.getUseCaches());
+            org.junit.Assert.assertEquals("no-cache, no-store, max-age=0, must-revalidate",
+                connection.getRequestProperty("Cache-Control"));
+            org.junit.Assert.assertEquals("no-cache", connection.getRequestProperty("Pragma"));
+            org.junit.Assert.assertEquals("0", connection.getRequestProperty("Expires"));
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    @Test
     public void missingContextIsRejectedBeforeStartingUpdateCheck() {
         assertThrows(IllegalArgumentException.class,
             () -> BrowserUpdateChecker.checkForUpdate(null));
