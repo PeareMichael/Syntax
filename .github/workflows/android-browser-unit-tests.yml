@@ -8,6 +8,7 @@ on:
       - implementation/android-browser-foundation
       - feature/installer-full-ui-milestone
       - fix/installer-retained-state-lifecycle
+      - integration/pms-diagnostics-e2e-2026-12-26
 
 permissions:
   contents: read
