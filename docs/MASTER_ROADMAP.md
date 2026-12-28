@@ -824,3 +824,15 @@ Completion requires:
 - [ ] Physical-device acceptance remains pending/not run. No live inventory, installed signer/version verification, sandbox feature probe, browser/PMS visual/lifecycle test or plugin execution is claimed.
 - [ ] Main integration, signed U1 build/dispatch and U2 publication remain separate approval gates. None was performed. No signing secrets were accessed, APK assembled/signed/installed, plugin executed, tag/release/asset changed, merge or deployment performed.
 - **Matched Gate B source/CI status:** all three source-level validation workflows pass on this exact Device 1 head. Device-only acceptance and separately approved integration/release stages remain open.
+
+
+### 18.16 Exact documentation-head rerun and source-only review — 28 December 2026
+
+- Exact Device 1 branch/PR #27 head: `c562e0662654c3d7823bb6b65a4ee1de36c0344f`. Compared with the preceding fully green source/test head `31ba958fa41519154a394060017e1b895c655c08`, this head changes only `docs/MASTER_ROADMAP.md` (one file, 13 additions, zero deletions); no production or test source changed.
+- [x] Android/browser JVM tests [52210724397](https://github.com/PeareMichael/Syntax/actions/runs/52210724397): **SUCCESS**. Downloaded and inspected artifact `18015683618`: **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**. All 29 JUnit XML suites were present. Instrumentation test sources compiled. No APK assembly, emulator or device execution.
+- [x] Plugin contract validation [52210724396](https://github.com/PeareMichael/Syntax/actions/runs/52210724396): **SUCCESS** on the exact head.
+- [x] U1/U2 release-pipeline source validation [52210729935](https://github.com/PeareMichael/Syntax/actions/runs/52210729935): **SUCCESS** on the exact head.
+- [x] Source-only review re-read the capability enforcer, host operation broker, AndroidX isolated runtime adapter/composition root, browser update checker, signed manifest verifier, APK digest/package/signer verifier, and lifecycle controls. Existing fail-closed boundaries, explicit one-shot plugin Run approval, session closure/cancellation, bounded isolate features/timeouts, strict trusted update endpoints, signed manifest verification, APK digest checks and installed-signer equality remain in place. No evidence-backed production/test source change was justified.
+- [ ] Physical-device acceptance remains pending/not run: no live inventory, installed version/signer check, sandbox feature probe, browser/PMS visual/lifecycle check or device-side plugin test is claimed.
+- [ ] Main integration, signed U1 dispatch/build and U2 publication remain separately approval-gated. None was performed. No protected secret was accessed, plugin executed, APK assembled/signed/installed, tag/release/asset changed, merge or deployment performed. Diagnostics report/publisher functionality remains deferred and non-operational.
+- **Matched Gate B source/CI status:** all three source-level validation workflows pass on the exact current head; physical-device acceptance and separately approved integration/release stages remain open.
