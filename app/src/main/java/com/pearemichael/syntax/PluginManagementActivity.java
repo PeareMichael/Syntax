@@ -1043,6 +1043,7 @@ public final class PluginManagementActivity extends Activity {
             } else {
                 showImportStatus(failureStatus);
             }
+        }
     }
 
     private void reviewSelectedUpdatePackage(Uri uri, PluginRecord installedRecord) {
