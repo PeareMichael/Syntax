@@ -55,6 +55,8 @@ public final class BrowserUpdateInstaller {
         request.setTitle("SYNTAX update " + manifest.versionName);
         request.setDescription("Downloading and verifying SYNTAX");
         request.setMimeType("application/vnd.android.package-archive");
+        request.addRequestHeader("Cache-Control", "no-cache, no-store, max-age=0");
+        request.addRequestHeader("Pragma", "no-cache");
         request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName);
         request.setAllowedOverRoaming(false);
