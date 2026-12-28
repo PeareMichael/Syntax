@@ -165,6 +165,105 @@ public final class PluginPackageUpdateCoordinator {
         }
     }
 
+    /**
+     * Reconciles only interrupted update transactions. Completed updates remain available for an
+     * explicit owner-requested rollback; startup never silently reverses a completed update.
+     * A recovery failure leaves the durable journal pending and fails closed.
+     */
+    public int recoverInterruptedUpdates(PluginPublisherTrustStore trustStore,
+            PluginPermissionStore permissionStore, Map<String, Integer> supportedCapabilities,
+            String hostApiVersion) throws IOException {
+        if (trustStore == null || permissionStore == null || supportedCapabilities == null)
+            throw new IllegalArgumentException("Complete update recovery evidence is required");
+        synchronized (PluginPermissionGate.LOCK) {
+            PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
+            int recovered = 0;
+            for (PluginPackageUpdateJournal.Transaction tx : journal.list()) {
+                if (tx.state == PluginPackageUpdateJournal.State.COMPLETED
+                        || tx.state == PluginPackageUpdateJournal.State.ROLLED_BACK) continue;
+                rollbackTransaction(tx, trustStore, permissionStore, supportedCapabilities,
+                        hostApiVersion, false);
+                recovered++;
+            }
+            return recovered;
+        }
+    }
+
+    /** Explicitly restores a completed update to its previously verified disabled package. */
+    public void rollbackCompletedUpdate(String updateId, boolean explicitHostConfirmation,
+            PluginPublisherTrustStore trustStore, PluginPermissionStore permissionStore,
+            Map<String, Integer> supportedCapabilities, String hostApiVersion) throws IOException {
+        if (!explicitHostConfirmation)
+            throw new IOException("A separate explicit host rollback confirmation is required");
+        if (trustStore == null || permissionStore == null || supportedCapabilities == null)
+            throw new IllegalArgumentException("Complete rollback evidence is required");
+        synchronized (PluginPermissionGate.LOCK) {
+            PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
+            PluginPackageUpdateJournal.Transaction tx = journal.get(updateId);
+            if (tx.state != PluginPackageUpdateJournal.State.COMPLETED)
+                throw new IOException("Only a completed update can be explicitly rolled back");
+            rollbackTransaction(tx, trustStore, permissionStore, supportedCapabilities,
+                    hostApiVersion, true);
+        }
+    }
+
+    private void rollbackTransaction(PluginPackageUpdateJournal.Transaction original,
+            PluginPublisherTrustStore trustStore, PluginPermissionStore permissionStore,
+            Map<String, Integer> supportedCapabilities, String hostApiVersion,
+            boolean explicitRollback) throws IOException {
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
+        PluginPackageUpdateJournal.Transaction tx = original;
+        if (tx.state == PluginPackageUpdateJournal.State.ROLLED_BACK) {
+            PluginRecord current = repository.get(tx.previousRecord.id);
+            if (!tx.previousRecord.equals(current))
+                throw new IOException("Rolled-back update metadata no longer matches its journal");
+            return;
+        }
+        if (tx.state == PluginPackageUpdateJournal.State.COMPLETED && !explicitRollback)
+            throw new IOException("Completed update requires explicit owner rollback confirmation");
+        if (tx.state != PluginPackageUpdateJournal.State.ROLLBACK_PENDING) {
+            tx = journal.advance(tx.id, tx.state, PluginPackageUpdateJournal.State.ROLLBACK_PENDING);
+        }
+
+        PluginRecord current = repository.get(tx.previousRecord.id);
+        if (current == null || (!current.equals(tx.previousRecord)
+                && !current.equals(tx.candidateRecord))) {
+            throw new IOException("Installed plugin metadata conflicts with the update rollback journal");
+        }
+
+        // Re-verify the exact retained old bytes and their current publisher trust before restoring
+        // metadata. A revoked/untrusted publisher or missing package blocks rollback without
+        // replacing current metadata. Capability grants are never restored from historical state.
+        if (!packages.verifyInstalled(tx.previousRecord, tx.previousPackage))
+            throw new IOException("Previous package failed digest verification during rollback");
+        java.io.File previousFile = packages.installedFile(tx.previousRecord, tx.previousPackage);
+        PluginPackagePreflightService.Result previousReview = preflight.inspectInstalledPackage(
+                previousFile, tx.previousPackage, tx.previousRecord, supportedCapabilities,
+                hostApiVersion, trustStore);
+        if (!previousReview.structurallyValid || previousReview.publisherId == null)
+            throw new IOException("Previous package signature or current publisher trust failed rollback review");
+
+        PluginInstallTransactionJournal reviewJournal =
+                new PluginInstallTransactionJournal(transactionDirectory);
+        PluginInstallTransactionJournal.Transaction review = reviewJournal.get(tx.reviewTransactionId);
+        if (!review.binding.publisherId.equals(previousReview.publisherId)
+                || !review.binding.pluginId.equals(tx.candidateRecord.id)
+                || !review.binding.version.equals(tx.candidatePackage.version)
+                || !review.binding.sha256.equals(tx.candidatePackage.sha256)) {
+            throw new IOException("Update publisher or candidate digest does not match its admission review");
+        }
+
+        // If the update reached candidate storage, grants may have been removed just before a
+        // crash without the next journal fsync. Revoke idempotently; never restore old grants.
+        if (tx.state != PluginPackageUpdateJournal.State.ROLLBACK_PENDING
+                || !tx.previousRecord.equals(current)) {
+            permissionStore.removeAll(tx.previousRecord.id);
+        }
+        repository.put(tx.previousRecord.withState(PluginRecord.State.INSTALLED_DISABLED));
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.ROLLBACK_PENDING,
+                PluginPackageUpdateJournal.State.ROLLED_BACK);
+    }
+
     private static boolean isStrictlyNewer(String candidate, String installed) {
         Matcher newer = SEMVER.matcher(candidate == null ? "" : candidate);
         Matcher older = SEMVER.matcher(installed == null ? "" : installed);
