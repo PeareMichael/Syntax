@@ -87,6 +87,8 @@ jobs:
           test "$LATEST_APK_URL" = "https://github.com/PeareMichael/Syntax/releases/download/$LATEST_TAG/syntax.apk"
           [[ "$LATEST_CODE" =~ ^[1-9][0-9]*$ ]]
           [[ "$LATEST_SHA" =~ ^[0-9a-f]{64}$ ]]
+          curl --fail --silent --show-error --location --proto =https --proto-redir =https --tlsv1.2 --max-time 120 "$LATEST_APK_URL" -o "$RUNNER_TEMP/latest-syntax.apk"
+          test "$(sha256sum "$RUNNER_TEMP/latest-syntax.apk" | awk '{print $1}')" = "$LATEST_SHA"
           PINNED_PUBLIC="$(sed -n 's/.*<string name="browser_update_public_key">\([^<]*\)<\/string>.*/\1/p' app/src/main/res/values/strings.xml | tr -d '[:space:]')"
           test -n "$PINNED_PUBLIC"
           printf '%s' "$PINNED_PUBLIC" | base64 --decode > "$RUNNER_TEMP/latest-public.der"
@@ -186,6 +188,7 @@ jobs:
           RELEASE_TAG: ${{ steps.release.outputs.release_tag }}
           APK_SHA256: ${{ steps.apk.outputs.sha256 }}
           APK_SIZE: ${{ steps.apk.outputs.size }}
+          EXPECTED_CERT_SHA256: "03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC"
         run: |
           set -euo pipefail
           umask 077
