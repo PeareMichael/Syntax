@@ -2,27 +2,27 @@
 
 **Date:** 28 December 2026  
 **Workstream:** SY-UPD-01 — Automated self-update publishing  
-**Repository:** \`PeareMichael/Syntax\`  
-**Implementation branch:** \`device-2/automated-self-update-publishing-2026-12-28\`  
-**Base source checkpoint:** \`device-1/personal-pms-browser-updater-followup-2026-12-27\` at \`7f8829b195a70118e632b445119d135b4aa9c6b8\`
+**Repository:** `PeareMichael/Syntax`  
+**Implementation branch:** `device-2/automated-self-update-publishing-2026-12-28`  
+**Base source checkpoint:** `device-1/personal-pms-browser-updater-followup-2026-12-27` at `7f8829b195a70118e632b445119d135b4aa9c6b8`
 
 ## 1. Verified release baseline
 
 Latest release read back from GitHub:
 
 - [v0.2.5](https://github.com/PeareMichael/Syntax/releases/tag/v0.2.5).
-- APK \`syntax.apk\`: 2,689,884 bytes; SHA-256 \`4826eac2118f23ec77c5c3620a6fc06c6a412867d4be2033040451b1df00f1c4\`.
-- Manifest \`syntax-update.json\`: 794 bytes; GitHub asset digest \`sha256:2fa39c31fa63e879923c4142e36cff67d2cfb11aa459a67ed6ac5fb21f8af83d\`.
-- Evidence \`release-evidence.txt\`: 845 bytes; GitHub asset digest \`sha256:61774754f12556e8f13ec38e924597bad893c1b7420beb49a27072c1f2cec90c\`.
-- Package \`com.pearemichael.syntax\`, version \`0.2.5\`, versionCode \`7\`.
-- Tag target commit \`6171bad791c6df90028c172905f508e7710b2564\`; signed workflow blob \`8ffd07c37b2710d725b744e24534126fe01d031c\`.
+- APK `syntax.apk`: 2,689,884 bytes; SHA-256 `4826eac2118f23ec77c5c3620a6fc06c6a412867d4be2033040451b1df00f1c4`.
+- Manifest `syntax-update.json`: 794 bytes; GitHub asset digest `sha256:2fa39c31fa63e879923c4142e36cff67d2cfb11aa459a67ed6ac5fb21f8af83d`.
+- Evidence `release-evidence.txt`: 845 bytes; GitHub asset digest `sha256:61774754f12556e8f13ec38e924597bad893c1b7420beb49a27072c1f2cec90c`.
+- Package `com.pearemichael.syntax`, version `0.2.5`, versionCode `7`.
+- Tag target commit `6171bad791c6df90028c172905f508e7710b2564`; signed workflow blob `8ffd07c37b2710d725b744e24534126fe01d031c`.
 - Successful signed-workflow runs for that exact commit: [52192683766](https://github.com/PeareMichael/Syntax/actions/runs/52192683766) and [52190595265](https://github.com/PeareMichael/Syntax/actions/runs/52190595265).
 
 These runs establish successful signed-bundle preparation for v0.2.5, not automated release-asset publication.
 
 ## 2. Current source and process gap
 
-The implementation base is Device 1 branch \`device-1/personal-pms-browser-updater-followup-2026-12-27\`, commit \`7f8829b195a70118e632b445119d135b4aa9c6b8\`. Its Gradle version remains \`0.2.4\` / code \`6\`, older than published \`0.2.5\` / code \`7\`. A signed-bundle run on this unchanged source must fail closed until Device 1 advances the source version.
+The implementation base is Device 1 branch `device-1/personal-pms-browser-updater-followup-2026-12-27`, commit `7f8829b195a70118e632b445119d135b4aa9c6b8`. Its Gradle version remains `0.2.4` / code `6`, older than published `0.2.5` / code `7`. A signed-bundle run on this unchanged source must fail closed until Device 1 advances the source version.
 
 The prior workflow pins the candidate version and creates a short-lived Actions artifact; it does not publish a GitHub Release. The final v0.2.5 release assets were attached manually. The pipeline must derive version data from the selected immutable source commit and preserve a separate approval boundary for publication.
 
@@ -39,7 +39,7 @@ The prior workflow pins the candidate version and creates a short-lived Actions 
 
 ## 4. Pipeline contract
 
-The workflow reads package/version from the selected source commit, compares versionCode with the latest published signed manifest, and rejects an already-used tag. It then verifies the existing Android signer, runs JVM tests, builds the release APK, checks package/version/alignment/signer/size/digest, verifies the existing updater key against the app-pinned public key, signs and verifies the canonical manifest, and uploads one seven-day artifact containing \`syntax.apk\`, \`syntax-update.json\` and \`release-evidence.txt\`. Temporary signing files are removed.
+The workflow reads package/version from the selected source commit, compares versionCode with the latest published signed manifest, and rejects an already-used tag. It then verifies the existing Android signer, runs JVM tests, builds the release APK, checks package/version/alignment/signer/size/digest, verifies the existing updater key against the app-pinned public key, signs and verifies the canonical manifest, and uploads one seven-day artifact containing `syntax.apk`, `syntax-update.json` and `release-evidence.txt`. Temporary signing files are removed.
 
 ## 5. Audit outcome
 
@@ -48,10 +48,18 @@ The workflow reads package/version from the selected source commit, compares ver
 - [x] Current source version mismatch identified.
 - [x] Manual release-asset upload gap confirmed.
 - [x] Secret references reviewed without accessing secret values.
-- [ ] Exact-head secret-free workflow validation CI.
+- [x] Exact-head secret-free workflow validation CI — run [52199150454](https://github.com/PeareMichael/Syntax/actions/runs/52199150454), commit `36e3b5b67bacd91a491bb56fa4420515f67b7bc5`, SUCCESS; validation and Python compile steps passed.
 - [ ] Device 1 review.
 - [ ] Explicitly approved signed-bundle run and artifact verification.
 - [ ] U2 approval-gated publishing workflow and rehearsal.
 - [ ] Updater discovery/update rehearsal and owner-device acceptance.
 
-**U0:** Complete. **U1:** Workflow implementation prepared; CI and signed-build evidence pending. The current source version is intentionally ineligible against v0.2.5 until Device 1 advances it.
+**U0:** Complete. **U1:** Workflow and secret-free exact-head CI validation pass. Signed-build evidence remains pending separate explicit approval, and the current source version is intentionally ineligible against v0.2.5 until Device 1 advances it.
+
+## 6. Exact-head validation checkpoint
+
+- Workflow: `.github/workflows/syntax-release-pipeline-validation.yml`.
+- Run: [52199150454](https://github.com/PeareMichael/Syntax/actions/runs/52199150454), event `push`, branch `device-2/automated-self-update-publishing-2026-12-28`.
+- Exact tested commit: `36e3b5b67bacd91a491bb56fa4420515f67b7bc5`.
+- Job `validate-release-pipeline`: SUCCESS. Steps for source validation and Python compilation both completed successfully.
+- This run used no signing secrets, did not assemble an APK, did not sign a manifest and did not publish or alter a release.
