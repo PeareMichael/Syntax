@@ -186,6 +186,28 @@ final class PluginPackageInstallStore {
         return file;
     }
 
+    /**
+     * Removes the exact candidate package only when it is absent or its complete digest-bound
+     * file verifies. A present but invalid path is a recovery failure, never a silent cleanup skip.
+     */
+    boolean removeInstalledIfPresentVerified(PluginRecord record,
+            PluginPackageDescriptor descriptor) throws IOException {
+        ensureDirectory();
+        File root = directory.getCanonicalFile();
+        File file = new File(root,
+                record.id + "-" + record.version + "-" + descriptor.sha256 + ".zip");
+        if (!root.equals(file.getCanonicalFile().getParentFile())) {
+            throw new IOException("Installed package path escaped its private store");
+        }
+        if (!Files.exists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
+                && !Files.isSymbolicLink(file.toPath())) return false;
+        verify(file, descriptor);
+        if (!Files.deleteIfExists(file.toPath()))
+            throw new IOException("Verified superseded package could not be removed");
+        syncDirectory(root);
+        return true;
+    }
+
     boolean removeInstalled(PluginRecord record, PluginPackageDescriptor descriptor) throws IOException {
         if (!verifyInstalled(record, descriptor)) return false;
         File file = new File(directory.getCanonicalFile(),
