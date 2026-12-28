@@ -18,7 +18,7 @@ def check(condition: bool, label: str) -> None:
 
 
 def main() -> None:
-    check("connectedDebugAndroidTest" in DEBUG and "emulator -avd" in DEBUG
+    check("connectedDebugAndroidTest" in DEBUG and "-avd syntax-pms-api35" in DEBUG
           and "system-images;android-35;google_apis;x86_64" in DEBUG,
           "debug CI provisions a clean API 35 emulator and executes Android instrumentation tests")
     check("testDebugUnitTest" in DEBUG and "testDebugUnitTest" in UNIT
