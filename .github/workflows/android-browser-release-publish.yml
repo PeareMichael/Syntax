@@ -143,10 +143,12 @@ jobs:
           HTTP="$(curl --silent --show-error --output "$RUNNER_TEMP/existing-release.json" --write-out '%{http_code}' --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/PeareMichael/Syntax/releases/tags/$TAG")"
           if [ "$HTTP" = "404" ]; then
             LATEST="$(gh api repos/PeareMichael/Syntax/releases/latest)"
-            LATEST_URL="$(jq -er '[.assets[] | select(.name=="syntax-update.json") | .browser_download_url] | if length==1 then .[0] else error("latest release manifest missing or duplicated") end' <<<"$LATEST")"
-            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --max-time 30 "$LATEST_URL" -o "$RUNNER_TEMP/latest-manifest.json"
-            jq -e 'keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' "$RUNNER_TEMP/latest-manifest.json" >/dev/null
             LATEST_TAG="$(jq -er '.tag_name' <<<"$LATEST")"
+            LATEST_MANIFEST_URL="$(jq -er '[.assets[] | select(.name=="syntax-update.json") | .browser_download_url] | if length==1 then .[0] else error("latest release manifest missing or duplicated") end' <<<"$LATEST")"
+            EXPECTED_MANIFEST_URL="https://github.com/PeareMichael/Syntax/releases/download/$LATEST_TAG/syntax-update.json"
+            test "$LATEST_MANIFEST_URL" = "$EXPECTED_MANIFEST_URL"
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --max-time 30 "$EXPECTED_MANIFEST_URL" -o "$RUNNER_TEMP/latest-manifest.json"
+            jq -e 'keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' "$RUNNER_TEMP/latest-manifest.json" >/dev/null
             LATEST_PACKAGE="$(jq -er '.packageName' "$RUNNER_TEMP/latest-manifest.json")"
             LATEST_CODE="$(jq -er '.versionCode | numbers' "$RUNNER_TEMP/latest-manifest.json")"
             LATEST_NAME="$(jq -er '.versionName' "$RUNNER_TEMP/latest-manifest.json")"
