@@ -1,6 +1,6 @@
 # SYNTAX GitHub Update Manifest
 
-**Status:** Manifest discovery, RSA signature verification, APK digest/package/version/signer verification and Android installer handoff are implemented in source. The app's RSA publisher public key is pinned in `browser_update_public_key`. The matching private-key secret's presence and value remain unverified because Actions secret values are not exposed through the repository integration. No signed update release is currently published.
+**Status:** Manifest discovery, RSA signature verification, APK digest/package/version/signer verification and Android installer handoff are implemented in source. The app's RSA publisher public key is pinned in `browser_update_public_key`. The matching private-key secret's presence and value remain unverified because Actions secret values are not exposed through the repository integration. The latest published stable release is signed candidate `v0.2.5` / versionCode `7`, published 28 December 2026 with `syntax.apk`, `syntax-update.json` and `release-evidence.txt`; the current Device 1 source candidate is `v0.2.6` / versionCode `8` and has not yet been signed or published.
 
 ## Current personal-use candidate
 
