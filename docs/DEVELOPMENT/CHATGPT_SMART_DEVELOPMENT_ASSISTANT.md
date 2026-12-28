@@ -110,3 +110,13 @@ A blocker is local to the task or dependency it prevents; it must never automati
 - Never bypass the blocked task's gate. Work around it, preserve the checkpoint, and revisit it when unblocked.
 
 **Decision rule: blocked task = continue elsewhere; stop only when the entire remaining safe workload is exhausted.**
+
+### Simple weighted acceptance-point scoring for every milestone
+
+Apply the Universal Development Standard's weighted acceptance-point method to every software milestone.
+
+Before implementation, break the agreed milestone acceptance criteria into clear, independently verifiable requirements under the approved workstreams. Preserve the approved workstream weights and total points. Allocate each workstream's points across its requirements according to their importance and effort; the allocations must sum exactly to the workstream weight.
+
+Award points only for current evidence-backed outcomes. Give partial credit only where a requirement can genuinely be partly satisfied. Measure outcomes rather than task or test counts, and do not double-count evidence. Recalculate after every meaningful verified change and immediately before displaying progress. Keep engineering progress separate from formal milestone acceptance and owner/device or release gates.
+
+Keep the method simple; do not introduce unnecessary scoring tiers or administration. Establish and record the rubric before implementation of each new milestone, then maintain it in real time. Calculate progress as verified points earned divided by total possible points, multiplied by 100. If the evidence or criteria do not support an objective score, say the percentage is unavailable rather than guessing.
