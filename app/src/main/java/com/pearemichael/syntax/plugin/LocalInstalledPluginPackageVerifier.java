@@ -33,6 +33,18 @@ public final class LocalInstalledPluginPackageVerifier
     private final Map<String, Integer> supportedCapabilities;
     private final String hostApiVersion;
 
+    /** Read-only identity/trust result for the built-in plugin manager. */
+    public static final class InstalledPackageStatus {
+        public final boolean verified;
+        public final String publisherId;
+        public final String reason;
+        private InstalledPackageStatus(boolean verified, String publisherId, String reason) {
+            this.verified = verified;
+            this.publisherId = publisherId;
+            this.reason = reason;
+        }
+    }
+
     public LocalInstalledPluginPackageVerifier(File packageDirectory, PluginRepository plugins,
             PluginPublisherTrustStore trustStore, Map<String, Integer> supportedCapabilities,
             String hostApiVersion) {
@@ -47,6 +59,34 @@ public final class LocalInstalledPluginPackageVerifier
         this.supportedCapabilities = java.util.Collections.unmodifiableMap(
                 new java.util.HashMap<>(supportedCapabilities));
         this.hostApiVersion = hostApiVersion;
+    }
+
+    /**
+     * Reports the publisher identity and current host trust/compatibility status for an installed
+     * package. Supports both enabled and installed-disabled records and never executes code.
+     */
+    public InstalledPackageStatus inspectInstalledPackageStatus(PluginRecord requested)
+            throws IOException {
+        if (requested == null || (requested.state != PluginRecord.State.ENABLED
+                && requested.state != PluginRecord.State.INSTALLED_DISABLED)) {
+            return new InstalledPackageStatus(false, null, "plugin-not-installed-or-invalid-state");
+        }
+        PluginRecord current = plugins.get(requested.id);
+        if (current == null || !current.equals(requested)) {
+            return new InstalledPackageStatus(false, null, "stale-plugin-record");
+        }
+        PluginPackageInstallStore installed = new PluginPackageInstallStore(packageDirectory);
+        PluginPackageDescriptor descriptor = installed.findInstalledDescriptor(current);
+        if (descriptor == null) {
+            return new InstalledPackageStatus(false, null, "installed-package-missing");
+        }
+        File archive = installed.installedFile(current, descriptor);
+        PluginPackagePreflightService.Result result =
+                new PluginPackagePreflightService().inspectInstalledPackage(archive, descriptor,
+                        current, supportedCapabilities, hostApiVersion, trustStore);
+        boolean verified = result.structurallyValid
+                && "publisher-signature-valid-user-consent-required".equals(result.reason);
+        return new InstalledPackageStatus(verified, result.publisherId, result.reason);
     }
 
     /**

@@ -438,11 +438,13 @@ public final class PluginManagementActivity extends Activity {
         }
         if (!record.declaredCapabilities.isEmpty()) actions.add("Manage permissions");
         if (record.state == PluginRecord.State.INSTALLED_DISABLED) {
+            actions.add("Verify publisher and compatibility");
             actions.add("Review update package");
             if (hasCompletedRollback(record)) actions.add("Rollback to previous version");
             actions.add("Mark enabled");
         }
         else if (record.state == PluginRecord.State.ENABLED) {
+            actions.add("Verify publisher and compatibility");
             actions.add("Mark disabled");
             actions.add("Run once (explicit approval)");
         }
@@ -463,6 +465,7 @@ public final class PluginManagementActivity extends Activity {
             .setItems(actions.toArray(new String[0]), (dialog, which) -> {
                 String action = actions.get(which);
                 if ("Review package and consent".equals(action)) choosePackageFile(record);
+                else if ("Verify publisher and compatibility".equals(action)) verifyInstalledPublisher(record);
                 else if ("Review update package".equals(action)) chooseUpdatePackageFile(record);
                 else if ("Rollback to previous version".equals(action)) confirmRollback(record);
                 else if ("Manage permissions".equals(action)) showPermissionManager(record);
@@ -471,6 +474,52 @@ public final class PluginManagementActivity extends Activity {
                 else if ("Run once (explicit approval)".equals(action)) confirmRunOnce(record);
                 else if ("Remove record".equals(action)) confirmRemoveRecord(record);
             }).setNegativeButton("Close", null).show();
+    }
+
+    private void verifyInstalledPublisher(PluginRecord record) {
+        showImportStatus("Verifying installed publisher identity and current trust…");
+        new Thread(() -> {
+            String summary;
+            try {
+                com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier verifier =
+                    new com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier(
+                        new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                        new LocalPluginRepository(this),
+                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
+                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                        "1.0.0");
+                com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier.InstalledPackageStatus result =
+                    verifier.inspectInstalledPackageStatus(record);
+                if (result.verified) {
+                    summary = "Publisher identity: " + result.publisherId
+                        + "\\nPublisher signature: verified against a current host-enrolled key"
+                        + "\\nHost API/capability compatibility: valid"
+                        + "\\nThis read-only check did not grant permissions or start plugin code.";
+                } else {
+                    if (record.state == PluginRecord.State.ENABLED) {
+                        new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
+                            new LocalPluginRepository(this),
+                            new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                            lifecycleRuntimeStopper()).disable(record.id);
+                    }
+                    summary = "Publisher identity/trust/compatibility verification failed closed: "
+                        + result.reason + ". No code was started; any enabled runtime was stopped and disabled.";
+                }
+            } catch (Exception failure) {
+                if (record.state == PluginRecord.State.ENABLED) {
+                    try {
+                        new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
+                            new LocalPluginRepository(this),
+                            new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                            lifecycleRuntimeStopper()).disable(record.id);
+                    } catch (Exception ignored) { }
+                }
+                summary = "Publisher verification failed closed: "
+                    + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage());
+            }
+            final String message = summary;
+            runOnUiThreadIfAlive(() -> showImportStatus(message));
+        }).start();
     }
 
     private void confirmRunOnce(PluginRecord record) {

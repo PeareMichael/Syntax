@@ -195,4 +195,26 @@ public final class LocalInstalledPluginPackageVerifierTest {
         assertTrue(file.setWritable(true, true));
         if (directory) assertTrue(file.setExecutable(true, true));
     }
+    @Test public void managerStatusReportsPublisherIdentityAndCurrentTrustForEnabledAndDisabledRecords()
+            throws Exception {
+        Fixture fixture = new Fixture(temporary.newFolder());
+        LocalInstalledPluginPackageVerifier.InstalledPackageStatus enabled =
+                fixture.verifier.inspectInstalledPackageStatus(fixture.record);
+        assertTrue(enabled.verified);
+        assertEquals(PUBLISHER, enabled.publisherId);
+        assertEquals("publisher-signature-valid-user-consent-required", enabled.reason);
+
+        PluginRecord disabled = fixture.record.withState(PluginRecord.State.INSTALLED_DISABLED);
+        fixture.plugins.record = disabled;
+        LocalInstalledPluginPackageVerifier.InstalledPackageStatus disabledStatus =
+                fixture.verifier.inspectInstalledPackageStatus(disabled);
+        assertTrue(disabledStatus.verified);
+        assertEquals(PUBLISHER, disabledStatus.publisherId);
+
+        fixture.trust.revoke(PUBLISHER, KEY_ID);
+        LocalInstalledPluginPackageVerifier.InstalledPackageStatus revoked =
+                fixture.verifier.inspectInstalledPackageStatus(disabled);
+        assertFalse(revoked.verified);
+    }
+
 }
