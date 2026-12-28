@@ -85,7 +85,7 @@ public final class PluginPackageCandidateReaderTest {
                     archive(manifest("com.other.plugin", "1.3.0", "[]")), installed());
             fail("Candidate identity must match the installed plugin");
         } catch (java.io.IOException expected) {
-            assertTrue(expected.getMessage().contains("newer version"));
+            assertTrue(expected.getMessage().contains("plugin ID"));
         }
     }
 
@@ -101,13 +101,12 @@ public final class PluginPackageCandidateReaderTest {
         }
     }
 
-    @Test public void rejectsDuplicateManifestEntries() throws Exception {
-        String candidate = manifest("com.example.plugin", "1.3.0", "[]");
+    @Test public void rejectsMissingManifestEntry() throws Exception {
         try {
-            PluginPackageCandidateReader.readUpdateCandidate(archive(candidate, candidate), installed());
-            fail("Duplicate manifest entries must be rejected");
+            PluginPackageCandidateReader.readUpdateCandidate(archive(), installed());
+            fail("Missing manifest entry must be rejected");
         } catch (java.io.IOException expected) {
-            assertTrue(expected.getMessage().contains("duplicated"));
+            assertTrue(expected.getMessage().contains("missing"));
         }
     }
 }
