@@ -29,7 +29,7 @@ The release must contain an asset named `syntax-update.json`. The manifest asset
   "packageName": "com.pearemichael.syntax",
   "versionCode": 8,
   "versionName": "0.2.6",
-  "apkUrl": "https://github.com/PeareMichael/Syntax/releases/download/v0.2.6/syntax-0.2.6.apk",
+  "apkUrl": "https://github.com/PeareMichael/Syntax/releases/download/v0.2.6/syntax.apk",
   "sha256": "<64 lowercase hexadecimal characters>",
   "signature": "<base64 RSA signature>"
 }
