@@ -148,3 +148,12 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - An initial CI attempt on the intermediate workflow commit exposed a missing Ruby `tmpdir` require; that CI failure was corrected before acceptance. The exact final validator head passed both push and PR CI.
 - Exact-head PR CI: [52204315237](https://github.com/PeareMichael/Syntax/actions/runs/52204315237), SUCCESS on `5d750120de175ac67e3779adcda8949013a22d89`; 52 checks passed, 20 embedded Bash scripts syntax-checked, all three YAML files parsed, both Python validators compiled.
 - No workflow release job was dispatched; no build, signing, publication, merge or deployment occurred.
+
+
+## 15. Immutable workflow action pin enforcement
+
+- Extended source validation to inspect every external `uses:` reference in U1 and U2 and require a full 40-character lowercase commit SHA. This prevents mutable tag references from entering the release/signing/publishing workflows unnoticed.
+- The check covers all currently referenced actions in both workflows; each is pinned to an immutable commit SHA.
+- Exact-head push CI: [52204403382](https://github.com/PeareMichael/Syntax/actions/runs/52204403382), SUCCESS on `8c16fcdf9ec6aa65535545a60a69bcad434a5337`; 53 checks passed, including immutable action pin enforcement and the 20 embedded Bash syntax checks.
+- Exact-head PR CI: [52204409435](https://github.com/PeareMichael/Syntax/actions/runs/52204409435), SUCCESS on the same commit; 53 checks passed.
+- No signing, publishing, merge or deployment was performed.
