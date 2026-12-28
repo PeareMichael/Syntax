@@ -190,26 +190,31 @@ public final class PluginPackageUpdateCoordinator {
                 if (tx.state == PluginPackageUpdateJournal.State.COMPLETED) continue;
                 if (tx.state == PluginPackageUpdateJournal.State.ROLLED_BACK) {
                     cleanupRolledBackCandidate(tx);
+                    cancelPendingReviewIfNeeded(tx.reviewTransactionId, stagingStore, consentStore);
                     continue;
-                }
-                PluginInstallTransactionJournal.Transaction review =
-                        new PluginInstallTransactionJournal(transactionDirectory).get(tx.reviewTransactionId);
-                boolean pendingReview = review.state == PluginInstallTransactionJournal.State.STAGED
-                        || review.state == PluginInstallTransactionJournal.State.PREFLIGHTED
-                        || review.state == PluginInstallTransactionJournal.State.CONSENTED
-                        || review.state == PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING;
-                if (pendingReview && (stagingStore == null || consentStore == null)) {
-                    throw new IOException("Interrupted update review cleanup requires its staging and consent stores");
                 }
                 rollbackTransaction(tx, trustStore, permissionStore, supportedCapabilities,
                         hostApiVersion, false);
-                if (pendingReview) {
-                    reviews.cancelReviewByTransactionId(tx.reviewTransactionId, stagingStore, consentStore);
-                }
+                cancelPendingReviewIfNeeded(tx.reviewTransactionId, stagingStore, consentStore);
                 recovered++;
             }
             return recovered;
         }
+    }
+
+    private void cancelPendingReviewIfNeeded(String reviewId,
+            PluginPackageStagingStore stagingStore,
+            LocalPluginInstallConsentStore consentStore) throws IOException {
+        PluginInstallTransactionJournal.Transaction review =
+                new PluginInstallTransactionJournal(transactionDirectory).get(reviewId);
+        boolean pending = review.state == PluginInstallTransactionJournal.State.STAGED
+                || review.state == PluginInstallTransactionJournal.State.PREFLIGHTED
+                || review.state == PluginInstallTransactionJournal.State.CONSENTED
+                || review.state == PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING;
+        if (!pending) return;
+        if (stagingStore == null || consentStore == null)
+            throw new IOException("Interrupted update review cleanup requires its staging and consent stores");
+        reviews.cancelReviewByTransactionId(reviewId, stagingStore, consentStore);
     }
 
     /** Explicitly restores a completed update to its previously verified disabled package. */
