@@ -20,7 +20,9 @@ def check(condition: bool, label: str) -> None:
 def main() -> None:
     check("connectedDebugAndroidTest" in DEBUG and "-avd syntax-pms-api35" in DEBUG
           and "system-images;android-35;google_apis;x86_64" in DEBUG
-          and 'export PATH="${ANDROID_HOME}/platform-tools:${PATH}"' in DEBUG,
+          and 'export PATH="${ANDROID_HOME}/platform-tools:${PATH}"' in DEBUG
+          and "timeout 120 adb wait-for-device" in DEBUG
+          and 'kill -0 "$emulator_pid"' in DEBUG,
           "debug CI provisions a clean API 35 emulator, exposes SDK platform-tools and executes Android instrumentation tests")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
           "debug CI rejects missing, failed, errored or skipped instrumentation result reports")
