@@ -45,6 +45,11 @@ def main() -> None:
           and workflow.index("connectedDebugAndroidTest") < workflow.index(
               "Verify existing Android signing identity without generating or rotating keys"),
           "API 35 Android instrumentation tests complete before signing credentials are used")
+    check("Independently verify the current published SYNTAX baseline signer" in validation_job
+          and "syntax-installed-baseline.apk" in validation_job
+          and "apksigner verify --verbose --print-certs" in validation_job
+          and "test \"$ACTUAL\" = \"$EXPECTED\"" in validation_job,
+          "current official baseline APK signer is independently verified in the read-only job")
     check('"emulator" "system-images;android-35;google_apis;x86_64"' in workflow
           and "emulator -avd syntax-release-api35" in workflow,
           "automatic release validation provisions and runs a pinned API 35 emulator")
