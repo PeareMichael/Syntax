@@ -51,7 +51,8 @@ The workflow reads package/version from the selected source commit, compares ver
 - [x] Exact-head secret-free workflow validation CI — run [52199150454](https://github.com/PeareMichael/Syntax/actions/runs/52199150454), commit `36e3b5b67bacd91a491bb56fa4420515f67b7bc5`, SUCCESS; validation and Python compile steps passed.
 - [ ] Device 1 review.
 - [ ] Explicitly approved signed-bundle run and artifact verification.
-- [ ] U2 approval-gated publishing workflow and rehearsal.
+- [x] U2 approval-gated publishing workflow implemented on the Device 2 branch; no publication dispatch or release mutation performed.
+- [ ] Exact-head CI for the U2 static validator.
 - [ ] Updater discovery/update rehearsal and owner-device acceptance.
 
 **U0:** Complete. **U1:** Workflow and secret-free exact-head CI validation pass. Signed-build evidence remains pending separate explicit approval, and the current source version is intentionally ineligible against v0.2.5 until Device 1 advances it.
@@ -63,3 +64,17 @@ The workflow reads package/version from the selected source commit, compares ver
 - Exact tested commit: `36e3b5b67bacd91a491bb56fa4420515f67b7bc5`.
 - Job `validate-release-pipeline`: SUCCESS. Steps for source validation and Python compilation both completed successfully.
 - This run used no signing secrets, did not assemble an APK, did not sign a manifest and did not publish or alter a release.
+
+
+## 7. U2 — approval-gated release asset publisher
+
+Implemented at `.github/workflows/android-browser-release-publish.yml` with secret-free structural checks in `tools/validate_syntax_release_publish.py`.
+
+- Manual dispatch only; publication requires the explicit `authorize_publication=true` input (default false) and a specific successful U1 workflow run ID.
+- Both the publisher dispatch and source bundle run must be on `main`; the source run must be successful and originate from `.github/workflows/android-browser-personal-release.yml`.
+- The workflow downloads only the verified source run's versioned bundle, checks exact source SHA/run provenance, package/version, APK size/digest/signing certificate, manifest signature against the source commit's pinned key, and the exact three asset names.
+- `contents: write` is scoped to the gated publication job. No release is created by U1.
+- First publication creates the release tag against the exact source commit and attaches the three expected files. A retry verifies the existing tag target and matching digests, uploads only missing assets, refuses conflicting assets, and never uses overwrite/clobber.
+- Final release metadata and all three asset SHA-256 digests are read back before the workflow reports success.
+
+**U2 execution status:** Source implementation prepared; exact-head static CI is pending. The publisher workflow has not been dispatched. No release, tag or asset has been created or modified by this workstream.
