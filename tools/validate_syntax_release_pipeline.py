@@ -8,6 +8,7 @@ WORKFLOW = ROOT / ".github/workflows/android-browser-personal-release.yml"
 GRADLE = ROOT / "app/build.gradle"
 STRINGS = ROOT / "app/src/main/res/values/strings.xml"
 CI_WORKFLOW = ROOT / ".github/workflows/syntax-release-pipeline-validation.yml"
+PUBLISH_WORKFLOW = ROOT / ".github/workflows/android-browser-release-publish.yml"
 
 
 def check(condition, label):
@@ -21,6 +22,7 @@ def main():
     gradle = GRADLE.read_text(encoding="utf-8")
     strings = STRINGS.read_text(encoding="utf-8")
     ci_workflow = CI_WORKFLOW.read_text(encoding="utf-8")
+    publish_workflow = PUBLISH_WORKFLOW.read_text(encoding="utf-8")
     triggers = workflow.split("permissions:", 1)[0]
     check("workflow_dispatch:" in triggers, "manual dispatch only")
     check("authorize_signed_build:" in triggers and "type: boolean" in triggers
@@ -84,6 +86,9 @@ def main():
     check("No GitHub Release was created or changed." in workflow
           and "Remove temporary signing material" in workflow,
           "no publication claim and temporary signing files are cleaned")
+    action_refs = re.findall(r"^\\s*uses:\\s*[^@\\s]+@([^\\s#]+)", workflow + "\\n" + publish_workflow, re.M)
+    check(bool(action_refs) and all(re.fullmatch(r"[0-9a-f]{40}", ref) for ref in action_refs),
+          "all third-party workflow actions are pinned to immutable full commit SHAs")
     check("Syntax-check embedded Bash workflow scripts" in ci_workflow
           and 'system("bash", "-n", script)' in ci_workflow
           and 'require "tmpdir"' in ci_workflow,
