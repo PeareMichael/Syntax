@@ -102,6 +102,10 @@ public final class PluginHostOperationBrokerTest {
         Fixture f = new Fixture();
         assertEquals("UNKNOWN_METHOD", f.broker.dispatch(f.session, "r-1", "filesystem.read",
                 Collections.emptyMap()).errorCode);
+        Map<String,Object> diagnosticsParams = new HashMap<>();
+        diagnosticsParams.put("detailLevel", "detailed");
+        assertEquals("UNKNOWN_METHOD", f.broker.dispatch(f.session, "r-diagnostics",
+                "diagnostics.report.present", diagnosticsParams).errorCode);
         assertEquals("HOST_UNAVAILABLE", f.broker.dispatch(f.session, "r-2", "storage.get",
                 Collections.emptyMap()).errorCode);
     }
