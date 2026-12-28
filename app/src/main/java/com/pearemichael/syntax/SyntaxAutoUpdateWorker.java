@@ -57,7 +57,12 @@ public final class SyntaxAutoUpdateWorker extends Worker {
                     retainedValid = true;
                 } catch (Exception invalidRetainedPackage) {
                     BrowserUpdateInstaller.discardRetainedUpdate(context, Uri.parse(pendingUri));
-                    pending.edit().clear().commit();
+                    pending.edit()
+                        .remove(BrowserUpdateInstaller.PENDING_URI_KEY)
+                        .remove("pending.versionCode")
+                        .remove("pending.versionName")
+                        .remove("pending.sha256")
+                        .commit();
                 }
             }
 
