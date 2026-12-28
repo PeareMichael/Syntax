@@ -238,3 +238,21 @@ The installed app schedules an immediate update check at startup and a network-c
 **Android security boundary:** an ordinary Android app cannot silently replace its own installed APK. Android requires the system package installer and user confirmation unless the device has privileged device-owner/system installation authority. SYNTAX automates release creation, discovery, verification, download and installer hand-off; the final system installation confirmation remains an Android requirement. Do not claim silent installation.
 
 Never rotate or regenerate either signing key. Keep the pinned public key and CI private key paired. Fail closed on missing credentials, failed tests, invalid signatures, signer mismatches, stale versions or failed release read-back verification. Keep the publisher restricted to `main`; feature branches and pull requests may validate and produce debug artifacts only.
+
+
+## 13. Milestone 1 — permanent signing identity and zero-touch release administration
+
+The owner has explicitly selected the **Fully Automatic Update System** as the next active milestone. The following requirements are mandatory acceptance criteria:
+
+- Every future SYNTAX APK update must reuse the exact existing Android signing keystore, alias and certificate identity used by the installed SYNTAX baseline. Never generate, rotate, replace or re-alias a key for an ordinary update.
+- The automatic publisher uses only the existing protected Actions secrets: `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD`, `SYNTAX_DEV_ANDROID_KEY_ALIAS` and `SYNTAX_DEV_ANDROID_KEY_PASSWORD`. Secret values and private key material must never be logged, committed, exposed in chat or included in artifacts.
+- Before signing, CI verifies that the configured alias is a PrivateKeyEntry and its certificate SHA-256 equals the independently recorded SYNTAX Android signer fingerprint. After building, CI independently verifies the APK signer fingerprint. Missing, unreadable, invalid or mismatched key material blocks publication; CI must never generate a replacement key.
+- The Android APK signer and update-manifest publisher key are separate identities. Keep the manifest private key paired with the public key pinned in the app; never substitute one key for the other.
+- The normal release workflow is push-to-`main` only after the source change has passed the approved integration process. Routine manual workflow dispatch, manual GitHub Release creation, manual APK signing and per-release key handling are not part of the normal update cycle. Pull requests and feature branches must not receive signing secrets or publish releases.
+- CI runs tests before signing credentials are exposed; only a strictly newer version may publish. It validates the latest signed manifest and APK, package/version metadata, APK signer, digest, tag target and all published assets on read-back. Any failed gate blocks publication.
+- The installed app checks the official source automatically, validates signed metadata and the downloaded APK, rejects stale/downgrade/wrong-signer candidates, and hands the verified APK to Android's package installer. Android may require user confirmation; silent installation is not promised.
+- Update discovery requests bypass HTTP caches and send explicit no-cache/no-store request headers so stale release metadata cannot hide a newly published update.
+
+**Installed-baseline identity gate:** the candidate workflow currently pins certificate fingerprint `03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC`. This is a public certificate fingerprint, not a secret. It is not proof of the installed v0.2.5 app's signer until the actual installed/release APK signer is independently inspected and compared. Do not publish v0.2.6 or claim update compatibility before this comparison passes.
+
+**Approval boundary:** safe source inspection, reversible implementation, documentation and tests may proceed autonomously. This milestone does not authorize merging, signing/publishing the current candidate, creating a release/tag/assets, deployment or installation on the owner's phone. Those remain separately approval-gated.
