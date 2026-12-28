@@ -216,6 +216,7 @@ public final class PluginPackageUpdateCoordinator {
             boolean explicitRollback) throws IOException {
         PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
         PluginPackageUpdateJournal.Transaction tx = original;
+        PluginPackageUpdateJournal.State originalState = tx.state;
         if (tx.state == PluginPackageUpdateJournal.State.ROLLED_BACK) {
             cleanupRolledBackCandidate(tx);
             return;
@@ -254,9 +255,13 @@ public final class PluginPackageUpdateCoordinator {
             throw new IOException("Update publisher or candidate digest does not match its admission review");
         }
 
-        // Revoke idempotently at every rollback boundary. This is safe whether the previous
-        // or candidate metadata is current and ensures no candidate-version grant survives.
-        permissionStore.removeAll(tx.previousRecord.id);
+        // PREPARED is persisted before package storage or permission mutation. Preserve the
+        // previous version's still-valid grants if recovery proves the candidate never became
+        // current. Later phases may have crossed the grant-removal boundary before a crash.
+        if (originalState != PluginPackageUpdateJournal.State.PREPARED
+                || tx.candidateRecord.equals(current)) {
+            permissionStore.removeAll(tx.previousRecord.id);
+        }
         PluginRecord restored = tx.previousRecord.withState(PluginRecord.State.INSTALLED_DISABLED);
         repository.put(restored);
         PluginRecord readBack = repository.get(restored.id);
