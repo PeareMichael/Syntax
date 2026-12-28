@@ -189,3 +189,14 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - This candidate is strictly newer than the verified published v0.2.5 / versionCode 7 baseline. It makes the source eligible for U1's monotonic-version check once the reviewed workflow and source are available on the required default branch.
 - No APK was assembled or signed, no release tag or asset was created or changed, and no merge or deployment was performed.
 - Remaining integration condition: Device 2 branch still diverges from the current Device 1 branch (38 commits behind at this checkpoint). Do not treat the version bump as branch synchronization or main-branch readiness; reconcile the source histories before any signed workflow run.
+
+
+## 19. Exact source metadata and parser hardening
+
+- Device 1 confirmed the candidate source bump on `device-1/personal-pms-browser-updater-followup-2026-12-27`: package `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`. The latest published release remains v0.2.5 / code 7. Device 2 independently read back the same Gradle source file on its branch.
+- Further source review found that the U1 shell parser extracted package/version values with `sed` but did not reject multiple matching declarations. Ambiguous Gradle metadata could therefore be reduced to multi-line shell values and lead to confusing downstream comparisons.
+- U1 now requires exactly one literal `applicationId`, `versionCode` and `versionName` declaration in `app/build.gradle` before trusting the extracted values. The secret-free U1 validator asserts all three uniqueness guards.
+- Workflow change commit: `280a69c212bab3018bcaa8f2f08037d568becfe2`; validator change commit and current Device 2 head: `d921855aea050d9be840343d85b5689dbac51243`.
+- Exact-head push CI for workflow change: [52205737518](https://github.com/PeareMichael/Syntax/actions/runs/52205737518), SUCCESS. Exact-head push CI for final validator head: [52205745877](https://github.com/PeareMichael/Syntax/actions/runs/52205745877), SUCCESS. Both runs completed U1/U2 structural validators, YAML parsing, pinned actionlint, Bash syntax checks, ShellCheck and Python compilation.
+- No signing secrets were used; no APK was assembled or signed; no release workflow was dispatched; no tag, release or asset was created or changed; no merge or deployment was performed.
+- The source-version increment is now present on both Device 1 and Device 2 working branches. This does not itself integrate the branch into `main` or authorize signing/publication; the main-branch and explicit approval gates remain mandatory.
