@@ -397,11 +397,13 @@ public final class InstallerActivity extends Activity {
                 .remove(KEY_URI)
                 .remove(KEY_VERSION_CODE)
                 .remove(KEY_VERSION_NAME)
-                .remove(KEY_DIGEST);
+                .remove(KEY_DIGEST)
+                .remove(KEY_RELEASE_NOTES);
             restorePreferenceValue(rollback, KEY_URI, previousValues.get(KEY_URI));
             restorePreferenceValue(rollback, KEY_VERSION_CODE, previousValues.get(KEY_VERSION_CODE));
             restorePreferenceValue(rollback, KEY_VERSION_NAME, previousValues.get(KEY_VERSION_NAME));
             restorePreferenceValue(rollback, KEY_DIGEST, previousValues.get(KEY_DIGEST));
+            restorePreferenceValue(rollback, KEY_RELEASE_NOTES, previousValues.get(KEY_RELEASE_NOTES));
             rollback.commit();
             return false;
         } catch (java.io.IOException | IllegalArgumentException error) {
