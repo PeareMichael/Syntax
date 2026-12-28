@@ -55,6 +55,9 @@ def main():
     check("EXPECTED_CERT_SHA256" in workflow and "apksigner verify" in workflow
           and "zipalign -c -v 4" in workflow and "aapt dump badging" in workflow,
           "APK identity, signer and alignment are verified")
+    check("grep -Ec" in workflow and "Signer #[0-9]+ certificate SHA-256 digest:" in workflow
+          and "eq 1" in workflow and "apk-signature.txt" in workflow,
+          "APK must contain exactly one verified signing certificate")
     check("browser_update_public_key" in workflow and "openssl dgst -sha256 -verify" in workflow,
           "manifest signature is verified against the app-pinned key")
     latest_check = workflow.split('LATEST_SIGNATURE="$(jq -er', 1)[1].split('test "$VERSION_CODE" -gt "$LATEST_CODE"', 1)[0]
