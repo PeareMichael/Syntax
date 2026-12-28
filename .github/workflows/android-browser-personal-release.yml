@@ -14,7 +14,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release-bundle:
-    if: ${{ inputs.authorize_signed_build }}
+    # Signing credentials are available only to the reviewed default-branch workflow definition.
+    if: ${{ inputs.authorize_signed_build && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
