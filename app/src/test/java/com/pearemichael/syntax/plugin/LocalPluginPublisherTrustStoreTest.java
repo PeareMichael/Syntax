@@ -87,6 +87,27 @@ public final class LocalPluginPublisherTrustStoreTest {
         }
     }
 
+    @Test public void nonRegularTemporaryPathFailsClosedWithoutWritingTrust() throws Exception {
+        File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
+        try {
+            File temporary = new File(directory, "syntax_publisher_trust.json.tmp");
+            assertTrue(temporary.mkdir());
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+            KeyPair pair = generator.generateKeyPair();
+            try {
+                new LocalPluginPublisherTrustStore(directory).recordExplicitEnrollment(
+                        PUBLISHER, KEY_ID, pair.getPublic().getEncoded(), true);
+                fail("A directory at the temporary-file path must be rejected");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("temporary file type"));
+            }
+            assertTrue("Unexpected directory must be preserved for inspection", temporary.isDirectory());
+            assertFalse(new File(directory, "syntax_publisher_trust.json").exists());
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
     @Test public void orphanedRegularTemporaryFileIsRecoveredBeforeNextTrustWrite() throws Exception {
         File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
         try {
