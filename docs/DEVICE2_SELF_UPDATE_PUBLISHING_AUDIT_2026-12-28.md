@@ -179,3 +179,13 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - Exact-head push CI: [52204999124](https://github.com/PeareMichael/Syntax/actions/runs/52204999124), SUCCESS on `0e98c8ca71947ccc2aa6ef2212bba4d6e818a3fc`; 58 checks passed, 22 embedded Bash scripts syntax-checked, ShellCheck and actionlint passed, all workflow YAML parsed and both validators compiled.
 - Exact-head PR CI: [52205001447](https://github.com/PeareMichael/Syntax/actions/runs/52205001447), SUCCESS on the same commit with the same 58 checks and shell-analysis results.
 - These are static/secret-free checks. No U1 signing run, U2 publication dispatch, release mutation, merge or deployment was performed.
+
+
+## 18. Source-version dependency resolved on both working branches
+
+- Device 1 source branch `device-1/personal-pms-browser-updater-followup-2026-12-27` now declares `versionName '0.2.6'` and `versionCode 8`, committed as `ce8c2542ec374c006391c2ca1d59faecdfbd760c`.
+- Device 2 implementation branch carries the same source-version values, committed as `9d40b79b8c2cc14bbd415c1a245fb3eb4b155c1a`.
+- Both changes were read back from GitHub; both files have the same blob SHA `2850fb6020029ac45fcdc797f5d31e3a523b3cbe`.
+- This candidate is strictly newer than the verified published v0.2.5 / versionCode 7 baseline. It makes the source eligible for U1's monotonic-version check once the reviewed workflow and source are available on the required default branch.
+- No APK was assembled or signed, no release tag or asset was created or changed, and no merge or deployment was performed.
+- Remaining integration condition: Device 2 branch still diverges from the current Device 1 branch (38 commits behind at this checkpoint). Do not treat the version bump as branch synchronization or main-branch readiness; reconcile the source histories before any signed workflow run.
