@@ -21,6 +21,10 @@ def main() -> None:
     check(TESTS.count("@Test") >= 4, "browser smoke-test source contains at least four executable tests")
     check("adb logcat -d -v threadtime" in DEBUG and "syntax-emulator.log" in DEBUG,
           "debug CI preserves unfiltered logcat and emulator diagnostics")
+    check('service check settings' in DEBUG and 'cmd package path android' in DEBUG and 'services_ready' in DEBUG,
+          "debug CI waits for Settings and Package Manager after the boot-completed property")
+    check('Android boot property completed but Settings/Package Manager services did not become ready.' in DEBUG,
+          "debug CI fails closed with diagnostics when Android system services never become ready")
     print("All secret-free Android CI structure checks passed.")
 if __name__ == "__main__":
     main()
