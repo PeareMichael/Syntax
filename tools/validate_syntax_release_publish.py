@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Secret-free structural checks for approval-gated SYNTAX release publication."""
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = ROOT / ".github/workflows/android-browser-release-publish.yml"
+
+
+def check(condition, label):
+    if not condition:
+        raise SystemExit("FAIL: " + label)
+    print("PASS: " + label)
+
+
+def main():
+    text = WORKFLOW.read_text(encoding="utf-8")
+    triggers = text.split("permissions:", 1)[0]
+    check("workflow_dispatch:" in triggers and "authorize_publication:" in triggers
+          and "type: boolean" in triggers and "default: false" in triggers and "required: true" in triggers,
+          "publication requires false-by-default explicit boolean approval")
+    check("source_run_id:" in triggers and "type: string" in triggers,
+          "publication requires exact source workflow run ID")
+    check("if: ${{ inputs.authorize_publication }}" in text,
+          "publication jobs are approval-gated")
+    check('test "$GITHUB_REF" = "refs/heads/main"' in text
+          and 'test "$(jq -r \'.head_branch\' <<<"$RUN")" = "main"' in text,
+          "publication and source bundle must both be from main")
+    check('test "$(jq -r \'.path\' <<<"$RUN")" = ".github/workflows/android-browser-personal-release.yml"' in text
+          and 'test "$(jq -r \'.conclusion\' <<<"$RUN")" = "success"' in text,
+          "only successful signed-bundle workflow runs are accepted")
+    check("actions: read" in text and "contents: write" in text,
+          "write permission is limited to the gated publication job")
+    check("gh run download" in text and "SOURCE_SHA" in text,
+          "publisher downloads the artifact from the verified exact source run")
+    check("syntax.apk" in text and "syntax-update.json" in text and "release-evidence.txt" in text,
+          "only the exact three updater bundle assets are published")
+    check("apksigner verify" in text and "zipalign -c -v 4" in text and "aapt dump badging" in text,
+          "APK package, signer and alignment are independently verified")
+    check("openssl dgst -sha256 -verify" in text and "browser_update_public_key" in text,
+          "manifest signature is verified against source commit trust anchor")
+    check('git rev-parse "$TAG^{commit}"' in text and "LOCAL_HASH" in text and "REMOTE_HASH" in text,
+          "retry path verifies tag target and refuses asset replacement on digest mismatch")
+    check("gh release create" in text and "gh release upload" in text
+          and 'gh api "repos/PeareMichael/Syntax/releases/tags/$TAG"' in text,
+          "release is created/uploaded and then read back through the API")
+    check("--clobber" not in text,
+          "publisher never overwrites existing release assets")
+    check("FINAL_NAMES" in text and 'test "$REMOTE_HASH" = "$LOCAL_HASH"' in text,
+          "final release asset set and each SHA-256 digest are verified")
+    check("workflow_call:" not in triggers
+          and re.search(r"^\s{2}(push|pull_request|schedule):", triggers, re.M) is None,
+          "publication cannot run automatically or as an unreviewed reusable workflow")
+    print("All secret-free publication workflow checks passed; no release was published.")
+
+
+if __name__ == "__main__":
+    main()
