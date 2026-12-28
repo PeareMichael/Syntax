@@ -362,7 +362,40 @@ public final class PluginManagementActivity extends Activity {
                 else if ("Stop runtime".equals(action)) stopPluginRuntime(record);
                 else if ("Run once (explicit approval)".equals(action)) confirmRunOnce(record);
                 else if ("Remove record".equals(action)) confirmRemoveRecord(record);
-            }).setNegativeButton("Close", null).show();
+            }).setNegativeButton("Close", null).create();
+        detailsDialog.show();
+        if (record.state == PluginRecord.State.INSTALLED_DISABLED
+                || record.state == PluginRecord.State.ENABLED) {
+            new Thread(() -> {
+                String verificationSummary;
+                try {
+                    com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier.ManagementStatus verified =
+                        new com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier(
+                            new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                            new LocalPluginRepository(this),
+                            new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
+                            com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                            "1.0.0").inspectInstalledPackageForManagement(record);
+                    boolean exactConsent = verified.publisherTrusted && verified.publisherId != null
+                        && new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir())
+                            .hasConsent(record.id, verified.publisherId, record.version, verified.sha256);
+                    verificationSummary = "\\n\\nPackage bytes: "
+                        + (verified.packageBytesVerified ? "Digest verified" : "Not verified")
+                        + "\\nPublisher signature/current trust: "
+                        + (verified.publisherTrusted ? "Verified (" + verified.publisherId + ")"
+                            : "Not verified (" + verified.reason + ")")
+                        + "\\nOriginal exact install consent: "
+                        + (exactConsent ? "Recorded" : "Missing or revoked");
+                } catch (IOException | RuntimeException failure) {
+                    verificationSummary = "\\n\\nPackage integrity/publisher trust: Could not be verified. "
+                        + "Run remains subject to the host's independent verification gate.";
+                }
+                final String summary = verificationSummary;
+                runOnUiThreadIfAlive(() -> {
+                    if (detailsDialog.isShowing()) detailsDialog.setMessage(message + summary);
+                });
+            }, "syntax-pms-package-trust-summary").start();
+        }
     }
 
     private boolean hasCompletedRollback(PluginRecord record) {
