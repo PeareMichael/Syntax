@@ -702,7 +702,7 @@ Completion requires:
 - The existing main-branch legacy workflow is not a substitute for the new U1 pipeline and must not be dispatched.
 - If a GitHub Actions workflow requires manual dispatch, provide the exact workflow URL, exact branch and all inputs with copy/paste-ready values and steps. Prefer verified automatic CI when available; never claim a run occurred unless its exact commit and result are read back.
 
-**Immediate next action:** continue the remaining source-only review and prepare the read-only physical-device inventory against the current 0.2.6 / versionCode 8 source candidate. Do not infer installed-device facts. Keep signed-build and publication steps separately approval-gated.
+**Immediate next action:** continue source-only review, then perform the read-only physical-device inventory on the designated Samsung Galaxy A14 (Android 15 previously identified; reverify live model/build, exact API and WebView). Do not infer installed-device facts. Keep signed-build and publication steps separately approval-gated.
 
 
 ### 18.6 Consolidation execution checkpoint — selectively ported and verified
@@ -766,3 +766,10 @@ Completion requires:
 - Re-read the U1 and U2 workflows, both structural validators, app version metadata, updater manifest parser/checker/installer, and current release operator instructions. The existing approval guards remain intact: U1 is manual-dispatch only, false-by-default, main-only, read-only at token level, with signing secrets scoped to the specific steps that require them; U2 remains separately authorized, main-only and write-enabled only in its publish job.
 - The current exact-head release-pipeline and plugin-contract validations passed at `239d7ff59e275af970c3f890d199326e19587f4d`; Android/JVM tests were queued at that head when this record was drafted. Re-run/verify the Android/JVM workflow against the final documentation head before recording a complete latest-head CI set.
 - No signing secrets were read, no APK was assembled/signed, no release/tag/asset was created or changed, and `main` remains untouched.
+
+
+### 18.11 Designated physical acceptance target reconfirmed — 28 December 2026
+
+- Current SYNTAX project context identifies Device 1 as the user's Samsung Galaxy A14, previously identified as running Android 15.
+- The current acceptance plan now records this as the designated target, not as fresh live device evidence. Exact API level, current build fingerprint, WebView provider/version, installed SYNTAX package/version, signer fingerprint and AndroidX JavaScriptEngine feature support must still be captured from the device before any pass is recorded.
+- The plan remains read-only for inventory and does not authorize building, signing, installing or running a plugin. Every synthetic plugin execution test still requires its own fresh, direct Run once approval.
