@@ -72,7 +72,7 @@ public final class PluginPackagePreflightService {
                 PluginPublisherSignatureVerifier.Result signature =
                         PluginPublisherSignatureVerifier.verifyWithTrustStore(publisherBytes,
                                 signatureBytes, manifest.publisherId, trustStore);
-                if (!signature.valid) return new Result(false, signature.reason);
+                if (!signature.valid) return new Result(false, signature.reason, manifest.publisherId);
                 signatureTrusted = true;
             }
             PluginStrictZipArchiveInspector.Result zip =
