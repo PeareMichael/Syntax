@@ -128,7 +128,7 @@ public final class PluginManagementActivity extends Activity {
                         com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
                         "1.0.0", staging,
                         new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir()));
-                if (installedRecovery > 0 || updateRecovery > 0 || rollback.rollbackTransactionsCompleted > 0 || rollback.stagedPackagesRemoved > 0
+                if (installedRecovery > 0 || updateRecovery > 0 || rollback.rollbackTransactionsCompleted > 0 || rollback.stagedPackagesRemoved > 0 || rollback.recoveryFailures > 0
                         || review.preflightTransitionsRecovered > 0 || review.consentTransitionsRecovered > 0
                         || review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0
                         || review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
@@ -141,7 +141,8 @@ public final class PluginManagementActivity extends Activity {
                         + review.awaitingHostDecision + " await a separate host decision; "
                         + review.consentRevalidationFailures + " review(s) need consent revalidation, "
                         + review.recoveryFailures + " need local evidence/store recovery; "
-                        + rollback.stagedPackagesRemoved + " rollback package(s) removed. "
+                        + rollback.stagedPackagesRemoved + " rollback package(s) removed; "
+                        + rollback.recoveryFailures + " rollback cleanup failure(s) retained for retry. "
                         + "Failed active reviews were preserved. No package was admitted or installed.");
                     if (review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0
                             || review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
