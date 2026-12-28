@@ -1,26 +1,26 @@
 # SYNTAX — Android Release Signing and Key Custody
 
-**Status:** Foundation design; not an authorization to create or use a key  
+**Status:** Permanent signing-identity continuity policy; no key creation or rotation is authorised  
 **Scope:** Personal-use Android browser APK signing for SYNTAX  
 **Repository:** `PeareMichael/Syntax`  
 **Branch:** `main`
 
 ## 1. Purpose and security boundary
 
-SYNTAX needs one stable Android release-signing identity so compatible future APK updates can be installed over the existing app. The private key is a high-value recovery asset: anyone who obtains it and its password may be able to sign software that Android accepts as an update, while losing it may prevent normal updates under the same application ID.
+SYNTAX already has one established Android signing identity. The owner confirmed on 28 December 2026 that only one Android signing key has ever been used for SYNTAX. That exact original key, alias, keystore and certificate are the sole permanent identity for the installed app and every future update. The private key is a high-value recovery asset: anyone who obtains it and its password may be able to sign software that Android accepts as an update, while losing it may prevent normal updates under the same application ID.
 
-This document defines the intended custody and recovery process only. It does not create a key, authorize a signing operation, or authorize use of a key belonging to EXTENZA or any other project. SYNTAX must have its own new signing identity.
+This document defines the custody and recovery process only. It does not create a key or authorize a signing operation. SYNTAX must continue using its own already-established original signing identity; never substitute a key belonging to EXTENZA or any other project, and never create a new key to replace the original.
 
 ## 2. Identity continuity
 
-- Choose and freeze the SYNTAX application ID before the first release-signed APK.
-- Generate a dedicated Android upload/release keystore for SYNTAX only, using a modern supported key algorithm and parameters compatible with the minimum Android version and current Android tooling.
-- Record the certificate's SHA-256 fingerprint and public certificate metadata in a non-secret project record.
-- Use the same private signing identity for every future SYNTAX APK update.
-- Do not rotate or replace the key casually. A changed signing identity can prevent Android from accepting an APK as an update to the installed app.
-- Before any first production installation, test update compatibility with the exact application ID and signing certificate.
+- Preserve and reuse the exact original SYNTAX keystore, alias, private key and certificate for every future APK update.
+- Never generate, rotate, replace, re-alias, or substitute another signing key for routine builds or updates.
+- Verify the original keystore contains the expected private-key entry and its certificate SHA-256 matches the pinned permanent fingerprint before every signing operation.
+- Independently verify the resulting APK signer fingerprint after signing.
+- Fail closed if the original key is missing, unreadable, invalid, or mismatched. Never create a replacement automatically.
+- The existing application ID remains `com.pearemichael.syntax`.
 
-The exact algorithm, validity period, alias, passwords and file format are to be selected and documented at the controlled key-creation step. Do not place secret values in this repository.
+The existing key's format, alias and protected credentials must be reused exactly as already configured. Historical CI secret names containing `DEV` are labels only; they do not authorise or imply a separate development signing identity.
 
 ## 3. Key custody
 
@@ -50,7 +50,7 @@ A backup is not considered verified merely because a file exists. Verification m
 
 ## 5. Signing workflow
 
-Every signing operation requires the user's explicit approval for that specific operation.
+The owner has approved the Milestone 1 design in which future ordinary SYNTAX releases are signed automatically by protected CI using the exact original permanent SYNTAX signing identity. This replaces per-release manual key selection/signing. It does not authorise key creation, key rotation, identity changes, release publication, deployment or installation; those remain separate approval gates.
 
 Before signing:
 - Confirm the exact source commit, branch and build variant.
@@ -89,21 +89,18 @@ Use ignored local configuration or a secure secret-injection mechanism if a late
 
 ## 9. Confirmed SYNTAX application ID
 
-The owner confirmed on 24 December 2026 that the permanent SYNTAX Android application ID is `com.pearemichael.syntax`. Retain this exact ID for the first release and compatible future updates. This decision does not authorize key creation, APK signing, building, publication or installation. Version code/name and Android API support policy must still be finalised before the first release build.
+The owner confirmed on 24 December 2026 that the permanent SYNTAX Android application ID is `com.pearemichael.syntax`. The published v0.2.5 baseline uses this ID with versionCode 7. The current integration candidate is v0.2.6 with versionCode 8; it remains an unapproved candidate until the normal review and explicit release approvals are complete. The app project currently declares minSdk 26, targetSdk 35 and compileSdk 36. This documentation records those existing project settings; it does not authorize signing, publication or installation.
 
 ## 8. Approval gates and acceptance checklist
 
-- [ ] Application ID selected and frozen before first release.
-- [ ] Dedicated SYNTAX signing identity parameters agreed.
-- [ ] User explicitly approves key creation.
-- [ ] Key created in a user-controlled secure environment.
-- [ ] Public certificate fingerprint recorded (never the private key).
-- [ ] Primary keystore stored encrypted.
-- [ ] Two separate encrypted backups created.
-- [ ] Backup hashes match the primary keystore.
+- [x] Application ID `com.pearemichael.syntax` is established.
+- [x] Owner confirms the original Android signing key is the only key ever used for SYNTAX.
+- [ ] Exact original keystore, alias and certificate are independently verified against the installed baseline.
+- [ ] Existing protected CI credentials are proven to contain that exact original key; do not expose or copy secret values.
+- [ ] Two separate encrypted backups of the original keystore are verified by hash and certificate fingerprint.
 - [ ] Recovery route and password access verified.
-- [ ] No key or password appears in GitHub, logs or build artifacts.
-- [ ] User explicitly approves each APK signing operation.
-- [ ] Signed APK signature and fingerprint verified after each approved operation.
+- [x] Permanent expected certificate fingerprint is pinned in CI and checked against the current official release APK.
+- [x] Future automatic signing is configured to fail closed on missing or mismatched original key.
+- [ ] A signed candidate APK is independently verified against the original certificate after explicit signing approval.
 
-**Current state:** This document governs the production/personal-use release-signing identity, which remains design-only. No production release key has been generated, copied, backed up, restored or used, and no release APK has been signed. A separate development-only Android keystore is documented in `docs/keys/SYNTAX_DEV_ANDROID_CERTIFICATE.md`; its GitHub secret presence and format were validated by workflow run [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730). That validation did not perform an APK signing operation and does not authorise release-key creation or signing.
+**Current state:** SYNTAX has a published baseline APK and a pinned expected Android signer fingerprint. The owner confirms this is the only signing identity ever used for SYNTAX. Milestone 1 is configured to reuse that identity and fail closed on any mismatch. CI currently validates the published baseline certificate; it has not yet independently proved that the protected keystore bytes/alias correspond to that baseline, because secret values are intentionally not inspected. The historical secret variable names containing `DEV` are retained for compatibility and must never be treated as evidence of a second, development-only signing key. No signing, release publication, merge or device installation is authorised by this policy.

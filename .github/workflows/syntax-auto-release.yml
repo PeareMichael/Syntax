@@ -1,6 +1,5 @@
 name: SYNTAX automatic signed APK release
 on:
-  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -10,18 +9,23 @@ on:
       - 'gradle.properties'
       - 'gradle/**'
       - 'gradlew'
+      - '.github/workflows/syntax-auto-release.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: syntax-auto-release-main
   cancel-in-progress: false
 
 jobs:
-  test-and-release:
+  validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 80
+    permissions:
+      contents: read
+    outputs:
+      source_sha: ${{ github.sha }}
     steps:
       - name: Checkout exact pushed source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -50,8 +54,82 @@ jobs:
       - name: Verify Gradle Wrapper JAR checksum
         shell: bash
         run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+      - name: Independently verify the current published SYNTAX baseline signer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_CERT_SHA256: "03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC"
+        run: |
+          set -euo pipefail
+          LATEST="$(gh api repos/PeareMichael/Syntax/releases/latest)"
+          TAG="$(jq -er '.tag_name' <<<"$LATEST")"
+          APK_URL="$(jq -er '[.assets[] | select(.name=="syntax.apk") | .browser_download_url] | if length == 1 then .[0] else error("latest release must contain exactly one SYNTAX APK") end' <<<"$LATEST")"
+          EXPECTED_URL="https://github.com/PeareMichael/Syntax/releases/download/$TAG/syntax.apk"
+          test "$APK_URL" = "$EXPECTED_URL"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --max-time 120 "$EXPECTED_URL" -o "$RUNNER_TEMP/syntax-installed-baseline.apk"
+          aapt dump badging "$RUNNER_TEMP/syntax-installed-baseline.apk" | grep -F "package: name='com.pearemichael.syntax'"
+          apksigner verify --verbose --print-certs "$RUNNER_TEMP/syntax-installed-baseline.apk" > "$RUNNER_TEMP/baseline-signature.txt"
+          grep -Fq "Verifies" "$RUNNER_TEMP/baseline-signature.txt"
+          test "$(grep -Ec '^[[:space:]]*Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/baseline-signature.txt")" -eq 1
+          ACTUAL="$(sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/baseline-signature.txt" | head -n 1 | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          test -n "$ACTUAL"
+          test "$ACTUAL" = "$EXPECTED"
+          echo "Current official baseline release $TAG is signed by the pinned SYNTAX Android certificate." >> "$GITHUB_STEP_SUMMARY"
       - name: Run JVM unit tests before any signing operation
         run: ./gradlew --no-daemon clean testDebugUnitTest
+      - name: Compile Android instrumentation test sources without emulator execution
+        run: ./gradlew --no-daemon --stacktrace compileDebugAndroidTestJavaWithJavac
+  release:
+    needs: validate
+    # Defence in depth: only a direct push to this repository's protected main branch may enter the production publisher.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'PeareMichael/Syntax'
+    # Publishing is owner-gated by the required-reviewer protected Environment.
+    environment:
+      name: syntax-production-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - name: Require owner-confirmed production environment protection
+        shell: bash
+        env:
+          SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED: ${{ vars.SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED }}
+        run: |
+          set -euo pipefail
+          if [[ "${SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED:-}" != "true" ]]; then
+            echo "::error::Production release blocked: owner must configure required-reviewer protection and set SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED=true in the syntax-production-release Environment." >&2
+            exit 1
+          fi
+          echo "Owner-confirmed protected production Environment gate is enabled." >> "$GITHUB_STEP_SUMMARY"
+      - name: Checkout exact source commit that passed validation
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.validate.outputs.source_sha }}
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4.5.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+        with:
+          cache-read-only: false
+      - name: Install pinned Android SDK build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          set -o pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+          echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+      - name: Verify official Gradle Wrapper JAR checksum
+        shell: bash
+        run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
       - name: Determine whether this commit is a new versioned release
         id: release
         shell: bash
@@ -266,6 +344,7 @@ jobs:
         shell: bash
         run: |
           rm -f "$RUNNER_TEMP/syntax-dev-android.p12" "$RUNNER_TEMP/update-private.pem" \
+            "$RUNNER_TEMP/syntax-installed-baseline.apk" "$RUNNER_TEMP/baseline-signature.txt" \
             "$RUNNER_TEMP/update-public.der" "$RUNNER_TEMP/update-public.pem" \
             "$RUNNER_TEMP/update-signature.bin" "$RUNNER_TEMP/update-payload.txt" \
             "$RUNNER_TEMP/latest-update.json" "$RUNNER_TEMP/latest-public.der" \

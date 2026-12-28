@@ -63,12 +63,12 @@ If installation is cancelled or fails, retain the currently installed app and re
 
 ## 4. Browser identity and signing constraints
 
-- Freeze the application ID before the first release installation.
+- The installed application ID is permanently `com.pearemichael.syntax`; do not change it for updates.
 - Every normal update must satisfy Android's package and signer compatibility rules.
-- Use the dedicated SYNTAX release-signing identity documented in `SIGNING_AND_KEY_CUSTODY.md`.
+- Reuse the exact original permanent SYNTAX signing identity documented in `SIGNING_AND_KEY_CUSTODY.md`; do not create or substitute a separate development or production key.
 - Never use the EXTENZA key or a plugin publisher key to sign the browser APK.
 - Any signing-key rotation/recovery strategy must be separately assessed against the supported Android versions and existing installations.
-- No signing operation is authorized by this specification.
+- This specification does not authorise a one-off/manual signing or publication. The approved automatic publisher may sign only after its source is integrated to `main` through the separately approved process and every validation gate passes.
 
 ## 5. Plugin discovery and update flow
 
@@ -195,7 +195,7 @@ Tests must run against the exact commit being assessed. Unit tests and simulated
 ## 11. Implementation gates
 
 - [ ] Signing/key custody design reviewed.
-- [ ] Application ID and certificate-continuity policy decided before first release.
+- [x] Installed application ID and permanent certificate-continuity policy are fixed; preserve both for every update.
 - [ ] Release metadata and manifest schemas specified.
 - [ ] Shared acquisition/staging service specified.
 - [ ] Browser APK verification and Android installer handoff specified.
@@ -205,7 +205,7 @@ Tests must run against the exact commit being assessed. Unit tests and simulated
 - [ ] Android platform limitations documented.
 - [ ] Architecture reviewed before implementation begins.
 
-**Current state:** Specification only. No updater, downloader, installer, plugin runtime or rollback mechanism is implemented by this document. No APK has been downloaded, installed or signed.
+**Current state:** This section records the original design requirements. The Android updater, downloader, verification and installer hand-off implementation is tracked in Milestone 1 below; the plugin runtime and plugin rollback remain separate work. This specification does not authorise a one-off signed build or release.
 ## 12. Automated APK release pipeline
 
 The coordinated implementation is `.github/workflows/syntax-auto-release.yml`.
@@ -217,9 +217,99 @@ The coordinated implementation is `.github/workflows/syntax-auto-release.yml`.
 - For a new version, CI verifies the existing Android keystore certificate fingerprint and confirms the updater private key matches the public key pinned in the app. It does not create, rotate or replace either key.
 - CI assembles the signed APK, verifies package/version/alignment/signing certificate and checksum, creates and verifies the signed update manifest, then publishes the APK, manifest and evidence together in one GitHub Release.
 - The release tag must point to the exact source commit. CI downloads the published assets again and compares their SHA-256 values with the build outputs.
-- The old separately dispatched build and publisher workflows are retired by this implementation. Publication is part of the same run as the build.
+- The normal update cycle uses this single automatic publisher. The superseded separately dispatched bundle and publication workflows have been removed from this integration branch; no manual release fallback is part of the supported release architecture.
 - Android still controls installation. The app can discover and stage the update, but Android may require the user to confirm installation.
 
-**Activation prerequisites:** this workflow must be merged to `main` alongside the Android application/build source. The existing GitHub Actions secrets must be present and valid: `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD`, `SYNTAX_DEV_ANDROID_KEY_ALIAS`, `SYNTAX_DEV_ANDROID_KEY_PASSWORD`, and either `SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64` or the documented legacy `SYNTAX_UPDATE_PRIVATE_KEY`. Missing or mismatched credentials cause a fail-closed run; CI never creates replacement keys.
+**Activation prerequisites:** this workflow must be merged to `main` alongside the Android application/build source. The `syntax-production-release` Environment must have a trusted required reviewer, Prevent self-review enabled, administrator bypass disabled, deployment branches restricted to `main`, and environment variable `SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED=true`; the publisher fails closed before checkout/signing if the variable is absent. The existing GitHub Actions secrets must be present and valid: `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD`, `SYNTAX_DEV_ANDROID_KEY_ALIAS`, `SYNTAX_DEV_ANDROID_KEY_PASSWORD`, and either `SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64` or the documented legacy `SYNTAX_UPDATE_PRIVATE_KEY`. Missing or mismatched credentials cause a fail-closed run; CI never creates replacement keys.
 
 **Evidence status:** workflow implementation is committed on the automation branch, but it has not yet run on `main`. The default branch currently does not contain the Android Gradle application source tree, so a successful APK build/publication cannot be claimed until the source integration lands and the first automatic run completes.
+
+
+---
+
+## 10. Canonical automated release and in-app update baseline (28 December 2026)
+
+The normal release path is automatic. After an approved app change, increment both `versionCode` and `versionName` in `app/build.gradle`, then merge to `main`. The push to `main` starts `.github/workflows/syntax-auto-release.yml`. It runs JVM tests before signing, validates the existing Android signing certificate, builds the release APK, verifies package/version/alignment/signature/checksum, signs the update manifest with the private key matching the public key pinned in the app, publishes the APK + signed manifest + evidence together, then downloads the published assets and verifies their checksums. A source change without a higher version code runs tests but does not publish a duplicate release.
+
+Do not manually dispatch the automatic release workflow for ordinary releases. The separate manual bundle/publication workflows have been retired and removed from this integration branch; there is no manual release fallback.
+
+### Production publisher approval protection
+
+The automatic publisher release job is restricted in source to a direct push event on refs/heads/main in PeareMichael/Syntax; pull-request, feature-branch, fork and manually dispatched runs cannot enter that job. The job also declares the GitHub Environment syntax-production-release. **Repository-owner configuration is mandatory and is enforced twice:** (1) in GitHub repository Settings → Environments → syntax-production-release, add at least one trusted required reviewer, enable Prevent self-review, disable administrator bypass, and restrict deployment branches to main; (2) add environment-level variable `SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED` with exact value `true`. The publisher's first step checks this variable and fails closed before checkout or any signing-secret use if it is absent or not exactly true. This variable is an owner attestation, not a substitute for the actual required-reviewer rule. Also protect `main` with required pull-request review and required status checks. Do not treat the YAML environment declaration or variable alone as proof that reviewer protection is configured. Verify Environment protection rules in GitHub settings before enabling production automation; if any setting is absent, treat release approval protection as blocked.
+
+**Owner setup checklist:** Settings → Environments → `syntax-production-release` → configure required reviewers, Prevent self-review, administrator-bypass disabled, deployment branch policy limited to `main`, then add environment variable `SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED=true`. Separately enable branch protection/rulesets for `main` requiring reviewed pull requests and relevant validation checks. Do not set the variable until protection rules have been verified.
+
+The installed app schedules an immediate update check at startup and a network-constrained periodic check every 12 hours. The worker validates the signed manifest, downloads the APK, verifies its digest, package identity and signer continuity, and requires a strict version upgrade before saving it as pending. It then notifies the user that a verified update is ready. Opening the notification enters SYNTAX's installer screen, which revalidates the retained APK before handing it to Android's package installer. The existing in-app **Check for updates** control remains available as a fallback.
+
+**Android security boundary:** an ordinary Android app cannot silently replace its own installed APK. Android requires the system package installer and user confirmation unless the device has privileged device-owner/system installation authority. SYNTAX automates release creation, discovery, verification, download and installer hand-off; the final system installation confirmation remains an Android requirement. Do not claim silent installation.
+
+Never rotate or regenerate either signing key. Keep the pinned public key and CI private key paired. Fail closed on missing credentials, failed tests, invalid signatures, signer mismatches, stale versions or failed release read-back verification. Keep the publisher restricted to `main`; feature branches and pull requests may validate and produce debug artifacts only.
+
+
+## 13. Milestone 1 — permanent signing identity and zero-touch release administration
+
+The owner has explicitly selected the **Fully Automatic Update System** as the next active milestone. The following requirements are mandatory acceptance criteria:
+
+- Every future SYNTAX APK update must reuse the exact existing Android signing keystore, alias and certificate identity used by the installed SYNTAX baseline. Never generate, rotate, replace or re-alias a key for an ordinary update.
+- The automatic publisher uses only the existing protected Actions secrets: `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD`, `SYNTAX_DEV_ANDROID_KEY_ALIAS` and `SYNTAX_DEV_ANDROID_KEY_PASSWORD`. Secret values and private key material must never be logged, committed, exposed in chat or included in artifacts.
+- Before signing, CI verifies that the configured alias is a PrivateKeyEntry and its certificate SHA-256 equals the independently recorded SYNTAX Android signer fingerprint. After building, CI independently verifies the APK signer fingerprint. Missing, unreadable, invalid or mismatched key material blocks publication; CI must never generate a replacement key.
+- The Android APK signer and update-manifest publisher key are separate identities. Keep the manifest private key paired with the public key pinned in the app; never substitute one key for the other.
+- The normal release workflow is push-to-`main` only after the source change has passed the approved integration process. Routine manual workflow dispatch, manual GitHub Release creation, manual APK signing and per-release key handling are not part of the normal update cycle. Pull requests and feature branches must not receive signing secrets or publish releases.
+- The single normal publisher (`.github/workflows/syntax-auto-release.yml`) runs JVM unit tests and compiles Android instrumentation test sources before any Android signing credentials are exposed; emulator/device execution is intentionally deferred. The owner performs browser and updater acceptance on the physical phone after an approved compatible update is available. Only a strictly newer version may publish. The workflow validates the latest signed manifest and APK, package/version metadata, APK signer, digest, tag target and all published assets on read-back. Any failed automated gate blocks publication.
+- The installed app schedules an immediate network-constrained update check whenever the browser activity resumes, plus a 12-hour network-constrained periodic check. It validates signed metadata and the downloaded APK, rejects stale/downgrade/wrong-signer candidates, and hands the verified APK to Android's package installer. Android may require user confirmation; silent installation is not promised.
+- Update discovery requests bypass HTTP caches and send explicit no-cache/no-store request headers so stale release metadata cannot hide a newly published update.
+
+**Bootstrap requirement:** the currently installed v0.2.5 / versionCode 7 baseline contains the manual update dashboard but does not schedule the new background worker. The first upgrade to the updater-enabled v0.2.6 / versionCode 8 build therefore requires the owner to initiate the existing Check for updates → Download and verify update → Android installer flow once. After v0.2.6 is installed, its activity-resume and periodic WorkManager checks provide automatic discovery for later releases. Do not claim that v0.2.5 can autonomously discover the first updater-enabled build.
+
+**Installed-baseline identity gate:** the candidate workflow pins certificate fingerprint `03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC`. Its read-only validation job now downloads the current official SYNTAX release APK and independently verifies its package and signer fingerprint before any signing job can start. This confirms the published baseline artifact, not the bytes installed on the owner's phone; the app also compares every downloaded candidate's signer against the actual installed package at runtime and fails closed on mismatch. Real-device update/install evidence remains an acceptance requirement.
+
+**Approval boundary:** safe source inspection, reversible implementation, documentation and tests may proceed autonomously. This milestone does not authorize merging, signing/publishing the current candidate, creating a release/tag/assets, deployment or installation on the owner's phone. Those remain separately approval-gated.
+
+
+### Device acceptance boundary (28 December 2026)
+
+Automated CI must not provision or run Android emulators for browser-engine or updater acceptance. It continues to run JVM regression tests and compile Android instrumentation test sources so source-level regressions are caught. Final browser, download, signer-continuity, Android installer hand-off and post-install version checks are deferred to the owner's physical phone after a separately approved compatible update is available. No emulator result is required or may be represented as phone acceptance evidence. Until that phone test is completed, device acceptance remains pending.
+
+
+## 14. Physical-phone acceptance runbook (owner execution required)
+
+This runbook is the final device acceptance record for Milestone 1. It must be executed on the owner's normal Galaxy A14 installation, not an emulator and not a CI debug artifact. Do not start it until a separately approved, compatible official update is available and its release tag, manifest signature, APK digest, package ID, version and permanent signer continuity have passed automated checks.
+
+### Before installing
+
+- [ ] Confirm the installed SYNTAX app is the expected baseline and record its displayed version name and version code.
+- [ ] Confirm the candidate came from the official SYNTAX in-app update flow / official GitHub release, not a CI artifact or third-party mirror.
+- [ ] Open Installer & Updates → Security and confirm publisher trust and APK integrity are reported as verified.
+- [ ] Confirm the candidate version code is strictly higher than the installed version.
+- [ ] Confirm Android's "install unknown apps" permission for SYNTAX is enabled only if Android asks for it; keep the system confirmation visible and user-controlled.
+
+### Browser acceptance after the compatible update
+
+- [ ] Launch SYNTAX and confirm the browser opens without a crash or blank screen.
+- [ ] Load a normal HTTPS website and confirm page rendering and navigation.
+- [ ] Exercise address/search, reload, new tab, tab switching and back/forward navigation.
+- [ ] Confirm downloads use the browser download UI and a normal file can be opened/saved through Android's supported flow.
+- [ ] Background and resume the app; confirm the current page and tab session remain usable.
+- [ ] Confirm browser controls remain responsive and the black/green interface renders correctly.
+
+### Updater acceptance
+
+- [ ] Open Installer & Updates and run Check for updates. Confirm the app reports the installed version as current when no higher stable release exists.
+- [ ] When a newer approved stable release exists, confirm the displayed version and release notes match that release.
+- [ ] Start Download and verify update. Confirm progress/completion and that the dashboard reports the package as verified and retained.
+- [ ] Open Security and confirm publisher signature, APK digest, package identity and installed-signer continuity are described as verified.
+- [ ] Select Install verified update. Confirm Android's own installer appears and displays SYNTAX; review and explicitly approve or cancel in Android.
+- [ ] If approved, allow Android to finish and reopen SYNTAX. Confirm the installed version name and version code equal the approved candidate (or are newer).
+- [ ] Reopen Installer & Updates and confirm the pending update is cleared after successful installed-version verification.
+- [ ] If cancelled, confirm the current app remains installed and the verified candidate remains available for retry.
+- [ ] Confirm the next app resume and later periodic network-connected check do not repeatedly offer the already-installed version.
+
+### Stop conditions
+
+Stop and do not approve installation if Android reports an app conflict, package parse/signature problem, unexpected app identity, downgrade, unexpected version, or any mismatch between the release and dashboard. Do not uninstall the existing app to work around a signer or package failure. Preserve the currently installed app and report the exact displayed error.
+
+### Evidence to record
+
+Record the phone model and Android version, installed version before and after, official release tag, whether browser checks passed, whether the update download and verification passed, whether Android installer hand-off occurred, whether installation was approved or cancelled, and the final installed version. Do not capture or share signing credentials, private keys, tokens or other secrets. A cancelled installation is a valid hand-off test but does not complete installed-version acceptance.
+
+**Acceptance state:** pending owner execution on the physical phone. CI source compilation, JVM tests, static checks and debug APK creation are supporting evidence only; none of them marks these device checks complete.

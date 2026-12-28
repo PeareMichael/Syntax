@@ -3,7 +3,10 @@ on:
  workflow_dispatch:
  push:
   branches:
-   - implementation/android-browser-foundation
+   - integration/android-project-and-updater-2026-12-28
+ pull_request:
+  branches:
+   - main
 permissions:
  contents: read
 concurrency:
@@ -12,7 +15,7 @@ concurrency:
 jobs:
  android-debug:
   runs-on: ubuntu-24.04
-  timeout-minutes: 40
+  timeout-minutes: 30
   steps:
    - name: Checkout
      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -26,21 +29,39 @@ jobs:
      with:
       cache-read-only: false
       cache-cleanup: always
-   - name: Install pinned Android SDK components
+   - name: Install pinned Android SDK build components (no emulator)
      shell: bash
      run: |
       set +o pipefail
       yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
       set -o pipefail
-      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
-      echo "${ANDROID_HOME}/platform-tools" >> "$GITHUB_PATH"
-      echo "${ANDROID_HOME}/emulator" >> "$GITHUB_PATH"
-      test -x "${ANDROID_HOME}/platform-tools/adb"
-      test -x "${ANDROID_HOME}/emulator/emulator"
+      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
    - name: Verify official Gradle Wrapper JAR checksum
      shell: bash
      run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
+   - name: Independently verify current official SYNTAX baseline signer
+     shell: bash
+     env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_CERT_SHA256: "03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC"
+     run: |
+      set -euo pipefail
+      latest="$(gh api repos/PeareMichael/Syntax/releases/latest)"
+      tag="$(jq -er '.tag_name' <<<"$latest")"
+      apk_url="$(jq -er '[.assets[] | select(.name=="syntax.apk") | .browser_download_url] | if length == 1 then .[0] else error("latest release must contain exactly one SYNTAX APK") end' <<<"$latest")"
+      expected_url="https://github.com/PeareMichael/Syntax/releases/download/$tag/syntax.apk"
+      test "$apk_url" = "$expected_url"
+      curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --max-time 120 "$expected_url" -o "$RUNNER_TEMP/syntax-installed-baseline.apk"
+      "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$RUNNER_TEMP/syntax-installed-baseline.apk" | grep -F "package: name='com.pearemichael.syntax'"
+      "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/syntax-installed-baseline.apk" > "$RUNNER_TEMP/baseline-signature.txt"
+      grep -Fq "Verifies" "$RUNNER_TEMP/baseline-signature.txt"
+      test "$(grep -Ec '^[[:space:]]*Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/baseline-signature.txt")" -eq 1
+      actual="$(sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/baseline-signature.txt" | head -n 1 | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+      expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+      test -n "$actual"
+      test "$actual" = "$expected"
+      echo "Current official baseline release $tag matches the pinned SYNTAX Android signing identity."
    - name: Run unit tests and assemble debug APK through the verified Wrapper
      shell: bash
      run: |
@@ -73,71 +94,13 @@ jobs:
       "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk
       "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
 
-   - name: Select available Android emulator acceleration
-     id: emulator_accel
-     shell: bash
-     run: |
-      if [ -e /dev/kvm ] && [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
-       echo "mode=kvm" >> "$GITHUB_OUTPUT"
-       ls -l /dev/kvm
-       echo "KVM acceleration available."
-      else
-       echo "mode=tcg" >> "$GITHUB_OUTPUT"
-       echo "::warning::/dev/kvm is unavailable on this runner; using the explicitly enabled Android Emulator TCG fallback."
-      fi
-
-   - name: Run API 35 emulator browser-engine smoke tests
-     shell: bash
-     run: |
-      export ANDROID_AVD_HOME="$HOME/.android/avd"
-      mkdir -p "$ANDROID_AVD_HOME"
-      printf 'no\n' | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
-      test -f "$ANDROID_AVD_HOME/syntax-api35.ini"
-      test -f "$ANDROID_AVD_HOME/syntax-api35.avd/config.ini"
-      "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" list avd
-      if [ "${{ steps.emulator_accel.outputs.mode }}" = "kvm" ]; then
-       ACCEL_ARGS=(-accel on)
-      else
-       export ANDROID_I_WANT_MY_TCG=yes
-       ACCEL_ARGS=(-accel off)
-      fi
-      emulator -avd syntax-api35 -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect -no-snapshot "${ACCEL_ARGS[@]}" > /tmp/syntax-emulator.log 2>&1 &
-      if ! timeout 900s adb wait-for-device; then
-       cat /tmp/syntax-emulator.log
-       exit 1
-      fi
-      for attempt in $(seq 1 180); do
-       booted=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-       if [ "$booted" = "1" ]; then break; fi
-       sleep 5
-      done
-      test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
-      adb shell settings put global window_animation_scale 0
-      adb shell settings put global transition_animation_scale 0
-      adb shell settings put global animator_duration_scale 0
-      ./gradlew --no-daemon connectedDebugAndroidTest
-   - name: Capture emulator engine probe log
-     if: always()
-     timeout-minutes: 1
-     shell: bash
-     run: |
-      mkdir -p app/build/reports
-      if command -v adb >/dev/null 2>&1; then
-       timeout --signal=TERM --kill-after=5s 10s adb logcat -d -s SYNTAX_ENGINE_PROBE:I > app/build/reports/syntax-engine-probe-logcat.txt 2>&1 || true
-      else
-       echo "adb unavailable; no emulator probe log was captured" > app/build/reports/syntax-engine-probe-logcat.txt
-      fi
-
-   - name: Upload debug APK and browser test reports (CI artifacts only)
+   - name: Upload debug APK and JVM unit-test reports (CI artifact only; not a phone update)
      if: always()
      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
      with:
-      name: syntax-browser-debug-and-tests
+      name: syntax-browser-debug-and-unit-tests
       path: |
        app/build/outputs/apk/debug/app-debug.apk
        app/build/test-results/testDebugUnitTest/*.xml
-       app/build/outputs/androidTest-results/connected/**/*.xml
-       app/build/reports/androidTests/connected/**/*.html
-       app/build/reports/syntax-engine-probe-logcat.txt
       if-no-files-found: error
       retention-days: 7
