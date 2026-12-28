@@ -196,8 +196,10 @@ public final class PluginPackageManifestValidator {
             }
             String id = string(root, "id", 253);
             String version = string(root, "version", 64);
-            if (!installed.id.equals(id) || !isSemver(version)
-                    || !isSemver(installed.version)
+            if (!installed.id.equals(id)) {
+                throw new IOException("Update candidate plugin ID does not match the installed plugin");
+            }
+            if (!isSemver(version) || !isSemver(installed.version)
                     || compareSemver(version, installed.version) <= 0) {
                 throw new IOException("Update candidate must be a newer version of the installed plugin");
             }
