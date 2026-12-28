@@ -1449,3 +1449,21 @@ Device 1's self-update and host PMS workstreams remain separate and were not mod
 - Candidate APK identity: package `com.pearemichael.syntax`, versionCode 7, versionName `0.2.5`. Existing Android signing certificate fingerprint remains `03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC`; no key generated or rotated.
 - Signed update manifest points to the planned `v0.2.5/syntax.apk` GitHub release asset. This is a validation artifact only: **no GitHub Release was created or published**, no app was installed, no physical-device updater acceptance was performed, and no PR was merged or deployment made.
 - This closes the **manual signed validation workflow gate** only. The overall self-update milestone remains pending separately authorised publication and physical-device updater discovery/update acceptance. Device 2 remains independent and unchanged.
+
+
+---
+
+## Device 2 continuation — SDK lifecycle resource bounds — 28 December 2026
+
+The current master plan's Track B allocation keeps Device 2 active on the reusable plugin foundation, SDK, Diagnostics, package tooling and plugin-side conformance while Device 1 independently owns host authority. This continuation does not change the repository split, acceptance gates or approval boundaries.
+
+- Device 2 source/test head: `PeareMichael/Syntax-plugin-foundation@994895516b41ad41f515d50e8a98f5ae5cc39bbb`.
+- SDK lifecycle callback retention is now bounded to 64 distinct listeners per client. Duplicate callback registration consumes no additional slot; the 65th distinct callback fails with fixed `RESOURCE_LIMIT`; unsubscribe frees a slot. On normal `lifecycle.stop`, registered callbacks receive the terminal event and are then released.
+- Exact-head CI #337 [52197448421](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/52197448421): **SUCCESS — 165 passed, 0 failed, 0 skipped**.
+- Exact-head CI #338 [52197590509](https://github.com/PeareMichael/Syntax-plugin-foundation/actions/runs/52197590509): **SUCCESS — 166 passed, 0 failed, 0 skipped**; complete Goal 1 contract/schema/privacy/Ajv/hostile ZIP/Commons Compress/deferred package, SDK, template and reproducible package checks passed.
+- Device 2 provenance, audit, progress, compatibility, readiness and handoff records were updated and read back at documentation commit `cf9437b684a9d94c37b2d6bbd01e3e731b798082`; PR #4 remains OPEN / DRAFT / UNMERGED.
+- Fresh Device 1 re-audit: PR #27 is OPEN / DRAFT / UNMERGED at `7f8829b195a70118e632b445119d135b4aa9c6b8`; its exact host descriptor remains API `1.0.0`, capability catalogue remains `1.0.0-draft`, and neither catalogue nor handler registry exposes `diagnostics.report.present@1`. PR #20 remains draft/unaccepted. Device inventory/sandbox probe and device-executed install/run/diagnose/stop/revoke/remove acceptance remain outstanding.
+- **Matched Gate B remains NOT READY; SM-02 remains HOLD.** Continue contract-independent Device 2 hardening; do not downgrade the API, substitute a capability, relax the package profile or start speculative integration.
+- Diagnostics package digest remains `10f76edc7c5ac7a302d4f397ee54be6b4e9b3d3806cdb326a289210f52f4ce0c`; signature is a test placeholder, publisher trust is not evaluated, host test is blocked and `hostInstallable=false`.
+
+No host integration, signing, installation, trust enrolment, external publication, merge, release or deployment occurred.
