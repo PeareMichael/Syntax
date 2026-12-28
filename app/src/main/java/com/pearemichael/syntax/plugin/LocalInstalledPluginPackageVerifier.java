@@ -54,14 +54,16 @@ public final class LocalInstalledPluginPackageVerifier
         public final boolean packageBytesVerified;
         public final boolean publisherTrusted;
         public final String publisherId;
+        public final String publisherKeyId;
         public final String sha256;
         public final String reason;
 
         private ManagementStatus(boolean bytesVerified, boolean trusted, String publisherId,
-                String sha256, String reason) {
+                String publisherKeyId, String sha256, String reason) {
             this.packageBytesVerified = bytesVerified;
             this.publisherTrusted = trusted;
             this.publisherId = publisherId;
+            this.publisherKeyId = publisherKeyId;
             this.sha256 = sha256;
             this.reason = reason;
         }
@@ -77,11 +79,11 @@ public final class LocalInstalledPluginPackageVerifier
         if (requested == null
                 || (requested.state != PluginRecord.State.INSTALLED_DISABLED
                     && requested.state != PluginRecord.State.ENABLED)) {
-            return new ManagementStatus(false, false, null, null, "record-not-installed");
+            return new ManagementStatus(false, false, null, null, null, "record-not-installed");
         }
         PluginRecord current = plugins.get(requested.id);
         if (current == null || !current.equals(requested)) {
-            return new ManagementStatus(false, false, null, null, "installed-metadata-mismatch");
+            return new ManagementStatus(false, false, null, null, null, "installed-metadata-mismatch");
         }
         if (!packageDirectory.exists()
                 || java.nio.file.Files.isSymbolicLink(packageDirectory.toPath())
