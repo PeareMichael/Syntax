@@ -141,7 +141,20 @@ jobs:
             LATEST="$(gh api repos/PeareMichael/Syntax/releases/latest)"
             LATEST_URL="$(jq -er '[.assets[] | select(.name=="syntax-update.json") | .browser_download_url] | if length==1 then .[0] else error("latest release manifest missing or duplicated") end' <<<"$LATEST")"
             curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --max-time 30 "$LATEST_URL" -o "$RUNNER_TEMP/latest-manifest.json"
+            LATEST_TAG="$(jq -er '.tag_name' <<<"$LATEST")"
+            LATEST_PACKAGE="$(jq -er '.packageName' "$RUNNER_TEMP/latest-manifest.json")"
             LATEST_CODE="$(jq -er '.versionCode | numbers' "$RUNNER_TEMP/latest-manifest.json")"
+            LATEST_NAME="$(jq -er '.versionName' "$RUNNER_TEMP/latest-manifest.json")"
+            LATEST_URL="$(jq -er '.apkUrl' "$RUNNER_TEMP/latest-manifest.json")"
+            LATEST_SHA="$(jq -er '.sha256' "$RUNNER_TEMP/latest-manifest.json")"
+            LATEST_SIGNATURE="$(jq -er '.signature' "$RUNNER_TEMP/latest-manifest.json")"
+            test "$LATEST_PACKAGE" = "$PACKAGE"
+            test "$LATEST_TAG" = "v$LATEST_NAME"
+            test "$LATEST_URL" = "https://github.com/PeareMichael/Syntax/releases/download/$LATEST_TAG/syntax.apk"
+            [[ "$LATEST_SHA" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s' "$LATEST_SIGNATURE" | base64 --decode > "$RUNNER_TEMP/latest-signature.bin"
+            printf '%s\n%s\n%s\n%s\n%s' "$LATEST_PACKAGE" "$LATEST_CODE" "$LATEST_NAME" "$LATEST_URL" "$LATEST_SHA" > "$RUNNER_TEMP/latest-payload.txt"
+            openssl dgst -sha256 -verify "$RUNNER_TEMP/publisher-public.pem" -signature "$RUNNER_TEMP/latest-signature.bin" "$RUNNER_TEMP/latest-payload.txt"
             test "$VERSION_CODE" -gt "$LATEST_CODE"
             TAG_REF="$(git ls-remote --tags origin "refs/tags/$TAG")"
             test -z "$TAG_REF"
@@ -187,4 +200,4 @@ jobs:
       - name: Remove temporary publisher verification files
         if: always()
         shell: bash
-        run: rm -f "$RUNNER_TEMP/publisher-public.der" "$RUNNER_TEMP/publisher-public.pem" "$RUNNER_TEMP/manifest-signature.bin" "$RUNNER_TEMP/manifest-payload.txt" "$RUNNER_TEMP/latest-manifest.json" "$RUNNER_TEMP/existing-release.json" "$RUNNER_TEMP/publish-apk-signature.txt"
+        run: rm -f "$RUNNER_TEMP/publisher-public.der" "$RUNNER_TEMP/publisher-public.pem" "$RUNNER_TEMP/manifest-signature.bin" "$RUNNER_TEMP/manifest-payload.txt" "$RUNNER_TEMP/latest-manifest.json" "$RUNNER_TEMP/latest-signature.bin" "$RUNNER_TEMP/latest-payload.txt" "$RUNNER_TEMP/existing-release.json" "$RUNNER_TEMP/publish-apk-signature.txt"
