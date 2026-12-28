@@ -3,6 +3,7 @@
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEBUG = (ROOT / ".github/workflows/android-browser-build.yml").read_text(encoding="utf-8")
+UNIT = (ROOT / ".github/workflows/android-browser-unit-tests.yml").read_text(encoding="utf-8")
 RELEASE = (ROOT / ".github/workflows/syntax-auto-release.yml").read_text(encoding="utf-8")
 CHECKER = (ROOT / "tools/verify_syntax_android_instrumentation.py").read_text(encoding="utf-8")
 TESTS = (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/BrowserEngineSmokeTest.java").read_text(encoding="utf-8")
@@ -13,8 +14,9 @@ def check(condition: bool, label: str) -> None:
 def main() -> None:
     check("connectedDebugAndroidTest" not in DEBUG and "emulator -avd" not in DEBUG and "system-images;android-35" not in DEBUG,
           "debug CI does not provision or run emulator acceptance tests")
-    check("testDebugUnitTest" in DEBUG and "compileDebugAndroidTestJavaWithJavac" in DEBUG,
-          "debug CI runs JVM tests and compiles instrumentation sources without executing device tests")
+    check("testDebugUnitTest" in DEBUG and "testDebugUnitTest" in UNIT
+          and "compileDebugAndroidTestJavaWithJavac" in UNIT,
+          "debug and unit CI run JVM tests and compile instrumentation sources without executing device tests")
     check("connectedDebugAndroidTest" not in RELEASE and "emulator -avd" not in RELEASE and "system-images;android-35" not in RELEASE,
           "automatic release validation defers device acceptance to the owner's phone")
     check("testDebugUnitTest" in RELEASE,
