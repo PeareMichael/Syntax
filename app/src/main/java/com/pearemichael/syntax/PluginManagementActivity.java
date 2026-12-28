@@ -123,7 +123,8 @@ public final class PluginManagementActivity extends Activity {
                         new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
                         new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
                         com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
-                        "1.0.0");
+                        "1.0.0", staging,
+                        new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir()));
                 if (installedRecovery > 0 || updateRecovery > 0 || rollback.rollbackTransactionsCompleted > 0 || rollback.stagedPackagesRemoved > 0
                         || review.preflightTransitionsRecovered > 0 || review.consentTransitionsRecovered > 0
                         || review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0
