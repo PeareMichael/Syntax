@@ -155,7 +155,7 @@ public final class PluginManagementActivity extends Activity {
                 }
             } catch (IOException | RuntimeException failure) {
                 showImportStatus("PMS recovery is pending; unverified staged data was not deliberately deleted. "
-                    + "No package was admitted or installed.");
+                    + "Incomplete transactions remain journalled for retry. No plugin code was executed.");
                 runOnUiThreadIfAlive(() -> {
                     startupRecoveryStarted = false;
                     if (recoveryRetry != null) recoveryRetry.setVisibility(View.VISIBLE);
