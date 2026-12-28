@@ -65,6 +65,8 @@ public final class PluginManagementActivityTest {
         Context context = instrumentation.getTargetContext();
         assertFalse("No plugin runtime should be active before this isolated UI test",
             com.pearemichael.syntax.plugin.AndroidXPluginRuntime.isRuntimeActive());
+        assertFalse("An unrelated plugin identity must not be reported active",
+            com.pearemichael.syntax.plugin.AndroidXPluginRuntime.isRuntimeActive("synthetic.plugin.not-running"));
         android.app.Instrumentation.ActivityMonitor monitor =
             instrumentation.addMonitor(PluginManagementActivity.class.getName(), null, false);
         Activity activity = null;
@@ -77,6 +79,8 @@ public final class PluginManagementActivityTest {
             instrumentation.waitForIdleSync();
             assertFalse("Opening PMS must not execute plugin code or create a runtime session",
                 com.pearemichael.syntax.plugin.AndroidXPluginRuntime.isRuntimeActive());
+            assertFalse("Opening PMS must not mark an unrelated plugin runtime active",
+                com.pearemichael.syntax.plugin.AndroidXPluginRuntime.isRuntimeActive("synthetic.plugin.not-running"));
         } finally {
             if (activity != null) {
                 Activity toFinish = activity;
