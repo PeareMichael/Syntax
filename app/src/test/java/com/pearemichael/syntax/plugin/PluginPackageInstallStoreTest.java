@@ -46,8 +46,8 @@ public class PluginPackageInstallStoreTest {
             @Override public void endTransition(String id) { events.add("end"); }
         };
 
-        assertTrue(new PluginPackageUninstallCoordinator(installed, repository,
-                permissions, stopper).uninstall(record.id));
+        assertTrue(new PluginPackageUninstallCoordinator(installed, new File(metadata, "updates"),
+                new LocalPluginInstallConsentStore(metadata), repository, permissions, stopper).uninstall(record.id));
         assertFalse(packageFile.exists());
         assertNull(repository.get(record.id));
         assertNull(permissions.get(record.id, "storage.private"));
@@ -78,8 +78,8 @@ public class PluginPackageInstallStoreTest {
         };
 
         try {
-            new PluginPackageUninstallCoordinator(installed, repository,
-                    permissions, stopper).uninstall(record.id);
+            new PluginPackageUninstallCoordinator(installed, new File(metadata, "updates"),
+                    new LocalPluginInstallConsentStore(metadata), repository, permissions, stopper).uninstall(record.id);
             fail("Tampered installed bytes must not be deleted");
         } catch (java.io.IOException expected) {
             assertTrue(expected.getMessage().contains("digest"));
@@ -105,8 +105,8 @@ public class PluginPackageInstallStoreTest {
             @Override public void endTransition(String id) { events.add("end"); }
         };
 
-        assertTrue(new PluginPackageUninstallCoordinator(installed, repository,
-                permissions, stopper).uninstall(record.id));
+        assertTrue(new PluginPackageUninstallCoordinator(installed, new File(metadata, "updates"),
+                new LocalPluginInstallConsentStore(metadata), repository, permissions, stopper).uninstall(record.id));
         assertNull(repository.get(record.id));
         assertEquals(java.util.Arrays.asList("begin", "stop:uninstall", "end"), events);
     }
@@ -131,8 +131,8 @@ public class PluginPackageInstallStoreTest {
             @Override public void endTransition(String id) { }
         };
 
-        assertTrue(new PluginPackageUninstallCoordinator(installed, repository,
-                permissions, stopper).uninstall(record.id));
+        assertTrue(new PluginPackageUninstallCoordinator(installed, new File(metadata, "updates"),
+                new LocalPluginInstallConsentStore(metadata), repository, permissions, stopper).uninstall(record.id));
         assertFalse(oldFile.exists());
         assertFalse(currentFile.exists());
         assertNull(repository.get(record.id));
@@ -159,8 +159,8 @@ public class PluginPackageInstallStoreTest {
         };
 
         try {
-            new PluginPackageUninstallCoordinator(installed, repository,
-                    permissions, stopper).uninstall(record.id);
+            new PluginPackageUninstallCoordinator(installed, new File(metadata, "updates"),
+                    new LocalPluginInstallConsentStore(metadata), repository, permissions, stopper).uninstall(record.id);
             fail("Tampered historical bytes must block uninstall cleanup");
         } catch (java.io.IOException expected) {
             assertTrue(expected.getMessage().contains("digest"));
