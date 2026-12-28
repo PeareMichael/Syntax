@@ -181,6 +181,79 @@ public final class PluginPackageUpdateCoordinatorTest {
                 candidate.id + "-" + candidate.version + "-" + descriptor.sha256 + ".zip").exists());
     }
 
+    @Test public void interruptedRollbackFailsClosedWhenPreviousPackageIsMissing() throws Exception {
+        File root = temporary.newFolder("interrupted-update-missing-old-package");
+        PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+        String oldDigest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        String newDigest = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        PluginPackageDescriptor oldDescriptor = new PluginPackageDescriptor(previous.id,
+                previous.packageName, previous.version, oldDigest, 128L);
+        PluginPackageDescriptor newDescriptor = new PluginPackageDescriptor(candidate.id,
+                candidate.packageName, candidate.version, newDigest, 128L);
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(
+                new File(root, "transactions"));
+        PluginPackageUpdateJournal.Transaction tx = journal.begin(previous, oldDescriptor,
+                candidate, newDescriptor, "00000000-0000-0000-0000-000000000001");
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+
+        PluginRepository repository = repository(previous);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(root);
+        permissions.put(new PluginPermissionStore.Decision(previous.id, "storage.private", true, 1234L));
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                new File(root, "installed"), new File(root, "transactions"), repository);
+
+        try {
+            coordinator.recoverInterruptedUpdates(new LocalPluginPublisherTrustStore(root),
+                    permissions, Collections.emptyMap(), "1.0.0");
+            fail("Missing rollback bytes must prevent automatic metadata restoration");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("digest verification"));
+        }
+        assertEquals("Previous metadata remains authoritative", previous,
+                repository.get(previous.id));
+        assertTrue("Recovery must not mutate existing grants when old bytes cannot be verified",
+                permissions.get(previous.id, "storage.private").granted);
+        assertEquals("Failed recovery remains durably pending",
+                PluginPackageUpdateJournal.State.ROLLBACK_PENDING, journal.get(tx.id).state);
+    }
+
+    @Test public void completedUpdateRollbackRequiresSeparateExplicitOwnerConfirmation() throws Exception {
+        File root = temporary.newFolder("update-rollback-confirmation");
+        PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+        String oldDigest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        String newDigest = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(
+                new File(root, "transactions"));
+        PluginPackageUpdateJournal.Transaction tx = journal.begin(previous,
+                new PluginPackageDescriptor(previous.id, previous.packageName, previous.version,
+                        oldDigest, 128L), candidate,
+                new PluginPackageDescriptor(candidate.id, candidate.packageName, candidate.version,
+                        newDigest, 128L), "00000000-0000-0000-0000-000000000002");
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.CANDIDATE_STORED,
+                PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED,
+                PluginPackageUpdateJournal.State.METADATA_SWITCHED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.METADATA_SWITCHED,
+                PluginPackageUpdateJournal.State.COMPLETED);
+
+        PluginRepository repository = repository(candidate);
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                new File(root, "installed"), new File(root, "transactions"), repository);
+        try {
+            coordinator.rollbackCompletedUpdate(tx.id, false, null, null, null, "1.0.0");
+            fail("A completed update must require separate explicit owner confirmation");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("explicit host rollback confirmation"));
+        }
+        assertEquals(candidate, repository.get(candidate.id));
+        assertEquals(PluginPackageUpdateJournal.State.COMPLETED, journal.get(tx.id).state);
+    }
+
     @Test public void rejectsNonNewerCandidateBeforeChangingInstalledPackageOrPermissions() throws Exception {
         File root = temporary.newFolder("non-newer-update");
         PluginRecord installed = record("1.2.0", PluginRecord.State.INSTALLED_DISABLED);
