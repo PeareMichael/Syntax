@@ -710,3 +710,16 @@ This sequencing clarification supersedes any interpretation of the earlier combi
 Authoritative execution record: [Issue #37 — Finish PMS first, then integrate Universal Diagnostics plugin](https://github.com/PeareMichael/Syntax/issues/37).
 
 The separate v0.2.7 DNA launcher icon publishing test is not PMS progress and does not change this milestone order.
+
+
+## Owner-confirmed next three milestones — 28 December 2026
+
+The owner has confirmed the following three major SYNTAX milestones, in strict sequence:
+
+1. **Finish and accept the Plugin Management System (PMS).** Complete the PMS-only audit, implementation, regression coverage and end-to-end acceptance using a safe test package. PMS must pass its own exit criteria before moving on.
+2. **Integrate and accept the Universal Diagnostics plugin.** Only after PMS acceptance, adapt and validate the first real, trusted, SYNTAX-compatible Diagnostics package against the accepted host contract. Demonstrate controlled installation and execution through PMS, with the required consent, least-privilege grants and fresh Run approval.
+3. **Review all remaining work, establish new baselines and create the Master Update & Plugin Template.** Only after both PMS and Diagnostics are accepted, audit every incomplete/deferred item against repository and device evidence; explicitly agree and record the next authoritative baselines; then create, read-back verify and validate a reusable master template for future SYNTAX updates and plugins.
+
+Keep these as three separate milestones with separate checklists and acceptance evidence. Do not count later-stage work toward earlier-stage completion, and do not begin a later stage before the previous stage's acceptance gate passes. Preserve historical baselines and evidence; new baselines supersede them only through an explicit recorded decision.
+
+The authoritative execution checklist is [Issue #37 — Finish PMS first, then integrate Universal Diagnostics plugin, then review remaining work and establish the master template](https://github.com/PeareMichael/Syntax/issues/37).
