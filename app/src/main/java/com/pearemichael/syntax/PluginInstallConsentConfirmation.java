@@ -29,6 +29,13 @@ public final class PluginInstallConsentConfirmation {
     public static void show(Activity activity, PluginPackageDescriptor descriptor,
             String publisherId, PluginPackageStagingStore.StagedPackage staged,
             LocalPluginInstallConsentStore consentStore, Callback callback) {
+        show(activity, descriptor, publisherId, null, staged, consentStore, callback);
+    }
+
+    public static void show(Activity activity, PluginPackageDescriptor descriptor,
+            String publisherId, String publisherKeyId,
+            PluginPackageStagingStore.StagedPackage staged,
+            LocalPluginInstallConsentStore consentStore, Callback callback) {
         if (activity == null || descriptor == null || publisherId == null || staged == null
                 || consentStore == null || callback == null) {
             throw new IllegalArgumentException("Consent confirmation inputs are required");
@@ -43,6 +50,7 @@ public final class PluginInstallConsentConfirmation {
         String message = "You are authorizing installation consideration for this exact package.\n\n"
                 + "Plugin: " + descriptor.pluginId + "\n"
                 + "Publisher: " + publisherId + "\n"
+                + (publisherKeyId == null ? "" : "Publisher key ID: " + publisherKeyId + "\n")
                 + "Version: " + descriptor.version + "\n"
                 + "SHA-256: " + descriptor.sha256 + "\n\n"
                 + "This records your explicit consent only. It does not grant capabilities, "
