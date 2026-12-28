@@ -192,12 +192,12 @@ public final class PluginPackageUpdateCoordinator {
                     continue;
                 }
                 if (tx.state == PluginPackageUpdateJournal.State.ROLLED_BACK) {
-                    cleanupRolledBackCandidate(tx, consentStore);
+                    cleanupRolledBackCandidate(tx, consentStore, stagingStore);
                     cancelPendingReviewIfNeeded(tx.reviewTransactionId, stagingStore, consentStore);
                     continue;
                 }
                 rollbackTransaction(tx, trustStore, permissionStore, supportedCapabilities,
-                        hostApiVersion, false, consentStore);
+                        hostApiVersion, false, consentStore, stagingStore);
                 cancelPendingReviewIfNeeded(tx.reviewTransactionId, stagingStore, consentStore);
                 recovered++;
             }
@@ -212,23 +212,20 @@ public final class PluginPackageUpdateCoordinator {
      */
     private void cleanupCompletedUpdateStaging(PluginPackageUpdateJournal.Transaction update,
             PluginPackageStagingStore stagingStore) throws IOException {
-        PluginRecord current = repository.get(update.candidateRecord.id);
-        if (!update.candidateRecord.equals(current)
-                || !packages.verifyInstalled(update.candidateRecord, update.candidatePackage)) return;
         PluginInstallTransactionJournal.Transaction review =
                 new PluginInstallTransactionJournal(transactionDirectory).get(update.reviewTransactionId);
         PluginInstallTransactionJournal.Binding binding = review.binding;
+        if (!stagingStore.hasStagingArtifacts(binding.stagingId)) return;
+        if (!packages.verifyInstalled(update.candidateRecord, update.candidatePackage)) {
+            throw new IOException("Completed update staging cannot be reclaimed without its verified installed package");
+        }
         if (review.state != PluginInstallTransactionJournal.State.INSTALLED_DISABLED
                 || !binding.pluginId.equals(update.candidateRecord.id)
                 || !binding.version.equals(update.candidateRecord.version)
                 || !binding.sha256.equals(update.candidatePackage.sha256)
                 || binding.sizeBytes != update.candidatePackage.sizeBytes) return;
         PluginPackageStagingStore.StagedPackage staged;
-        try {
-            staged = stagingStore.recover(binding.stagingId);
-        } catch (IOException unavailableEvidence) {
-            return;
-        }
+        staged = stagingStore.recover(binding.stagingId);
         if (!staged.sha256.equals(binding.sha256) || staged.sizeBytes != binding.sizeBytes
                 || !staged.isIntact()) return;
         stagingStore.delete(staged);
@@ -268,31 +265,34 @@ public final class PluginPackageUpdateCoordinator {
             if (!tx.candidateRecord.equals(current))
                 throw new IOException("Installed metadata changed since this update; rollback refused");
             rollbackTransaction(tx, trustStore, permissionStore, supportedCapabilities,
-                    hostApiVersion, true, consentStore);
+                    hostApiVersion, true, consentStore, null);
         }
     }
 
     private void rollbackTransaction(PluginPackageUpdateJournal.Transaction original,
             PluginPublisherTrustStore trustStore, PluginPermissionStore permissionStore,
             Map<String, Integer> supportedCapabilities, String hostApiVersion,
-            boolean explicitRollback, LocalPluginInstallConsentStore consentStore) throws IOException {
+            boolean explicitRollback, LocalPluginInstallConsentStore consentStore,
+            PluginPackageStagingStore stagingStore) throws IOException {
         PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
         PluginPackageUpdateJournal.Transaction tx = original;
         PluginPackageUpdateJournal.State originalState = tx.state;
         if (tx.state == PluginPackageUpdateJournal.State.ROLLED_BACK) {
-            cleanupRolledBackCandidate(tx, consentStore);
+            cleanupRolledBackCandidate(tx, consentStore, stagingStore);
             return;
         }
         if (tx.state == PluginPackageUpdateJournal.State.COMPLETED && !explicitRollback)
             throw new IOException("Completed update requires explicit owner rollback confirmation");
 
         PluginRecord current = repository.get(tx.previousRecord.id);
+        boolean previousSnapshotMatches = sameRecordExceptInvalidatedCapabilities(
+                tx.previousRecord, current);
         if (originalState == PluginPackageUpdateJournal.State.COMPLETED
                 && !tx.candidateRecord.equals(current)) {
             throw new IOException("Installed plugin metadata changed since update completion");
         }
         if (current == null || (!current.equals(tx.previousRecord)
-                && !current.equals(tx.candidateRecord))) {
+                && !previousSnapshotMatches && !current.equals(tx.candidateRecord))) {
             throw new IOException("Installed plugin metadata conflicts with the update rollback journal");
         }
         if (tx.state != PluginPackageUpdateJournal.State.ROLLBACK_PENDING) {
@@ -328,36 +328,70 @@ public final class PluginPackageUpdateCoordinator {
                 || tx.candidateRecord.equals(current)) {
             permissionStore.removeAll(tx.previousRecord.id);
         }
-        PluginRecord restored = tx.previousRecord.withState(PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord restoredBase = previousSnapshotMatches
+                ? new PluginRecord(tx.previousRecord.id, tx.previousRecord.packageName,
+                    tx.previousRecord.displayName, tx.previousRecord.version,
+                    tx.previousRecord.description, tx.previousRecord.compatibility,
+                    tx.previousRecord.declaredCapabilities, current.invalidatedCapabilities,
+                    PluginRecord.State.INSTALLED_DISABLED)
+                : tx.previousRecord.withState(PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord restored = restoredBase.withState(PluginRecord.State.INSTALLED_DISABLED);
         repository.put(restored);
         PluginRecord readBack = repository.get(restored.id);
         if (!restored.equals(readBack))
             throw new IOException("Previous disabled metadata could not be verified after rollback");
+        cleanupRolledBackCandidate(tx, consentStore, stagingStore);
         journal.advance(tx.id, PluginPackageUpdateJournal.State.ROLLBACK_PENDING,
                 PluginPackageUpdateJournal.State.ROLLED_BACK);
-        cleanupRolledBackCandidate(tx, consentStore);
     }
 
     private void cleanupRolledBackCandidate(PluginPackageUpdateJournal.Transaction tx,
-            LocalPluginInstallConsentStore consentStore) throws IOException {
+            LocalPluginInstallConsentStore consentStore,
+            PluginPackageStagingStore stagingStore) throws IOException {
         if (consentStore == null) {
             throw new IOException("Rollback cleanup requires the host install-consent store");
         }
         PluginRecord current = repository.get(tx.previousRecord.id);
-        if (!tx.previousRecord.equals(current))
+        if (!tx.previousRecord.equals(current)
+                && !sameRecordExceptInvalidatedCapabilities(tx.previousRecord, current))
             throw new IOException("Refusing candidate cleanup while previous metadata is not authoritative");
-        if (packages.verifyInstalled(tx.candidateRecord, tx.candidatePackage))
-            packages.removeInstalled(tx.candidateRecord, tx.candidatePackage);
-        {
-            PluginInstallTransactionJournal.Transaction review =
-                    new PluginInstallTransactionJournal(transactionDirectory).get(tx.reviewTransactionId);
-            consentStore.revoke(tx.candidateRecord.id, review.binding.publisherId,
-                    tx.candidatePackage.version, tx.candidatePackage.sha256);
-            if (consentStore.hasConsent(tx.candidateRecord.id, review.binding.publisherId,
-                    tx.candidatePackage.version, tx.candidatePackage.sha256)) {
-                throw new IOException("Superseded update package consent could not be withdrawn");
-            }
+        packages.removeInstalledIfPresentVerified(tx.candidateRecord, tx.candidatePackage);
+        PluginInstallTransactionJournal.Transaction review =
+                new PluginInstallTransactionJournal(transactionDirectory).get(tx.reviewTransactionId);
+        PluginInstallTransactionJournal.Binding binding = review.binding;
+        if (!binding.pluginId.equals(tx.candidateRecord.id)
+                || !binding.version.equals(tx.candidatePackage.version)
+                || !binding.sha256.equals(tx.candidatePackage.sha256)
+                || binding.sizeBytes != tx.candidatePackage.sizeBytes) {
+            throw new IOException("Rollback staging review does not match the superseded candidate");
         }
+        consentStore.revoke(tx.candidateRecord.id, binding.publisherId,
+                tx.candidatePackage.version, tx.candidatePackage.sha256);
+        if (consentStore.hasConsent(tx.candidateRecord.id, binding.publisherId,
+                tx.candidatePackage.version, tx.candidatePackage.sha256)) {
+            throw new IOException("Superseded update package consent could not be withdrawn");
+        }
+        if (stagingStore != null && stagingStore.hasStagingArtifacts(binding.stagingId)) {
+            PluginPackageStagingStore.StagedPackage staged = stagingStore.recover(binding.stagingId);
+            if (!staged.sha256.equals(binding.sha256) || staged.sizeBytes != binding.sizeBytes
+                    || !staged.isIntact()) {
+                throw new IOException("Interrupted update staging does not match its durable review binding");
+            }
+            stagingStore.delete(staged);
+        }
+    }
+
+    private static boolean sameRecordExceptInvalidatedCapabilities(
+            PluginRecord expected, PluginRecord actual) {
+        return expected != null && actual != null
+                && expected.id.equals(actual.id)
+                && expected.packageName.equals(actual.packageName)
+                && expected.displayName.equals(actual.displayName)
+                && expected.version.equals(actual.version)
+                && expected.description.equals(actual.description)
+                && expected.compatibility.equals(actual.compatibility)
+                && expected.declaredCapabilities.equals(actual.declaredCapabilities)
+                && expected.state == actual.state;
     }
 
     private static boolean isStrictlyNewer(String candidate, String installed) {
