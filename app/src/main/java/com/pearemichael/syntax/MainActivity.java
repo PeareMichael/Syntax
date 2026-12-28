@@ -163,6 +163,7 @@ public final class MainActivity extends Activity {
   browserContainer.setOrientation(LinearLayout.VERTICAL);
   root.addView(browserContainer,new LinearLayout.LayoutParams(-1,0,1f));
   setContentView(root);
+  SyntaxAutoUpdateWorker.schedule(getApplicationContext());
 
   home.setOnClickListener(v->{
    if(browser!=null)browser.loadUrl(BrowserPreferences.getHomePage(this));
