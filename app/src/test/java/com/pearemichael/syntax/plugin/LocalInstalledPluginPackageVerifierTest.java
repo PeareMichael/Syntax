@@ -115,10 +115,29 @@ public final class LocalInstalledPluginPackageVerifierTest {
         assertTrue(status.packageBytesVerified);
         assertTrue(status.publisherTrusted);
         assertEquals(PUBLISHER, status.publisherId);
+        assertEquals(KEY_ID, status.publisherKeyId);
         assertEquals(sha256(Files.readAllBytes(fixture.archive.toPath())), status.sha256);
         assertEquals("publisher-signature-valid-user-consent-required", status.reason);
     }
 
+
+
+    @Test public void revokingDifferentKeyForSamePublisherDoesNotInvalidateInstalledPackage()
+            throws Exception {
+        Fixture fixture = new Fixture(temporary.newFolder());
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+        KeyPair rolloverKey = generator.generateKeyPair();
+        assertTrue(fixture.trust.recordExplicitEnrollment(PUBLISHER, "rollover-2027",
+                rolloverKey.getPublic().getEncoded(), true));
+        assertTrue(fixture.trust.revoke(PUBLISHER, "rollover-2027"));
+
+        LocalInstalledPluginPackageVerifier.ManagementStatus status =
+                fixture.verifier.inspectInstalledPackageForManagement(fixture.record);
+
+        assertTrue(status.packageBytesVerified);
+        assertTrue("The package's own active key remains trusted", status.publisherTrusted);
+        assertEquals(KEY_ID, status.publisherKeyId);
+    }
 
     @Test public void managementStatusDoesNotCreateMissingInstalledPackageDirectory()
             throws Exception {
@@ -150,6 +169,8 @@ public final class LocalInstalledPluginPackageVerifierTest {
         assertFalse("A revoked key must not be shown as currently trusted", status.publisherTrusted);
         assertEquals("The publisher identity remains available for a separate consent display",
                 PUBLISHER, status.publisherId);
+        assertEquals("The exact signing key identity remains available even after revocation",
+                KEY_ID, status.publisherKeyId);
         assertNotEquals("publisher-signature-valid-user-consent-required", status.reason);
     }
 
