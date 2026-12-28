@@ -235,3 +235,22 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - U1 workflow change: `8e91b070eadd5c7727574e0d6c315354af1819da`; U2 workflow change: `2c9608abd0d901e99ec5ce1ddfe41a60f6694d97`; U1 validator: `f7230b19e836eede06629854e730e294609e544f`; final U2 validator / exact code head: `2eb7e8478676141e303231abd5f3db84cea5bb5e`.
 - Exact-head secret-free validation: [52206814112](https://github.com/PeareMichael/Syntax/actions/runs/52206814112), **SUCCESS** on `2eb7e8478676141e303231abd5f3db84cea5bb5e`. U1 validator: 31 checks passed; U2 validator: 26 checks passed; all three workflow YAML files parsed; pinned actionlint, embedded Bash syntax checks, ShellCheck 0.9.0 and Python validator compilation completed successfully.
 - This is static/secret-free validation only. No signing secrets were accessed, no APK was assembled or signed, no U1/U2 release workflow was dispatched, no tag/release/asset was created or changed, and no merge or deployment occurred.
+
+
+## 23. Single-signer enforcement and read-only branch integration reconciliation
+
+- Security review found that the existing certificate digest check selected signer #1 but did not reject an APK verification report containing additional signer certificate entries. U1 and U2 now require exactly one signer certificate SHA-256 digest line before accepting the configured Android signer fingerprint.
+- U1 workflow and U2 publisher both fail closed unless the APK verifier reports exactly one signer certificate. The secret-free U1 and U2 validators assert the count guard and signer report path.
+- Exact-head push CI:
+  - [52206800089](https://github.com/PeareMichael/Syntax/actions/runs/52206800089) — SUCCESS on workflow commit `8e91b070eadd5c7727574e0d6c315354af1819da`.
+  - [52206804255](https://github.com/PeareMichael/Syntax/actions/runs/52206804255) — SUCCESS on U1 validator commit `2c9608abd0d901e99ec5ce1ddfe41a60f6694d97`.
+  - [52206810080](https://github.com/PeareMichael/Syntax/actions/runs/52206810080) — SUCCESS on U2 workflow commit `f7230b19e836eede06629854e730e294609e544f`.
+  - [52206814112](https://github.com/PeareMichael/Syntax/actions/runs/52206814112) — SUCCESS on U2 validator commit `2eb7e8478676141e303231abd5f3db84cea5bb5e`.
+- Each run completed the secret-free U1/U2 structural validators, YAML parsing, pinned actionlint, embedded Bash syntax checks, ShellCheck and Python compilation. Documentation-only head is `6dbef8bc502ad7c8f8c066ec935983f75f24da5a`.
+- Read-only branch comparison:
+  - Device 1 working branch tip: `3a4cb72f77aacf62f4a851a43b54f21f250272fd`; app metadata read-back is package `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`.
+  - PR #30 still reports base SHA `7f8829b195a70118e632b445119d135b4aa9c6b8`, which is 45 commits behind the current Device 1 branch tip. GitHub compare reports Device 1 is 45 commits ahead of that recorded base.
+  - Comparing Device 1 tip to Device 2 head `6dbef8bc502ad7c8f8c066ec935983f75f24da5a` reports diverged histories: Device 1 is 85 commits ahead and 45 commits behind Device 2. Do not infer that the branches are synchronized or that a simple fast-forward is possible.
+  - Device 1 vs `main` also reports diverged history (1,219 ahead / 27 behind); this does not establish integration of the candidate source into `main`.
+- Integration remains a read-only blocker pending an explicitly reviewed reconciliation path. No branch retarget, rebase, merge, cherry-pick or main update was performed.
+- No signing secrets were used; no APK was built or signed; no release workflow was dispatched; no tag, release or asset was created or changed; no merge or deployment was performed.
