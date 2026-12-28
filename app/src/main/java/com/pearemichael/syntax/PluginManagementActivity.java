@@ -334,8 +334,12 @@ public final class PluginManagementActivity extends Activity {
                         .setNegativeButton("Cancel", null)
                         .setPositiveButton("Revoke key", (dialog, which) -> {
                             try {
+                                // Stop every active host session before changing publisher trust.
+                                // The host does not currently maintain a trusted publisher-to-session index,
+                                // so a conservative all-session stop avoids leaving a revoked publisher running.
+                                closeRuntimeHost();
                                 store.revoke(record.publisherId, record.keyId);
-                                showImportStatus("Publisher key revoked. Packages signed by this key will no longer pass trust verification.");
+                                showImportStatus("Publisher key revoked. Active plugin sessions were stopped; packages signed by this key will no longer pass trust verification.");
                                 showPublisherTrustManager();
                             } catch (IOException failure) {
                                 status.setText("Publisher key revocation failed closed: " + failure.getMessage());
