@@ -6,6 +6,8 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/syntax-auto-release.yml"
 GRADLE = ROOT / "app/build.gradle"
+CHECKER = ROOT / "app/src/main/java/com/pearemichael/syntax/BrowserUpdateChecker.java"
+CHECKER_TEST = ROOT / "app/src/test/java/com/pearemichael/syntax/BrowserUpdateCheckerTest.java"
 
 
 def check(condition: bool, label: str) -> None:
@@ -17,6 +19,8 @@ def check(condition: bool, label: str) -> None:
 def main() -> None:
     workflow = WORKFLOW.read_text(encoding="utf-8")
     gradle = GRADLE.read_text(encoding="utf-8")
+    checker = CHECKER.read_text(encoding="utf-8")
+    checker_test = CHECKER_TEST.read_text(encoding="utf-8")
     triggers = workflow.split("permissions:", 1)[0]
     check("push:" in triggers and "branches: [main]" in triggers,
           "automatic publisher runs on main-branch source integration")
@@ -92,6 +96,17 @@ def main() -> None:
           and "rm -f" in workflow and "syntax-dev-android.p12" in workflow
           and "update-private.pem" in workflow,
           "temporary keystore and updater private-key files are removed on all outcomes")
+    check("manifestAssetCount != 1" in checker
+          and "assetSize > MAX_MANIFEST_BYTES" in checker
+          and "validateManifestAssetUrl(manifestUrl, releaseTag)" in checker,
+          "update discovery rejects missing, duplicate, oversized or wrong-release manifest assets")
+    check("validateManifestReleaseBinding(manifest, releaseTag)" in checker
+          and 'releaseTag.equals("v" + manifest.versionName)' in checker
+          and 'releaseTag + "/syntax.apk"' in checker,
+          "signed manifest APK URL and version must match the exact published release")
+    check("manifestAssetMustBelongToTheExactLatestReleaseTag" in checker_test
+          and "signedManifestMustMatchTheExactPublishedReleaseTagAndApk" in checker_test,
+          "unit tests cover release tag and APK binding failures")
     check("storeFile" in gradle and "SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD" in gradle
           and "SYNTAX_DEV_ANDROID_KEY_ALIAS" in gradle,
           "Gradle release signing is injected from the existing protected CI identity")
