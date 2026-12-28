@@ -83,6 +83,12 @@ def main():
           and "release-evidence/syntax-update.json" in workflow
           and "release-evidence/release-evidence.txt" in workflow,
           "single seven-day review artifact contains exact bundle files")
+    cleanup = workflow.split("      - name: Remove temporary signing material", 1)[1]
+    check(all(name in cleanup for name in (
+        "syntax-dev-android.p12", "update-private.pem", "update-public.der",
+        "update-public.pem", "update-signature.bin", "latest-public.der",
+        "latest-public.pem", "latest-signature.bin", "latest-payload.txt",
+    )), "always-run cleanup removes temporary keystore and updater signing material")
     check("No GitHub Release was created or changed." in workflow
           and "Remove temporary signing material" in workflow,
           "no publication claim and temporary signing files are cleaned")
