@@ -78,6 +78,19 @@ public final class LocalPluginPublisherTrustStore implements PluginPublisherTrus
         }
     }
 
+    @Override public List<PluginPublisherTrustStore.TrustRecord> listRecords() throws IOException {
+        synchronized (LOCK) {
+            List<PluginPublisherTrustStore.TrustRecord> result = new ArrayList<>();
+            for (Entry entry : readAll()) {
+                byte[] encoded = Base64.getDecoder().decode(entry.encodedKey);
+                String fingerprint = PluginPublisherKeyFingerprint.fromX509Ed25519(encoded);
+                result.add(new PluginPublisherTrustStore.TrustRecord(
+                        entry.publisherId, entry.keyId, fingerprint, entry.state));
+            }
+            return Collections.unmodifiableList(result);
+        }
+    }
+
     @Override public void recordExplicitEnrollment(String publisherId, String keyId,
             byte[] x509PublicKey, boolean userConfirmed) throws IOException {
         validateIdentity(publisherId, keyId);
