@@ -142,6 +142,39 @@ public final class PluginHostOperationBrokerTest {
         assertEquals("INVALID_PARAMS", f.broker.dispatch(f.session, "r-1", CAP, params).errorCode);
     }
 
+    @Test public void cyclicInProcessPayloadGraphsAreRejectedWithoutRecursiveFailure()
+            throws Exception {
+        Fixture f = new Fixture();
+        Map<String, Object> cyclic = new HashMap<>();
+        cyclic.put("self", cyclic);
+        Map<String, Object> params = panelParams();
+        params.put("unexpected", cyclic);
+
+        PluginHostOperationBroker.Response response =
+                f.broker.dispatch(f.session, "cyclic-payload", CAP, params);
+        assertFalse(response.ok);
+        assertEquals("INVALID_PARAMS", response.errorCode);
+        assertEquals("The request parameters are invalid or exceed limits.",
+                response.errorMessage);
+    }
+
+    @Test public void repeatedNonCyclicObjectReferencesRemainValidJsonInput()
+            throws Exception {
+        Fixture f = new Fixture();
+        Map<String, Object> shared = new HashMap<>();
+        shared.put("value", "safe");
+        Map<String, Object> params = new HashMap<>();
+        params.put("first", shared);
+        params.put("second", shared);
+
+        // The object graph is copyable; the exact method schema then rejects these
+        // unsupported fields without confusing shared references with a cycle.
+        PluginHostOperationBroker.Response response =
+                f.broker.dispatch(f.session, "shared-reference-payload", CAP, params);
+        assertFalse(response.ok);
+        assertEquals("INVALID_PARAMS", response.errorCode);
+    }
+
     @Test public void disablingPluginDeniesNextBrokerRequest() throws Exception {
         Fixture f = new Fixture();
         f.permissions.granted = true;
