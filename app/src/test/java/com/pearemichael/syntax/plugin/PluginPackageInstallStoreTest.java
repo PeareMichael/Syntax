@@ -371,4 +371,40 @@ public class PluginPackageInstallStoreTest {
         assertEquals(1, journal.list().size());
     }
 
+    @Test public void completedInstallRecoveryReclaimsOnlyMatchingStagedCopy() throws Exception {
+        File root = temporary.newFolder("completed-install-staging-recovery");
+        Object[] values = stagedPackage(root, "completed-install-package".getBytes(StandardCharsets.UTF_8));
+        PluginPackageStagingStore staging = (PluginPackageStagingStore) values[0];
+        PluginPackageStagingStore.StagedPackage staged = (PluginPackageStagingStore.StagedPackage) values[1];
+        PluginPackageDescriptor descriptor = (PluginPackageDescriptor) values[2];
+        PluginRecord available = (PluginRecord) values[3];
+        File metadata = new File(root, "metadata");
+        LocalPluginRepository repository = new LocalPluginRepository(metadata);
+        repository.put(available);
+        PluginInstallReviewCoordinator reviews = new PluginInstallReviewCoordinator(
+                new File(root, "transactions"));
+        PluginInstallTransactionJournal.Transaction review = reviews.beginReview(staged, descriptor,
+                available, "org.example.publisher", "1.0.0", "1.0.0-draft",
+                java.util.Collections.emptyMap());
+        LocalPluginInstallConsentStore consents = new LocalPluginInstallConsentStore(metadata);
+        consents.recordExplicitConsent(available.id, "org.example.publisher", available.version,
+                staged.sha256, 1234L);
+        reviews.recordExplicitConsent(review.id, staged, consents);
+        new PluginPackageInstallStore(new File(root, "installed"))
+                .installDisabled(staged, descriptor, available);
+        repository.put(available.withState(PluginRecord.State.INSTALLED_DISABLED));
+        reviews.markInstalledDisabled(review.id, staged);
+
+        PluginPackageInstallCoordinator coordinator = new PluginPackageInstallCoordinator(
+                new File(root, "installed"), new File(root, "transactions"), repository);
+        int recovered = coordinator.reconcileCompletedInstallations(staging);
+
+        assertEquals("The completed transaction's staged duplicate should be reclaimed", 1, recovered);
+        assertFalse(staging.hasStagingArtifacts(staged.stagingId));
+        assertTrue(new PluginPackageInstallStore(new File(root, "installed"))
+                .verifyInstalled(available.withState(PluginRecord.State.INSTALLED_DISABLED), descriptor));
+        assertEquals(PluginInstallTransactionJournal.State.INSTALLED_DISABLED,
+                new PluginInstallTransactionJournal(new File(root, "transactions")).get(review.id).state);
+    }
+
 }
