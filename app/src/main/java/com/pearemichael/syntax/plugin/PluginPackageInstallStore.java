@@ -201,6 +201,13 @@ final class PluginPackageInstallStore {
         }
         if (!Files.exists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
                 && !Files.isSymbolicLink(file.toPath())) return false;
+        if (!root.equals(file.getCanonicalFile().getParentFile())
+                || Files.isSymbolicLink(file.toPath())
+                || !Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Installed superseded package path is invalid");
+        }
+        if (!ownerOnly(file, false))
+            throw new IOException("Installed superseded package file is not private");
         verify(file, descriptor);
         if (!Files.deleteIfExists(file.toPath()))
             throw new IOException("Verified superseded package could not be removed");
