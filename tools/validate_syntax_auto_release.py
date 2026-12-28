@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Secret-free structural acceptance checks for the automatic SYNTAX release workflow."""
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = ROOT / ".github/workflows/syntax-auto-release.yml"
+GRADLE = ROOT / "app/build.gradle"
+
+
+def check(condition: bool, label: str) -> None:
+    if not condition:
+        raise SystemExit("FAIL: " + label)
+    print("PASS: " + label)
+
+
+def main() -> None:
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    gradle = GRADLE.read_text(encoding="utf-8")
+    triggers = workflow.split("permissions:", 1)[0]
+    check("push:" in triggers and "branches: [main]" in triggers,
+          "automatic publisher runs on main-branch source integration")
+    check("workflow_dispatch:" not in triggers and "pull_request:" not in triggers,
+          "normal publisher has no manual dispatch or pull-request trigger")
+    check(re.search(r"^\s{2}workflow_dispatch:", triggers, re.M) is None,
+          "manual release dispatch is absent")
+    check("contents: write" in workflow and "permissions:" in workflow,
+          "release-write permission is explicitly scoped in workflow")
+    tests = workflow.split("      - name: Run JVM unit tests before any signing operation", 1)
+    signing = workflow.split("      - name: Verify existing Android signing identity without generating or rotating keys", 1)
+    check(len(tests) == 2 and len(signing) == 2 and workflow.index(
+        "Run JVM unit tests before any signing operation") < workflow.index(
+        "Verify existing Android signing identity without generating or rotating keys"),
+        "JVM tests precede all Android signing-secret use")
+    for secret in (
+        "SYNTAX_DEV_ANDROID_KEYSTORE_BASE64",
+        "SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD",
+        "SYNTAX_DEV_ANDROID_KEY_ALIAS",
+        "SYNTAX_DEV_ANDROID_KEY_PASSWORD",
+    ):
+        check(secret in workflow, "existing permanent Android signing secret is reused: " + secret)
+    check("EXPECTED_CERT_SHA256" in workflow and "keytool -list -v" in workflow
+          and "PrivateKeyEntry" in workflow,
+          "existing keystore alias and certificate fingerprint are verified before signing")
+    check("apksigner verify --verbose --print-certs" in workflow
+          and "Signer #1 certificate SHA-256 digest:" in workflow
+          and "test \"$ACTUAL\" = \"$EXPECTED\"" in workflow,
+          "built APK signer must match the permanent certificate fingerprint")
+    check("SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64" in workflow
+          and "browser_update_public_key" in workflow
+          and "openssl dgst -sha256 -verify" in workflow,
+          "separate update-manifest key is matched to the app-pinned public key")
+    check("keytool -genkey" not in workflow and "openssl genpkey" not in workflow
+          and "keytool -genseckey" not in workflow,
+          "workflow never generates or rotates signing keys")
+    check('test "$VERSION_CODE" -le "$LATEST_CODE"' in workflow
+          and "publish=false" in workflow,
+          "same or lower version code cannot publish")
+    check("gh release create" in workflow and "--target \"$SOURCE_SHA\"" in workflow
+          and "gh release download" in workflow,
+          "verified build is automatically published and downloaded for read-back")
+    check("LOCAL_SHA" in workflow and "REMOTE_SHA" in workflow
+          and 'test "$LOCAL_SHA" = "$REMOTE_SHA"' in workflow,
+          "published APK, manifest and evidence must match build-output hashes")
+    check("curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https'" in workflow,
+          "latest release metadata and APK downloads require HTTPS")
+    check("Remove temporary signing and verification material" in workflow
+          and "rm -f" in workflow and "syntax-dev-android.p12" in workflow
+          and "update-private.pem" in workflow,
+          "temporary keystore and updater private-key files are removed on all outcomes")
+    check("storeFile" in gradle and "SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD" in gradle
+          and "SYNTAX_DEV_ANDROID_KEY_ALIAS" in gradle,
+          "Gradle release signing is injected from the existing protected CI identity")
+    check("missing-release-keystore.p12" in gradle,
+          "Gradle fails closed when the existing keystore path is not supplied")
+    print("All secret-free automatic release workflow checks passed; no signing or publication was run.")
+
+
+if __name__ == "__main__":
+    main()
