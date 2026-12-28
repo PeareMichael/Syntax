@@ -502,4 +502,48 @@ public final class PluginHostOperationBrokerTest {
             workers.shutdownNow();
         }
     }
+    @Test public void panelPresentationGateRejectsQueuedWorkAfterSessionCloseAndTimeout()
+            throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        java.util.concurrent.atomic.AtomicReference<PluginHostPanelRequestGate> gateRef =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        CountDownLatch queued = new CountDownLatch(1);
+        PluginHostOperationBroker blocking = new PluginHostOperationBroker(f.enforcer,
+                Collections.singletonMap(CAP, (pluginId, params, cancellation) -> {
+                    gateRef.set(new PluginHostPanelRequestGate(cancellation));
+                    queued.countDown();
+                    while (!cancellation.isCancelled()) Thread.sleep(5);
+                    cancellation.throwIfCancelled();
+                    return Collections.emptyMap();
+                }));
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        try {
+            Future<PluginHostOperationBroker.Response> pending = worker.submit(() ->
+                    blocking.dispatch(f.session, "queued-panel-close", CAP, panelParams()));
+            assertTrue("Panel request did not reach its queued presentation gate",
+                    queued.await(5, TimeUnit.SECONDS));
+            PluginHostPanelRequestGate gate = gateRef.get();
+            assertNotNull(gate);
+            assertTrue(gate.isActive());
+
+            blocking.closeSession(f.session);
+
+            assertFalse("A closed plugin session must invalidate queued panel presentation",
+                    gate.isActive());
+            PluginHostOperationBroker.Response response = pending.get(5, TimeUnit.SECONDS);
+            assertFalse(response.ok);
+            assertEquals("REQUEST_TIMEOUT", response.errorCode);
+        } finally {
+            blocking.closeSession(f.session);
+            worker.shutdownNow();
+        }
+
+        PluginHostPanelRequestGate timedOut = new PluginHostPanelRequestGate(null);
+        assertTrue(timedOut.isActive());
+        timedOut.invalidate();
+        assertFalse("A timed-out presentation must not render when its queued Runnable runs",
+                timedOut.isActive());
+    }
+
 }
