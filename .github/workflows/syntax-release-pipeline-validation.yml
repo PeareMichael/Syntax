@@ -36,5 +36,7 @@ jobs:
         run: python tools/validate_syntax_release_pipeline.py
       - name: Validate publication workflow without secrets or release writes
         run: python tools/validate_syntax_release_publish.py
+      - name: Parse workflow YAML files
+        run: ruby -e 'require "yaml"; ARGV.each { |path| YAML.load_file(path); puts "PASS: #{path}" }' .github/workflows/android-browser-personal-release.yml .github/workflows/android-browser-release-publish.yml .github/workflows/syntax-release-pipeline-validation.yml
       - name: Compile validators
         run: python -m py_compile tools/validate_syntax_release_pipeline.py tools/validate_syntax_release_publish.py
