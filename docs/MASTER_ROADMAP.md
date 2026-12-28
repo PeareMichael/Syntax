@@ -811,3 +811,16 @@ Completion requires:
 - [ ] Physical-device acceptance remains pending/not run. No authorised device bridge was used; no live device inventory, installed package/signer verification, browser/PMS visual or lifecycle check, or plugin execution is claimed.
 - [ ] Main integration, signed U1 build/dispatch and U2 publication remain separate approval gates. None was performed. No signing secrets were accessed, APK assembled/signed/installed, tag/release/asset changed, merge or deployment performed.
 - **Matched Gate B source/CI status:** all three source-level workflows are green on the exact current Device 1 head; physical-device and approval-gated release stages remain open.
+
+
+### 18.15 Exact-head matched Gate B verification — 28 December 2026
+
+- Device 1 branch head tested: `31ba958fa41519154a394060017e1b895c655c08`.
+- [x] Android/browser JVM unit tests [52210390513](https://github.com/PeareMichael/Syntax/actions/runs/52210390513): **SUCCESS**. Downloaded and inspected JUnit artifact `18014449623` (29 XML files): **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**. The focused suites include updater checks/manifest/installer policy, plugin capability enforcement, host-operation broker, lifecycle controller, package installation and strict ZIP inventory. Android instrumentation test sources compiled successfully. No APK was assembled; no emulator or physical device was used.
+- [x] Plugin contract validation [52210390468](https://github.com/PeareMichael/Syntax/actions/runs/52210390468): **SUCCESS**. Draft 2020-12 schemas/fixtures/semantic rules and independent Ajv cross-check passed.
+- [x] U1/U2 release-pipeline source validation [52210398166](https://github.com/PeareMichael/Syntax/actions/runs/52210398166): **SUCCESS**. Secret-free workflow validators, YAML parsing, pinned actionlint, embedded Bash syntax, ShellCheck and Python compilation passed.
+- [x] All three run records report the same exact head SHA above. Android job step read-back confirms wrapper checksum, JVM tests, instrumentation-source compilation and JUnit report upload all succeeded.
+- [x] Source-only review of the host operation broker, capability enforcer, AndroidX runtime adapter, browser updater/installer and current device-acceptance boundary was performed. No additional source edit was justified by this pass; retain the existing fail-closed contract and keep Diagnostics report/publisher functionality deferred and non-operational.
+- [ ] Physical-device acceptance remains pending/not run. No live inventory, installed signer/version verification, sandbox feature probe, browser/PMS visual/lifecycle test or plugin execution is claimed.
+- [ ] Main integration, signed U1 build/dispatch and U2 publication remain separate approval gates. None was performed. No signing secrets were accessed, APK assembled/signed/installed, plugin executed, tag/release/asset changed, merge or deployment performed.
+- **Matched Gate B source/CI status:** all three source-level validation workflows pass on this exact Device 1 head. Device-only acceptance and separately approved integration/release stages remain open.
