@@ -700,6 +700,56 @@ public final class PluginPackageUpdateCoordinatorTest {
     }
 
 
+    @Test public void completedRollbackRejectsMissingConsentStoreBeforeChangingJournalOrState()
+            throws Exception {
+        File root = temporary.newFolder("rollback-missing-consent-store");
+        PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+        String oldDigest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        String newDigest = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(
+                new File(root, "transactions"));
+        PluginPackageUpdateJournal.Transaction tx = journal.begin(previous,
+                new PluginPackageDescriptor(previous.id, previous.packageName, previous.version,
+                        oldDigest, 128L), candidate,
+                new PluginPackageDescriptor(candidate.id, candidate.packageName, candidate.version,
+                        newDigest, 128L), "00000000-0000-0000-0000-000000000004");
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.CANDIDATE_STORED,
+                PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED,
+                PluginPackageUpdateJournal.State.METADATA_SWITCHED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.METADATA_SWITCHED,
+                PluginPackageUpdateJournal.State.COMPLETED);
+
+        PluginRepository repository = repository(candidate);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(root);
+        permissions.put(new PluginPermissionStore.Decision(candidate.id,
+                "storage.private", true, 1234L));
+        File installedDirectory = new File(root, "installed");
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                installedDirectory, new File(root, "transactions"), repository);
+
+        try {
+            coordinator.rollbackCompletedUpdate(tx.id, true,
+                    new LocalPluginPublisherTrustStore(root), permissions, null,
+                    Collections.emptyMap(), "1.0.0");
+            fail("Rollback must reject missing consent storage before changing durable state");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("consent storage"));
+        }
+
+        assertEquals("The completed candidate remains installed in metadata",
+                candidate, repository.get(candidate.id));
+        assertEquals("The rollback journal remains completed",
+                PluginPackageUpdateJournal.State.COMPLETED, journal.get(tx.id).state);
+        assertTrue("Existing candidate permissions remain untouched",
+                permissions.get(candidate.id, "storage.private").granted);
+        assertFalse("No package filesystem mutation occurs before dependency validation",
+                installedDirectory.exists());
+    }
+
     @Test public void completedRollbackRefusesStaleInstalledMetadataBeforeTouchingPackageStores()
             throws Exception {
         File root = temporary.newFolder("stale-update-rollback");
