@@ -213,8 +213,11 @@ public final class PluginPackageInstallCoordinatorTest {
         PluginPackageInstallCoordinator coordinator = new PluginPackageInstallCoordinator(
                 installedDirectory, new File(root, "transactions"), repository);
 
+        PluginRecord reviewedCandidate = new PluginRecord(enabled.id, enabled.packageName,
+                enabled.displayName, enabled.version, enabled.description, enabled.compatibility,
+                enabled.declaredCapabilities, PluginRecord.State.AVAILABLE);
         try {
-            coordinator.installDisabled(staged, staging, descriptor, enabled,
+            coordinator.installDisabled(staged, staging, descriptor, reviewedCandidate,
                     new LocalPluginInstallConsentStore(root), new LocalPluginPublisherTrustStore(root),
                     Collections.emptyMap(), "1.0.0", "1.0.0-draft", true);
             fail("The initial-install path must not downgrade an enabled plugin");
