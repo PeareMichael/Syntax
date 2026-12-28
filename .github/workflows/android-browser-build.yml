@@ -45,7 +45,7 @@ jobs:
       echo $! > "${RUNNER_TEMP}/syntax-emulator.pid"
       adb wait-for-device
       for attempt in $(seq 1 90); do
-       booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')"
+       booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
        if [ "$booted" = "1" ]; then
         break
        fi
