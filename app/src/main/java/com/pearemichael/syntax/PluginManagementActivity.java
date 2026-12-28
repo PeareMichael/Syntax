@@ -8,7 +8,9 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.text.InputType;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -71,6 +73,10 @@ public final class PluginManagementActivity extends Activity {
         pendingReviewsButton.setVisibility(View.GONE);
         pendingReviewsButton.setOnClickListener(view -> showPendingReviewTransactions());
         root.addView(pendingReviewsButton, new LinearLayout.LayoutParams(-1, dp(42)));
+
+        Button publisherTrustButton = button("Manage publisher trust");
+        publisherTrustButton.setOnClickListener(view -> showPublisherTrustManager());
+        root.addView(publisherTrustButton, new LinearLayout.LayoutParams(-1, dp(42)));
 
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
@@ -1187,6 +1193,221 @@ public final class PluginManagementActivity extends Activity {
             runtimeRoot = null;
         }
         runApproval = null;
+    }
+
+
+    private void showPublisherTrustManager() {
+        final com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore store =
+                new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this);
+        try {
+            List<com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore.TrustEntrySummary> entries =
+                    store.listEntries();
+            AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                    .setTitle("Publisher trust");
+            if (entries.isEmpty()) {
+                dialog.setMessage("No publisher signing keys are enrolled. Packages remain untrusted until you independently verify and explicitly enroll a publisher key.");
+            } else {
+                String[] labels = new String[entries.size()];
+                for (int i = 0; i < entries.size(); i++) {
+                    com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore.TrustEntrySummary entry =
+                            entries.get(i);
+                    labels[i] = entry.publisherId + " / " + entry.keyId + " — "
+                            + (entry.active ? "TRUSTED" : "REVOKED")
+                            + "\nSHA-256: " + entry.fingerprint;
+                }
+                dialog.setItems(labels, (shown, which) -> showPublisherTrustEntry(entries.get(which)));
+            }
+            dialog.setPositiveButton("Enroll publisher key", (shown, which) -> showEnrollPublisherKeyDialog());
+            dialog.setNegativeButton("Close", null);
+            dialog.show();
+        } catch (IOException error) {
+            new AlertDialog.Builder(this).setTitle("Publisher trust unavailable")
+                    .setMessage("The app-private publisher trust store could not be read. No publisher key was trusted.")
+                    .setPositiveButton("Close", null).show();
+        }
+    }
+
+    private void showPublisherTrustEntry(
+            com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore.TrustEntrySummary entry) {
+        String message = "Publisher: " + entry.publisherId
+                + "\nKey ID: " + entry.keyId
+                + "\nState: " + (entry.active ? "TRUSTED" : "REVOKED")
+                + "\nSHA-256 fingerprint:\n" + entry.fingerprint
+                + "\n\nThe fingerprint identifies the exact Ed25519 X.509 public key. Revoked key IDs cannot be re-enrolled.";
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                .setTitle("Publisher signing key")
+                .setMessage(message)
+                .setNegativeButton("Back", (shown, which) -> showPublisherTrustManager());
+        if (entry.active) {
+            dialog.setPositiveButton("Revoke key", (shown, which) ->
+                    confirmPublisherKeyRevocation(entry));
+        } else {
+            dialog.setPositiveButton("Close", null);
+        }
+        dialog.show();
+    }
+
+    private void confirmPublisherKeyRevocation(
+            com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore.TrustEntrySummary entry) {
+        new AlertDialog.Builder(this).setTitle("Revoke publisher key?")
+                .setMessage("Revoking " + entry.publisherId + " / " + entry.keyId
+                        + " will stop any affected active plugin runtime, disable matching installed plugins, "
+                        + "and clear their capability grants. The revoked key ID cannot be re-enrolled.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Revoke and stop affected plugins",
+                        (shown, which) -> revokePublisherKey(entry)).show();
+    }
+
+    private void showEnrollPublisherKeyDialog() {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(12), dp(4), dp(12), dp(4));
+        TextView instructions = text(
+                "Obtain the publisher ID, key ID and X.509 DER public key from an independent official publisher channel. "
+                        + "Never trust a key supplied only inside the plugin package. You will be shown a SHA-256 fingerprint to verify.",
+                13, MUTED_GREEN);
+        form.addView(instructions, new LinearLayout.LayoutParams(-1, -2));
+
+        EditText publisherId = new EditText(this);
+        publisherId.setSingleLine(true);
+        publisherId.setHint("Publisher ID (for example, com.example.publisher)");
+        publisherId.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        form.addView(publisherId, new LinearLayout.LayoutParams(-1, dp(52)));
+
+        EditText keyId = new EditText(this);
+        keyId.setSingleLine(true);
+        keyId.setHint("Publisher key ID");
+        keyId.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        form.addView(keyId, new LinearLayout.LayoutParams(-1, dp(52)));
+
+        EditText publicKey = new EditText(this);
+        publicKey.setHint("Base64 X.509 Ed25519 public key");
+        publicKey.setMinLines(2);
+        publicKey.setMaxLines(4);
+        publicKey.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        form.addView(publicKey, new LinearLayout.LayoutParams(-1, dp(96)));
+
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Enroll publisher key")
+                .setView(form)
+                .setPositiveButton("Preview fingerprint", null)
+                .setNegativeButton("Cancel", null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    final String publisher = publisherId.getText().toString().trim();
+                    final String key = keyId.getText().toString().trim();
+                    final String encoded = publicKey.getText().toString().replaceAll("\\s", "");
+                    try {
+                        byte[] keyBytes = java.util.Base64.getDecoder().decode(encoded);
+                        String fingerprint =
+                                com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore.fingerprint(keyBytes);
+                        dialog.dismiss();
+                        new AlertDialog.Builder(this).setTitle("Verify publisher identity")
+                                .setMessage("Publisher: " + publisher + "\nKey ID: " + key
+                                        + "\nSHA-256 fingerprint:\n" + fingerprint
+                                        + "\n\nCompare this exact fingerprint with the publisher's official documentation "
+                                        + "or another independent trusted channel. Do not continue if it differs or cannot be verified.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("I verified the fingerprint — Enroll",
+                                        (confirmation, which) -> enrollPublisherKey(publisher, key, keyBytes))
+                                .show();
+                    } catch (IllegalArgumentException | IOException error) {
+                        status.setText("Invalid publisher key or Base64 encoding");
+                    }
+                }));
+        dialog.show();
+    }
+
+    private void enrollPublisherKey(String publisherId, String keyId, byte[] keyBytes) {
+        new Thread(() -> {
+            try {
+                new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this)
+                        .recordExplicitEnrollment(publisherId, keyId, keyBytes, true);
+                runOnUiThread(() -> {
+                    status.setText("Publisher key explicitly enrolled");
+                    showPublisherTrustManager();
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> status.setText("Publisher key was not enrolled: "
+                        + (error.getMessage() == null ? "validation failed" : error.getMessage())));
+            }
+        }, "syntax-publisher-enrollment").start();
+    }
+
+    private void revokePublisherKey(
+            com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore.TrustEntrySummary entry) {
+        new Thread(() -> {
+            try {
+                com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore trust =
+                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this);
+                LocalPluginRepository repository = new LocalPluginRepository(this);
+                com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier verifier =
+                        new com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier(
+                                new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                                repository, trust,
+                                com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                                "1.0.0");
+                List<PluginRecord> affected = new ArrayList<>();
+                List<PluginRecord> activeToStop = new ArrayList<>();
+                for (PluginRecord record : repository.list()) {
+                    if (record.state != PluginRecord.State.INSTALLED_DISABLED
+                            && record.state != PluginRecord.State.ENABLED) continue;
+                    com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier.ManagementStatus
+                            verification = null;
+                    try {
+                        verification = verifier.inspectInstalledPackageForManagement(record);
+                    } catch (IOException ignored) {
+                        // An active runtime with unverifiable package identity must be stopped below.
+                    }
+                    boolean matchesPublisher = verification != null
+                            && entry.publisherId.equals(verification.publisherId);
+                    boolean active = com.pearemichael.syntax.plugin.AndroidXPluginRuntime
+                            .isRuntimeActive(record.id);
+                    if (matchesPublisher) affected.add(record);
+                    if (active && (matchesPublisher || verification == null
+                            || !verification.packageBytesVerified || !verification.publisherTrusted)) {
+                        activeToStop.add(record);
+                    }
+                }
+
+                for (PluginRecord record : activeToStop) {
+                    com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(record.id);
+                    if (com.pearemichael.syntax.plugin.AndroidXPluginRuntime.isRuntimeActive(record.id)) {
+                        throw new IOException("An affected plugin runtime did not stop; publisher key remains trusted");
+                    }
+                }
+
+                List<String> warnings = new ArrayList<>();
+                com.pearemichael.syntax.plugin.LocalPluginPermissionStore permissions =
+                        new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir());
+                for (PluginRecord record : affected) {
+                    try {
+                        if (record.state == PluginRecord.State.ENABLED) {
+                            repository.put(record.withState(PluginRecord.State.INSTALLED_DISABLED));
+                        }
+                    } catch (IOException error) {
+                        warnings.add("could not disable " + record.id);
+                    }
+                    try {
+                        permissions.removeAll(record.id);
+                    } catch (IOException error) {
+                        warnings.add("could not clear grants for " + record.id);
+                    }
+                }
+                boolean revoked = trust.revoke(entry.publisherId, entry.keyId);
+                runOnUiThread(() -> {
+                    status.setText((revoked ? "Publisher key revoked" : "Publisher key was already revoked")
+                            + (affected.isEmpty() ? "; no installed plugin matched"
+                                : "; affected installed plugins were disabled")
+                            + (warnings.isEmpty() ? "" : "; review required for " + warnings));
+                    refresh();
+                    showPublisherTrustManager();
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> status.setText("Publisher key was not revoked: "
+                        + (error.getMessage() == null ? "runtime safety check failed" : error.getMessage())));
+            }
+        }, "syntax-publisher-revocation").start();
     }
 
     private TextView text(String value, float size, int color) {
