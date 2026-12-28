@@ -4,7 +4,7 @@
 **Workstream:** SY-DIAG-01 / SY-DIAG-02 readiness  
 **Repository:** `PeareMichael/Syntax`  
 **Branch:** `device-1/personal-pms-browser-updater-followup-2026-12-27`  
-**Source checkpoint:** `61c9060d1fffe4cdcbd4e91f21675538f39e12d1`  
+**Source checkpoint:** `e62dfbb8527635ba26fa3ed67528acac33d3c59c`  
 **Status:** Read-only source inventory; no production Diagnostics contract migration or runtime wiring.
 
 ## 1. Purpose
@@ -54,6 +54,20 @@ The Device 2 report schema and API remain draft proposals. This inventory does n
 - Added a regression proving `diagnostics.report.present` remains an unknown method under the current host allowlist, with a fixed non-sensitive error and empty result.
 - Added a regression proving the broker constructor refuses to register a Diagnostics handler before the host contract is accepted.
 - These tests do not enable Diagnostics or alter the production protocol. Exact-head CI evidence is recorded separately when both workflows finish.
+
+
+### 5.1 Lifecycle and permission race hardening — source checkpoint `e62dfbb8527635ba26fa3ed67528acac33d3c59c`
+
+Ported the previously reviewed Device 1 permission/lifecycle gate into the active runtime branch and adapted it to the current runtime controller:
+
+- Added one shared process-wide `PluginPermissionGate` so enablement, explicit decisions, revocation and record removal serialize around the same permission/metadata transition.
+- Enablement now succeeds only when every declared capability has a current explicit grant. A plugin declaring no capabilities remains enableable without a grant.
+- Explicit denial and revocation disable an enabled plugin before changing the durable permission decision.
+- Record removal disables an enabled plugin before clearing its grants; if later record removal fails, the plugin remains disabled rather than enabled with missing grants.
+- Runtime enablement now also enters the existing lifecycle start fence while the permission snapshot and metadata transition are performed. Existing disable/revoke/remove transitions continue to fence starts and stop runtime sessions.
+- Added focused JVM coverage for missing/denied/partial grants, revocation, explicit denial, failed removal, concurrent enable/revoke ordering, no-capability plugins, and start-fence ordering.
+
+This is host-side metadata/lifecycle hardening only. It does not add Diagnostics to the broker, migrate the contract, install or execute a plugin, or establish Android-device behaviour. The exact-head CI run for this checkpoint is pending.
 
 ## 6. Required owner decision and implementation order
 
