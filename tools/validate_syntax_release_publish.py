@@ -47,6 +47,10 @@ def main():
           "latest published manifest signature, integer version and digest are verified before monotonicity is trusted")
     check('keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' in text,
           "latest manifest schema is exact before publication")
+    check('EXPECTED_MANIFEST_URL="https://github.com/PeareMichael/Syntax/releases/download/$LATEST_TAG/syntax-update.json"' in text
+          and 'test "$LATEST_MANIFEST_URL" = "$EXPECTED_MANIFEST_URL"' in text
+          and 'curl --fail --silent --show-error --location --proto \'=https\' --proto-redir \'=https\'' in text,
+          "latest manifest download is pinned to the canonical HTTPS release asset URL")
     check('git rev-parse "$TAG^{commit}"' in text and "LOCAL_HASH" in text and "REMOTE_HASH" in text,
           "retry path verifies tag target and refuses asset replacement on digest mismatch")
     check("gh release create" in text and "gh release upload" in text
