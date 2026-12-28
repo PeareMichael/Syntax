@@ -539,10 +539,9 @@ public final class PluginManagementActivity extends Activity {
                     source, com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
                     "1.0.0");
             LocalPluginRepository repository = new LocalPluginRepository(this);
-            if (repository.get(candidate.id) != null) {
+            if (!repository.putIfAbsent(candidate)) {
                 throw new IOException("A plugin record with this ID already exists. This first-import path will not replace or update an existing plugin.");
             }
-            repository.put(candidate);
             showImportStatus("Untrusted candidate added as AVAILABLE. Publisher trust, consent and installation have not been granted. Starting the separate package review…");
             runOnUiThreadIfAlive(this::refresh);
             reviewSelectedPackage(uri, candidate);
