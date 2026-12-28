@@ -785,3 +785,17 @@ Completion requires:
 - Latest master-plan and PMS acceptance docs are read back and aligned to source candidate 0.2.6 / code 8, the live latest published release v0.2.5 / code 7, the U1 `syntax.apk` asset name, and the designated Galaxy A14 / Android 15 target (live device details still unverified).
 - Remaining work requiring physical device: read-only ADB inventory, sandbox feature probe, browser/PMS visual and lifecycle checks, and the per-test explicitly authorized synthetic-plugin execution matrix.
 - Remaining approval gates: main integration; signed U1 run; U2 publication. None has been performed or authorized by this continuation.
+
+
+### 18.13 Autonomous Device 1 continuation — exact-head matched CI complete — 28 December 2026
+
+- Owner direction for this continuation: proceed autonomously through repository and GitHub CI work; do not ask the owner to use ADB, a computer, or technical commands. Physical-device checks remain pending until an authorised device-access path is available. Do not infer live device state or mark device-only tests passed.
+- Exact current Device 1 branch and PR #27 head: `b07a848e93a64d7067fdbf7e5e4a3f0a3cbaf767`. PR #27 remains open, draft and unmerged, with base `device-1/package-inventory-preflight-2026-12-26`. Device 2 remains stopped.
+- [x] Android/browser JVM unit tests [52209465115](https://github.com/PeareMichael/Syntax/actions/runs/52209465115): **SUCCESS** on the exact current head. Downloaded and inspected artifact `18015621766`: **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**. The report includes 29 suites, including browser updater, plugin capability/broker/lifecycle and strict ZIP inventory tests. Android instrumentation test sources compiled successfully. This workflow explicitly did not assemble an APK or use an emulator/device.
+- [x] Plugin contract validation [52209465088](https://github.com/PeareMichael/Syntax/actions/runs/52209465088): **SUCCESS** on the exact current head.
+- [x] U1/U2 release-pipeline source validation [52209473897](https://github.com/PeareMichael/Syntax/actions/runs/52209473897): **SUCCESS** on the exact current head.
+- [x] All three current-head workflow run records were read back from GitHub and their `head_sha` matches the branch head above. Android/JVM job steps completed successfully, including wrapper checksum verification, JVM tests, instrumentation-source compilation and JUnit report upload.
+- [ ] Physical-device acceptance remains pending/not run: live inventory, sandbox feature probe, browser/PMS visual and lifecycle checks, and any explicitly approved synthetic-plugin execution. No ADB/device commands are assigned to the owner as a manual task in this continuation. If no authorised remote/device bridge exists, keep these items blocked and continue all source/CI work that does not depend on them.
+- [ ] Main integration remains unperformed and requires explicit owner approval. Signed U1 review-bundle dispatch/build remains separately approval-gated. U2 publication remains separately approval-gated and dependent on an eligible successful U1 run from `main`.
+- No APK was assembled, signed or installed; no plugin was executed; no signing secret was accessed; no tag, release or asset was created or changed; `main` was not modified; no merge, deployment or publication occurred.
+- **Matched Gate B source/CI status:** both deliverables' secret-free/source-level validation is green on one exact Device 1 head. This is not physical-device, signed-bundle, or published-release acceptance.
