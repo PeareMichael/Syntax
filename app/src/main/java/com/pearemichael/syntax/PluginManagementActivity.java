@@ -1417,8 +1417,9 @@ public final class PluginManagementActivity extends Activity {
                 runOnUiThread(() -> {
                     status.setText((revoked ? "Publisher key revoked" : "Publisher key was already revoked")
                             + (affected.isEmpty() ? "; no installed plugin matched"
-                                : "; affected installed plugins were disabled")
-                            + (warnings.isEmpty() ? "" : "; review required for " + warnings));
+                                : (warnings.isEmpty() ? "; affected installed plugins were disabled"
+                                    : "; matching installed plugins require review"))
+                            + (warnings.isEmpty() ? "" : "; " + warnings));
                     refresh();
                     showPublisherTrustManager();
                 });
