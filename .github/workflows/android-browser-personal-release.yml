@@ -58,8 +58,9 @@ jobs:
           LATEST="$(gh api repos/PeareMichael/Syntax/releases/latest)"
           LATEST_TAG="$(jq -er '.tag_name' <<<"$LATEST")"
           MANIFEST_URL="$(jq -er '[.assets[] | select(.name=="syntax-update.json") | .browser_download_url] | if length==1 then .[0] else error("missing or duplicate latest manifest") end' <<<"$LATEST")"
-          [[ "$MANIFEST_URL" == https://github.com/PeareMichael/Syntax/releases/download/*/syntax-update.json ]]
-          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --max-time 30 "$MANIFEST_URL" -o "$RUNNER_TEMP/latest-update.json"
+          EXPECTED_MANIFEST_URL="https://github.com/PeareMichael/Syntax/releases/download/$LATEST_TAG/syntax-update.json"
+          test "$MANIFEST_URL" = "$EXPECTED_MANIFEST_URL"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --max-time 30 "$EXPECTED_MANIFEST_URL" -o "$RUNNER_TEMP/latest-update.json"
           jq -e 'keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' "$RUNNER_TEMP/latest-update.json" >/dev/null
           LATEST_PACKAGE="$(jq -er '.packageName' "$RUNNER_TEMP/latest-update.json")"
           LATEST_CODE="$(jq -er '.versionCode | numbers' "$RUNNER_TEMP/latest-update.json")"
