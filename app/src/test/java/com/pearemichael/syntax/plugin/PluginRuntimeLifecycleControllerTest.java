@@ -203,6 +203,47 @@ public final class PluginRuntimeLifecycleControllerTest {
         assertTrue("failed persistence must not leave future explicit starts permanently fenced",
                 gate.isCurrent(ID, nextStart));
     }
+    @Test public void disableInvalidatesOldStartAndBlocksNewAdmissionUntilStopAndMetadataFinish()
+            throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events); repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        PluginRuntimeStartGate gate = new PluginRuntimeStartGate();
+        long admittedBeforeDisable = gate.beginStart(ID);
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) {
+                gate.beginLifecycleTransition(id);
+                events.add("transition:begin");
+            }
+            @Override public void stop(String id, String reason) {
+                events.add("stop:" + reason);
+                assertFalse("A lifecycle transition must invalidate a previously admitted start",
+                        gate.isCurrent(ID, admittedBeforeDisable));
+                try {
+                    gate.beginStart(ID);
+                    fail("A new start must not enter while disable is in progress");
+                } catch (java.util.concurrent.CancellationException expected) {
+                    events.add("start:blocked");
+                }
+            }
+            @Override public void endTransition(String id) {
+                events.add("transition:end");
+                gate.endLifecycleTransition(id);
+            }
+        };
+        PluginRuntimeLifecycleController controller =
+                new PluginRuntimeLifecycleController(repo, permissions, stopper);
+
+        assertTrue(controller.disable(ID));
+        assertEquals(Arrays.asList("transition:begin", "stop:user_disabled", "start:blocked",
+                "metadata:INSTALLED_DISABLED", "transition:end"), events);
+        long afterDisable = gate.beginStart(ID);
+        assertTrue("A later explicit start may enter after the durable transition completes",
+                gate.isCurrent(ID, afterDisable));
+        assertFalse(gate.isCurrent(ID, admittedBeforeDisable));
+    }
+
     @Test public void enableFencesStartsAcrossGrantCheckAndMetadataTransition() throws Exception {
         List<String> events = new ArrayList<>();
         Repo repo = new Repo(events);
