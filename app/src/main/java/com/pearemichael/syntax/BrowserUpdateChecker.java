@@ -114,6 +114,13 @@ public final class BrowserUpdateChecker {
         }
     }
 
+    static void configureNoCache(HttpURLConnection connection) {
+        connection.setUseCaches(false);
+        connection.setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0, must-revalidate");
+        connection.setRequestProperty("Pragma", "no-cache");
+        connection.setRequestProperty("Expires", "0");
+    }
+
     private static String readUrl(String address, int maximumBytes, boolean apiRequest)
             throws IOException {
         URL current = new URL(address);
@@ -125,6 +132,7 @@ public final class BrowserUpdateChecker {
             connection.setConnectTimeout(10000);
             connection.setReadTimeout(15000);
             connection.setInstanceFollowRedirects(false);
+            configureNoCache(connection);
             connection.setRequestMethod("GET");
             connection.setRequestProperty("User-Agent", "SYNTAX-Android-Browser");
             connection.setRequestProperty("Accept",
