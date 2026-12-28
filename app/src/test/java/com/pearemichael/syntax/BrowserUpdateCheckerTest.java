@@ -88,6 +88,21 @@ public class BrowserUpdateCheckerTest {
     }
 
     @Test
+    public void manifestAssetMustBelongToTheExactLatestReleaseTag() throws Exception {
+        BrowserUpdateChecker.validateManifestAssetUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v1.2.3/syntax-update.json",
+            "v1.2.3");
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateChecker.validateManifestAssetUrl(
+                "https://github.com/PeareMichael/Syntax/releases/download/v1.2.2/syntax-update.json",
+                "v1.2.3"));
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateChecker.validateManifestAssetUrl(
+                "https://github.com/PeareMichael/Syntax/releases/download/v1.2.3/syntax-update.json",
+                "../v1.2.3"));
+    }
+
+    @Test
     public void redirectsCannotUseUntrustedHostsOrWrongEndpointClass() {
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl("https://github.example/asset", false));
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl("https://release-assets.githubusercontent.com/asset", true));
