@@ -723,3 +723,27 @@ The owner has confirmed the following three major SYNTAX milestones, in strict s
 Keep these as three separate milestones with separate checklists and acceptance evidence. Do not count later-stage work toward earlier-stage completion, and do not begin a later stage before the previous stage's acceptance gate passes. Preserve historical baselines and evidence; new baselines supersede them only through an explicit recorded decision.
 
 The authoritative execution checklist is [Issue #37 — Finish PMS first, then integrate Universal Diagnostics plugin, then review remaining work and establish the master template](https://github.com/PeareMichael/Syntax/issues/37).
+
+
+## Owner-confirmed milestone deliverables — 28 December 2026
+
+The three next SYNTAX milestones have the following concrete deliverables and remain strictly sequential:
+
+### Milestone 1 — PMS update
+**Required deliverable:** a completed, tested and explicitly accepted Plugin Management System update. PMS must pass its own end-to-end acceptance criteria independently, with exact-commit CI evidence and known limitations recorded. The Diagnostics plugin is not part of the PMS completion gate.
+
+### Milestone 2 — installable Universal Diagnostics plugin
+**Required deliverable:** a real, trusted, SYNTAX-compatible Universal Diagnostics plugin packaged as an installable artifact and verified through the accepted PMS. Verify package identity, digest, publisher signature and compatibility; explicit install consent; installed-disabled state; separately reviewed least-privilege capability grants; fresh one-shot Run approval; real privacy-filtered output; and stop/revoke/update/removal/recovery. Record CI and owner-phone acceptance separately.
+
+### Milestone 3 — browser baseline and two universal templates
+All three deliverables are required:
+
+1. **New Browser Baseline:** review, test and explicitly accept a new SYNTAX browser baseline. Record exact source commit, application version/release identity, host API and capability-catalogue versions, updater/signing continuity evidence, known limitations and owner-device acceptance state. Do not assume a version number or silently replace the previous baseline.
+2. **Universal Master Plugin Template:** create a reusable, documented and validated master template for future SYNTAX plugins. Cover package structure, manifest and identity, host-contract compatibility, publisher trust/signatures, capabilities and permissions, lifecycle, UI integration, tests, acceptance evidence, versioning, release/update and recovery.
+3. **Universal Master Update Template:** create a reusable, documented and validated master template for future SYNTAX browser/host updates. Cover scope and change classification, baseline/version rules, compatibility, migration, security, regression tests, exact-commit CI evidence, updater delivery, rollback/recovery, release evidence and approval gates.
+
+Before closing Milestone 3, complete the project-wide audit of incomplete, partial, deferred and superseded work; record the agreed next baselines; and validate both templates against the completed PMS update and installable Diagnostics plugin. Store each deliverable separately and verify it by repository read-back.
+
+**Sequence and approvals:** Milestone 2 begins only after Milestone 1 is accepted. Milestone 3 begins only after Milestones 1 and 2 are accepted. This milestone plan does not grant new merge, signing, release, publication, deployment or installation approvals. Preserve all existing approval and signing-identity boundaries.
+
+Authoritative execution checklist: [Issue #37](https://github.com/PeareMichael/Syntax/issues/37).
