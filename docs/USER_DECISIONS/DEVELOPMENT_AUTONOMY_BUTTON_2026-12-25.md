@@ -96,3 +96,18 @@ The DEVELOPMENT command must optimise execution speed without changing its missi
 - **No false acceleration:** Do not weaken security checks, alter locked layouts, reduce acceptance criteria, mislabel test evidence, bypass permissions or claim background work. Correctness and retained approval boundaries take precedence over speed.
 
 Fast Execution Mode is on by default for every use of the reusable DEVELOPMENT command. It changes execution efficiency only; it does not authorise any action prohibited by Section 4 or expand the approved SYNTAX scope.
+
+
+---
+
+## 9. Canonical method supersession — 2026-12-28
+
+The user has replaced the previous development button wording with the single **Smart Focused Autopilot** method. This section is the latest authority for the reusable SYNTAX DEVELOPMENT invocation and supersedes any conflicting button/menu prompt, duplicate continuation workflow or routine-report instruction in this document or older records.
+
+**Canonical invocation: SMART FOCUSED AUTOPILOT — NO REPORTS, JUST WORK.**
+
+Use one adaptive workflow with six modes: INVESTIGATE, BUILD, VERIFY, OPTIMISE, RECOVER and ACCEPTANCE. Prioritise by security/reliability risk, milestone impact, critical path, dependencies, downstream unlocks and effort. Parallelise independent work only when safe; batch related changes; reuse verified evidence; detect acceptance gaps; fix observed root causes; bound retries; minimise changes; verify the exact revision and artifacts; and preserve durable, read-back-verified checkpoints. Do not make speculative or unrelated changes. Do not provide routine progress narration or ask unnecessary questions. Continue useful in-scope work around a blocked task whenever safe.
+
+This method standardises development execution only. It does not change SYNTAX product scope, locked UI layouts, Master Roadmap, milestone acceptance criteria, signing identity/key custody, branch protections or project independence. It does not authorize production signing, protected merges, public releases, publication, deployment, physical installation, spending, credential/security-sensitive changes, legal commitments, destructive actions or material scope expansion. All existing explicit approval gates remain mandatory.
+
+Historical button text and workflow records are retained for auditability but are not active alternatives. This method is aligned with the cross-project canonical record at Issue #37 comment #8163455056.
