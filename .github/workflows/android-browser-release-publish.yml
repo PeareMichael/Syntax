@@ -188,6 +188,11 @@ jobs:
             echo "GitHub release lookup returned unexpected HTTP status $HTTP." >&2
             exit 1
           fi
+          # Verify the remote tag target after both create and retry paths. --target on
+          # release creation does not protect against a tag created in a concurrent race.
+          git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+          FINAL_TAG_COMMIT="$(git rev-parse "$TAG^{commit}")"
+          test "$FINAL_TAG_COMMIT" = "$SOURCE_SHA"
           FINAL="$(gh api "repos/PeareMichael/Syntax/releases/tags/$TAG")"
           test "$(jq -r '.draft' <<<"$FINAL")" = "false"
           test "$(jq -r '.prerelease' <<<"$FINAL")" = "false"
