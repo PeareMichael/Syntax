@@ -50,7 +50,7 @@ public final class PluginCapabilityEnforcer {
                 listeners = new ArrayList<>(closeListeners);
                 closeListeners.clear();
             }
-            for (Runnable listener : listeners) listener.run();
+            for (Runnable listener : listeners) notifyCloseListener(listener);
         }
 
         /** Registers host cleanup so direct session closure cannot leak broker admission state. */
@@ -61,7 +61,16 @@ public final class PluginCapabilityEnforcer {
                 invokeNow = closed;
                 if (!invokeNow) closeListeners.add(listener);
             }
-            if (invokeNow) listener.run();
+            if (invokeNow) notifyCloseListener(listener);
+        }
+
+        /** A failed cleanup callback must not prevent remaining session cleanup callbacks. */
+        private static void notifyCloseListener(Runnable listener) {
+            try {
+                listener.run();
+            } catch (RuntimeException ignored) {
+                // Session closure is terminal; callback failures cannot be retried safely.
+            }
         }
     }
 
