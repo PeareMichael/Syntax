@@ -1234,7 +1234,7 @@ public final class PluginManagementActivity extends Activity {
                 + "\nKey ID: " + entry.keyId
                 + "\nState: " + (entry.active ? "TRUSTED" : "REVOKED")
                 + "\nSHA-256 fingerprint:\n" + entry.fingerprint
-                + "\n\nThe fingerprint identifies the exact Ed25519 X.509 public key. Revoked key IDs cannot be re-enrolled.";
+                + "\n\nThe fingerprint identifies the exact Ed25519 X.509 public key. Revoked public-key material cannot be re-enrolled under another key ID; rotation requires a new key pair.";
         AlertDialog.Builder dialog = new AlertDialog.Builder(this)
                 .setTitle("Publisher signing key")
                 .setMessage(message)
@@ -1253,7 +1253,7 @@ public final class PluginManagementActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Revoke publisher key?")
                 .setMessage("Revoking " + entry.publisherId + " / " + entry.keyId
                         + " will stop any affected active plugin runtime, disable matching installed plugins, "
-                        + "and clear their capability grants. The revoked key ID cannot be re-enrolled.")
+                        + "and clear their capability grants. The revoked public-key material cannot be re-enrolled under another key ID.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Revoke and stop affected plugins",
                         (shown, which) -> revokePublisherKey(entry)).show();
