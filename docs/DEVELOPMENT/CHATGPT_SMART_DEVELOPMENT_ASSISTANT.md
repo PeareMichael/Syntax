@@ -95,3 +95,17 @@ When the user asks to see the Smart Focused Autopilot controls, always show one 
 - Explicit exclusions for merge, release signing/release, publication, deployment, installation, owner-device acceptance, later milestones and any separately gated action.
 
 Never hide the approval control just because its bounded scope is already approved; show its already-approved state. Never treat it as blanket approval for separately gated actions. Keep both buttons together and preserve the latest verified checkpoint when continuing. This is a conversation-level interaction pattern, not a claim that ChatGPT's global interface has been modified or that work runs in the background.
+
+
+### Mandatory blocker isolation and continuous progress
+
+A blocker is local to the task or dependency it prevents; it must never automatically stop the entire active milestone.
+
+- Mark only the affected task as blocked, record the exact cause and required resolution, then immediately continue all independent safe, authorised and dependency-ready work in the active milestone.
+- Do not stop because owner-device acceptance, a pending approval, an external dependency or one gated action is outstanding if other milestone work can proceed without crossing that boundary.
+- Before ending an execution, inspect the remaining workload and verify that no independent safe, authorised, dependency-ready task remains.
+- Stop the whole execution only when every remaining in-scope task is blocked, requires unavailable owner input/approval, is prevented by a milestone gate, or is impossible due to a platform/runtime limit.
+- Do not ask the user to press Continue or reconfirm already-granted scope while useful authorised work remains. Continue in the current active execution.
+- Never bypass the blocked task's gate. Work around it, preserve the checkpoint, and revisit it when unblocked.
+
+**Decision rule: blocked task = continue elsewhere; stop only when the entire remaining safe workload is exhausted.**
