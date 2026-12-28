@@ -137,6 +137,50 @@ public final class PluginPackageUpdateCoordinatorTest {
         assertFalse(new File(root, "installed").exists());
     }
 
+
+    @Test public void tamperedPreviousPackageBlocksUpdateAndPreservesCurrentMetadataAndGrants()
+            throws Exception {
+        File root = temporary.newFolder("tampered-previous-package");
+        File installedDirectory = new File(root, "installed");
+        assertTrue(installedDirectory.mkdirs());
+        PluginRecord installed = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+        Object[] values = stage(root, candidate.version, "candidate bytes");
+        PluginPackageStagingStore staging = (PluginPackageStagingStore) values[0];
+        PluginPackageStagingStore.StagedPackage staged =
+                (PluginPackageStagingStore.StagedPackage) values[1];
+        PluginPackageDescriptor descriptor = (PluginPackageDescriptor) values[2];
+
+        String falseDigest = sha256("different original bytes".getBytes(StandardCharsets.UTF_8));
+        File tamperedPrevious = new File(installedDirectory,
+                installed.id + "-" + installed.version + "-" + falseDigest + ".zip");
+        try (FileOutputStream output = new FileOutputStream(tamperedPrevious)) {
+            output.write("tampered bytes".getBytes(StandardCharsets.UTF_8));
+        }
+
+        PluginRepository repository = repository(installed);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(root);
+        permissions.put(new PluginPermissionStore.Decision(installed.id, "storage.private", true, 1234L));
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                installedDirectory, new File(root, "transactions"), repository);
+
+        try {
+            coordinator.updateDisabled(staged, staging, descriptor, installed, candidate,
+                    new LocalPluginInstallConsentStore(root), new LocalPluginPublisherTrustStore(root),
+                    permissions, Collections.emptyMap(), "1.0.0", "1.0.0-draft", true);
+            fail("A tampered previous package must block update");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("digest mismatch"));
+        }
+        assertEquals("Previous version remains authoritative", "1.0.0",
+                repository.get(installed.id).version);
+        assertTrue("Previous explicit grants remain unchanged", 
+                permissions.get(installed.id, "storage.private").granted);
+        assertTrue("Candidate remains staged for safe review cleanup", staged.isIntact());
+        assertFalse("Candidate package must not be installed", new File(installedDirectory,
+                candidate.id + "-" + candidate.version + "-" + descriptor.sha256 + ".zip").exists());
+    }
+
     @Test public void rejectsNonNewerCandidateBeforeChangingInstalledPackageOrPermissions() throws Exception {
         File root = temporary.newFolder("non-newer-update");
         PluginRecord installed = record("1.2.0", PluginRecord.State.INSTALLED_DISABLED);
