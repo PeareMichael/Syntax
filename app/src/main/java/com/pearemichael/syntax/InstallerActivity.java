@@ -41,6 +41,7 @@ public final class InstallerActivity extends Activity {
     private static final String KEY_VERSION_CODE = "pending.versionCode";
     private static final String KEY_VERSION_NAME = "pending.versionName";
     private static final String KEY_DIGEST = "pending.sha256";
+    private static final String KEY_RELEASE_NOTES = "pending.releaseNotes";
 
     private LinearLayout root;
     private LinearLayout content;
@@ -63,6 +64,7 @@ public final class InstallerActivity extends Activity {
     private long pendingVersionCode;
     private String pendingVersionName;
     private String pendingDigest;
+    private String pendingReleaseNotes = "";
     private BrowserUpdateManifest availableUpdate;
     private boolean busy;
     private String activePanel = "Overview";
@@ -175,7 +177,7 @@ public final class InstallerActivity extends Activity {
                     problem = new InterruptedException("Update verification cancelled.");
                 } else if (problem == null
                         && !persistPendingUpdate(appContext, result, update.versionCode,
-                                update.versionName, update.sha256)) {
+                                update.versionName, update.sha256, update.releaseNotes)) {
                     if (result != null) {
                         BrowserUpdateInstaller.discardRetainedUpdate(appContext, result);
                     }
@@ -296,6 +298,9 @@ public final class InstallerActivity extends Activity {
         pendingVersionCode = versionCodeValue instanceof Long ? (Long) versionCodeValue : 0L;
         pendingVersionName = versionNameValue instanceof String ? (String) versionNameValue : null;
         pendingDigest = digestValue instanceof String ? (String) digestValue : null;
+        Object notesValue = stored.get(KEY_RELEASE_NOTES);
+        pendingReleaseNotes = notesValue instanceof String
+            ? BrowserUpdateManifest.sanitizeReleaseNotes((String) notesValue) : "";
         boolean validDigest = pendingDigest != null
             && pendingDigest.matches("(?i)[0-9a-f]{64}");
         boolean validUri = pendingUri != null
@@ -348,6 +353,12 @@ public final class InstallerActivity extends Activity {
      */
     static boolean persistPendingUpdate(android.content.Context context, Uri uri,
                                         long versionCode, String versionName, String digest) {
+        return persistPendingUpdate(context, uri, versionCode, versionName, digest, "");
+    }
+
+    static boolean persistPendingUpdate(android.content.Context context, Uri uri,
+                                        long versionCode, String versionName, String digest,
+                                        String releaseNotes) {
         if (context == null || uri == null || !"content".equals(uri.getScheme())
                 || versionCode <= 0L || versionName == null
                 || !versionName.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")
@@ -373,11 +384,13 @@ public final class InstallerActivity extends Activity {
             if (!expected.equals(uri)) return false;
             android.content.SharedPreferences prefs = app.getSharedPreferences(PREFS, MODE_PRIVATE);
             java.util.Map<String, ?> previousValues = prefs.getAll();
+            String safeNotes = BrowserUpdateManifest.sanitizeReleaseNotes(releaseNotes);
             boolean committed = prefs.edit()
                 .putString(KEY_URI, uri.toString())
                 .putLong(KEY_VERSION_CODE, versionCode)
                 .putString(KEY_VERSION_NAME, versionName)
                 .putString(KEY_DIGEST, digest)
+                .putString(KEY_RELEASE_NOTES, safeNotes)
                 .commit();
             if (committed) return true;
 
@@ -423,6 +436,7 @@ public final class InstallerActivity extends Activity {
         pendingVersionCode = 0L;
         pendingVersionName = null;
         pendingDigest = null;
+        pendingReleaseNotes = "";
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().clear().apply();
     }
 
@@ -537,6 +551,12 @@ public final class InstallerActivity extends Activity {
         card("INSTALLER STATE", pendingUri == null
             ? "No verified update package is waiting."
             : "Verified package " + pendingVersionName + " is retained for Android installation.");
+        String notes = availableUpdate != null ? availableUpdate.releaseNotes : pendingReleaseNotes;
+        if (availableUpdate != null || !notes.isEmpty()) {
+            card("WHAT'S CHANGING", notes.isEmpty()
+                ? "The publisher has not provided release notes for this version."
+                : notes);
+        }
 
         checkButton = button(busy ? "Checking…" : "Check for updates", true);
         addAction(checkButton);
@@ -573,6 +593,7 @@ public final class InstallerActivity extends Activity {
             ? "None — download and verification must complete before installation."
             : pendingVersionName + " (version code " + pendingVersionCode + ")");
         card("VERIFIED SHA-256", pendingDigest == null ? "Not available until a package is verified." : pendingDigest);
+        if (!pendingReleaseNotes.isEmpty()) card("WHAT'S CHANGING", pendingReleaseNotes);
         card("PACKAGE LOCATION", pendingUri == null ? "No retained package" : "Private app update cache via FileProvider");
         card("DOWNLOAD / VERIFICATION", downloadInProgress ? lastStatus
             : pendingUri != null ? "Previously verified. Final digest, package identity and signer checks run again before Android confirmation."
