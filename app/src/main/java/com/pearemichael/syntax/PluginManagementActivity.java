@@ -325,6 +325,7 @@ public final class PluginManagementActivity extends Activity {
         }
         if (record.state == PluginRecord.State.INSTALLED_DISABLED) {
             actions.add("Review update package");
+            if (hasCompletedRollback(record)) actions.add("Rollback to previous version");
         }
         if (!record.declaredCapabilities.isEmpty()) actions.add("Manage permissions");
         if (record.state == PluginRecord.State.INSTALLED_DISABLED) actions.add("Mark enabled");
@@ -348,12 +349,79 @@ public final class PluginManagementActivity extends Activity {
                 String action = actions.get(which);
                 if ("Review package and consent".equals(action)) choosePackageFile(record);
                 else if ("Review update package".equals(action)) chooseUpdatePackageFile(record);
+                else if ("Rollback to previous version".equals(action)) confirmRollback(record);
                 else if ("Manage permissions".equals(action)) showPermissionManager(record);
                 else if ("Mark enabled".equals(action)) updateLifecycle(record, true);
                 else if ("Mark disabled".equals(action)) updateLifecycle(record, false);
                 else if ("Run once (explicit approval)".equals(action)) confirmRunOnce(record);
                 else if ("Remove record".equals(action)) confirmRemoveRecord(record);
             }).setNegativeButton("Close", null).show();
+    }
+
+    private boolean hasCompletedRollback(PluginRecord record) {
+        try {
+            for (com.pearemichael.syntax.plugin.PluginPackageUpdateJournal.Transaction tx
+                    : new com.pearemichael.syntax.plugin.PluginPackageUpdateJournal(
+                        new File(getFilesDir(), "syntax_plugin_install_transactions")).list()) {
+                if (tx.state == com.pearemichael.syntax.plugin.PluginPackageUpdateJournal.State.COMPLETED
+                        && tx.candidateRecord.equals(record)) return true;
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // Corrupt or unavailable journal: hide rollback rather than infer a target.
+        }
+        return false;
+    }
+
+    private void confirmRollback(PluginRecord currentRecord) {
+        com.pearemichael.syntax.plugin.PluginPackageUpdateJournal.Transaction selected = null;
+        try {
+            for (com.pearemichael.syntax.plugin.PluginPackageUpdateJournal.Transaction tx
+                    : new com.pearemichael.syntax.plugin.PluginPackageUpdateJournal(
+                        new File(getFilesDir(), "syntax_plugin_install_transactions")).list()) {
+                if (tx.state == com.pearemichael.syntax.plugin.PluginPackageUpdateJournal.State.COMPLETED
+                        && tx.candidateRecord.equals(currentRecord)
+                        && (selected == null || tx.updatedAt > selected.updatedAt)) selected = tx;
+            }
+        } catch (IOException | RuntimeException failure) {
+            status.setText("Rollback journal unavailable; no package was changed");
+            return;
+        }
+        if (selected == null) {
+            status.setText("No verified previous package is available for rollback");
+            return;
+        }
+        final String updateId = selected.id;
+        final String previousVersion = selected.previousRecord.version;
+        new AlertDialog.Builder(this).setTitle("Roll back plugin update?")
+            .setMessage("Restore version " + previousVersion + " instead of " + currentRecord.version
+                + "? SYNTAX will recheck the previous package digest, signature and current publisher trust. "
+                + "The plugin will remain disabled. All capability decisions will be cleared and must be "
+                + "granted again. No plugin code will be executed.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Rollback disabled", (dialog, which) -> {
+                status.setText("Verifying previous package and rolling back…");
+                new Thread(() -> {
+                    try {
+                        new com.pearemichael.syntax.plugin.PluginPackageUpdateCoordinator(
+                            new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                            new File(getFilesDir(), "syntax_plugin_install_transactions"),
+                            new LocalPluginRepository(this))
+                            .rollbackCompletedUpdate(updateId, true,
+                                new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
+                                new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                                com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                                "1.0.0");
+                        showImportStatus("Plugin restored to " + previousVersion
+                            + " as INSTALLED_DISABLED. Capability decisions remain denied and must be "
+                            + "granted again. No plugin code was executed.");
+                        runOnUiThreadIfAlive(this::refresh);
+                    } catch (Exception failure) {
+                        showImportStatus("Rollback did not complete: "
+                            + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage())
+                            + ". The durable rollback journal remains available for safe recovery.");
+                    }
+                }, "syntax-pms-explicit-update-rollback").start();
+            }).show();
     }
 
     private void confirmRunOnce(PluginRecord record) {
