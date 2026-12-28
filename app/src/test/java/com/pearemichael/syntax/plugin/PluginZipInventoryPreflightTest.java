@@ -354,8 +354,10 @@ public class PluginZipInventoryPreflightTest {
         assertFalse(mismatchResult.valid);
         assertEquals("local-name-mismatch", mismatchResult.reason);
 
+        // Both entries are valid payload paths individually; together they collide
+        // because one file would also need to be a parent directory.
         File collision = packageFileWithPayloads(
-                new String[] {"plugin", "plugin/main.js"},
+                new String[] {"plugin/node", "plugin/node/child.js"},
                 new byte[][] {{1}, {2}});
         PluginStrictZipArchiveInspector.Result collisionResult =
                 PluginStrictZipArchiveInspector.inspect(collision, Collections.emptyMap());
