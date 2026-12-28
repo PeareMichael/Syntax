@@ -229,12 +229,12 @@ This policy applies equally to Device 1 and Device 2 and takes precedence over a
 
 ### No routine reports or wasted time
 
-- **Do not send interim progress reports, status summaries, percentage updates, repeated plans, or routine completion announcements unless the user asks.**
+- **Do not produce or send reports at all unless the user explicitly asks.** This includes interim progress reports, status summaries, percentage updates, milestone-completion reports, routine handoffs and completion announcements.
 - Do not interrupt the user for routine choices, ordinary technical sequencing, test repairs, documentation updates or non-blocking implementation decisions.
 - Do not spend time producing conversational reports when that time can be spent implementing, testing, reviewing, documenting evidence or resolving blockers.
 - Keep necessary project records current in the authoritative repository as part of the work; repository evidence is not a reason to send a chat report.
 - Report in chat only when the user asks, when a genuine blocker requires user input, when an explicit approval is required, or when the assigned milestone is complete and a concise result/evidence handoff is useful.
-- At milestone completion, provide one concise report with exact branch/commit, workflow/test evidence, acceptance status, remaining limitations and the next actionable milestone. Do not claim completion beyond evidence.
+- At milestone completion, record exact branch/commit, workflow/test evidence, acceptance status and limitations in the authoritative project records. Do not send a completion report unless the user explicitly asks.
 
 ### Hard stop / approval boundaries remain unchanged
 
@@ -253,4 +253,4 @@ When one of these boundaries is reached, continue all independent safe work and 
 
 Speed must be achieved by critical-path focus, parallel work, reuse, batching, automation and low-interruption execution — never by skipping security checks, weakening privacy, bypassing tests or claiming unverified outcomes. A milestone is complete only when its stated exit criteria and exact evidence are satisfied.
 
-**Operating instruction:** Work continuously and autonomously toward SY-UPD-01 for Device 2 and SY-DIAG-01 → SY-DIAG-03 for Device 1. No routine chat reports unless requested.
+**Operating instruction:** Work continuously and autonomously toward SY-UPD-01 for Device 2 and SY-DIAG-01 → SY-DIAG-03 for Device 1. Produce no reports or routine chat updates unless the user explicitly asks; maintain evidence silently in the project records.
