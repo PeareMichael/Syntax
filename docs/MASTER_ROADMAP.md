@@ -729,3 +729,20 @@ Completion requires:
 - PR #27 remains draft/open/unmerged and still targets `device-1/package-inventory-preflight-2026-12-26`, not `main`. PR #30 remains draft/open/unmerged at `a9258e96be03975d8d9c640e24b74775a3abbaae`, explicitly marked stopped and retained for review history only.
 - The default branch remains `main`; no main-branch file, branch ref, release, tag or asset was modified.
 - Remaining hard blockers: real physical-device acceptance evidence; owner-approved main integration; separate explicit authorization for any signed U1 run; separate explicit authorization for U2 publication. No signing, secret access, release dispatch, merge, deployment or plugin execution has occurred.
+
+
+### 18.8 Matched Gate B source/CI result — 28 December 2026
+
+**Matched source revision:** `c53658fd861d6a0455c8296866fbea3b740c7088` (Device 1 branch and PR #27 head at this verification).
+
+- [x] Device 1 Android/JVM unit tests: [52208256604](https://github.com/PeareMichael/Syntax/actions/runs/52208256604) **SUCCESS** on the matched revision. Inspected JUnit artifact `18015600894`: **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**. Both strict ZIP end-record regressions are present and passing.
+- [x] Android instrumentation test sources compile on the matched revision. No emulator or physical device was used; no APK was assembled by this workflow.
+- [x] Plugin contract validation: [52208256583](https://github.com/PeareMichael/Syntax/actions/runs/52208256583) **SUCCESS** on the matched revision, including Draft 2020-12 schema/fixture/semantic validation and independent Ajv cross-check.
+- [x] U1/U2 release-pipeline validation: [52208261483](https://github.com/PeareMichael/Syntax/actions/runs/52208261483) **SUCCESS** on the matched revision, including both secret-free validators, YAML parsing, pinned actionlint, embedded Bash syntax, ShellCheck and Python compilation.
+- [x] All selectively ported U1/U2 workflow, validator and operator-guide files were previously read back with exact content equality against the reviewed Device 2 branch source. The app version metadata is identical across both branches.
+- [ ] Physical-device acceptance: not executed; requires actual designated-device evidence.
+- [ ] Main-branch integration: not performed; PR #27 still targets the Device 1 package-inventory branch. `main` is untouched.
+- [ ] Signed U1 review bundle: not built or dispatched; requires separate explicit approval and the reviewed pipeline/source to be integrated into `main`.
+- [ ] U2 publication: not dispatched; requires separate explicit publication approval after a successful eligible U1 run from `main`.
+
+**Gate B interpretation:** both code deliverables now share one reviewed Device 1 source revision and all available source-level CI/contract checks pass. This is a matched source/CI acceptance checkpoint, not final physical-device, signed-bundle or published-release acceptance. Keep those remaining gates open and explicit.
