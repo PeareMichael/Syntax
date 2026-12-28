@@ -129,3 +129,12 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - The secret-free publisher validator now asserts the canonical URL equality check and HTTPS-only curl options.
 - Exact-head push CI: [52203885556](https://github.com/PeareMichael/Syntax/actions/runs/52203885556), SUCCESS on code head `f7cd5c7072a834630266c745bc69c98ee1665624`; 48 checks passed, including the new URL-origin assertion, YAML parsing of all three workflow files, and Python compilation.
 - No signing/build, manifest signing, release publication, tag/asset mutation, merge or deployment was performed. This is static workflow/validator evidence only.
+
+
+## 13. Signed-bundle manifest-download origin hardening
+
+- Extended the canonical download-origin control to U1, not only U2. The signed-bundle workflow now derives the expected `syntax-update.json` URL from the API-reported latest release tag, requires exact equality with the asset URL, and downloads only that canonical URL.
+- Initial and redirected requests remain HTTPS-only, TLS 1.2+, and bounded by a 30-second timeout.
+- The U1 structural validator now asserts the canonical URL derivation, equality guard, and HTTPS-only curl options. This complements the matching U2 assertion.
+- Exact-head push CI: [52204142951](https://github.com/PeareMichael/Syntax/actions/runs/52204142951), SUCCESS on validator head `2ce9349ebd7fc43875ea4b57d36a3341e8c5e59a`; 49 checks passed, including both U1/U2 origin assertions, parsing all three workflow YAML files, and Python compilation.
+- No build/signing, manifest signing, release publication, tag/asset mutation, merge or deployment was performed. Validation was secret-free and static.
