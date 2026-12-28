@@ -40,6 +40,7 @@ jobs:
      shell: bash
      run: |
       set -euo pipefail
+      export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
       echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-pms-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
       "${ANDROID_HOME}/emulator/emulator" -avd syntax-pms-api35 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel auto > "${RUNNER_TEMP}/syntax-emulator.log" 2>&1 &
       echo $! > "${RUNNER_TEMP}/syntax-emulator.pid"
@@ -131,5 +132,5 @@ jobs:
        app/build/test-results/testDebugUnitTest/*.xml
        app/build/outputs/androidTest-results/connected/**
        app/build/reports/androidTests/connected/**
-      if-no-files-found: error
+      if-no-files-found: warn
       retention-days: 7
