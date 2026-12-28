@@ -1338,10 +1338,22 @@ public final class PluginManagementActivity extends Activity {
     private void revokePublisherKey(
             com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore.TrustEntrySummary entry) {
         new Thread(() -> {
+            List<String> fencedPluginIds = new ArrayList<>();
             try {
                 com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore trust =
                         new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this);
                 LocalPluginRepository repository = new LocalPluginRepository(this);
+                List<PluginRecord> installedRecords = repository.list();
+                // Fence every installed plugin before identity checks so no start can race
+                // the stop/disable/permission-clear/trust-revoke transaction.
+                for (PluginRecord record : installedRecords) {
+                    if (record.state == PluginRecord.State.INSTALLED_DISABLED
+                            || record.state == PluginRecord.State.ENABLED) {
+                        com.pearemichael.syntax.plugin.AndroidXPluginRuntime
+                                .beginLifecycleTransition(record.id);
+                        fencedPluginIds.add(record.id);
+                    }
+                }
                 com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier verifier =
                         new com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier(
                                 new File(getFilesDir(), "syntax_plugin_packages/installed"),
@@ -1350,7 +1362,7 @@ public final class PluginManagementActivity extends Activity {
                                 "1.0.0");
                 List<PluginRecord> affected = new ArrayList<>();
                 List<PluginRecord> activeToStop = new ArrayList<>();
-                for (PluginRecord record : repository.list()) {
+                for (PluginRecord record : installedRecords) {
                     if (record.state != PluginRecord.State.INSTALLED_DISABLED
                             && record.state != PluginRecord.State.ENABLED) continue;
                     com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier.ManagementStatus
@@ -1373,10 +1385,13 @@ public final class PluginManagementActivity extends Activity {
                 }
 
                 for (PluginRecord record : activeToStop) {
-                    com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(record.id, "publisher_trust_revoked");
+                    stopPluginRuntime(record.id, "publisher_trust_revoked");
                     if (com.pearemichael.syntax.plugin.AndroidXPluginRuntime.isRuntimeActive(record.id)) {
                         throw new IOException("An affected plugin runtime did not stop; publisher key remains trusted");
                     }
+                }
+                if (runApproval != null) {
+                    for (PluginRecord record : affected) runApproval.clearPlugin(record.id);
                 }
 
                 List<String> warnings = new ArrayList<>();
@@ -1408,6 +1423,15 @@ public final class PluginManagementActivity extends Activity {
             } catch (Exception error) {
                 runOnUiThread(() -> status.setText("Publisher key was not revoked: "
                         + (error.getMessage() == null ? "runtime safety check failed" : error.getMessage())));
+            } finally {
+                for (int i = fencedPluginIds.size() - 1; i >= 0; i--) {
+                    try {
+                        com.pearemichael.syntax.plugin.AndroidXPluginRuntime
+                                .endLifecycleTransition(fencedPluginIds.get(i));
+                    } catch (RuntimeException ignored) {
+                        // A failed release remains fail-closed; preserve the primary operation result.
+                    }
+                }
             }
         }, "syntax-publisher-revocation").start();
     }
