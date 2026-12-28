@@ -162,3 +162,49 @@ In addition to Section 9, improve throughput and focus using the following pract
 **Button instruction:** Recover and verify the latest authoritative SYNTAX milestone state and exact checkpoint. Work continuously using INVESTIGATE, BUILD, VERIFY, OPTIMISE, RECOVER and ACCEPTANCE modes. Keep the active milestone's deliverable and acceptance criteria fixed. Detect, evidence and classify adjacent work as direct milestone work, necessary enabling dependency, optional improvement or unrelated work. Complete the smallest safe, authorised enabling work needed to satisfy the milestone, even when it crosses an immediate component boundary; never bypass milestone gates, paused-project boundaries or retained approval controls. Record and escalate genuinely required gated or approval-bound dependencies, then continue independent safe work. Prioritise the critical path, reuse valid evidence, test the exact revision, read-back verify project records, and preserve a durable checkpoint. NO ROUTINE REPORTS — JUST WORK. Do not claim background execution or unverified completion.
 
 This amendment improves execution intelligence and efficiency only. It does not relax security, project independence, milestone sequencing, product scope, acceptance criteria, locked UI layouts, repository protections or any existing approval boundary.
+
+
+## 14. Smart execution loop — reduce wasted time and tool calls
+
+The canonical button must use this short, repeatable loop. Do not turn every turn into a fresh project-wide investigation.
+
+1. **Recover the checkpoint once.** Read the latest authoritative milestone checkpoint, current PR/branch/head, and the specific acceptance gaps recorded there. Confirm only the live state that could have changed (for example PR head, required CI state, blockers and approvals). Do not reread every roadmap, source file or historical discussion when the checkpoint already resolves it.
+2. **Choose one highest-value ready task.** Select the smallest task that closes a verified acceptance gap or removes a demonstrated critical-path dependency. State its expected evidence before editing.
+3. **Inspect narrowly.** Read only the affected implementation, direct callers/contracts, relevant tests and required policy. Expand the search only when evidence points beyond that boundary.
+4. **Make one coherent change.** Avoid speculative edits, unrelated cleanup, duplicate documentation, premature abstractions and repeated rewrites. Batch tightly related implementation, tests and required record updates.
+5. **Verify in layers.** Run the fastest relevant local/targeted checks first. If they pass, run the broader required checks at the appropriate milestone gate. Reuse evidence only when the exact source revision and relevant environment/configuration are unchanged.
+6. **Save and verify once.** Group related project-record updates, then read back the authoritative record and confirm exact repository, branch, path, commit and content. Avoid multiple overlapping checkpoint comments or trackers.
+7. **Advance immediately.** Recalculate the remaining acceptance gaps and select the next ready task. Do not wait for a progress-report turn.
+
+### Time-waste prevention rules
+
+- Batch independent read-only GitHub lookups where practical; keep writes sequential when they touch the same branch, file, issue or shared state.
+- Request concise outputs and inspect only relevant diffs/log sections; do not repeatedly dump entire repositories or long files.
+- Do not rerun a passing test suite on an unchanged exact revision unless a required gate, environment change or new evidence makes it necessary.
+- Do not rerun a failed command unchanged. First classify the failure as source defect, test defect, environment/transient issue, permission/approval block or external dependency; then change the remedy or stop retrying.
+- Use bounded retries: one evidence-based retry after a corrective change, plus a further retry only when a distinct transient cause is evidenced. Never loop on the same failure.
+- Do not launch CI, APK builds, signing or other resource-consuming workflows merely to explore. Follow the stricter applicable repository/build approval policy and confirm the exact commit and expected value of the run before dispatch.
+- Do not create a new issue, branch, tracker, report or document when an existing authoritative record can be updated safely.
+- Do not spend time polishing optional improvements while a verified milestone acceptance gap remains.
+- Do not parallelise tasks that share files, branch refs, build outputs, issue state or other mutable resources.
+- Preserve a known-good revision; do not reset, force-push, merge, release, publish, deploy or install as a shortcut.
+
+### Task selection score
+
+When multiple tasks are ready, rank them in this order:
+1. A security, data-integrity or reliability defect that threatens an acceptance requirement.
+2. A blocker on the active milestone's critical path.
+3. A missing or failing acceptance test/evidence item.
+4. A direct implementation gap required by the milestone.
+5. A necessary enabling dependency, using the Section 11 evidence test.
+6. Optional quality improvements, which are deferred while higher-ranked gaps remain.
+
+Within the same rank, prefer the task with the greatest downstream unlock value and lowest safe effort. Do not use a numeric score to disguise uncertainty; explain the evidence and dependency relationship in the project record where needed.
+
+### Session stop and continuation rule
+
+Continue until the next action would require owner input/approval, an unavailable permission, a milestone gate, or the active platform/runtime limit. Before stopping, write one concise durable checkpoint containing exact repo/branch/commit, verified work, remaining acceptance gaps, blocker/approval needed and the single next action. Present only the canonical continuation button when a continuation is needed. Never imply background work.
+
+### Button instruction — optimised execution wording
+
+**SMART FOCUSED AUTOPILOT — NO REPORTS, JUST WORK.** Recover the latest verified SYNTAX checkpoint once; validate only live state that may have changed. Work the highest-priority acceptance gap or proven enabling dependency using narrow inspection, the smallest coherent change, layered tests, one verified checkpoint update and immediate task reselection. Reuse valid evidence; batch safe reads and related changes; avoid duplicate scans, repeated tests, unchanged retries, speculative refactors, unnecessary CI/build runs and duplicate trackers. Detect and classify outside-immediate-scope dependencies using Section 11; complete only the smallest authorised necessary work, and respect milestone gates and approval boundaries. Continue independent safe work around blockers. NO ROUTINE REPORTS — JUST WORK.
