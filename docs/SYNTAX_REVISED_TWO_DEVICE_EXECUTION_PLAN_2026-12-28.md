@@ -209,3 +209,48 @@ SY-UPD-01 is the immediate next milestone. Device 1 can progress SY-DIAG-01 in p
 5. Continue host Diagnostics implementation once the contract boundary is accepted.
 
 **Next shared milestone after these parallel workstreams:** SY-UPD-01 accepted and SY-DIAG-01 review/contract decision completed; then Device 1 continues SY-DIAG-02/03 while Device 2 supports plugin-side qualification and fixes.
+
+
+## 9. Autonomous execution and reporting policy — user instruction
+
+**Both workstreams are to operate autonomously and continuously toward their assigned milestones, as quickly as safely and verifiably possible.**
+
+This policy applies equally to Device 1 and Device 2 and takes precedence over any routine checkpoint/reporting pattern in earlier planning text.
+
+### Autonomous execution
+
+- Proceed through the phases and routine technical decisions without asking the user to select each next step.
+- Independently inspect source, plans, evidence, dependencies and existing workflows; choose the fastest safe critical path.
+- Batch related implementation work, reuse verified components, automate repeatable checks, integrate early and repair failures without waiting for user direction.
+- Continue from the latest verified checkpoint after interruptions; do not restart completed work or voluntarily pause at intermediate checkpoints.
+- Keep the two workstreams moving in parallel. Coordinate through concise repository records, PRs, commits and evidence rather than waiting for conversational handoffs.
+- Device 1 may review Device 2's updater implementation while continuing Diagnostics work; Device 2 may support Diagnostics plugin-side fixes when that does not interrupt its updater milestone or cross Device 1's host authority.
+- Do not treat the absence of a user message as a reason to stop routine in-scope work.
+
+### No routine reports or wasted time
+
+- **Do not send interim progress reports, status summaries, percentage updates, repeated plans, or routine completion announcements unless the user asks.**
+- Do not interrupt the user for routine choices, ordinary technical sequencing, test repairs, documentation updates or non-blocking implementation decisions.
+- Do not spend time producing conversational reports when that time can be spent implementing, testing, reviewing, documenting evidence or resolving blockers.
+- Keep necessary project records current in the authoritative repository as part of the work; repository evidence is not a reason to send a chat report.
+- Report in chat only when the user asks, when a genuine blocker requires user input, when an explicit approval is required, or when the assigned milestone is complete and a concise result/evidence handoff is useful.
+- At milestone completion, provide one concise report with exact branch/commit, workflow/test evidence, acceptance status, remaining limitations and the next actionable milestone. Do not claim completion beyond evidence.
+
+### Hard stop / approval boundaries remain unchanged
+
+Autonomy does not authorize:
+- public release, deployment, publication or production distribution;
+- merge, release tagging, irreversible external action or changing protected project state;
+- reading, exposing, creating, rotating or changing signing secrets/keys or trust roots;
+- publisher enrolment, package trust approval or signing-identity changes;
+- production host API/contract migration or capability/security-policy weakening;
+- paid commitments, credentials/security-sensitive access, legal commitments or physical-device installation;
+- crossing Device 1 / Device 2 ownership boundaries or bypassing an explicit user approval.
+
+When one of these boundaries is reached, continue all independent safe work and request only the specific approval or input that is genuinely required. Do not stop the entire workstream unnecessarily.
+
+### Fastest-safe quality standard
+
+Speed must be achieved by critical-path focus, parallel work, reuse, batching, automation and low-interruption execution — never by skipping security checks, weakening privacy, bypassing tests or claiming unverified outcomes. A milestone is complete only when its stated exit criteria and exact evidence are satisfied.
+
+**Operating instruction:** Work continuously and autonomously toward SY-UPD-01 for Device 2 and SY-DIAG-01 → SY-DIAG-03 for Device 1. No routine chat reports unless requested.
