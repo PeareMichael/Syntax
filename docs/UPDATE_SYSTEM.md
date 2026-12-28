@@ -217,7 +217,7 @@ The coordinated implementation is `.github/workflows/syntax-auto-release.yml`.
 - For a new version, CI verifies the existing Android keystore certificate fingerprint and confirms the updater private key matches the public key pinned in the app. It does not create, rotate or replace either key.
 - CI assembles the signed APK, verifies package/version/alignment/signing certificate and checksum, creates and verifies the signed update manifest, then publishes the APK, manifest and evidence together in one GitHub Release.
 - The release tag must point to the exact source commit. CI downloads the published assets again and compares their SHA-256 values with the build outputs.
-- The normal update cycle uses this single automatic publisher; the older separately dispatched bundle/publication workflows remain legacy, explicitly approval-gated alternatives and are not invoked by the automatic cycle.
+- The normal update cycle uses this single automatic publisher. The superseded separately dispatched bundle and publication workflows have been removed from this integration branch; no manual release fallback is part of the supported release architecture.
 - Android still controls installation. The app can discover and stage the update, but Android may require the user to confirm installation.
 
 **Activation prerequisites:** this workflow must be merged to `main` alongside the Android application/build source. The `syntax-production-release` Environment must have a trusted required reviewer, Prevent self-review enabled, administrator bypass disabled, deployment branches restricted to `main`, and environment variable `SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED=true`; the publisher fails closed before checkout/signing if the variable is absent. The existing GitHub Actions secrets must be present and valid: `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD`, `SYNTAX_DEV_ANDROID_KEY_ALIAS`, `SYNTAX_DEV_ANDROID_KEY_PASSWORD`, and either `SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64` or the documented legacy `SYNTAX_UPDATE_PRIVATE_KEY`. Missing or mismatched credentials cause a fail-closed run; CI never creates replacement keys.
@@ -231,7 +231,7 @@ The coordinated implementation is `.github/workflows/syntax-auto-release.yml`.
 
 The normal release path is automatic. After an approved app change, increment both `versionCode` and `versionName` in `app/build.gradle`, then merge to `main`. The push to `main` starts `.github/workflows/syntax-auto-release.yml`. It runs JVM tests before signing, validates the existing Android signing certificate, builds the release APK, verifies package/version/alignment/signature/checksum, signs the update manifest with the private key matching the public key pinned in the app, publishes the APK + signed manifest + evidence together, then downloads the published assets and verifies their checksums. A source change without a higher version code runs tests but does not publish a duplicate release.
 
-Do not manually dispatch the automatic release workflow for ordinary releases. The separate manual bundle/publication workflows are not the normal release route.
+Do not manually dispatch the automatic release workflow for ordinary releases. The separate manual bundle/publication workflows have been retired and removed from this integration branch; there is no manual release fallback.
 
 ### Production publisher approval protection
 
