@@ -63,6 +63,7 @@ public final class BrowserUpdateChecker {
         String pinnedKey = context.getString(R.string.browser_update_public_key);
         BrowserUpdateManifest manifest =
             BrowserUpdateManifest.parseAndVerify(json, pinnedKey);
+        validateManifestReleaseBinding(manifest, releaseTag);
         if (!manifest.isNewerThan(getInstalledVersionCode(context))) return null;
         return manifest;
     }
@@ -125,6 +126,17 @@ public final class BrowserUpdateChecker {
             }
         } catch (java.net.URISyntaxException error) {
             throw new GeneralSecurityException("Update manifest URL is malformed.", error);
+        }
+    }
+
+    static void validateManifestReleaseBinding(BrowserUpdateManifest manifest, String releaseTag)
+            throws GeneralSecurityException {
+        if (manifest == null || releaseTag == null
+                || !releaseTag.equals("v" + manifest.versionName)
+                || !("https://github.com/PeareMichael/Syntax/releases/download/"
+                    + releaseTag + "/syntax.apk").equals(manifest.apkUrl)) {
+            throw new GeneralSecurityException(
+                "Signed update manifest metadata does not match its published release.");
         }
     }
 
