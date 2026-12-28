@@ -23,6 +23,7 @@ on:
       - 'docs/UPDATE_SYSTEM.md'
       - 'tools/validate_syntax_release_pipeline.py'
       - 'tools/validate_syntax_release_publish.py'
+      - 'tools/validate_syntax_auto_release.py'
       - 'app/build.gradle'
       - 'app/src/main/res/values/strings.xml'
   workflow_dispatch:
