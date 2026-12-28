@@ -120,3 +120,12 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - Evidence from the completed job log: U1 all 24 checks passed; U2 all 21 checks passed; all three workflow YAML files parsed; both validators compiled successfully.
 - Two intermediate CI failures were caught during this work because the new stricter U2 assertion exposed a missing integer guard, then the expected guard was added and exact-head CI passed. No signing, build, release, tag, asset, merge or deployment operation occurred.
 - Read-back of the PR head and workflow result confirms the exact tested commit. This is static/structural CI evidence only, not signed-bundle execution or release acceptance.
+
+
+## 12. Publisher manifest-download origin hardening
+
+- A final source review found that U2 selected the latest release's `syntax-update.json` asset URL from GitHub release metadata and followed it before constraining the destination. The manifest signature prevented an unsigned payload from being trusted, but the download origin itself was not independently pinned.
+- U2 now derives the only permitted manifest URL from the API-reported release tag and requires an exact match to `https://github.com/PeareMichael/Syntax/releases/download/$LATEST_TAG/syntax-update.json` before downloading. Curl is explicitly restricted to HTTPS for both initial and redirected requests, with TLS 1.2 and a 30-second timeout.
+- The secret-free publisher validator now asserts the canonical URL equality check and HTTPS-only curl options.
+- Exact-head push CI: [52203885556](https://github.com/PeareMichael/Syntax/actions/runs/52203885556), SUCCESS on code head `f7cd5c7072a834630266c745bc69c98ee1665624`; 48 checks passed, including the new URL-origin assertion, YAML parsing of all three workflow files, and Python compilation.
+- No signing/build, manifest signing, release publication, tag/asset mutation, merge or deployment was performed. This is static workflow/validator evidence only.
