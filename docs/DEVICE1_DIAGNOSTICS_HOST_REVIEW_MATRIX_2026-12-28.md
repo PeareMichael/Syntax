@@ -178,3 +178,13 @@ This review does not change the production contract, capability catalogue, runti
 - Android instrumentation test-source compilation: **SUCCESS**; no APK assembly or emulator/physical-device execution.
 - Plugin contract validation [52202806734](https://github.com/PeareMichael/Syntax/actions/runs/52202806734): **SUCCESS** on the same exact head, including Python Draft 2020-12 semantic validation and independent Ajv cross-check.
 - This is contract-independent enforcement of the existing API 1.0.0 capability catalogue. It does not implement Diagnostics, change package acceptance, or alter Device 2's workstream.
+
+
+## 11. Lifecycle-controller / start-gate integration regression — 28 December 2026
+
+- Added `disableInvalidatesOldStartAndBlocksNewAdmissionUntilStopAndMetadataFinish` to `PluginRuntimeLifecycleControllerTest`.
+- The regression composes the actual `PluginRuntimeStartGate` with the lifecycle controller's `beginTransition` / `endTransition` callbacks. It proves that disable invalidates a previously issued start token, rejects a fresh start while the runtime stop and durable metadata update are in progress, releases the fence after completion, and permits a later fresh start.
+- Test source commit: `1ad620125dbea79ce14eb3f95075f6dec07473c9`; test blob: `1a2e4bff6559d088a8811d61368d0f3e06a889d1`.
+- Branch/PR head read-back matches the test commit. **Exact-head CI is pending**: the GitHub repository integration did not expose a workflow-dispatch action, and the contents-API commit did not produce an automatic push/pull-request run. Do not count this new regression as passed until the Android/JVM workflow is manually dispatched on the Device 1 branch and its JUnit artifact is inspected.
+- Previous tested source checkpoint remains `4f3fed6d1d1accf8a22967d66efff141da4455f0`: 340 tests across 29 suites, 0 failures/errors/skips, plus successful plugin contract validation. That evidence predates this new test.
+- No production code changed in this continuation; this is additional concurrency regression coverage only. No APK build/signing, device execution, plugin execution, merge, release or publication.
