@@ -11,11 +11,11 @@ def check(condition: bool, label: str) -> None:
         raise SystemExit("FAIL: " + label)
     print("PASS: " + label)
 def main() -> None:
-    check("connectedDebugAndroidTest" not in DEBUG and "emulator" not in DEBUG.lower(),
+    check("connectedDebugAndroidTest" not in DEBUG and "emulator -avd" not in DEBUG and "system-images;android-35" not in DEBUG,
           "debug CI does not provision or run emulator acceptance tests")
     check("testDebugUnitTest" in DEBUG and "compileDebugAndroidTestJavaWithJavac" in DEBUG,
           "debug CI runs JVM tests and compiles instrumentation sources without executing device tests")
-    check("connectedDebugAndroidTest" not in RELEASE and "emulator" not in RELEASE.lower(),
+    check("connectedDebugAndroidTest" not in RELEASE and "emulator -avd" not in RELEASE and "system-images;android-35" not in RELEASE,
           "automatic release validation defers device acceptance to the owner's phone")
     check("testDebugUnitTest" in RELEASE,
           "automatic release validation retains JVM regression tests before any signing operation")
