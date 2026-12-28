@@ -505,6 +505,24 @@ public final class PluginHostOperationBrokerTest {
         }
     }
 
+    @Test public void failingEarlierCloseListenerCannotLeakBrokerSessionAdmissionSlot() throws Exception {
+        Fixture f = new Fixture();
+        f.permissions.granted = true;
+        f.session.addCloseListener(() -> {
+            throw new IllegalStateException("simulated earlier cleanup failure");
+        });
+
+        assertTrue(f.broker.dispatch(f.session, "initial", CAP, panelParams()).ok);
+        f.session.close();
+
+        // The broker's later close listener must still run and reclaim the original slot.
+        for (int index = 0; index < 128; index++) {
+            PluginCapabilityEnforcer.Session next = f.enforcer.openSession(ID);
+            assertTrue("session slot " + index + " should be admitted",
+                    f.broker.dispatch(next, "next-" + index, CAP, panelParams()).ok);
+        }
+    }
+
     @Test public void handlerExceptionsAreSanitized() throws Exception {
         Fixture f = new Fixture();
         f.permissions.granted = true;
