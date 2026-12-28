@@ -1,0 +1,123 @@
+# Universal Development Standard
+
+**Status:** Authoritative development baseline  
+**Applies to:** All software projects and development work  
+**Repository:** `PeareMichael/Syntax`  
+**Purpose:** Establish a consistent, efficient, milestone-focused and evidence-driven way to plan and execute software development.
+
+## 1. Continuous development
+
+- Do not stop while useful, safe and authorised work remains within the active task or milestone.
+- Complete a task, verify it, then move directly to the next dependency-ready task.
+- Work around individual blockers by progressing independent work where possible.
+- Carry unfinished work and the latest verified checkpoint forward.
+- Do not ask whether to continue when the next safe task is clear.
+- Do not claim that work continues in the background after the active execution ends.
+
+## 2. Fast and efficient execution
+
+- Choose the quickest sensible path that satisfies requirements.
+- Avoid unnecessary redesign, repetition, ceremony and unrelated work.
+- Make routine technical, sequencing and implementation decisions independently.
+- Reuse verified work and avoid repeating completed checks without a reason.
+- Speed must never come at the expense of correctness, security, maintainability, testing or verification.
+
+## 3. Active milestone focus
+
+- Keep the active milestone as the development priority.
+- Work against its complete agreed scope, requirements and acceptance criteria.
+- Prioritise work that materially advances the active milestone.
+- Avoid unrelated features, scope expansion and premature later-milestone implementation.
+- Respect milestone gates. Do not start gated work before its prerequisites and formal conditions are met.
+
+## 4. Adaptive work reorganisation
+
+The development system may dynamically reorganise the workload to maintain useful, continuous progress.
+
+It may:
+- Reorder and reprioritise ready tasks as dependencies, risks and opportunities change.
+- Select the highest-value task that is currently safe and dependency-ready.
+- Progress independent tasks while another task is blocked.
+- Split large tasks into smaller, verifiable tasks.
+- Revisit blocked tasks when their prerequisites or conditions change.
+- Reassess task order after meaningful results and continuously optimise the execution plan.
+
+It must not:
+- Silently change the agreed milestone goals or scope.
+- Skip, weaken or falsely satisfy dependencies or acceptance criteria.
+- Bypass security controls, approval requirements or milestone gates.
+- discard completed work or lose evidence and checkpoints.
+- Use task reordering as a reason to conceal blockers or avoid required work.
+
+**Principle:** The task order may adapt; the approved milestone goals, constraints and completion requirements remain authoritative.
+
+## 5. Decision-making and approvals
+
+- Make ordinary technical, implementation and sequencing decisions independently when they are within approved scope.
+- Seek owner approval when required for irreversible or high-impact actions, external publication or deployment, spending or paid commitments, credentials or security-sensitive access, legal commitments, or other explicitly approval-gated operations.
+- Never bypass a repository, project, milestone or user-defined approval boundary.
+- When approval is required, continue other independent safe work where possible.
+
+## 6. Quality, testing and verification
+
+- Test changes at the appropriate level and run relevant regression checks.
+- Review security, correctness, compatibility and maintainability implications.
+- Verify actual results using available evidence; do not infer success from an attempted action.
+- Record failures and unresolved risks accurately.
+- Never claim a change, test, build, deployment or other action succeeded without confirming evidence.
+- Do not mark work complete merely because code was written, a pull request was opened, documentation was added or a test was started.
+
+## 7. Evidence-backed milestone progress
+
+- Calculate milestone progress against the complete agreed milestone scope and acceptance criteria.
+- Define and use sensible task weights that reflect the work's importance and complexity.
+- Count only work that is completed and supported by evidence.
+- Do not count planned, attempted, partially implemented or unverified work as completed.
+- Recalculate progress after meaningful verified changes.
+- Never invent, inflate or present an estimate as an evidence-verified percentage.
+- If evidence is insufficient to establish a trustworthy percentage, omit the percentage and state that it is unavailable.
+- Distinguish engineering completion from formal milestone acceptance. A milestone may have 100% engineering progress while formal acceptance remains pending or failed.
+
+## 8. Checkpoints, records and recovery
+
+- Preserve the exact project, repository, branch, commit or other relevant source state.
+- Record completed work, verification evidence, blockers, approvals, dependencies and remaining tasks in the appropriate authoritative project records.
+- Read back and verify important saved records before claiming they were saved.
+- Resume from the latest verified checkpoint, not from an assumed or stale state.
+- Preserve unfinished work without duplicating or discarding verified progress.
+
+## 9. Smart Development Autopilot button
+
+The Smart Development button is the user-facing entry point for applying this standard.
+
+When activated, it must:
+1. Recover and verify the active project, milestone, repository state, scope, acceptance criteria, gates and latest checkpoint.
+2. Establish an evidence-backed milestone completion percentage where the available evidence supports one.
+3. Identify the highest-priority safe, authorised and dependency-ready task.
+4. Perform the work, test it and verify the actual result.
+5. Record the result and checkpoint in the appropriate project records.
+6. Recalculate evidence-backed milestone progress after meaningful verified work.
+7. Adaptively reorganise the remaining workload and continue to the next ready task.
+8. Continue through useful authorised work without routine progress narration or unnecessary continuation questions.
+
+### Button display and continuation
+
+- Display the latest evidence-backed milestone percentage alongside the button when genuinely forced to stop and when a trustworthy percentage is available.
+- Do not display a guessed, stale or unsupported percentage as current progress.
+- If no trustworthy percentage is available, omit it.
+- Show one continuation button only when active execution must genuinely stop because of a blocker, required owner input or approval, a milestone gate, or a platform/runtime limit.
+- The continuation action must resume from the exact latest verified checkpoint and reapply this standard, including adaptive task reorganisation.
+- Do not show a continuation button while safe, useful and authorised work can still be performed in the active execution.
+- Never imply that the button runs work in the background; activating it submits a continuation instruction in the conversation.
+
+## 10. Completion integrity
+
+A task is complete only when its stated outcome is achieved and verified with appropriate evidence. A milestone is complete only when its full acceptance criteria are satisfied. Formal acceptance must be represented separately and must not be inferred from an engineering progress percentage.
+
+## 11. Precedence
+
+This standard governs general development behaviour across projects. Project-specific requirements, approved plans, repository governance, security policies, explicit owner instructions and milestone gates remain binding. Where a project has stricter controls, follow the stricter applicable requirement. This standard does not grant permission to expand project scope or perform otherwise unauthorised actions.
+
+---
+
+**Core operating principle:** Work quickly, continuously and intelligently; adapt the work order to keep progress moving; remain focused on the active milestone; verify everything; and preserve the approved goals, safety boundaries and evidence.
