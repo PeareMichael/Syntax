@@ -11,6 +11,7 @@ on:
       - 'docs/UPDATE_SYSTEM.md'
       - 'tools/validate_syntax_release_pipeline.py'
       - 'tools/validate_syntax_release_publish.py'
+      - 'tools/validate_syntax_auto_release.py'
       - 'app/build.gradle'
       - 'app/src/main/res/values/strings.xml'
   pull_request:
@@ -42,6 +43,8 @@ jobs:
         run: python tools/validate_syntax_release_pipeline.py
       - name: Validate publication workflow without secrets or release writes
         run: python tools/validate_syntax_release_publish.py
+      - name: Validate automatic publisher and permanent signing identity without secrets
+        run: python tools/validate_syntax_auto_release.py
       - name: Parse workflow YAML files
         run: |
           ruby -e 'require "yaml"; ARGV.each { |path| YAML.load_file(path); puts "PASS: " + path }' \
