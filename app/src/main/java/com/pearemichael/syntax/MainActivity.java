@@ -581,6 +581,10 @@ public final class MainActivity extends Activity {
    if(granted)request.grant(request.getResources());
    else request.deny();
    clearPendingMediaRequest(request);
+  }else if(requestCode==REQUEST_UPDATE_NOTIFICATIONS){
+   if(grantResults.length>0 && grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED){
+    SyntaxAutoUpdateWorker.schedule(getApplicationContext());
+   }
   }else if(requestCode==REQUEST_SITE_LOCATION){
    pendingLocationRuntimePermissionInFlight=false;
    if(pendingLocationCallback==null)return;
@@ -1078,8 +1082,22 @@ public final class MainActivity extends Activity {
   super.onPause();
   for(WebView view:tabs)view.onPause();
  }
+ private void requestUpdateNotificationPermissionIfReady(){
+  if(Build.VERSION.SDK_INT<33
+      ||checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+         ==android.content.pm.PackageManager.PERMISSION_GRANTED)return;
+  android.content.SharedPreferences pending=getSharedPreferences(
+      BrowserUpdateInstaller.PENDING_PREFERENCES,MODE_PRIVATE);
+  if(pending.getString(BrowserUpdateInstaller.PENDING_URI_KEY,null)==null)return;
+  android.content.SharedPreferences state=getSharedPreferences("syntax.update.notifications",MODE_PRIVATE);
+  if(state.getBoolean("permission_requested",false))return;
+  state.edit().putBoolean("permission_requested",true).apply();
+  requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
+      REQUEST_UPDATE_NOTIFICATIONS);
+ }
  @Override protected void onResume(){
   super.onResume();
+  requestUpdateNotificationPermissionIfReady();
   for(WebView view:tabs)view.onResume();
  }
  @Override protected void onSaveInstanceState(Bundle out){
