@@ -115,7 +115,8 @@ jobs:
           EXPECTED_URL="https://github.com/PeareMichael/Syntax/releases/download/$TAG/syntax.apk"
           test "$APK_URL" = "$EXPECTED_URL"
           test "$(sha256sum "$APK" | awk '{print $1}')" = "$APK_SHA256"
-          test "$(stat -c '%s' "$APK")" -le 262144000
+          APK_SIZE="$(stat -c '%s' "$APK")"
+          test "$APK_SIZE" -le 262144000
           aapt dump badging "$APK" | grep -F "package: name='$PACKAGE' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'"
           zipalign -c -v 4 "$APK"
           apksigner verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/publish-apk-signature.txt"
@@ -127,6 +128,9 @@ jobs:
           grep -Fq "Workflow run: $SOURCE_RUN_ID" "$EVIDENCE"
           grep -Fq "Version: $VERSION_NAME ($VERSION_CODE)" "$EVIDENCE"
           grep -Fq "APK SHA-256: $APK_SHA256" "$EVIDENCE"
+          grep -Fq "APK bytes: $APK_SIZE" "$EVIDENCE"
+          MANIFEST_SHA256="$(sha256sum "$MANIFEST" | awk '{print $1}')"
+          grep -Fq "Manifest SHA-256: $MANIFEST_SHA256" "$EVIDENCE"
           test "$ARTIFACT_NAME" = "syntax-release-bundle-$VERSION_NAME"
           PINNED_PUBLIC="$(sed -n 's/.*<string name="browser_update_public_key">\([^<]*\)<\/string>.*/\1/p' app/src/main/res/values/strings.xml | tr -d '[:space:]')"
           test -n "$PINNED_PUBLIC"
@@ -162,6 +166,7 @@ jobs:
             gh release create "$TAG" "$APK" "$MANIFEST" "$EVIDENCE" --target "$SOURCE_SHA" --title "SYNTAX $VERSION_NAME" --notes "Signed SYNTAX personal-use update. APK and signed update manifest were verified by the approved publishing workflow."
           elif [ "$HTTP" = "200" ]; then
             test "$(jq -r '.draft' "$RUNNER_TEMP/existing-release.json")" = "false"
+            test "$(jq -r '.prerelease' "$RUNNER_TEMP/existing-release.json")" = "false"
             git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
             EXISTING_TAG_COMMIT="$(git rev-parse "$TAG^{commit}")"
             test "$EXISTING_TAG_COMMIT" = "$SOURCE_SHA"
@@ -182,6 +187,7 @@ jobs:
           fi
           FINAL="$(gh api "repos/PeareMichael/Syntax/releases/tags/$TAG")"
           test "$(jq -r '.draft' <<<"$FINAL")" = "false"
+          test "$(jq -r '.prerelease' <<<"$FINAL")" = "false"
           test "$(jq -r '.tag_name' <<<"$FINAL")" = "$TAG"
           FINAL_NAMES="$(jq -r '[.assets[].name] | sort | .[]' <<<"$FINAL")"
           test "$FINAL_NAMES" = "$(printf '%s\n' release-evidence.txt syntax-update.json syntax.apk)"
