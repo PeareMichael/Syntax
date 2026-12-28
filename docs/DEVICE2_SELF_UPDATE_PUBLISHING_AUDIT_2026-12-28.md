@@ -52,7 +52,7 @@ The workflow reads package/version from the selected source commit, compares ver
 - [ ] Device 1 review.
 - [ ] Explicitly approved signed-bundle run and artifact verification.
 - [x] U2 approval-gated publishing workflow implemented on the Device 2 branch; no publication dispatch or release mutation performed.
-- [x] Exact-head CI for both U1 and U2 static validators — PR run [52199547014](https://github.com/PeareMichael/Syntax/actions/runs/52199547014), SUCCESS.
+- [x] Exact-head CI for both U1 and U2 static validators — final-tree PR run [52199937594](https://github.com/PeareMichael/Syntax/actions/runs/52199937594), SUCCESS.
 - [ ] Updater discovery/update rehearsal and owner-device acceptance.
 
 **U0:** Complete. **U1:** Workflow and secret-free exact-head CI validation pass. Signed-build evidence remains pending separate explicit approval, and the current source version is intentionally ineligible against v0.2.5 until Device 1 advances it.
@@ -89,3 +89,23 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - U2 static validator: all 14 reported checks passed, including main-only source-run provenance, explicit publication approval, scoped write permission, independent artifact/signature verification, no-clobber retry logic and final API/digest read-back.
 - Both Python validators compiled successfully.
 - The CI run used no signing secrets and made no release/tag/asset changes. It did not build or sign an APK or execute the publisher.
+
+
+## 9. Final code-tree validation and correction record
+
+- Final workflow/source tree SHA: `f4de1788b9fa324e252ef65e3bc7f376196aaf97`.
+- The final Device 2 branch head `e18cebe7e3c28cd76a6d0de4573f30bd47b5848c` has the same tree SHA as the validated commit `d60f2d3125d886bc1d51b004752b2040a4678c48`.
+- Final-tree PR validation: [52199937594](https://github.com/PeareMichael/Syntax/actions/runs/52199937594), SUCCESS.
+- U1 secret-free validator: 23 checks passed.
+- U2 secret-free publisher validator: 17 checks passed.
+- Ruby YAML parsing succeeded for all three workflow files; both Python validators compiled successfully.
+- Two earlier CI attempts failed because the YAML-parser command was authored as an invalid/unquoted plain scalar. The command was moved into a YAML literal block and the exact final tree passed. These were CI-definition syntax corrections only; no signing secrets, APKs, release tags, or release assets were touched.
+- This validation remains source/structure evidence only. It is not evidence of an APK build, signing operation, release publication or physical-device update.
+
+## 10. U3 operator handoff preparation
+
+- [x] Operator guide drafted with exact workflow pages, branch, required input values, approvals, artifact checks, retry and recovery behaviour.
+- [ ] Approved U1 signed-bundle rehearsal on an eligible source version.
+- [ ] Approved U2 non-production/test publication rehearsal.
+- [ ] Independent read-back of a published rehearsal release and asset digests.
+- [ ] Separately approved updater discovery and physical-device acceptance.
