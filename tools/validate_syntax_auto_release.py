@@ -70,7 +70,7 @@ def main() -> None:
     check("Compile Android instrumentation test sources without emulator execution" in workflow
           and "compileDebugAndroidTestJavaWithJavac" in workflow
           and "connectedDebugAndroidTest" not in workflow
-          and "emulator" not in workflow.lower(),
+          and "emulator -avd" not in workflow and "system-images;android-35" not in workflow,
           "instrumentation sources compile before signing; device acceptance is deferred to phone testing")
     check("Independently verify the current published SYNTAX baseline signer" in validation_job
           and "syntax-installed-baseline.apk" in validation_job
