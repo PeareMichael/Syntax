@@ -44,5 +44,30 @@ jobs:
             .github/workflows/android-browser-personal-release.yml \
             .github/workflows/android-browser-release-publish.yml \
             .github/workflows/syntax-release-pipeline-validation.yml
+      - name: Syntax-check embedded Bash workflow scripts
+        run: |
+          set -euo pipefail
+          ruby -e '
+            require "yaml"
+            require "fileutils"
+            workflows = ARGV
+            dir = File.join(Dir.tmpdir, "syntax-workflow-bash")
+            FileUtils.mkdir_p(dir)
+            workflows.each do |path|
+              data = YAML.load_file(path)
+              data.fetch("jobs", {}).each do |job_name, job|
+                job.fetch("steps", []).each_with_index do |step, index|
+                  next unless step["run"]
+                  script = File.join(dir, "#{File.basename(path)}-#{job_name}-#{index}.sh")
+                  File.write(script, step["run"])
+                  puts "CHECK: #{path} job=#{job_name} step=#{index}"
+                  system("bash", "-n", script) or abort("Bash syntax failed: #{script}")
+                end
+              end
+            end
+            puts "PASS: embedded Bash syntax"
+          ' .github/workflows/android-browser-personal-release.yml \
+            .github/workflows/android-browser-release-publish.yml \
+            .github/workflows/syntax-release-pipeline-validation.yml
       - name: Compile validators
         run: python -m py_compile tools/validate_syntax_release_pipeline.py tools/validate_syntax_release_publish.py
