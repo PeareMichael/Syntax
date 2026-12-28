@@ -125,8 +125,8 @@ public final class PluginRuntimeLifecycleControllerTest {
                 new PluginRuntimeLifecycleController(repo, permissions, stopper);
 
         assertTrue(controller.revoke(ID, CAP));
-        assertEquals(Arrays.asList("transition:begin", "permission:revoked",
-                "stop:permission_revoked", "transition:end"), events);
+        assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                "permission:revoked", "stop:permission_revoked", "transition:end"), events);
     }
 
     @Test public void revokeStopsRuntimeAndReleasesStartFenceWhenPermissionRemovalFails() throws Exception {
