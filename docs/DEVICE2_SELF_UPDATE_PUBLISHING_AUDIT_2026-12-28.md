@@ -52,7 +52,7 @@ The workflow reads package/version from the selected source commit, compares ver
 - [ ] Device 1 review.
 - [ ] Explicitly approved signed-bundle run and artifact verification.
 - [x] U2 approval-gated publishing workflow implemented on the Device 2 branch; no publication dispatch or release mutation performed.
-- [ ] Exact-head CI for the U2 static validator.
+- [x] Exact-head CI for both U1 and U2 static validators — PR run [52199547014](https://github.com/PeareMichael/Syntax/actions/runs/52199547014), SUCCESS.
 - [ ] Updater discovery/update rehearsal and owner-device acceptance.
 
 **U0:** Complete. **U1:** Workflow and secret-free exact-head CI validation pass. Signed-build evidence remains pending separate explicit approval, and the current source version is intentionally ineligible against v0.2.5 until Device 1 advances it.
@@ -77,4 +77,15 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - First publication creates the release tag against the exact source commit and attaches the three expected files. A retry verifies the existing tag target and matching digests, uploads only missing assets, refuses conflicting assets, and never uses overwrite/clobber.
 - Final release metadata and all three asset SHA-256 digests are read back before the workflow reports success.
 
-**U2 execution status:** Source implementation prepared; exact-head static CI is pending. The publisher workflow has not been dispatched. No release, tag or asset has been created or modified by this workstream.
+**U2 execution status:** Source implementation and exact-head secret-free validation are complete. The publisher workflow has not been dispatched. No release, tag or asset has been created or modified by this workstream.
+
+## 8. Exact-head U1 + U2 validation
+
+- Draft PR: [#30](https://github.com/PeareMichael/Syntax/pull/30).
+- Validation workflow: `.github/workflows/syntax-release-pipeline-validation.yml`.
+- PR validation run: [52199547014](https://github.com/PeareMichael/Syntax/actions/runs/52199547014), event `pull_request`, exact head `c30ff8291d1e480216276a172da355c9dde5a233`.
+- Job `validate-release-pipeline`: SUCCESS.
+- U1 static validator: all 21 reported checks passed, including false-by-default signing approval, read-only token, latest-version monotonicity, tag uniqueness, APK signer/metadata/alignment, manifest trust-anchor verification, step-scoped secrets, exact artifact names and cleanup.
+- U2 static validator: all 14 reported checks passed, including main-only source-run provenance, explicit publication approval, scoped write permission, independent artifact/signature verification, no-clobber retry logic and final API/digest read-back.
+- Both Python validators compiled successfully.
+- The CI run used no signing secrets and made no release/tag/asset changes. It did not build or sign an APK or execute the publisher.
