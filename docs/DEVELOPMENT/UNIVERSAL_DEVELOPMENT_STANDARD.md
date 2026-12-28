@@ -78,6 +78,16 @@ It must not:
 - If evidence is insufficient to establish a trustworthy percentage, omit the percentage and state that it is unavailable.
 - Distinguish engineering completion from formal milestone acceptance. A milestone may have 100% engineering progress while formal acceptance remains pending or failed.
 
+### Real-time evidence-based progress display
+
+- Recalculate the active milestone's engineering progress after every meaningful piece of work that has been completed and verified, using the complete agreed milestone scope, acceptance criteria and their established weights.
+- Immediately before displaying a progress percentage or progress bar, refresh the calculation against the latest authoritative project records and verification evidence. The displayed value must reflect the latest verified state at that moment; never reuse a stale checkpoint percentage as if it were current.
+- Display the percentage to two decimal places where meaningful (for example, **83.33%**) and make the progress bar correspond exactly to that value.
+- Count only verified completion. Do not increase progress for planned, attempted, partially completed, blocked or unverified work. Apply the same weighting method consistently; do not change weights merely to improve the displayed result.
+- If the authoritative scope, weights or evidence are insufficient to calculate a trustworthy value, state that the percentage is unavailable until verified. Never guess or manufacture precision.
+- Keep the user-facing progress display minimal: show only the engineering percentage and matching progress bar. Do not display task lists, task counts, category breakdowns or a progress report unless the user explicitly asks for them.
+- Keep formal milestone acceptance separate and concise; an accurate engineering percentage does not imply that acceptance gates have passed.
+
 ## 8. Checkpoints, records and recovery
 
 - Preserve the exact project, repository, branch, commit or other relevant source state.
@@ -149,8 +159,8 @@ This standard governs general development behaviour across projects. Project-spe
 Whenever the user asks to see, or the workflow needs to present, the Smart Focused Autopilot controls, render the complete panel in this order:
 
 1. **Active project and milestone:** show the exact active project and milestone name.
-2. **Milestone progress:** show the latest trustworthy, evidence-backed engineering completion percentage and a progress bar. The percentage must be recalculated from verified work against the agreed milestone scope and acceptance criteria. Never reuse a stale value or invent one. If no trustworthy percentage is available, say so and omit the numeric percentage/bar. Label engineering progress separately from formal milestone acceptance.
-3. **Current status:** concise checklist of material passed checks and remaining blockers/gates, each grounded in current evidence. Distinguish automated test/build evidence from owner-device acceptance.
+2. **Milestone progress:** immediately recalculate the latest trustworthy, evidence-backed engineering completion percentage from authoritative project records and verified work against the agreed milestone scope, acceptance criteria and consistent weights. Recalculate after every meaningful verified piece of work and again immediately before every panel display. Show two decimal places where meaningful (for example, **83.33%**) and a progress bar that matches exactly. Never reuse a stale value, guess or manufacture precision. If no trustworthy calculation is possible, say the percentage is unavailable rather than displaying an estimate. Keep the user-facing progress display minimal: percentage and matching progress bar only; do not show task lists, counts, breakdowns or progress reports unless explicitly requested. Keep formal milestone acceptance separate and concise.
+3. **Acceptance status:** show only a concise formal acceptance status when relevant; do not add a task-by-task progress report to the panel.
 4. **Smart Continue button:** always show this as the primary continuation action. It resumes the active milestone from the latest verified checkpoint and continues safe, authorised work.
 5. **Approve All Remaining Work button:** always show this directly beneath Smart Continue, so both controls appear together. Its scope is limited to remaining safe, in-scope work for the active milestone (including ordinary source changes, fixes, regression tests, CI and verification where those activities are within the approved milestone scope). It never authorises merge, release signing, release, publication, deployment, installation, owner-device acceptance, later milestones, scope expansion, spending, credentials/security-sensitive access, or any separately gated action.
    - If this active-milestone safe-work scope has already been approved, show the button as **“Approve All Remaining Work — Already Approved”** and make it clearly non-actionable.
