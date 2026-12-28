@@ -187,7 +187,10 @@ public final class PluginPackageUpdateCoordinator {
             PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
             int recovered = 0;
             for (PluginPackageUpdateJournal.Transaction tx : journal.list()) {
-                if (tx.state == PluginPackageUpdateJournal.State.COMPLETED) continue;
+                if (tx.state == PluginPackageUpdateJournal.State.COMPLETED) {
+                    if (stagingStore != null) cleanupCompletedUpdateStaging(tx, stagingStore);
+                    continue;
+                }
                 if (tx.state == PluginPackageUpdateJournal.State.ROLLED_BACK) {
                     cleanupRolledBackCandidate(tx, consentStore);
                     cancelPendingReviewIfNeeded(tx.reviewTransactionId, stagingStore, consentStore);
@@ -200,6 +203,35 @@ public final class PluginPackageUpdateCoordinator {
             }
             return recovered;
         }
+    }
+
+    /**
+     * Reclaims only the exact staging copy left behind after a durable completed update.
+     * The candidate must still be the current, digest-verified installed version and the
+     * completed review journal must match the update transaction before staging is removed.
+     */
+    private void cleanupCompletedUpdateStaging(PluginPackageUpdateJournal.Transaction update,
+            PluginPackageStagingStore stagingStore) throws IOException {
+        PluginRecord current = repository.get(update.candidateRecord.id);
+        if (!update.candidateRecord.equals(current)
+                || !packages.verifyInstalled(update.candidateRecord, update.candidatePackage)) return;
+        PluginInstallTransactionJournal.Transaction review =
+                new PluginInstallTransactionJournal(transactionDirectory).get(update.reviewTransactionId);
+        PluginInstallTransactionJournal.Binding binding = review.binding;
+        if (review.state != PluginInstallTransactionJournal.State.INSTALLED_DISABLED
+                || !binding.pluginId.equals(update.candidateRecord.id)
+                || !binding.version.equals(update.candidateRecord.version)
+                || !binding.sha256.equals(update.candidatePackage.sha256)
+                || binding.sizeBytes != update.candidatePackage.sizeBytes) return;
+        PluginPackageStagingStore.StagedPackage staged;
+        try {
+            staged = stagingStore.recover(binding.stagingId);
+        } catch (IOException unavailableEvidence) {
+            return;
+        }
+        if (!staged.sha256.equals(binding.sha256) || staged.sizeBytes != binding.sizeBytes
+                || !staged.isIntact()) return;
+        stagingStore.delete(staged);
     }
 
     private void cancelPendingReviewIfNeeded(String reviewId,
