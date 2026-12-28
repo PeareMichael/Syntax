@@ -203,4 +203,76 @@ public final class PluginRuntimeLifecycleControllerTest {
         assertTrue("failed persistence must not leave future explicit starts permanently fenced",
                 gate.isCurrent(ID, nextStart));
     }
+
+    @Test public void revokeClosesActiveBrokerSessionAndCancelsInflightHostOperation()
+            throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events);
+        repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        permissions.decision = new PluginPermissionStore.Decision(ID, CAP, true, 1L);
+
+        PluginCapabilityEnforcer enforcer = new PluginCapabilityEnforcer(repo, permissions,
+                Collections.singletonMap(CAP, 1), record -> true);
+        PluginCapabilityEnforcer.Session session = enforcer.openSession(ID);
+        assertNotNull(session);
+
+        java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
+        PluginHostOperationBroker broker = new PluginHostOperationBroker(enforcer,
+                Collections.singletonMap(CAP, (pluginId, params, cancellation) -> {
+                    entered.countDown();
+                    while (true) {
+                        cancellation.throwIfCancelled();
+                        try {
+                            Thread.sleep(5L);
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                            cancellation.throwIfCancelled();
+                            throw interrupted;
+                        }
+                    }
+                }));
+        java.util.concurrent.ExecutorService worker =
+                java.util.concurrent.Executors.newSingleThreadExecutor();
+        PluginRuntimeStartGate gate = new PluginRuntimeStartGate();
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) {
+                events.add("transition:begin");
+                gate.beginLifecycleTransition(id);
+            }
+            @Override public void stop(String id, String reason) {
+                events.add("stop:" + reason);
+                broker.closeSession(session);
+            }
+            @Override public void endTransition(String id) {
+                gate.endLifecycleTransition(id);
+                events.add("transition:end");
+            }
+        };
+
+        try {
+            java.util.concurrent.Future<PluginHostOperationBroker.Response> pending =
+                    worker.submit(() -> broker.dispatch(session, "in-flight-revoke",
+                            CAP, Collections.emptyMap()));
+            assertTrue("Host operation did not start", entered.await(5,
+                    java.util.concurrent.TimeUnit.SECONDS));
+
+            PluginRuntimeLifecycleController controller =
+                    new PluginRuntimeLifecycleController(repo, permissions, stopper);
+            assertTrue(controller.revoke(ID, CAP));
+
+            PluginHostOperationBroker.Response response =
+                    pending.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            assertFalse(response.ok);
+            assertEquals("REQUEST_TIMEOUT", response.errorCode);
+            assertTrue("Revocation must close the authenticated runtime session", session.isClosed());
+            assertEquals(PluginRecord.State.INSTALLED_DISABLED, repo.record.state);
+            assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                    "permission:revoked", "stop:permission_revoked", "transition:end"), events);
+        } finally {
+            broker.closeSession(session);
+            worker.shutdownNow();
+        }
+    }
 }
