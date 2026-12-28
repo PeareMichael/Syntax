@@ -46,15 +46,20 @@ public final class PluginRuntimeLifecycleController {
     public boolean revoke(String pluginId, String capability) throws IOException {
         stopper.beginTransition(pluginId);
         try {
+            final boolean revoked;
             try {
-                return permissions.revoke(pluginId, capability);
-            } finally {
-                // Even if durable revocation fails, stop the current runtime before
-                // releasing the start fence. Authorization remains fail-closed while
-                // the permission store is unavailable; a later explicit run must
-                // re-read the durable grant state.
-                stopper.stop(pluginId, "permission_revoked");
+                revoked = permissions.revoke(pluginId, capability);
+            } catch (IOException | RuntimeException | Error failure) {
+                // Preserve the durable permission failure as primary. A secondary
+                // stop failure must remain visible without hiding the persistence
+                // error that explains why authorization state may be stale.
+                stopPreservingFailure(pluginId, "permission_revoked", failure);
+                throw failure;
             }
+            // Even when revocation succeeds, stop the current runtime before the
+            // start fence is released.
+            stopper.stop(pluginId, "permission_revoked");
+            return revoked;
         } finally {
             stopper.endTransition(pluginId);
         }
@@ -70,12 +75,25 @@ public final class PluginRuntimeLifecycleController {
         try {
             try {
                 permissions.recordExplicitDecision(pluginId, capability, false);
-            } finally {
+            } catch (IOException | RuntimeException | Error failure) {
                 // A failed deny write must not leave an already-running plugin alive.
-                stopper.stop(pluginId, "permission_revoked");
+                // Keep that persistence failure primary if runtime shutdown also fails.
+                stopPreservingFailure(pluginId, "permission_revoked", failure);
+                throw failure;
             }
+            stopper.stop(pluginId, "permission_revoked");
         } finally {
             stopper.endTransition(pluginId);
+        }
+    }
+
+    private void stopPreservingFailure(String pluginId, String reason, Throwable primary) {
+        try {
+            stopper.stop(pluginId, reason);
+        } catch (RuntimeException | Error stopFailure) {
+            if (stopFailure != primary) {
+                primary.addSuppressed(stopFailure);
+            }
         }
     }
 
