@@ -799,3 +799,15 @@ Completion requires:
 - [ ] Main integration remains unperformed and requires explicit owner approval. Signed U1 review-bundle dispatch/build remains separately approval-gated. U2 publication remains separately approval-gated and dependent on an eligible successful U1 run from `main`.
 - No APK was assembled, signed or installed; no plugin was executed; no signing secret was accessed; no tag, release or asset was created or changed; `main` was not modified; no merge, deployment or publication occurred.
 - **Matched Gate B source/CI status:** both deliverables' secret-free/source-level validation is green on one exact Device 1 head. This is not physical-device, signed-bundle, or published-release acceptance.
+
+
+### 18.14 Exact latest-head CI report verified — 28 December 2026
+
+- Current Device 1 branch/PR #27 head for this report: `84f928724244a31a6867bde5d7d5b1d1b5661c3b`.
+- [x] Android/browser JVM unit tests [52209887015](https://github.com/PeareMichael/Syntax/actions/runs/52209887015): **SUCCESS** on the exact head. Inspected uploaded JUnit artifact `18015687075`: **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**. All 29 suite XML files were present. Instrumentation test sources compiled successfully. The workflow did not assemble an APK or use an emulator/physical device.
+- [x] Plugin contract validation [52209887092](https://github.com/PeareMichael/Syntax/actions/runs/52209887092): **SUCCESS** on the exact head, including Draft 2020-12 schema/fixture/semantic validation and independent Ajv cross-check.
+- [x] U1/U2 release-pipeline source validation [52209893328](https://github.com/PeareMichael/Syntax/actions/runs/52209893328): **SUCCESS** on the exact head, including secret-free validators, YAML parsing, pinned actionlint, embedded Bash syntax, ShellCheck and Python compilation.
+- [x] The three workflow run records were read back and each reports the exact same head SHA above. Android/JVM artifact was downloaded and inspected rather than relying on the workflow summary alone.
+- [ ] Physical-device acceptance remains pending/not run. No authorised device bridge was used; no live device inventory, installed package/signer verification, browser/PMS visual or lifecycle check, or plugin execution is claimed.
+- [ ] Main integration, signed U1 build/dispatch and U2 publication remain separate approval gates. None was performed. No signing secrets were accessed, APK assembled/signed/installed, tag/release/asset changed, merge or deployment performed.
+- **Matched Gate B source/CI status:** all three source-level workflows are green on the exact current Device 1 head; physical-device and approval-gated release stages remain open.
