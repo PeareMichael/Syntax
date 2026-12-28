@@ -169,7 +169,16 @@ jobs:
             test "$VERSION_CODE" -gt "$LATEST_CODE"
             TAG_REF="$(git ls-remote --tags origin "refs/tags/$TAG")"
             test -z "$TAG_REF"
-            gh release create "$TAG" "$APK" "$MANIFEST" "$EVIDENCE" --target "$SOURCE_SHA" --title "SYNTAX $VERSION_NAME" --notes "Signed SYNTAX personal-use update. APK and signed update manifest were verified by the approved publishing workflow."
+            # Create and verify the exact tag first. --verify-tag prevents gh from
+            # silently creating a tag against a different target in a concurrent race.
+            if ! gh api --method POST repos/PeareMichael/Syntax/git/refs \
+              -f "ref=refs/tags/$TAG" -f "sha=$SOURCE_SHA"; then
+              git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+              test "$(git rev-parse "$TAG^{commit}")" = "$SOURCE_SHA"
+            fi
+            git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+            test "$(git rev-parse "$TAG^{commit}")" = "$SOURCE_SHA"
+            gh release create "$TAG" "$APK" "$MANIFEST" "$EVIDENCE" --verify-tag --title "SYNTAX $VERSION_NAME" --notes "Signed SYNTAX personal-use update. APK and signed update manifest were verified by the approved publishing workflow."
           elif [ "$HTTP" = "200" ]; then
             test "$(jq -r '.draft' "$RUNNER_TEMP/existing-release.json")" = "false"
             test "$(jq -r '.prerelease' "$RUNNER_TEMP/existing-release.json")" = "false"
