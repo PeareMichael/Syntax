@@ -1,0 +1,132 @@
+# SYNTAX Device 1 — Unified Plugin + App Update Completion Plan
+
+**Decision date:** 28 December 2026  
+**Owner:** Device 1 — sole development and production owner for both plugin/PMS host integration and automated SYNTAX self-update delivery.  
+**Repository:** `PeareMichael/Syntax`  
+**Working branch:** `device-1/personal-pms-browser-updater-followup-2026-12-27`  
+**Implementation PR:** [#27](https://github.com/PeareMichael/Syntax/pull/27) (draft, open, unmerged)  
+**Plan status:** Active; source/CI work advanced; device acceptance and signed update delivery remain outstanding.
+
+## 1. Ownership decision
+
+Device 1 now owns the complete end-to-end delivery of both workstreams:
+
+1. The SYNTAX plugin management system (PMS), secure package admission, publisher trust, permissions, isolated runtime, host broker, lifecycle and user-facing integration.
+2. The SYNTAX Android app self-update system, including the signed update-bundle workflow, approval-gated release publication, and phone-side update verification.
+
+There is no separate Device 2 delivery lane. All former Device 2 update-pipeline responsibilities are consolidated into Device 1. The existing Device 2 repository/candidate may be used only as reference material where compatible; it is not a separate production owner or an acceptance dependency.
+
+## 2. Fixed decisions and boundaries
+
+- Keep the approved production plugin contract unchanged: `syntax.plugin-host 0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft`, and existing package acceptance profile.
+- Do not introduce Device 2's Diagnostics API 1.1.0 method/capability, Diagnostics report provider/persistence/UI, or its stricter package rules into production under the current decision.
+- Universal Diagnostics candidate integration is therefore deferred until a separately reviewed, compatible contract change is explicitly accepted. It is not a blocker to completing the general PMS/plugin host under the current Option A decision.
+- Preserve the approved compact neon-green browser toolbar and existing browser/updater layout.
+- Candidate source metadata on this branch: versionName `0.2.6`, versionCode `8`. This is not evidence that an APK has been built, signed, installed or released.
+- No signing, key creation/rotation/custody change, public release, publication, merge, deployment, destructive action or paid commitment without the relevant explicit owner approval.
+- No plugin execution without a fresh, explicit Run approval for that exact plugin/test case.
+- Never claim physical-device acceptance from JVM tests or instrumentation-source compilation.
+
+## 3. Current verified checkpoint
+
+### Plugin/PMS host
+
+Implemented in the current source candidate:
+- Private package staging/install and verification, durable install journal/recovery, publisher trust and explicit install consent components.
+- Deny-by-default capability enforcement and revalidation at host-operation boundaries.
+- Verified entrypoint binding, host operation broker, closed API 1.0.0 allowlist, schema validation, bounded sessions/requests, authorization rechecks and cancellation.
+- AndroidX JavaScriptEngine isolated-process adapter with fail-closed feature gating, bounded heap/queues/messages and startup/request deadlines.
+- Plugin-private storage protections and lifecycle stop/revoke/disable/remove/shutdown handling.
+- Runtime startup status is not reported active until startup has completed successfully.
+- A terminated runtime's stale registration/session is cleaned before a later explicit restart.
+- PMS UI and app composition-root integration are present in the branch; physical operation still needs device proof.
+
+### Automated updater
+
+Prepared on this same Device 1 branch:
+- Signed personal validation-bundle workflow: `.github/workflows/android-browser-personal-release.yml` (U1).
+- Approval-gated public release publication workflow: `.github/workflows/android-browser-release-publish.yml` (U2).
+- Manifest specification, pinned public-key verification, secret-configuration guidance and operator instructions.
+- U1 produces the review bundle; it does not publish a discoverable GitHub Release. U2 is a separate publication gate.
+
+### Exact source/CI evidence
+
+Latest source checkpoint before this plan-only update: `f86c9a0d93701d667141893011e2d75064675beb`.
+
+- Android/JVM workflow [52216794628](https://github.com/PeareMichael/Syntax/actions/runs/52216794628): SUCCESS. Inspected JUnit artifact [18016984540](https://github.com/PeareMichael/Syntax/actions/runs/52216794628): **350 tests, 29 suites, 0 failures, 0 errors, 0 skipped**.
+- Android instrumentation test-source compilation: SUCCESS. The workflow does not execute instrumentation tests, assemble an APK or run an emulator.
+- Plugin contract validation [52216794626](https://github.com/PeareMichael/Syntax/actions/runs/52216794626): SUCCESS.
+- Release-pipeline source validation [52216797291](https://github.com/PeareMichael/Syntax/actions/runs/52216797291): SUCCESS.
+- The Android/JVM workflow is a no-emulator source test; no APK build/signing, emulator run, physical-device test, plugin execution, merge or release is established by these results.
+
+## 4. Remaining work — plugin/PMS completion
+
+### P1 — Finish source-level integration review
+- [ ] Re-review the complete PMS user journey in the actual app: browse/list, details, package import/admission, trust decision, capability review, install, enable, one-shot Run, stop, disable, revoke, update/rollback and remove.
+- [ ] Confirm every UI state reflects real package/trust/runtime state rather than metadata-only flags.
+- [ ] Close remaining lifecycle/recovery edge cases and add focused regression tests where source review identifies gaps.
+- [ ] Confirm package update failure preserves the previous working installation and journal recovery is safe after process death.
+- [ ] Verify browser/updater regression tests and approved toolbar remain unchanged.
+- [ ] Run exact-head JVM, contract and release-pipeline validation; inspect the JUnit artifact before recording test counts.
+
+### P2 — Build and device runtime acceptance
+- [ ] Reach the separately approved integration point on `main` before using the release workflow; the current PR #27 is draft and targets `device-1/package-inventory-preflight-2026-12-26`, not `main`. The upstream PR chain must be reviewed/integrated in order. No merge or retarget without explicit approval.
+- [ ] Obtain the applicable explicit approval for a validation APK build/signing operation. Confirm that required signing secrets are provisioned without reading or exposing their values; secret presence is not currently verified.
+- [ ] Build the exact candidate and verify package ID, version/versionCode, signer fingerprint, artifact digest and source commit.
+- [ ] Install the approved candidate on the designated Samsung Galaxy A14; capture live Android/API, WebView and JavaScriptSandbox support. If required sandbox features are absent, runtime admission must fail closed.
+- [ ] Execute the documented hostile-input, package-integrity, protocol, heap/resource, timeout, cancellation, callback-saturation and cleanup tests on the device.
+- [ ] Using a synthetic non-production plugin only, verify install/verify, trust, capability grant/denial/revocation, enable/disable, explicit Run-once, stop, update/rollback, remove, persistence and recovery.
+- [ ] Each plugin-execution test requires a separate fresh explicit Run approval for that exact test plugin/version.
+- [ ] Record device logs, test IDs, observed outcomes, app responsiveness and toolbar baseline. Do not infer or backfill device results.
+
+### P3 — Plugin acceptance closeout
+- [ ] Resolve all device failures or document an explicitly accepted limitation.
+- [ ] Re-run final regression on the exact final source candidate and inspect reports.
+- [ ] Read back the final source commit, package identity, CI artifacts and device evidence into the acceptance record.
+- [ ] Mark PMS/plugin host complete only when all required source, security, functional and device gates pass.
+
+## 5. Remaining work — automated SYNTAX app update
+
+### U0 — Integration and readiness
+- [ ] Complete the approved PR integration chain so the reviewed Device 1 source and U1/U2 workflows are on `main`. PR #27 alone does not place them on `main`; its current base is the package-inventory preflight branch.
+- [ ] Re-read the integrated `main` app version/versionCode and compare with the latest published signed manifest. Do not assume the branch's `0.2.6` / code `8` remains the next valid release.
+- [ ] Confirm the existing Android signing secrets and updater manifest private-key secret are configured, without revealing or copying secret values. Do not generate, rotate or replace keys.
+- [ ] Confirm the Android signer certificate and app-pinned updater public key still match the approved pins.
+- [ ] Validate the U1/U2 workflow source and permissions on the integrated `main` commit.
+
+### U1 — Signed validation bundle (not public publication)
+- [ ] Obtain explicit owner approval for this signed build.
+- [ ] Run [SYNTAX signed self-update release bundle](https://github.com/PeareMichael/Syntax/actions/workflows/android-browser-personal-release.yml) from `main`, with `authorize_signed_build=true` only after approval.
+- [ ] Verify the produced bundle contains exactly `syntax.apk`, `syntax-update.json` and `release-evidence.txt`.
+- [ ] Verify APK signer fingerprint, manifest signature, package/version, source commit, APK size/digest and manifest digest; all must match.
+- [ ] Record the successful U1 run ID and artifact evidence. U1 is a review artifact only and does not publish a release.
+
+### U2 — Approved release publication
+- [ ] Obtain a separate explicit owner approval for public release publication.
+- [ ] Run [SYNTAX approved release asset publication](https://github.com/PeareMichael/Syntax/actions/workflows/android-browser-release-publish.yml) from `main`, using the exact successful U1 `source_run_id` and `authorize_publication=true` only after approval.
+- [ ] Verify the release tag, source commit and exactly three expected assets; verify remote asset digests against the signed bundle evidence.
+- [ ] Do not overwrite mismatched assets or manually force a failed publication through.
+
+### U3 — Phone-side update acceptance
+- [ ] On the designated phone, verify the installed baseline and update discovery from the published signed manifest.
+- [ ] Verify download integrity, signer identity and Android installer handoff; confirm no silent-install promise or behaviour.
+- [ ] Complete the user-authorised update installation and verify the resulting app version, startup, browser behaviour and PMS functionality.
+- [ ] Verify failure/retry behaviour and that the installed app remains usable if an update is rejected or interrupted.
+- [ ] Record exact phone-side evidence and close out the update milestone.
+
+## 6. Unified completion definition
+
+The combined Device 1 delivery is complete only when:
+1. PMS/plugin host passes source, security, lifecycle and physical-device acceptance;
+2. the signed U1 bundle is verified and the separately approved U2 release is published;
+3. the installed phone discovers, verifies and installs the update through the existing Android installer handoff;
+4. post-update browser and plugin/PMS regression passes; and
+5. exact commits, workflow runs, artifacts, signer/digest checks and device evidence are read back and recorded.
+
+## 7. Current owner action / blocker register
+
+- **No immediate owner input is needed for routine source review, tests or documentation.** Continue those autonomously.
+- **Approval gates:** validation APK signing, publisher/signing-key changes, public release publication, merge/integration, deployment and any destructive/external action remain separate approvals.
+- **Device-only evidence:** must be obtained from the real designated phone. If no authorised remote device bridge is available, mark device checks pending; do not ask the owner to run ADB or technical commands as a routine workaround.
+- **Diagnostics candidate:** blocked/deferred by the accepted API 1.0.0 contract boundary; do not import the incompatible API 1.1.0 proposal into production.
+- **No claim of completion:** source and CI are advanced, but neither the plugin host nor the first fully delivered app update is yet accepted as finished.
