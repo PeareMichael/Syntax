@@ -206,3 +206,20 @@ Tests must run against the exact commit being assessed. Unit tests and simulated
 - [ ] Architecture reviewed before implementation begins.
 
 **Current state:** Specification only. No updater, downloader, installer, plugin runtime or rollback mechanism is implemented by this document. No APK has been downloaded, installed or signed.
+## 12. Automated APK release pipeline
+
+The coordinated implementation is `.github/workflows/syntax-auto-release.yml`.
+
+- It runs automatically on pushes to `main` that change Android application source or build inputs. It has no per-release manual dispatch input.
+- JVM unit tests run before signing credentials are made available.
+- A release is attempted only when the app's `versionCode` is strictly greater than the version in the latest published, correctly signed manifest. A same-version plugin or application change runs tests but does not publish an APK.
+- Before advancing, CI verifies the latest release tag/manifest relationship, the updater manifest signature, and the SHA-256 of the already-published APK.
+- For a new version, CI verifies the existing Android keystore certificate fingerprint and confirms the updater private key matches the public key pinned in the app. It does not create, rotate or replace either key.
+- CI assembles the signed APK, verifies package/version/alignment/signing certificate and checksum, creates and verifies the signed update manifest, then publishes the APK, manifest and evidence together in one GitHub Release.
+- The release tag must point to the exact source commit. CI downloads the published assets again and compares their SHA-256 values with the build outputs.
+- The old separately dispatched build and publisher workflows are retired by this implementation. Publication is part of the same run as the build.
+- Android still controls installation. The app can discover and stage the update, but Android may require the user to confirm installation.
+
+**Activation prerequisites:** this workflow must be merged to `main` alongside the Android application/build source. The existing GitHub Actions secrets must be present and valid: `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD`, `SYNTAX_DEV_ANDROID_KEY_ALIAS`, `SYNTAX_DEV_ANDROID_KEY_PASSWORD`, and either `SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64` or the documented legacy `SYNTAX_UPDATE_PRIVATE_KEY`. Missing or mismatched credentials cause a fail-closed run; CI never creates replacement keys.
+
+**Evidence status:** workflow implementation is committed on the automation branch, but it has not yet run on `main`. The default branch currently does not contain the Android Gradle application source tree, so a successful APK build/publication cannot be claimed until the source integration lands and the first automatic run completes.
