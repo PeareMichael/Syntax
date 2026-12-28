@@ -46,6 +46,7 @@ public final class MainActivity extends Activity {
  private AlertDialog tabDialog;
  private final java.util.HashSet<WebView> loadingTabs=new java.util.HashSet<>();
  private static final int REQUEST_SITE_MEDIA=7101, REQUEST_SITE_LOCATION=7102;
+ private static final int REQUEST_UPDATE_NOTIFICATIONS=7201;
  private android.webkit.ValueCallback<Uri[]> pendingFileChooserCallback;
  private WebView pendingFileChooserWebView;
  private static final int REQUEST_FILE_CHOOSER=7104;
