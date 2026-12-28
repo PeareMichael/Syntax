@@ -120,7 +120,7 @@ public final class PluginPackageCandidateReaderTest {
 
     @Test public void rejectsDuplicateDecodedManifestKeys() throws Exception {
         String candidate = manifest("com.example.plugin", "1.3.0", "[]")
-                .replace("\\"manifestVersion\\":1,", "\\"manifestVersion\\":1,\\"manifestVersion\\":1,");
+                .replace("\"manifestVersion\":1,", "\"manifestVersion\":1,\"manifestVersion\":1,");
         try {
             PluginPackageCandidateReader.readUpdateCandidate(archive(candidate), installed());
             fail("Duplicate manifest keys must be rejected");
