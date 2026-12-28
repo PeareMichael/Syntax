@@ -13,6 +13,9 @@ on:
         default: false
 permissions:
   contents: read
+concurrency:
+  group: syntax-release-publish-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   verify-source-run:
     if: ${{ inputs.authorize_publication }}
