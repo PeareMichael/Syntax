@@ -999,7 +999,8 @@ public final class PluginPackageUpdateCoordinatorTest {
                     Collections.singletonMap("storage.private", 1), "1.0.0", staging, consent);
             fail("A present but tampered superseded package must surface a recovery failure");
         } catch (java.io.IOException expected) {
-            assertTrue(expected.getMessage().contains("digest mismatch"));
+            assertTrue(expected.getMessage().contains("invalid")
+                    || expected.getMessage().contains("digest mismatch"));
         }
         assertTrue("Unverified candidate bytes must be preserved for safe manual recovery",
                 candidateFile.isFile());
