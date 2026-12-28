@@ -209,3 +209,20 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - Workflow change commit: `a69df05e22090049603de1236d190aed49a25863`; validator commit/current code head: `46a71eecf2116309e04631825e08bdbb1a7b8759`.
 - Exact-head push CI: [52205861971](https://github.com/PeareMichael/Syntax/actions/runs/52205861971), SUCCESS. U1/U2 structural validators, YAML parsing, pinned actionlint, all embedded Bash syntax checks, ShellCheck and Python compilation passed.
 - No signing secrets, APK build/signing, release dispatch, tag/release/asset mutation, merge or deployment occurred.
+
+
+## 21. U2 tag-only retry recovery
+
+- Review identified a recoverability gap in first publication: U2 created the release tag before creating the GitHub Release, but rejected every pre-existing tag when the release lookup returned 404. If a prior approved attempt created the correct tag and then failed before the Release existed, a safe retry could not recover.
+- U2 now distinguishes an absent tag from a tag left by an interrupted attempt. An existing tag is fetched and accepted only when its peeled commit exactly equals the verified source SHA. A tag at any other commit remains a hard failure. The final remote tag-target verification and `gh release create --verify-tag` remain in place.
+- The secret-free publisher validator now asserts both branches of this guard, including the exact source-commit comparison.
+- Workflow commit: `8bd4eb6cce979a89cea1a0bf467d8fe739029600`; validator/current code head: `82271dc3a4a18ba3ef839dac9f5874ae55f85a4c`.
+- Exact-head push CI: [52206569253](https://github.com/PeareMichael/Syntax/actions/runs/52206569253), SUCCESS on `82271dc3a4a18ba3ef839dac9f5874ae55f85a4c`. Both structural validators, all three YAML parses, pinned actionlint, embedded Bash syntax checks, ShellCheck and Python compilation passed. Workflow-only commit CI [52206558006](https://github.com/PeareMichael/Syntax/actions/runs/52206558006) also passed.
+- No signing secrets were used; no APK was built or signed; no release workflow was dispatched; no tag, release or asset was created or changed; no merge or deployment occurred.
+
+## 22. Device 1 source branch read-back
+
+- The live Device 1 branch `device-1/personal-pms-browser-updater-followup-2026-12-27` now resolves to commit `3a4cb72f77aacf62f4a851a43b54f21f250272fd`.
+- Its `app/build.gradle` read-back matches Device 2's source metadata: package `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`. This is newer than published v0.2.5 / code 7 and satisfies the source-version monotonicity prerequisite at the Device 1 working-branch level.
+- PR #30's API snapshot still reports base SHA `7f8829b195a70118e632b445119d135b4aa9c6b8`. The newer Device 1 branch tip is recorded separately; this read-back does not establish that Device 1 has been integrated into `main`.
+- No signing, publication, merge or deployment was performed. The U1 and U2 explicit approval gates remain mandatory.
