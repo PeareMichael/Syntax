@@ -24,8 +24,16 @@ def main() -> None:
           "normal publisher has no manual dispatch or pull-request trigger")
     check(re.search(r"^\s{2}workflow_dispatch:", triggers, re.M) is None,
           "manual release dispatch is absent")
-    check("contents: write" in workflow and "permissions:" in workflow,
-          "release-write permission is explicitly scoped in workflow")
+    check("permissions:\\n  contents: read" in workflow
+          and "  validate:\\n" in workflow
+          and "    permissions:\\n      contents: read" in workflow,
+          "workflow defaults and validation job are read-only")
+    release_job = workflow.split("  release:\\n", 1)[1] if "  release:\\n" in workflow else ""
+    validation_job = workflow.split("  release:\\n", 1)[0].split("jobs:\\n", 1)[1]
+    check("    needs: validate" in release_job
+          and "    permissions:\\n      contents: write" in release_job
+          and "contents: write" not in validation_job,
+          "only the post-validation release job receives contents: write")
     tests = workflow.split("      - name: Run JVM unit tests before any signing operation", 1)
     signing = workflow.split("      - name: Verify existing Android signing identity without generating or rotating keys", 1)
     check(len(tests) == 2 and len(signing) == 2 and workflow.index(
@@ -46,7 +54,8 @@ def main() -> None:
         "SYNTAX_DEV_ANDROID_KEY_ALIAS",
         "SYNTAX_DEV_ANDROID_KEY_PASSWORD",
     ):
-        check(secret in workflow, "existing permanent Android signing secret is reused: " + secret)
+        check(secret in release_job and secret not in validation_job,
+              "existing permanent Android signing secret is confined to release job: " + secret)
     check("EXPECTED_CERT_SHA256" in workflow and "keytool -list -v" in workflow
           and "PrivateKeyEntry" in workflow,
           "existing keystore alias and certificate fingerprint are verified before signing")
