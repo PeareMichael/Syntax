@@ -50,7 +50,18 @@ public final class PluginCapabilityEnforcer {
                 listeners = new ArrayList<>(closeListeners);
                 closeListeners.clear();
             }
-            for (Runnable listener : listeners) notifyCloseListener(listener);
+            Error fatalFailure = null;
+            for (Runnable listener : listeners) {
+                try {
+                    notifyCloseListener(listener);
+                } catch (Error failure) {
+                    // A fatal callback must not prevent later listeners from releasing
+                    // their resources. Preserve the first Error and rethrow after cleanup.
+                    if (fatalFailure == null) fatalFailure = failure;
+                    else if (fatalFailure != failure) fatalFailure.addSuppressed(failure);
+                }
+            }
+            if (fatalFailure != null) throw fatalFailure;
         }
 
         /** Registers host cleanup so direct session closure cannot leak broker admission state. */
