@@ -170,11 +170,17 @@ jobs:
             openssl dgst -sha256 -verify "$RUNNER_TEMP/publisher-public.pem" -signature "$RUNNER_TEMP/latest-signature.bin" "$RUNNER_TEMP/latest-payload.txt"
             test "$VERSION_CODE" -gt "$LATEST_CODE"
             TAG_REF="$(git ls-remote --tags origin "refs/tags/$TAG")"
-            test -z "$TAG_REF"
-            # Create and verify the exact tag first. --verify-tag prevents gh from
-            # silently creating a tag against a different target in a concurrent race.
-            if ! gh api --method POST repos/PeareMichael/Syntax/git/refs \
-              -f "ref=refs/tags/$TAG" -f "sha=$SOURCE_SHA"; then
+            if [ -z "$TAG_REF" ]; then
+              # Create the exact tag first. If a concurrent actor wins the race,
+              # continue only after fetching and verifying that exact source target.
+              if ! gh api --method POST repos/PeareMichael/Syntax/git/refs \
+                -f "ref=refs/tags/$TAG" -f "sha=$SOURCE_SHA"; then
+                git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+                test "$(git rev-parse "$TAG^{commit}")" = "$SOURCE_SHA"
+              fi
+            else
+              # A previous approved attempt may have created the tag but failed
+              # before the Release existed. Permit retry only for this exact SHA.
               git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
               test "$(git rev-parse "$TAG^{commit}")" = "$SOURCE_SHA"
             fi
