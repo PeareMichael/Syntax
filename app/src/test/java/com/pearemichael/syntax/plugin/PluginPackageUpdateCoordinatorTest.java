@@ -95,8 +95,13 @@ public final class PluginPackageUpdateCoordinatorTest {
         synchronized (PluginPermissionGate.LOCK) {
             update.start();
             assertTrue("Update worker should start", started.await(2, TimeUnit.SECONDS));
-            assertFalse("Update must wait while a lifecycle/permission transition owns the shared gate",
-                    finished.await(150, TimeUnit.MILLISECONDS));
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            while (update.getState() != Thread.State.BLOCKED && System.nanoTime() < deadline) {
+                Thread.yield();
+            }
+            assertEquals("Update must block on the shared lifecycle/permission monitor",
+                    Thread.State.BLOCKED, update.getState());
+            assertEquals("The blocked update must not finish", 1L, finished.getCount());
         }
         assertTrue("Update should proceed after the shared gate is released",
                 finished.await(2, TimeUnit.SECONDS));
