@@ -251,14 +251,18 @@ public final class PluginPackageUpdateCoordinator {
         }
         if (tx.state == PluginPackageUpdateJournal.State.COMPLETED && !explicitRollback)
             throw new IOException("Completed update requires explicit owner rollback confirmation");
-        if (tx.state != PluginPackageUpdateJournal.State.ROLLBACK_PENDING) {
-            tx = journal.advance(tx.id, tx.state, PluginPackageUpdateJournal.State.ROLLBACK_PENDING);
-        }
 
         PluginRecord current = repository.get(tx.previousRecord.id);
+        if (originalState == PluginPackageUpdateJournal.State.COMPLETED
+                && !tx.candidateRecord.equals(current)) {
+            throw new IOException("Installed plugin metadata changed since update completion");
+        }
         if (current == null || (!current.equals(tx.previousRecord)
                 && !current.equals(tx.candidateRecord))) {
             throw new IOException("Installed plugin metadata conflicts with the update rollback journal");
+        }
+        if (tx.state != PluginPackageUpdateJournal.State.ROLLBACK_PENDING) {
+            tx = journal.advance(tx.id, tx.state, PluginPackageUpdateJournal.State.ROLLBACK_PENDING);
         }
 
         // Re-verify the exact retained old bytes and their current publisher trust before restoring
