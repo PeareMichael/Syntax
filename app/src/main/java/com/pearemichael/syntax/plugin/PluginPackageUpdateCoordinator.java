@@ -230,6 +230,9 @@ public final class PluginPackageUpdateCoordinator {
             PluginPackageUpdateJournal.Transaction tx = journal.get(updateId);
             if (tx.state != PluginPackageUpdateJournal.State.COMPLETED)
                 throw new IOException("Only a completed update can be explicitly rolled back");
+            PluginRecord current = repository.get(tx.candidateRecord.id);
+            if (!tx.candidateRecord.equals(current))
+                throw new IOException("Installed metadata changed since this update; rollback refused");
             rollbackTransaction(tx, trustStore, permissionStore, supportedCapabilities,
                     hostApiVersion, true);
         }
