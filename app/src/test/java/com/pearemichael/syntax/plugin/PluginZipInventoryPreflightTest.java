@@ -155,6 +155,136 @@ public class PluginZipInventoryPreflightTest {
     }
 
 
+    @Test public void strictInspectorRejectsEncryptedEntriesAndZip64Archives() throws Exception {
+        byte[] payload = "encrypted-payload".getBytes(StandardCharsets.UTF_8);
+        File encrypted = packageFile("plugin/main.js", payload);
+        try (RandomAccessFile file = new RandomAccessFile(encrypted, "rw")) {
+            long central = findCentralEntry(file, "plugin/main.js");
+            assertTrue(central >= 0);
+            long local = readU32LE(file, central + 42);
+            writeU16LE(file, central + 8, readU16LE(file, central + 8) | 1);
+            writeU16LE(file, local + 6, readU16LE(file, local + 6) | 1);
+        }
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                        payload.length, sha256(payload)));
+        PluginStrictZipArchiveInspector.Result encryptedResult =
+                PluginStrictZipArchiveInspector.inspect(encrypted, expected);
+        assertFalse(encryptedResult.valid);
+        assertEquals("central-directory-invalid", encryptedResult.reason);
+
+        File zip64 = packageFile("plugin/main.js", payload);
+        try (RandomAccessFile file = new RandomAccessFile(zip64, "rw")) {
+            long eocd = findZipSignature(file, 0x504b0506);
+            assertTrue(eocd >= 0);
+            writeU32LE(file, eocd + 16, 0xffffffffL);
+        }
+        PluginStrictZipArchiveInspector.Result zip64Result =
+                PluginStrictZipArchiveInspector.inspect(zip64, expected);
+        assertFalse(zip64Result.valid);
+        assertEquals("zip64-not-supported", zip64Result.reason);
+    }
+
+    @Test public void strictInspectorRejectsMultiDiskAndUnixSpecialFileEntries() throws Exception {
+        byte[] payload = "multi-disk-and-special-file".getBytes(StandardCharsets.UTF_8);
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expected = Collections.singletonMap(
+                "plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                        payload.length, sha256(payload)));
+        File multiDisk = packageFile("plugin/main.js", payload);
+        try (RandomAccessFile file = new RandomAccessFile(multiDisk, "rw")) {
+            long eocd = findZipSignature(file, 0x504b0506);
+            assertTrue(eocd >= 0);
+            writeU16LE(file, eocd + 4, 1);
+        }
+        PluginStrictZipArchiveInspector.Result diskResult =
+                PluginStrictZipArchiveInspector.inspect(multiDisk, expected);
+        assertFalse(diskResult.valid);
+        assertEquals("multi-disk-or-entry-limit", diskResult.reason);
+
+        File special = packageFile("plugin/main.js", payload);
+        try (RandomAccessFile file = new RandomAccessFile(special, "rw")) {
+            long central = findCentralEntry(file, "plugin/main.js");
+            assertTrue(central >= 0);
+            writeU16LE(file, central + 4, 0x0314);
+            writeU32LE(file, central + 38, ((long) 0120777) << 16);
+        }
+        PluginStrictZipArchiveInspector.Result specialResult =
+                PluginStrictZipArchiveInspector.inspect(special, expected);
+        assertFalse(specialResult.valid);
+        assertEquals("central-directory-invalid", specialResult.reason);
+    }
+
+    @Test public void strictInspectorRejectsCaseFoldedDuplicateAndOverlappingLocalRecords()
+            throws Exception {
+        byte[] first = "first".getBytes(StandardCharsets.UTF_8);
+        byte[] second = "second".getBytes(StandardCharsets.UTF_8);
+        File duplicate = packageFileWithPayloads(
+                new String[] {"plugin/main.js", "PLUGIN/MAIN.JS"},
+                new byte[][] {first, second});
+        Map<String, PluginStrictZipArchiveInspector.ExpectedFile> expected = new HashMap<>();
+        expected.put("plugin/main.js", new PluginStrictZipArchiveInspector.ExpectedFile(
+                first.length, sha256(first)));
+        expected.put("PLUGIN/MAIN.JS", new PluginStrictZipArchiveInspector.ExpectedFile(
+                second.length, sha256(second)));
+        PluginStrictZipArchiveInspector.Result duplicateResult =
+                PluginStrictZipArchiveInspector.inspect(duplicate, expected);
+        assertFalse(duplicateResult.valid);
+        assertEquals("unsafe-or-duplicate-path", duplicateResult.reason);
+
+        File overlap = packageFile("plugin/main.js", first);
+        try (RandomAccessFile file = new RandomAccessFile(overlap, "rw")) {
+            long manifest = findCentralEntry(file, "manifest.json");
+            long payload = findCentralEntry(file, "plugin/main.js");
+            assertTrue(manifest >= 0 && payload >= 0);
+            writeU32LE(file, payload + 42, readU32LE(file, manifest + 42));
+        }
+        PluginStrictZipArchiveInspector.Result overlapResult =
+                PluginStrictZipArchiveInspector.inspect(overlap,
+                        Collections.singletonMap("plugin/main.js",
+                                new PluginStrictZipArchiveInspector.ExpectedFile(
+                                        first.length, sha256(first))));
+        assertFalse(overlapResult.valid);
+        assertEquals("overlapping-or-unreferenced-local-data", overlapResult.reason);
+    }
+
+    @Test public void strictInspectorRejectsCorruptDataDescriptorAndExcessiveExpansionRatio()
+            throws Exception {
+        byte[] payload = "descriptor-payload".getBytes(StandardCharsets.UTF_8);
+        File descriptor = packageFile("plugin/main.js", payload);
+        try (RandomAccessFile file = new RandomAccessFile(descriptor, "rw")) {
+            long central = findCentralEntry(file, "plugin/main.js");
+            assertTrue(central >= 0);
+            int flags = readU16LE(file, central + 8);
+            assertTrue("Deflated ZIP fixture should use a data descriptor", (flags & 8) != 0);
+            long local = readU32LE(file, central + 42);
+            int nameLength = readU16LE(file, local + 26);
+            int extraLength = readU16LE(file, local + 28);
+            long dataEnd = local + 30L + nameLength + extraLength
+                    + readU32LE(file, central + 20);
+            long descriptorCrc = readU32LE(file, dataEnd) == 0x08074b50L
+                    ? dataEnd + 4 : dataEnd;
+            writeU32LE(file, descriptorCrc, readU32LE(file, descriptorCrc) ^ 1L);
+        }
+        PluginStrictZipArchiveInspector.Result descriptorResult =
+                PluginStrictZipArchiveInspector.inspect(descriptor,
+                        Collections.singletonMap("plugin/main.js",
+                                new PluginStrictZipArchiveInspector.ExpectedFile(
+                                        payload.length, sha256(payload))));
+        assertFalse(descriptorResult.valid);
+        assertEquals("data-descriptor-mismatch", descriptorResult.reason);
+
+        byte[] expanded = new byte[100_000];
+        java.util.Arrays.fill(expanded, (byte) 'A');
+        File bomb = packageFile("plugin/main.js", expanded);
+        PluginStrictZipArchiveInspector.Result expansionResult =
+                PluginStrictZipArchiveInspector.inspect(bomb,
+                        Collections.singletonMap("plugin/main.js",
+                                new PluginStrictZipArchiveInspector.ExpectedFile(
+                                        expanded.length, sha256(expanded))));
+        assertFalse(expansionResult.valid);
+        assertEquals("central-directory-invalid", expansionResult.reason);
+    }
+
     @Test public void manifestBackedPreflightDerivesInventoryAndNeverAdmits() throws Exception {
         byte[] payload = "manifest-bound".getBytes(StandardCharsets.UTF_8);
         String manifest = manifestJson(payload);
@@ -590,6 +720,70 @@ public class PluginZipInventoryPreflightTest {
             put(zip, "META-INF/syntax/publisher.json", "{}".getBytes(StandardCharsets.UTF_8));
             put(zip, "META-INF/syntax/publisher.sig", new byte[64]);
             if (payloadName != null) put(zip, payloadName, payload);
+        }
+        return file;
+    }
+
+    private static long findZipSignature(RandomAccessFile file, int signature) throws Exception {
+        for (long offset = 0; offset <= file.length() - 4; offset++) {
+            file.seek(offset);
+            if (file.readInt() == signature) return offset;
+        }
+        return -1;
+    }
+
+    private static int readU16LE(RandomAccessFile file, long offset) throws Exception {
+        file.seek(offset);
+        int a = file.readUnsignedByte();
+        int b = file.readUnsignedByte();
+        return a | (b << 8);
+    }
+
+    private static long readU32LE(RandomAccessFile file, long offset) throws Exception {
+        file.seek(offset);
+        long a = file.readUnsignedByte(), b = file.readUnsignedByte();
+        long c = file.readUnsignedByte(), d = file.readUnsignedByte();
+        return a | (b << 8) | (c << 16) | (d << 24);
+    }
+
+    private static void writeU16LE(RandomAccessFile file, long offset, int value) throws Exception {
+        file.seek(offset);
+        file.write(value & 255);
+        file.write((value >>> 8) & 255);
+    }
+
+    private static void writeU32LE(RandomAccessFile file, long offset, long value) throws Exception {
+        file.seek(offset);
+        file.write((int) value & 255);
+        file.write((int) (value >>> 8) & 255);
+        file.write((int) (value >>> 16) & 255);
+        file.write((int) (value >>> 24) & 255);
+    }
+
+    private static long findCentralEntry(RandomAccessFile file, String wantedName) throws Exception {
+        long cursor = findZipSignature(file, 0x504b0102);
+        while (cursor >= 0 && cursor < file.length()) {
+            file.seek(cursor);
+            if (file.readInt() != 0x504b0102) return -1;
+            int nameLength = readU16LE(file, cursor + 28);
+            int extraLength = readU16LE(file, cursor + 30);
+            int commentLength = readU16LE(file, cursor + 32);
+            byte[] name = new byte[nameLength];
+            file.seek(cursor + 46);
+            file.readFully(name);
+            if (wantedName.equals(new String(name, StandardCharsets.US_ASCII))) return cursor;
+            cursor += 46L + nameLength + extraLength + commentLength;
+        }
+        return -1;
+    }
+
+    private File packageFileWithPayloads(String[] names, byte[][] payloads) throws Exception {
+        File file = temporary.newFile("multiple-payloads.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
+            put(zip, "manifest.json", "{}".getBytes(StandardCharsets.UTF_8));
+            put(zip, "META-INF/syntax/publisher.json", "{}".getBytes(StandardCharsets.UTF_8));
+            put(zip, "META-INF/syntax/publisher.sig", new byte[64]);
+            for (int i = 0; i < names.length; i++) put(zip, names[i], payloads[i]);
         }
         return file;
     }
