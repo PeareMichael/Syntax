@@ -35,14 +35,14 @@ def main():
           "only successful signed-bundle workflow runs are accepted")
     check("actions: read" in text and "contents: write" in text,
           "publication requires artifact-read and release-write permissions")
-    verify_job = text.split("  verify-source-run:\\n", 1)[1].split("  publish:\\n", 1)[0]
-    publish_job = text.split("  publish:\\n", 1)[1]
-    check("permissions:\\n      actions: read\\n      contents: read" in verify_job
+    verify_job = text.split("  verify-source-run:\n", 1)[1].split("  publish:\n", 1)[0]
+    publish_job = text.split("  publish:\n", 1)[1]
+    check("permissions:\n      actions: read\n      contents: read" in verify_job
           and "contents: write" not in verify_job,
           "source verification job has read-only repository permissions")
-    check("permissions:\\n      actions: read\\n      contents: write" in publish_job
+    check("permissions:\n      actions: read\n      contents: write" in publish_job
           and text.count("contents: write") == 1
-          and "permissions:\\n  contents: read" in text,
+          and "permissions:\n  contents: read" in text,
           "only the approval-gated publish job receives contents: write; workflow default remains read-only")
     check("gh run download" in text and "SOURCE_SHA" in text,
           "publisher downloads the artifact from the verified exact source run")
