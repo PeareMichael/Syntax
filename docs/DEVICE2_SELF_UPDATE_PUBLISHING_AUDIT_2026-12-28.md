@@ -283,3 +283,12 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - Exact-head CI log read-back confirms the new checks passed: source verification is read-only; only the approval-gated publish job receives `contents: write`; workflow default remains read-only. Both U1/U2 validators, all three YAML parses, pinned actionlint, embedded Bash syntax, ShellCheck and Python compilation passed.
 - Additional read-only main-branch review: at main commit `0199b485569537a8b4a1adbe5388021ea46b2414`, the existing `.github/workflows/android-browser-personal-release.yml` is the legacy Goal 0 workflow (blob `525c0564f48e568f993224c741a938f2fb2d5609`). It exposes signing secrets at job scope, has no explicit boolean approval input or main-ref job guard, checks out fixed historical source commit `0d3045c28aa98aa54447e26b4c11f8924f8a515a`, and hardcodes version 0.2.2 / code 4. It is not the new U1 pipeline and must not be dispatched as a substitute.
 - No workflow was dispatched, no secrets were accessed, and no signing/build/publishing action was performed. Updating or disabling the legacy main workflow is outside this read-only reconciliation and requires the approved main-branch integration process.
+
+
+## 27. Current Device 1 / Device 2 divergence read-back
+
+- Current Device 2 branch head at this read-back: `c943fb9e925c2cc28be1083caa8b6de6d1935398`.
+- Device 1 branch head remains `3a4cb72f77aacf62f4a851a43b54f21f250272fd`.
+- GitHub compare from Device 1 to current Device 2 reports **diverged**, with Device 2 91 commits ahead and 45 commits behind Device 1; merge base remains `7f8829b195a70118e632b445119d135b4aa9c6b8`.
+- PR #30 remains open/draft/unmerged and still reports that merge-base SHA as its base SHA. This is not a fast-forward integration.
+- This newer comparison supersedes earlier branch-distance counts in sections 23 and 24; those sections remain historical checkpoints. No rebase, retarget, merge, force-push or cherry-pick was performed.
