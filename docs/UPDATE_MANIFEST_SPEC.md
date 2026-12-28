@@ -8,9 +8,9 @@
 - Candidate version: `0.2.6`
 - Candidate version code: `8`
 - Planned release tag: `v0.2.6`
-- APK asset: `syntax-0.2.6.apk`
+- APK asset: `syntax.apk`
 - Manifest asset: `syntax-update.json`
-- Planned APK URL: `https://github.com/PeareMichael/Syntax/releases/download/v0.2.6/syntax-0.2.6.apk`
+- Planned APK URL: `https://github.com/PeareMichael/Syntax/releases/download/v0.2.6/syntax.apk`
 
 The candidate version must be strictly newer than the version installed on the receiving device. These values describe the current consolidated Device 1 source candidate; they do not establish that an APK has been built, signed, installed or published.
 
@@ -84,7 +84,7 @@ The app may need the user to enable its Android “Install unknown apps” permi
 1. Preserve all existing Android and updater signing material.
 2. Review and test source changes without running a build or release workflow unless separately approved.
 3. At an explicitly approved release-validation point, have the authorized owner confirm the canonical Actions secret is provisioned, then verify it against the already-pinned public key without modifying either.
-4. Only after that separate authorization, run the manual workflow to build the version `0.2.6` / version-code `8` candidate, verify the existing Android signing identity, APK metadata/alignment/signature/digest, and generate/verify the signed manifest.
+4. Only after that separate authorization, run U1 on `main` to build the source-derived version `0.2.6` / version-code `8` candidate, verify the existing Android signing identity, APK metadata/alignment/signature/digest, and generate/verify the signed manifest.
 5. Inspect the resulting short-lived artifact and evidence. This workflow does not publish a GitHub release.
 6. After separate release-publication authorization, publish the matching APK and `syntax-update.json` under tag `v0.2.6`.
 7. Validate discovery, signature, digest, package, version and signer checks on the physical phone; confirm Android's installation prompt and verify the installed version after the user accepts.
