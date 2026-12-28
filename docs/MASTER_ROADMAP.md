@@ -626,3 +626,22 @@ Local validation of the recovered original artifact completed successfully witho
 A single-value recovery file was prepared from the original saved artifact at `/mnt/data/SYNTAX_DEV_ANDROID_KEYSTORE_BASE64.txt` for replacing only the malformed GitHub Actions secret. The complete five-value original artifact remains in the user's Library; no private value was added to this roadmap or committed to GitHub.
 
 **Remaining action:** replace only `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64` with the complete value from the recovery file, then manually rerun the existing verification workflow. The other four GitHub secrets need not be re-entered. Once the workflow succeeds, read back the run and close the development-key priority. No build or signing operation is authorised by this recovery or verification.
+
+
+## Development identities verified — 24 December 2026
+
+The manual, read-only GitHub Actions verification completed successfully:
+
+- Workflow: `.github/workflows/verify-development-secrets.yml`
+- Run: [51682328730](https://github.com/PeareMichael/Syntax/actions/runs/51682328730), run number 3.
+- Branch: `main`
+- Exact run commit: `a2048666622faca350bfbce7822745f835f12553`
+- Job: `159760552258`, **Verify development secret presence and formats** — success.
+- Verified all five required Actions secrets are non-empty and available to the workflow.
+- Verified Android PKCS12 Base64 decoding, store/password/alias, private-key entry and private-key validity.
+- Verified Ed25519 PKCS#8 Base64 decoding and that the derived public key matches the recorded SYNTAX development publisher public key.
+- Workflow source read back from `main`: blob `47048b879049809e665e459ba2e0ce76e17b6606`.
+
+This closes the development-identity provisioning priority. The verification was read-only and did not build an APK, sign an APK or plugin, upload artifacts, publish a release, or deploy anything. It does not authorize those operations.
+
+**Resumption:** continue the two approved product goals: (1) complete and verify the native Android browser and GitHub-based browser update flow; (2) implement the independent plugin platform and prove it with Universal Diagnostics plus a second template-generated plugin. Continue architecture and implementation work without treating documentation or reference probes as runtime/device acceptance. APK build, actual signing, merge, release, publication, installation handoff and other existing approval gates remain unchanged.
