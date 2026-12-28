@@ -217,6 +217,88 @@ public final class PluginPackageUpdateCoordinatorTest {
         assertEquals(PluginPackageUpdateJournal.State.ROLLED_BACK, journal.get(completed.id).state);
     }
 
+
+    @Test public void startupRecoveryRestoresPreviousSignedPackageAfterMetadataSwitchCrash()
+            throws Exception {
+        File root = temporary.newFolder("signed-update-metadata-switch-crash");
+        File installedDirectory = new File(root, "installed");
+        File transactionDirectory = new File(root, "transactions");
+        File stagedDirectory = new File(root, "staged");
+        PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+        KeyPair keyPair = generator.generateKeyPair();
+        LocalPluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(root);
+        trust.recordExplicitEnrollment(TEST_PUBLISHER, TEST_KEY_ID,
+                keyPair.getPublic().getEncoded(), true);
+
+        File previousArchive = signedPackage(root, previous, keyPair, "export default 1; // previous");
+        File candidateArchive = signedPackage(root, candidate, keyPair, "export default 2; // candidate");
+        PluginPackageDescriptor previousDescriptor = descriptor(previousArchive, previous);
+        PluginPackageDescriptor candidateDescriptor = descriptor(candidateArchive, candidate);
+        PluginPackageStagingStore staging = new PluginPackageStagingStore(stagedDirectory);
+        PluginPackageStagingStore.StagedPackage previousStaged =
+                staging.stage(previousArchive, previousDescriptor);
+        PluginPackageInstallStore packageStore = new PluginPackageInstallStore(installedDirectory);
+        File installedPrevious = packageStore.installDisabled(previousStaged, previousDescriptor, previous);
+        assertTrue(staging.delete(previousStaged));
+
+        PluginPackageStagingStore.StagedPackage candidateStaged =
+                staging.stage(candidateArchive, candidateDescriptor);
+        PluginInstallReviewCoordinator reviews = new PluginInstallReviewCoordinator(transactionDirectory);
+        PluginInstallTransactionJournal.Transaction review = reviews.beginReview(candidateStaged,
+                candidateDescriptor, candidate, TEST_PUBLISHER, "1.0.0", "1.0.0-draft",
+                Collections.singletonMap("storage.private", 1));
+        LocalPluginInstallConsentStore consent = new LocalPluginInstallConsentStore(root);
+        consent.recordExplicitConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                candidateDescriptor.sha256, 3000L);
+        reviews.recordExplicitConsent(review.id, candidateStaged, consent);
+
+        PluginRepository repository = repository(previous);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(root);
+        permissions.put(new PluginPermissionStore.Decision(previous.id,
+                "storage.private", true, 1234L));
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
+        PluginPackageUpdateJournal.Transaction update = journal.begin(previous, previousDescriptor,
+                candidate, candidateDescriptor, review.id);
+
+        packageStore.installDisabled(candidateStaged, candidateDescriptor, candidate);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+        permissions.removeAll(previous.id);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.CANDIDATE_STORED,
+                PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED);
+        repository.put(candidate);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED,
+                PluginPackageUpdateJournal.State.METADATA_SWITCHED);
+        // Simulated process death: candidate metadata is current, but review/update completion
+        // has not been durably recorded. Startup must restore the verified previous package.
+        assertEquals(candidate, repository.get(candidate.id));
+
+        int recovered = new PluginPackageUpdateCoordinator(installedDirectory,
+                transactionDirectory, repository).recoverInterruptedUpdates(trust, permissions,
+                    Collections.singletonMap("storage.private", 1), "1.0.0", staging, consent);
+
+        assertEquals(1, recovered);
+        assertEquals("Recovery restores previous metadata as disabled", previous,
+                repository.get(previous.id));
+        assertTrue("Previous signed bytes remain verified", packageStore.verifyInstalled(previous,
+                previousDescriptor));
+        assertFalse("Uncommitted candidate package is removed after old metadata read-back",
+                packageStore.verifyInstalled(candidate, candidateDescriptor));
+        assertNull("No previous capability grant is resurrected",
+                permissions.get(previous.id, "storage.private"));
+        assertEquals(PluginPackageUpdateJournal.State.ROLLED_BACK, journal.get(update.id).state);
+        assertEquals("Abandoned review is durably cancelled",
+                PluginInstallTransactionJournal.State.ROLLED_BACK,
+                new PluginInstallTransactionJournal(transactionDirectory).get(review.id).state);
+        assertFalse("Interrupted candidate staging is cleaned", candidateStaged.isIntact());
+        assertFalse("Exact candidate consent is withdrawn",
+                consent.hasConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                        candidateDescriptor.sha256));
+        assertTrue("The previous package existed before the simulated crash", installedPrevious.isFile());
+    }
+
     @Test public void updateRequiresSeparateExplicitConfirmationBeforeTouchingStores() throws Exception {
         File root = temporary.newFolder("update-confirmation");
         PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
