@@ -44,9 +44,11 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
           set -o pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
-          echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          {
+            echo "$ANDROID_HOME/build-tools/36.0.0"
+            echo "$ANDROID_HOME/platform-tools"
+            echo "$ANDROID_HOME/emulator"
+          } >> "$GITHUB_PATH"
           test -x "$ANDROID_HOME/platform-tools/adb"
           test -x "$ANDROID_HOME/emulator/emulator"
           test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
@@ -76,7 +78,7 @@ jobs:
             cat "$RUNNER_TEMP/syntax-release-emulator.log"
             exit 1
           fi
-          for attempt in $(seq 1 180); do
+          for _ in $(seq 1 180); do
             booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
             if [ "$booted" = "1" ]; then break; fi
             sleep 5
