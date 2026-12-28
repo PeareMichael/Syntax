@@ -161,3 +161,19 @@ Whenever the user asks to see, or the workflow needs to present, the Smart Focus
 The two primary controls must be displayed together; do not alternate between showing only one. Do not hide the approval control merely because its scope is already approved: display its already-approved, disabled state instead. Keep the panel compact and avoid routine reports. The panel is a conversation-level interaction pattern; do not claim it modifies ChatGPT's global interface or executes work in the background.
 
 **Precedence:** This section supersedes any earlier wording in this standard that says to show only one continuation button or to hide the approval button whenever no approval is pending. The bounded scope and all other approval boundaries remain binding.
+
+
+## 13. Blocker isolation — never stop the whole workload for one blocked task
+
+A blocker applies only to the task or dependency it actually prevents. It is not a reason to pause the entire active milestone.
+
+- When a task is blocked, record the exact task, cause, evidence, required resolution and the specific actions it prevents. Mark only that task/dependency as blocked.
+- Immediately identify and continue every independent, safe, authorised and dependency-ready task within the active milestone. Reorder the workload when necessary; do not wait idly for a device, owner response, external dependency or approval if other useful work can proceed.
+- Before ending an execution, perform a blocker-isolation check: inspect the remaining active-milestone workload and confirm that no independent safe, authorised, dependency-ready task remains.
+- Stop the whole execution only when **all** remaining in-scope work is genuinely blocked, requires unavailable owner input/approval, is prevented by a milestone gate, or cannot proceed because of a platform/runtime limit. Explain the specific reason and what would unblock it.
+- A pending owner-device acceptance, approval, CI run, external response or other gate must not be used as a blanket stop condition. Continue unrelated repository review, implementation, regression coverage, documentation and verification that are already authorised and do not cross that gate.
+- Do not repeatedly ask the user to press Continue, confirm continuation or provide routine permission when the remaining work is already authorised. Continue in the current active execution until the safe workload is exhausted or a genuine global stop condition is reached.
+- When a blocked task becomes unblocked, return it to the ready workload and resume from the latest verified checkpoint without losing completed work.
+- Never bypass the blocked task's approval, safety or acceptance boundary merely to keep moving; progress around it, not through it.
+
+**Required decision rule:** A blocked task means “skip this task for now and continue independent work,” not “stop development.”
