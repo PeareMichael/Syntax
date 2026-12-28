@@ -50,6 +50,8 @@ public final class PluginManagementActivityTest {
                     containsText(root, "PLUGIN MANAGEMENT"));
                 assertTrue("Return-to-browser control should be visible",
                     containsText(root, "Back to browser"));
+                assertTrue("Empty-manager acquisition control should be visible",
+                    containsText(root, "Add plugin package"));
             });
         } finally {
             if (activity != null) {
