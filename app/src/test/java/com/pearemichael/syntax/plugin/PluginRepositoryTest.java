@@ -97,6 +97,25 @@ public final class PluginRepositoryTest {
             .isCapabilityInvalidated("tabs.read"));
     }
 
+    @Test public void malformedInvalidationFieldFailsClosed() throws Exception {
+        File store = new File(directory, "syntax_plugins.json");
+        String prefix = "[{\"id\":\"legacy.reader\",\"packageName\":\"com.example.legacy\","
+            + "\"displayName\":\"Legacy Reader\",\"version\":\"1.0.0\","
+            + "\"description\":\"\",\"compatibility\":\"\","
+            + "\"declaredCapabilities\":[\"tabs.read\"],";
+        String suffix = "\"state\":\"INSTALLED_DISABLED\"}]";
+        for (String malformed : Arrays.asList("\"invalidatedCapabilities\":\"tabs.read\"",
+                "\"invalidatedCapabilities\":{}", "\"invalidatedCapabilities\":null",
+                "\"invalidatedCapabilities\":[1]")) {
+            Files.write(store.toPath(), (prefix + malformed + "," + suffix)
+                .getBytes(StandardCharsets.UTF_8));
+            java.io.IOException error = assertThrows(java.io.IOException.class,
+                () -> repository.get("legacy.reader"));
+            assertTrue("Malformed invalidation metadata must fail closed",
+                error.getMessage().contains("invalid"));
+        }
+    }
+
     @Test public void putIfAbsentNeverReplacesAnExistingPluginId() throws Exception {
         PluginRecord first = record("example.reader", PluginRecord.State.AVAILABLE);
         PluginRecord second = new PluginRecord(first.id, first.packageName, "Replacement",

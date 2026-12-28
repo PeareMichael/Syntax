@@ -188,8 +188,13 @@ public final class LocalPluginRepository implements PluginRepository {
             capabilities.add((String) value);
         }
         List<String> invalidated = new ArrayList<>();
-        JSONArray invalidatedJson = item.optJSONArray("invalidatedCapabilities");
-        if (invalidatedJson != null) {
+        // Absence is the legacy schema. A present malformed value must never be
+        // mistaken for absence, or a durable deny marker could be silently lost.
+        if (item.has("invalidatedCapabilities")) {
+            JSONArray invalidatedJson = item.optJSONArray("invalidatedCapabilities");
+            if (invalidatedJson == null) {
+                throw new IllegalArgumentException("Invalid invalidatedCapabilities");
+            }
             for (int i = 0; i < invalidatedJson.length(); i++) {
                 Object value = invalidatedJson.get(i);
                 if (!(value instanceof String)) {
