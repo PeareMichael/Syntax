@@ -51,9 +51,9 @@ public final class PluginManagementActivityTest {
                 assertTrue("Return-to-browser control should be visible",
                     containsText(root, "Back to browser"));
                 assertTrue("Empty-manager acquisition control should be visible",
-                    containsText(root, "Add plugin package"));
+                    containsText(root, "Add a plugin package"));
                 assertTrue("Publisher trust manager control should be visible",
-                    containsText(root, "Manage publisher trust"));
+                    containsText(root, "Publisher trust and keys"));
             });
         } finally {
             if (activity != null) {
