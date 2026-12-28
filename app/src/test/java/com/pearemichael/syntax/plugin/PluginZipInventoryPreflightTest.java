@@ -312,6 +312,57 @@ public class PluginZipInventoryPreflightTest {
         }
     }
 
+    @Test public void strictInspectorRejectsUnsupportedCompressionAndUnexpectedCentralExtras()
+            throws Exception {
+        File unsupported = packageFile("plugin/main.js", new byte[] {1});
+        try (RandomAccessFile file = new RandomAccessFile(unsupported, "rw")) {
+            long central = findCentralEntry(file, "plugin/main.js");
+            assertTrue(central >= 0);
+            long local = readU32LE(file, central + 42);
+            writeU16LE(file, central + 10, 99);
+            writeU16LE(file, local + 8, 99);
+        }
+        PluginStrictZipArchiveInspector.Result unsupportedResult =
+                PluginStrictZipArchiveInspector.inspect(unsupported, Collections.emptyMap());
+        assertFalse(unsupportedResult.valid);
+        assertEquals("central-directory-invalid", unsupportedResult.reason);
+
+        File extra = packageFile("plugin/main.js", new byte[] {1});
+        try (RandomAccessFile file = new RandomAccessFile(extra, "rw")) {
+            long central = findCentralEntry(file, "plugin/main.js");
+            assertTrue(central >= 0);
+            writeU16LE(file, central + 30, 1);
+        }
+        PluginStrictZipArchiveInspector.Result extraResult =
+                PluginStrictZipArchiveInspector.inspect(extra, Collections.emptyMap());
+        assertFalse(extraResult.valid);
+        assertEquals("central-directory-invalid", extraResult.reason);
+    }
+
+    @Test public void strictInspectorRejectsLocalNameMismatchAndFileDirectoryCollision()
+            throws Exception {
+        File mismatched = packageFile("plugin/main.js", new byte[] {1});
+        try (RandomAccessFile file = new RandomAccessFile(mismatched, "rw")) {
+            long central = findCentralEntry(file, "plugin/main.js");
+            assertTrue(central >= 0);
+            long local = readU32LE(file, central + 42);
+            file.seek(local + 30);
+            file.write('X');
+        }
+        PluginStrictZipArchiveInspector.Result mismatchResult =
+                PluginStrictZipArchiveInspector.inspect(mismatched, Collections.emptyMap());
+        assertFalse(mismatchResult.valid);
+        assertEquals("local-name-mismatch", mismatchResult.reason);
+
+        File collision = packageFileWithPayloads(
+                new String[] {"plugin", "plugin/main.js"},
+                new byte[][] {{1}, {2}});
+        PluginStrictZipArchiveInspector.Result collisionResult =
+                PluginStrictZipArchiveInspector.inspect(collision, Collections.emptyMap());
+        assertFalse(collisionResult.valid);
+        assertEquals("file-directory-collision", collisionResult.reason);
+    }
+
     @Test public void manifestBackedPreflightDerivesInventoryAndNeverAdmits() throws Exception {
         byte[] payload = "manifest-bound".getBytes(StandardCharsets.UTF_8);
         String manifest = manifestJson(payload);
