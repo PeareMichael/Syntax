@@ -4,9 +4,6 @@ on:
  pull_request:
   branches:
    - main
- push:
-  branches:
-   - integration/android-project-and-updater-2026-12-28
 permissions:
  contents: read
 concurrency:
