@@ -21,7 +21,8 @@ import java.util.Arrays;
 
 /** Downloads, hashes and inspects a signed update before Android's user-confirmed installer handoff. */
 public final class BrowserUpdateInstaller {
-    private static final long TIMEOUT_MS = 15L * 60L * 1000L;
+    // Keep the complete blocking operation safely below WorkManager's execution window.
+    static final long TIMEOUT_MS = 6L * 60L * 1000L;
     static final String PENDING_PREFERENCES = "syntax.installer.panel";
     static final String PENDING_URI_KEY = "pending.uri";
 
@@ -61,13 +62,14 @@ public final class BrowserUpdateInstaller {
         request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName);
         request.setAllowedOverRoaming(false);
 
-        long id = manager.enqueue(request);
         long deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS;
+        long id = manager.enqueue(request);
         boolean complete = false;
         while (SystemClock.elapsedRealtime() < deadline) {
-            if (listener != null && listener.isCancelled()) {
+            if (isCancelled(listener) || isDeadlineExceeded(deadline, SystemClock.elapsedRealtime())) {
                 manager.remove(id);
-                throw new InterruptedException("Update download cancelled.");
+                if (isCancelled(listener)) throw new InterruptedException("Update download cancelled.");
+                throw new IOException("Update download timed out.");
             }
             DownloadManager.Query query = new DownloadManager.Query().setFilterById(id);
             try (android.database.Cursor cursor = manager.query(query)) {
@@ -131,13 +133,17 @@ public final class BrowserUpdateInstaller {
             directory = directory.getCanonicalFile();
             removeExpiredVerifiedUpdates(context, directory);
             archive = File.createTempFile("syntax-update-" + manifest.versionCode + "-", ".apk", directory);
-            if (listener != null && listener.isCancelled()) throw new InterruptedException("Update verification cancelled.");
-            copyToFile(context, downloadedUri, archive, listener);
+            checkOperationState(listener, deadline);
+            copyToFile(context, downloadedUri, archive, listener, deadline);
             try (InputStream input = new FileInputStream(archive)) {
+                checkOperationState(listener, deadline);
                 if (!manifest.verifyApkDigest(input)) throw new GeneralSecurityException("Downloaded APK SHA-256 does not match the signed manifest.");
+                checkOperationState(listener, deadline);
             }
             if (listener != null) listener.onProgress("Checking package and signing certificate", -1, 0L, 0L);
+            checkOperationState(listener, deadline);
             verifyPackageAndSigner(context, archive, manifest);
+            checkOperationState(listener, deadline);
             if (listener != null) listener.onProgress("Update verified", 100, 1L, 1L);
             Uri verifiedUri = FileProvider.getUriForFile(context, context.getPackageName() + ".updates", archive);
             manager.remove(id);
@@ -149,6 +155,23 @@ public final class BrowserUpdateInstaller {
                 archive.delete();
             }
             throw error;
+        }
+    }
+
+    static boolean isDeadlineExceeded(long deadline, long now) {
+        return now >= deadline;
+    }
+
+    private static boolean isCancelled(ProgressListener listener) {
+        return Thread.currentThread().isInterrupted()
+                || (listener != null && listener.isCancelled());
+    }
+
+    private static void checkOperationState(ProgressListener listener, long deadline)
+            throws IOException, InterruptedException {
+        if (isCancelled(listener)) throw new InterruptedException("Update operation cancelled.");
+        if (isDeadlineExceeded(deadline, SystemClock.elapsedRealtime())) {
+            throw new IOException("Update operation timed out.");
         }
     }
 
@@ -316,7 +339,8 @@ public final class BrowserUpdateInstaller {
     }
 
     private static void copyToFile(Context context, Uri source, File destination,
-                                   ProgressListener listener) throws IOException, InterruptedException {
+                                   ProgressListener listener, long deadline)
+            throws IOException, InterruptedException {
         try (InputStream input = context.getContentResolver().openInputStream(source);
              FileOutputStream output = new FileOutputStream(destination)) {
             if (input == null) throw new IOException("Cannot read downloaded update.");
@@ -324,9 +348,7 @@ public final class BrowserUpdateInstaller {
             int count;
             long total = 0L;
             while ((count = input.read(buffer)) != -1) {
-                if (listener != null && listener.isCancelled()) {
-                    throw new InterruptedException("Update verification cancelled.");
-                }
+                checkOperationState(listener, deadline);
                 total += count;
                 if (!BrowserUpdateManifest.isWithinApkSizeLimit(total)) {
                     throw new IOException("Update APK exceeds the permitted download size.");
