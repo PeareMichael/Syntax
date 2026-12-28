@@ -66,6 +66,27 @@ public final class BrowserUpdateManifestTest {
     }
 
     @Test
+    public void sanitizesReleaseNotesAndBoundsTheirLength() {
+        assertEquals("Changes\n• Faster updates\nSee details",
+            BrowserUpdateManifest.sanitizeReleaseNotes(
+                "## Changes\r\n- Faster updates\r\n[See details](https://example.com)"));
+        assertEquals("", BrowserUpdateManifest.sanitizeReleaseNotes(null));
+        assertEquals("", BrowserUpdateManifest.sanitizeReleaseNotes("  "));
+        String oversized = "x".repeat(9000);
+        String bounded = BrowserUpdateManifest.sanitizeReleaseNotes(oversized);
+        assertTrue("Release notes must be bounded before native UI display", bounded.length() <= 8001);
+        assertTrue("Truncated notes should be visibly marked", bounded.endsWith("…"));
+    }
+
+    @Test
+    public void releaseNotesAreNotAcceptedAsUnsignedManifestFields() throws Exception {
+        JSONObject object = new JSONObject(validManifest());
+        object.put("releaseNotes", "untrusted unsigned content");
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateManifest.parseAndVerify(object.toString(), publicKey()));
+    }
+
+    @Test
     public void rejectsMissingPublisherTrustAnchor() throws Exception {
         assertThrows(java.security.GeneralSecurityException.class,
             () -> BrowserUpdateManifest.parseAndVerify(validManifest(), ""));
