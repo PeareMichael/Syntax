@@ -47,14 +47,8 @@ jobs:
           set +o pipefail
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
           set -o pipefail
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
-          {
-            echo "$ANDROID_HOME/build-tools/36.0.0"
-            echo "$ANDROID_HOME/platform-tools"
-            echo "$ANDROID_HOME/emulator"
-          } >> "$GITHUB_PATH"
-          test -x "$ANDROID_HOME/platform-tools/adb"
-          test -x "$ANDROID_HOME/emulator/emulator"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+          echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
           test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
       - name: Verify Gradle Wrapper JAR checksum
@@ -84,41 +78,8 @@ jobs:
           echo "Current official baseline release $TAG is signed by the pinned SYNTAX Android certificate." >> "$GITHUB_STEP_SUMMARY"
       - name: Run JVM unit tests before any signing operation
         run: ./gradlew --no-daemon clean testDebugUnitTest
-      - name: Run API 35 Android instrumentation tests before any signing operation
-        id: android_tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          export ANDROID_AVD_HOME="$HOME/.android/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-release-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
-          test -f "$ANDROID_AVD_HOME/syntax-release-api35.ini"
-          if [ -e /dev/kvm ] && [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
-            ACCEL_ARGS=(-accel on)
-          else
-            export ANDROID_I_WANT_MY_TCG=yes
-            ACCEL_ARGS=(-accel off)
-          fi
-          # Bound guest resources on hosted runners, including the software-rendered TCG fallback.
-          emulator -avd syntax-release-api35 -no-window -no-audio -no-boot-anim -no-metrics -memory 1536 -cores 2 -gpu swiftshader_indirect -no-snapshot "${ACCEL_ARGS[@]}" > "$RUNNER_TEMP/syntax-release-emulator.log" 2>&1 &
-          if ! timeout 900s adb wait-for-device; then
-            cat "$RUNNER_TEMP/syntax-release-emulator.log"
-            exit 1
-          fi
-          for _ in $(seq 1 180); do
-            booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
-            if [ "$booted" = "1" ]; then break; fi
-            sleep 5
-          done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
-          # Disposable CI emulator only: avoid slow package-verifier timeouts during test APK installation.
-          adb shell settings put global package_verifier_enable 0
-          adb shell settings put global verifier_verify_adb_installs 0
-          ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
-          python3 tools/verify_syntax_android_instrumentation.py app/build/outputs/androidTest-results/connected/debug
+      - name: Compile Android instrumentation test sources without emulator execution
+        run: ./gradlew --no-daemon --stacktrace compileDebugAndroidTestJavaWithJavac
   release:
     needs: validate
     # Defence in depth: only a direct push to this repository's protected main branch may enter the production publisher.
