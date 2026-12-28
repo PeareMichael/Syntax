@@ -315,3 +315,14 @@ PR #27 remains draft, open and unmerged. No merge, signing, APK build, device te
 - Android/JVM workflow [52249624225](https://github.com/PeareMichael/Syntax/actions/runs/52249624225): SUCCESS; inspected artifact [18030444901](https://github.com/PeareMichael/Syntax/actions/runs/52249624225/artifacts/18030444901): 402 tests / 36 suites / 0 failures / 0 errors / 0 skipped. LocalInstalledPluginPackageVerifierTest passed 13 tests; LocalPluginPublisherTrustStoreTest passed 9; PluginPermissionGateTest passed its transaction-lock regression; PluginPermissionManagerTest passed both fail-closed grant tests.
 - Instrumentation test-source compilation, plugin contract validation [52249624251](https://github.com/PeareMichael/Syntax/actions/runs/52249624251), and release-pipeline source validation [52249630401](https://github.com/PeareMichael/Syntax/actions/runs/52249630401): SUCCESS.
 - No instrumentation test was executed; no APK assembly/signing/installation, emulator, physical-device test, plugin execution, merge or release occurred. PR #27 remains draft, open and unmerged.
+
+
+## Publisher key alias protection and consent identity display — 28 December 2026
+
+- Exact source head: 9346fe8d6fff2d4567901fae74179043fc6a0135.
+- Trust enrollment now rejects reuse of the same Ed25519 public-key material under another key ID or another publisher identity. Revocation therefore cannot be bypassed by relabelling the revoked key; legitimate rotation requires a genuinely new key pair and fresh fingerprint verification.
+- Install and update consent dialogs now display the exact publisher key ID alongside publisher ID, version and package digest, so the consent boundary identifies the signing key as well as the publisher.
+- Added regression coverage for revoked-key alias/cross-publisher reuse rejection and valid new-key rotation.
+- Android/JVM workflow [52250223790](https://github.com/PeareMichael/Syntax/actions/runs/52250223790): **SUCCESS** on exact head. Downloaded and inspected artifact [18032435660](https://github.com/PeareMichael/Syntax/actions/runs/52250223790/artifacts/18032435660): **403 tests / 36 suites / 0 failures / 0 errors / 0 skipped**. LocalPluginPublisherTrustStoreTest passed **10/10**; LocalInstalledPluginPackageVerifierTest passed **13/13**; PluginPermissionGateTest passed **1/1**.
+- Android instrumentation test-source compilation: **SUCCESS**; no instrumentation tests were executed. Plugin contract validation [52250223824](https://github.com/PeareMichael/Syntax/actions/runs/52250223824): **SUCCESS**. Release-pipeline source validation [52250229186](https://github.com/PeareMichael/Syntax/actions/runs/52250229186): **SUCCESS**.
+- Publisher trust management is source-complete; enrollment/revocation UI validation on a physical Android device remains open. No APK was assembled, signed or installed; no emulator, plugin execution, merge, release, publication or deployment occurred. PR #27 remains draft and unmerged.
