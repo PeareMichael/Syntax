@@ -41,6 +41,9 @@ def main():
           "only the exact three updater bundle assets are published")
     check("apksigner verify" in text and "zipalign -c -v 4" in text and "aapt dump badging" in text,
           "APK package, signer and alignment are independently verified")
+    check("grep -Ec" in text and "Signer #[0-9]+ certificate SHA-256 digest:" in text
+          and "eq 1" in text and "publish-apk-signature.txt" in text,
+          "published APK must contain exactly one verified signing certificate")
     check("openssl dgst -sha256 -verify" in text and "browser_update_public_key" in text,
           "manifest signature is verified against source commit trust anchor")
     latest_check = text.split('LATEST_SIGNATURE="$(jq -er', 1)[1].split('test "$VERSION_CODE" -gt "$LATEST_CODE"', 1)[0]
