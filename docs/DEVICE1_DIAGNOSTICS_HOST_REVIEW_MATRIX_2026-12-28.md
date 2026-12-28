@@ -222,3 +222,15 @@ This review does not change the production contract, capability catalogue, runti
 - Test source commit: `7a5607ef8087f5b07e79d7b1a44dba272831da82`; test blob `1af277054cd332df500f402cab9e13f57a395823`.
 - Exact-head CI for these new source/tests is **pending**. Trigger/inspect the Android/JVM unit-test workflow on the latest Device 1 branch head and inspect the JUnit artifact before counting these regressions as passed.
 - No host API, capability catalogue, package-acceptance rule, Diagnostics implementation, Device 2 task, signing, APK, merge or release was changed.
+
+
+## 15. Permission persistence failure precedence — exact-head CI result, 28 December 2026
+
+- Tested branch head: `42e59c2dde90d76b7aba623638bc5306756b3edf`. The three commits since the prior checkpoint contain only the lifecycle-controller source fix, its two regression tests and this evidence record.
+- Android/JVM workflow [52203834825](https://github.com/PeareMichael/Syntax/actions/runs/52203834825): **SUCCESS** on the exact branch head. JUnit artifact `18014325112` was downloaded and parsed directly: **345 tests across 29 XML suites; 0 failures, 0 errors, 0 skipped**.
+- `PluginRuntimeLifecycleControllerTest`: **16/16 passed**, including both new regressions:
+  - `revokePreservesPermissionFailureWhenRuntimeStopAlsoFails`
+  - `explicitDenialPreservesPersistenceFailureWhenRuntimeStopAlsoFails`
+- Android instrumentation test-source compilation: **SUCCESS**. The workflow did not assemble an APK or run an emulator/device.
+- Source fix commit: `010149dd3be81df0aed27afe90249895129d29c4`; regression-test commit: `7a5607ef8087f5b07e79d7b1a44dba272831da82`; exact-head workflow/evidence commit: `42e59c2dde90d76b7aba623638bc5306756b3edf`.
+- No Host API/catalogue/package-acceptance change, Diagnostics API adoption, Device 2 reassignment, APK build/signing, plugin execution, physical-device acceptance, PR merge or release.
