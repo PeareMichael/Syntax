@@ -164,7 +164,6 @@ public final class MainActivity extends Activity {
   browserContainer.setOrientation(LinearLayout.VERTICAL);
   root.addView(browserContainer,new LinearLayout.LayoutParams(-1,0,1f));
   setContentView(root);
-  SyntaxAutoUpdateWorker.schedule(getApplicationContext());
 
   home.setOnClickListener(v->{
    if(browser!=null)browser.loadUrl(BrowserPreferences.getHomePage(this));
@@ -182,6 +181,11 @@ public final class MainActivity extends Activity {
       .load(BrowserPreferences.getHomePage(this));
   for(int i=0;i<session.urls.size();i++) createTab(session.urls.get(i),false);
   switchTab(session.selectedIndex);
+ }
+
+ @Override protected void onResume(){
+  super.onResume();
+  SyntaxAutoUpdateWorker.schedule(getApplicationContext());
  }
 
  private void configureBrowser(WebView target){
