@@ -9,7 +9,7 @@
 
 SYNTAX already has one established Android signing identity. The owner confirmed on 28 December 2026 that only one Android signing key has ever been used for SYNTAX. That exact original key, alias, keystore and certificate are the sole permanent identity for the installed app and every future update. The private key is a high-value recovery asset: anyone who obtains it and its password may be able to sign software that Android accepts as an update, while losing it may prevent normal updates under the same application ID.
 
-This document defines the intended custody and recovery process only. It does not create a key, authorize a signing operation, or authorize use of a key belonging to EXTENZA or any other project. SYNTAX must have its own new signing identity.
+This document defines the custody and recovery process only. It does not create a key or authorize a signing operation. SYNTAX must continue using its own already-established original signing identity; never substitute a key belonging to EXTENZA or any other project, and never create a new key to replace the original.
 
 ## 2. Identity continuity
 
@@ -89,7 +89,7 @@ Use ignored local configuration or a secure secret-injection mechanism if a late
 
 ## 9. Confirmed SYNTAX application ID
 
-The owner confirmed on 24 December 2026 that the permanent SYNTAX Android application ID is `com.pearemichael.syntax`. Retain this exact ID for the first release and compatible future updates. This decision does not authorize key creation, APK signing, building, publication or installation. Version code/name and Android API support policy must still be finalised before the first release build.
+The owner confirmed on 24 December 2026 that the permanent SYNTAX Android application ID is `com.pearemichael.syntax`. The published v0.2.5 baseline uses this ID with versionCode 7. The current integration candidate is v0.2.6 with versionCode 8; it remains an unapproved candidate until the normal review and explicit release approvals are complete. The app project currently declares minSdk 26, targetSdk 35 and compileSdk 36. This documentation records those existing project settings; it does not authorize signing, publication or installation.
 
 ## 8. Approval gates and acceptance checklist
 
