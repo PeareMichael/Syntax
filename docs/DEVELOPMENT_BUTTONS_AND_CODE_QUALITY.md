@@ -125,3 +125,52 @@ The first two SYNTAX goals remain:
 2. Independently installable plugin platform proven by Universal Diagnostics and a second plugin generated from a reusable template.
 
 The workflow does not authorise desktop/iOS ports, a general app builder, unrelated product expansion, silent Android installation, arbitrary native plugin code, telemetry or automatic repair. Existing security, privacy, signing, key custody, merge and release approval rules remain in force.
+
+
+## 6. Unified development control panel — accepted 28 December 2026
+
+The existing SYNTAX development controls remain the foundation. The new controls are a clearer user-facing layer over those same operations, **not a second execution engine**. Preserve existing project-specific buttons, behaviour and approval checks.
+
+### 6.1 Primary resume control
+
+**DEVELOPMENT** — the prominent primary start/resume action. It resumes the same active SYNTAX milestone from the latest verified checkpoint and continues through eligible, authorised work. It must not restart completed work, silently switch projects or grant permissions. Keep it available while the active milestone remains unfinished, including at checkpoints and pauses.
+
+### 6.2 Contextual controls and mapping
+
+| Displayed control | Existing SYNTAX operation it uses | Contract |
+|---|---|---|
+| **DEVELOPMENT** | CONTINUE SYNTAX | Execute/resume the active approved milestone. |
+| **QUALITY CHECK** | REVIEW & IMPROVE | Inspect and diagnose; do not modify files during a review-only run. |
+| **OPTIMISE** | CLEAN & OPTIMISE | Make evidence-backed, behaviour-preserving improvements within the approved scope and existing authority. |
+| **COMPLETION REPORT** | Quality report / evidence summary | Read authoritative records and report verified progress, acceptance gates, tests, limitations and next action. It must not invent percentages or change project state. |
+| **RECOVER** | Existing checkpoint/recovery process | Reconcile live repository and records, restore the latest trustworthy checkpoint, verify whether interrupted actions already took effect, then resume only eligible work. |
+
+The existing **IMPLEMENT IMPROVEMENTS** action remains available for implementing verified findings from REVIEW & IMPROVE. Do not remove or silently change its contract.
+
+### 6.3 Shared execution rules
+
+- All buttons and typed commands must resolve to the same canonical operation and policy checks.
+- A button performs the action its label advertises; if unavailable, show it as unavailable rather than pretending it ran.
+- QUALITY CHECK is read/review only. Implementation is performed through the existing authorised implementation path.
+- OPTIMISE must not expand product scope, change accepted contracts or weaken tests/security to improve apparent speed.
+- COMPLETION REPORT is evidence-derived and read-only.
+- RECOVER verifies current repository state and external effects before replaying any interrupted or non-idempotent action.
+- No control grants new approval or bypasses the existing SYNTAX autonomy, signing, key custody, merge, release, security or platform safeguards.
+- Keep the approved SYNTAX visual design and existing menu layout; add these as contextual controls without redesigning unrelated screens.
+
+### 6.4 Efficient work loop
+
+1. DEVELOPMENT resumes the highest-priority dependency-ready task.
+2. Run focused verification and fix confirmed failures.
+3. QUALITY CHECK reviews meaningful implementation stages and acceptance gaps.
+4. IMPLEMENT IMPROVEMENTS addresses verified findings.
+5. OPTIMISE performs worthwhile cleanup only when evidence supports a benefit.
+6. COMPLETION REPORT records a milestone result when a meaningful gate is reached.
+7. RECOVER restores from verified checkpoints if work is interrupted.
+8. Return to DEVELOPMENT until the milestone is accepted or a genuine blocker/approval boundary is reached.
+
+Do not run every control after every small change. Use them when they add value; avoid process overhead and repeated checks.
+
+### 6.5 Implementation status
+
+This is an accepted operating/UI specification update. It does not claim that new runtime buttons have already been implemented or visually deployed. Runtime work must follow the existing SYNTAX roadmap, current branch/integration process and approval rules. The existing green DEVELOPMENT control is the primary resume control; the other four are contextual supporting controls.
