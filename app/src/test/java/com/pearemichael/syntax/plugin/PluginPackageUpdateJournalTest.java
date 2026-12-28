@@ -79,9 +79,11 @@ public final class PluginPackageUpdateJournalTest {
     }
 
     @Test public void rejectsMalformedPresentInvalidationMarkerValues() throws Exception {
-        for (Object malformed : new Object[] { "storage.private", JSONObject.NULL,
-                new JSONObject().put("capability", "storage.private"), new org.json.JSONArray().put(7) }) {
-            File directory = new File(temporary.newFolder("bad-update-marker"), "updates");
+        Object[] malformedValues = new Object[] { "storage.private", JSONObject.NULL,
+                new JSONObject().put("capability", "storage.private"), new org.json.JSONArray().put(7) };
+        for (int caseIndex = 0; caseIndex < malformedValues.length; caseIndex++) {
+            Object malformed = malformedValues[caseIndex];
+            File directory = new File(temporary.newFolder("bad-update-marker-" + caseIndex), "updates");
             PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(directory);
             PluginPackageUpdateJournal.Transaction tx = journal.begin(record("1.0.0"),
                     descriptor("1.0.0", OLD_HASH), record("1.1.0"), descriptor("1.1.0", NEW_HASH), REVIEW_ID);
