@@ -885,4 +885,127 @@ public final class PluginPackageUpdateCoordinatorTest {
                 .verifyInstalled(candidate, candidateDescriptor));
     }
 
+    @Test public void interruptedMetadataSwitchedRecoveryReclaimsCandidateStaging() throws Exception {
+        File root = temporary.newFolder("interrupted-update-staging-cleanup");
+        File installedDirectory = new File(root, "installed");
+        File transactionDirectory = new File(root, "transactions");
+        PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+        KeyPair keyPair = generator.generateKeyPair();
+        LocalPluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(root);
+        trust.recordExplicitEnrollment(TEST_PUBLISHER, TEST_KEY_ID,
+                keyPair.getPublic().getEncoded(), true);
+        File previousArchive = signedPackage(root, previous, keyPair, "previous update recovery");
+        File candidateArchive = signedPackage(root, candidate, keyPair, "candidate update recovery");
+        PluginPackageDescriptor previousDescriptor = descriptor(previousArchive, previous);
+        PluginPackageDescriptor candidateDescriptor = descriptor(candidateArchive, candidate);
+        PluginPackageStagingStore staging = new PluginPackageStagingStore(new File(root, "staged"));
+        PluginPackageStagingStore.StagedPackage previousStaged = staging.stage(previousArchive, previousDescriptor);
+        new PluginPackageInstallStore(installedDirectory).installDisabled(previousStaged, previousDescriptor, previous);
+        assertTrue(staging.delete(previousStaged));
+        PluginPackageStagingStore.StagedPackage candidateStaged = staging.stage(candidateArchive, candidateDescriptor);
+        PluginInstallReviewCoordinator reviews = new PluginInstallReviewCoordinator(transactionDirectory);
+        PluginInstallTransactionJournal.Transaction review = reviews.beginReview(candidateStaged,
+                candidateDescriptor, candidate, TEST_PUBLISHER, "1.0.0", "1.0.0-draft",
+                Collections.singletonMap("storage.private", 1));
+        LocalPluginInstallConsentStore consent = new LocalPluginInstallConsentStore(root);
+        consent.recordExplicitConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                candidateDescriptor.sha256, 4000L);
+        reviews.recordExplicitConsent(review.id, candidateStaged, consent);
+        new PluginPackageInstallStore(installedDirectory)
+                .installDisabled(candidateStaged, candidateDescriptor, candidate);
+        reviews.markInstalledDisabled(review.id, candidateStaged);
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
+        PluginPackageUpdateJournal.Transaction update = journal.begin(previous, previousDescriptor,
+                candidate, candidateDescriptor, review.id);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.CANDIDATE_STORED,
+                PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED,
+                PluginPackageUpdateJournal.State.METADATA_SWITCHED);
+
+        PluginRepository repository = repository(candidate);
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                installedDirectory, transactionDirectory, repository);
+        int recovered = coordinator.recoverInterruptedUpdates(trust,
+                new LocalPluginPermissionStore(root),
+                Collections.singletonMap("storage.private", 1), "1.0.0", staging, consent);
+
+        assertEquals(1, recovered);
+        assertEquals(previous, repository.get(previous.id));
+        assertEquals(PluginPackageUpdateJournal.State.ROLLED_BACK, journal.get(update.id).state);
+        assertFalse("Interrupted update staging must be reclaimed after verified rollback",
+                staging.hasStagingArtifacts(candidateStaged.stagingId));
+        assertFalse("Superseded candidate package must be removed after verified rollback",
+                new File(installedDirectory, candidate.id + "-" + candidate.version
+                        + "-" + candidateDescriptor.sha256 + ".zip").exists());
+        assertFalse("Candidate consent must be withdrawn after rollback",
+                consent.hasConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                        candidateDescriptor.sha256));
+    }
+
+    @Test public void rolledBackRecoverySurfacesTamperedSupersededCandidate() throws Exception {
+        File root = temporary.newFolder("tampered-superseded-candidate");
+        File installedDirectory = new File(root, "installed");
+        File transactionDirectory = new File(root, "transactions");
+        PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+        KeyPair keyPair = generator.generateKeyPair();
+        LocalPluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(root);
+        trust.recordExplicitEnrollment(TEST_PUBLISHER, TEST_KEY_ID,
+                keyPair.getPublic().getEncoded(), true);
+        File candidateArchive = signedPackage(root, candidate, keyPair, "tampered candidate");
+        PluginPackageDescriptor candidateDescriptor = descriptor(candidateArchive, candidate);
+        PluginPackageStagingStore staging = new PluginPackageStagingStore(new File(root, "staged"));
+        PluginPackageStagingStore.StagedPackage candidateStaged = staging.stage(candidateArchive, candidateDescriptor);
+        PluginInstallReviewCoordinator reviews = new PluginInstallReviewCoordinator(transactionDirectory);
+        PluginInstallTransactionJournal.Transaction review = reviews.beginReview(candidateStaged,
+                candidateDescriptor, candidate, TEST_PUBLISHER, "1.0.0", "1.0.0-draft",
+                Collections.singletonMap("storage.private", 1));
+        LocalPluginInstallConsentStore consent = new LocalPluginInstallConsentStore(root);
+        consent.recordExplicitConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                candidateDescriptor.sha256, 5000L);
+        reviews.recordExplicitConsent(review.id, candidateStaged, consent);
+        new PluginPackageInstallStore(installedDirectory)
+                .installDisabled(candidateStaged, candidateDescriptor, candidate);
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
+        PluginPackageUpdateJournal.Transaction update = journal.begin(previous,
+                new PluginPackageDescriptor(previous.id, previous.packageName, previous.version,
+                        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 128L),
+                candidate, candidateDescriptor, review.id);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.CANDIDATE_STORED,
+                PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED,
+                PluginPackageUpdateJournal.State.METADATA_SWITCHED);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.METADATA_SWITCHED,
+                PluginPackageUpdateJournal.State.ROLLBACK_PENDING);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.ROLLBACK_PENDING,
+                PluginPackageUpdateJournal.State.ROLLED_BACK);
+        File candidateFile = new File(installedDirectory, candidate.id + "-" + candidate.version
+                + "-" + candidateDescriptor.sha256 + ".zip");
+        try (FileOutputStream output = new FileOutputStream(candidateFile, false)) {
+            output.write("tampered bytes".getBytes(StandardCharsets.UTF_8));
+        }
+
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                installedDirectory, transactionDirectory, repository(previous));
+        try {
+            coordinator.recoverInterruptedUpdates(trust, new LocalPluginPermissionStore(root),
+                    Collections.singletonMap("storage.private", 1), "1.0.0", staging, consent);
+            fail("A present but tampered superseded package must surface a recovery failure");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("digest mismatch"));
+        }
+        assertTrue("Unverified candidate bytes must be preserved for safe manual recovery",
+                candidateFile.isFile());
+        assertTrue("Consent must not be withdrawn before verified package cleanup",
+                consent.hasConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                        candidateDescriptor.sha256));
+    }
+
 }
