@@ -165,7 +165,11 @@ public final class MainActivity extends Activity {
   setContentView(root);
   SyntaxAutoUpdateWorker.schedule(getApplicationContext());
   if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
-   requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},7201);
+   android.content.SharedPreferences notificationPrefs=getSharedPreferences("syntax.update.notifications",MODE_PRIVATE);
+   if(!notificationPrefs.getBoolean("permission_requested",false)){
+    notificationPrefs.edit().putBoolean("permission_requested",true).apply();
+    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},7201);
+   }
   }
 
   home.setOnClickListener(v->{
