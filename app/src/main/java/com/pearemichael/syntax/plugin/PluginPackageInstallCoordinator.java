@@ -61,10 +61,6 @@ public final class PluginPackageInstallCoordinator {
                 reviews.markInstalledDisabled(transaction.id, staged);
                 stagingStore.delete(staged);
                 recovered++;
-            } else if (transaction.state == PluginInstallTransactionJournal.State.INSTALLED_DISABLED
-                    && record.state != PluginRecord.State.INSTALLED_DISABLED) {
-                repository.put(record.withState(PluginRecord.State.INSTALLED_DISABLED));
-                recovered++;
             }
         }
         return recovered;
