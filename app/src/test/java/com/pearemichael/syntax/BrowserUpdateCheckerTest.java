@@ -88,6 +88,23 @@ public class BrowserUpdateCheckerTest {
     }
 
     @Test
+    public void signedManifestMustMatchTheExactPublishedReleaseTagAndApk() throws Exception {
+        BrowserUpdateManifest matching = new BrowserUpdateManifest(
+            BrowserUpdateManifest.EXPECTED_PACKAGE, 8L, "0.2.6",
+            "https://github.com/PeareMichael/Syntax/releases/download/v0.2.6/syntax.apk",
+            "a".repeat(64));
+        BrowserUpdateChecker.validateManifestReleaseBinding(matching, "v0.2.6");
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateChecker.validateManifestReleaseBinding(matching, "v0.2.5"));
+        BrowserUpdateManifest wrongApk = new BrowserUpdateManifest(
+            BrowserUpdateManifest.EXPECTED_PACKAGE, 8L, "0.2.6",
+            "https://github.com/PeareMichael/Syntax/releases/download/v0.2.5/syntax.apk",
+            "a".repeat(64));
+        assertThrows(java.security.GeneralSecurityException.class,
+            () -> BrowserUpdateChecker.validateManifestReleaseBinding(wrongApk, "v0.2.6"));
+    }
+
+    @Test
     public void manifestAssetMustBelongToTheExactLatestReleaseTag() throws Exception {
         BrowserUpdateChecker.validateManifestAssetUrl(
             "https://github.com/PeareMichael/Syntax/releases/download/v1.2.3/syntax-update.json",
