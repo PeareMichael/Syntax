@@ -34,6 +34,7 @@ public final class PluginPackageUpdateCoordinator {
     private final PluginRepository repository;
     private final PluginPackageInstallStore packages;
     private final PluginInstallReviewCoordinator reviews;
+    private final java.io.File transactionDirectory;
     private final PluginPackagePreflightService preflight = new PluginPackagePreflightService();
 
     public PluginPackageUpdateCoordinator(java.io.File privateInstalledDirectory,
@@ -43,6 +44,7 @@ public final class PluginPackageUpdateCoordinator {
             throw new IllegalArgumentException("private stores and repository are required");
         }
         this.repository = repository;
+        this.transactionDirectory = privateTransactionDirectory;
         packages = new PluginPackageInstallStore(privateInstalledDirectory);
         reviews = new PluginInstallReviewCoordinator(privateTransactionDirectory);
     }
@@ -128,41 +130,35 @@ public final class PluginPackageUpdateCoordinator {
             throw new IOException("Update publisher does not match the currently installed publisher");
         }
 
-        packages.installDisabled(staged, candidateDescriptor, candidateRecord);
+        // Persist both immutable package identities and both metadata snapshots before the
+        // first mutation. Startup recovery can now distinguish an interrupted update from an
+        // ordinary install review and never has to infer rollback targets from filenames.
+        PluginPackageUpdateJournal updateJournal = new PluginPackageUpdateJournal(transactionDirectory);
+        PluginPackageUpdateJournal.Transaction update = updateJournal.begin(previousRecord,
+                previousDescriptor, candidateRecord, candidateDescriptor, transaction.id);
 
-        // Remove all old grants before changing the authoritative version. If this fails, the
-        // previous record and package remain authoritative; the candidate copy is discarded.
-        try {
-            permissionStore.removeAll(previousRecord.id);
-        } catch (IOException | RuntimeException failure) {
-            try {
-                packages.removeInstalled(candidateRecord, candidateDescriptor);
-            } catch (IOException cleanupFailure) {
-                failure.addSuppressed(cleanupFailure);
-            }
-            throw failure;
-        }
+        packages.installDisabled(staged, candidateDescriptor, candidateRecord);
+        update = updateJournal.advance(update.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+
+        // Capability decisions are intentionally not journalled/restored. Any interruption
+        // after this point leaves capabilities denied until the owner grants them again.
+        permissionStore.removeAll(previousRecord.id);
+        update = updateJournal.advance(update.id, PluginPackageUpdateJournal.State.CANDIDATE_STORED,
+                PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED);
 
         PluginRecord updated = candidateRecord.withState(PluginRecord.State.INSTALLED_DISABLED);
-        try {
-            repository.put(updated);
-        } catch (IOException | RuntimeException failure) {
-            try {
-                packages.removeInstalled(candidateRecord, candidateDescriptor);
-            } catch (IOException cleanupFailure) {
-                failure.addSuppressed(cleanupFailure);
-            }
-            throw failure;
-        }
+        repository.put(updated);
+        update = updateJournal.advance(update.id, PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED,
+                PluginPackageUpdateJournal.State.METADATA_SWITCHED);
 
-        // From this point the new metadata and package are authoritative. If journal completion
-        // fails, leave both package versions intact; startup recovery can reconcile the pending
-        // admission-review transaction without destroying the previous rollback package.
         PluginInstallTransactionJournal.Transaction completed =
                 reviews.markInstalledDisabled(transaction.id, staged);
         if (completed.state != PluginInstallTransactionJournal.State.INSTALLED_DISABLED) {
-            throw new IOException("Update transaction did not reach durable completion");
+            throw new IOException("Update review transaction did not reach durable completion");
         }
+        updateJournal.advance(update.id, PluginPackageUpdateJournal.State.METADATA_SWITCHED,
+                PluginPackageUpdateJournal.State.COMPLETED);
         boolean stagedRemoved = stagingStore.delete(staged);
         return new Result(updated, packages.verifyInstalled(previousRecord, previousDescriptor),
                 stagedRemoved);
