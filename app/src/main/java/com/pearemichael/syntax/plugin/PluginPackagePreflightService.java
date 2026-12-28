@@ -73,7 +73,8 @@ public final class PluginPackagePreflightService {
             boolean signatureTrusted = false;
             if (trustStore != null) {
                 byte[] signatureBytes = readUniqueEntry(archive, "META-INF/syntax/publisher.sig", 64);
-                if (signatureBytes == null) return new Result(false, "publisher-signature-entry-invalid",\n                        manifest.publisherId, publisher.keyId);
+                if (signatureBytes == null) return new Result(false, "publisher-signature-entry-invalid",
+                        manifest.publisherId, publisher.keyId);
                 PluginPublisherSignatureVerifier.Result signature =
                         PluginPublisherSignatureVerifier.verifyWithTrustStore(publisherBytes,
                                 signatureBytes, manifest.publisherId, trustStore);
