@@ -110,6 +110,38 @@ public final class PluginPackageUpdateCoordinatorTest {
         assertTrue(failure.get().getMessage().contains("explicit host update confirmation"));
     }
 
+
+    @Test public void completedUpdateRollbackRequiresSeparateExplicitOwnerConfirmation()
+            throws Exception {
+        File root = temporary.newFolder("rollback-confirmation");
+        PluginRecord installed = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRepository repository = repository(installed);
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                new File(root, "installed"), new File(root, "transactions"), repository);
+        try {
+            coordinator.rollbackCompletedUpdate("12345678-1234-1234-1234-123456789abc",
+                    false, new LocalPluginPublisherTrustStore(root),
+                    new LocalPluginPermissionStore(root), Collections.emptyMap(), "1.0.0");
+            fail("Rollback must require a separate explicit owner confirmation");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("explicit host rollback confirmation"));
+        }
+        assertEquals("Rollback confirmation guard must not change installed metadata",
+                installed, repository.get(installed.id));
+        assertFalse("No package store should be created before explicit confirmation",
+                new File(root, "installed").exists());
+    }
+
+    @Test public void startupUpdateRecoveryIsNoOpWhenNoUpdateJournalExists() throws Exception {
+        File root = temporary.newFolder("empty-update-recovery");
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                new File(root, "installed"), new File(root, "transactions"),
+                repository(record("1.0.0", PluginRecord.State.INSTALLED_DISABLED)));
+        assertEquals(0, coordinator.recoverInterruptedUpdates(
+                new LocalPluginPublisherTrustStore(root), new LocalPluginPermissionStore(root),
+                Collections.emptyMap(), "1.0.0"));
+    }
+
     @Test public void enabledPluginMustBeDisabledBeforeUpdate() throws Exception {
         File root = temporary.newFolder("enabled-update");
         PluginRecord enabled = record("1.0.0", PluginRecord.State.ENABLED);
