@@ -200,3 +200,14 @@ This review does not change the production contract, capability catalogue, runti
 - Latest test source commit: `1e0f58cca3e1130a86d9b17113cba10c8daf6a47`; test blob: `215f7c66f795b5c44244b74216638ee9b6b594f4`.
 - Exact-head CI remains **pending** for these three added tests. The prior 340-test success is on commit `4f3fed6d1d1accf8a22967d66efff141da4455f0` and predates this test-only extension. Manually dispatch the Android/JVM workflow on the Device 1 branch and inspect the resulting JUnit artifact before marking these regressions passed.
 - No production source, contract, capability catalogue or package-acceptance profile changed. No APK build/signing, device execution, plugin execution, merge, release or publication.
+
+
+## 13. Lifecycle/start-gate integration regressions — exact-head CI result, 28 December 2026
+
+- Final test source commit: `e5667de2d8295c0a6258fe838bd78466eeccbbb5`; test blob: `1273e23133aeb6f13c47982a5000363d69ccac75`.
+- The three combined disable/revoke/remove lifecycle/start-gate regressions all pass. `PluginRuntimeLifecycleControllerTest` now contains 14 passing tests.
+- Android/JVM workflow [52203462942](https://github.com/PeareMichael/Syntax/actions/runs/52203462942): **SUCCESS** on the exact test source commit. JUnit artifact `18013950880` was downloaded and parsed directly: **343 tests across 29 XML suites; 0 failures, 0 errors, 0 skipped**. Instrumentation test-source compilation also passed.
+- Plugin contract validation [52203462934](https://github.com/PeareMichael/Syntax/actions/runs/52203462934): **SUCCESS** on the same exact source commit, including Draft 2020-12 schema/fixture/semantic validation and independent Ajv cross-check.
+- A first run on the preceding test commit exposed one incorrect expected event sequence in the new remove regression (the test omitted its own `start:blocked` observation). Corrected the assertion in `e5667de2d8295c0a6258fe838bd78466eeccbbb5`; the subsequent exact-head run above passes. No production-code change was needed.
+- The workflow ran JVM unit tests and compiled Android instrumentation test sources only. It did not assemble an APK or execute an emulator/physical-device test.
+- This exact-head evidence validates source/test behaviour only; physical-device runtime acceptance, protected signing, plugin execution, merge and release remain separate gates.
