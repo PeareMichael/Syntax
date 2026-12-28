@@ -79,9 +79,10 @@ public final class PluginPackageUpdateJournal {
             return locked(() -> {
                 List<Transaction> existing = readAll();
                 for (Transaction tx : existing) {
-                    if (!tx.id.equals(reviewTransactionId)
-                            && tx.state != State.ROLLED_BACK
-                            && tx.state != State.COMPLETED
+                    if (tx.reviewTransactionId.equals(reviewTransactionId)) {
+                        throw new IOException("Admission review transaction is already bound to an update");
+                    }
+                    if (tx.state != State.ROLLED_BACK && tx.state != State.COMPLETED
                             && tx.previousRecord.id.equals(previous.id)) {
                         throw new IOException("Another plugin update transaction is still pending");
                     }
