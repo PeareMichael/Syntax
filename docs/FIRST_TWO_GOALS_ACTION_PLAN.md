@@ -331,6 +331,8 @@ Required pipeline behaviour:
 - [ ] The installed app discovers the update and hands off to Android's installer; user confirmation is supported where Android requires it.
 - [ ] A subsequent qualifying version bump repeats the process without manual workflow operation.
 
+**Implementation checkpoint — 28 December 2026:** the unified push-triggered workflow is now present on `main` at `.github/workflows/syntax-auto-release.yml`. The two obsolete manually dispatched build/publisher workflows have been retired. It runs tests on qualifying application/build-source pushes, and only signs/publishes when `versionCode` advances beyond the latest verified release. This is implementation code, not yet an accepted end-to-end release: the current `main` tree still lacks `app/build.gradle` and the Android application source tree. The first automatic build, signing, publication, updater discovery and Android installer handoff remain to be evidenced after source integration. All acceptance boxes above remain open until that evidence exists.
+
 ### D3. Signing and release integrity
 
 - [ ] Freeze the SYNTAX application ID/package name before first release.
