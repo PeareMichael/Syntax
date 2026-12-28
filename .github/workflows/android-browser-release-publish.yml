@@ -48,8 +48,10 @@ jobs:
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           ARTIFACTS="$(gh api "repos/PeareMichael/Syntax/actions/runs/$SOURCE_RUN_ID/artifacts")"
           ARTIFACT_NAME="$(jq -er '[.artifacts[] | select(.expired == false and (.name | startswith("syntax-release-bundle-")))] | if length == 1 then .[0].name else error("expected exactly one unexpired SYNTAX release bundle artifact") end' <<<"$ARTIFACTS")"
-          echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
-          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
+          {
+            echo "source_sha=$SOURCE_SHA"
+            echo "artifact_name=$ARTIFACT_NAME"
+          } >> "$GITHUB_OUTPUT"
   publish:
     needs: verify-source-run
     if: ${{ inputs.authorize_publication }}
