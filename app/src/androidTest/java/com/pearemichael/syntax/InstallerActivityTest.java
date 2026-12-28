@@ -399,7 +399,7 @@ public final class InstallerActivityTest {
                 BrowserUpdateManifest.EXPECTED_PACKAGE, 987659L, "0.2.5",
                 "https://github.com/PeareMichael/Syntax/releases/download/v0.2.5/syntax.apk",
                 "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-                "## What's new\\n- Faster startup\\nImproved update recovery.");
+                "## What's new\n- Faster startup\nImproved update recovery.");
             InstallerActivity.DownloadSession session = new InstallerActivity.DownloadSession(
                 context, manifest, (app, update, listener) -> {
                     workerEntered.countDown();
@@ -446,7 +446,7 @@ public final class InstallerActivityTest {
             assertEquals("Retained version name should be persisted", "0.2.5",
                 preferences.getString("pending.versionName", null));
             assertEquals("Publisher release notes should survive retained-download persistence",
-                "What's new\\n• Faster startup\\nImproved update recovery.",
+                "What's new\n• Faster startup\nImproved update recovery.",
                 preferences.getString("pending.releaseNotes", null));
 
             boolean completionRendered = false;
