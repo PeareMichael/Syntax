@@ -84,10 +84,12 @@ jobs:
           RELEASE_TAG="v$VERSION_NAME"
           TAG_REF="$(git ls-remote --tags origin "refs/tags/$RELEASE_TAG")"
           test -z "$TAG_REF"
-          echo "package_name=$APP_ID" >> "$GITHUB_OUTPUT"
-          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
-          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          {
+            echo "package_name=$APP_ID"
+            echo "version_code=$VERSION_CODE"
+            echo "version_name=$VERSION_NAME"
+            echo "release_tag=$RELEASE_TAG"
+          } >> "$GITHUB_OUTPUT"
       - name: Verify existing Android signing identity without key generation
         shell: bash
         env:
