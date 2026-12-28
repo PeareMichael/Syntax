@@ -322,6 +322,7 @@ public final class PluginPackageUpdateCoordinatorTest {
             File installedDirectory = new File(root, "installed");
             File transactionDirectory = new File(root, "transactions");
             PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+            if (scenario == 0) previous = previous.withInvalidatedCapability("storage.private");
             PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
             KeyPair keyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
             LocalPluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(root);
@@ -411,6 +412,13 @@ public final class PluginPackageUpdateCoordinatorTest {
             if (phase == PluginPackageUpdateJournal.State.PREPARED) {
                 assertTrue("A PREPARED update never crossed the permission boundary",
                         permissions.get(previous.id, "storage.private").granted);
+                if (scenario == 0) {
+                    assertTrue("PREPARED recovery preserves the durable Deny marker",
+                            repository.get(previous.id).isCapabilityInvalidated("storage.private"));
+                    assertFalse("Retained stale Allow cannot enable an invalidated capability",
+                            new PluginLifecycle(repository, permissions).enable(previous.id));
+                    assertEquals(PluginRecord.State.INSTALLED_DISABLED, repository.get(previous.id).state);
+                }
             } else {
                 assertNull("Later interrupted phases fail closed and do not restore grants",
                         permissions.get(previous.id, "storage.private"));

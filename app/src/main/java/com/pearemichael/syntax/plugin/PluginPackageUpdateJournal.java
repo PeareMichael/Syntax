@@ -338,7 +338,10 @@ public final class PluginPackageUpdateJournal {
         json.put("description", record.description);
         json.put("compatibility", record.compatibility);
         json.put("state", record.state.name());
+        JSONArray invalidated = new JSONArray();
+        for (String capability : record.invalidatedCapabilities) invalidated.put(capability);
         json.put("declaredCapabilities", capabilities);
+        json.put("invalidatedCapabilities", invalidated);
         return json;
     }
 
@@ -346,10 +349,17 @@ public final class PluginPackageUpdateJournal {
         JSONArray array = json.getJSONArray("declaredCapabilities");
         List<String> capabilities = new ArrayList<>();
         for (int i = 0; i < array.length(); i++) capabilities.add(array.getString(i));
+        List<String> invalidated = new ArrayList<>();
+        if (json.has("invalidatedCapabilities")) {
+            Object markerValue = json.get("invalidatedCapabilities");
+            if (!(markerValue instanceof JSONArray)) throw new JSONException("invalidatedCapabilities must be an array");
+            JSONArray markers = (JSONArray) markerValue;
+            for (int i = 0; i < markers.length(); i++) invalidated.add(markers.getString(i));
+        }
         return new PluginRecord(json.getString("id"), json.getString("packageName"),
                 json.getString("displayName"), json.getString("version"),
                 json.getString("description"), json.getString("compatibility"),
-                capabilities, PluginRecord.State.valueOf(json.getString("state")));
+                capabilities, invalidated, PluginRecord.State.valueOf(json.getString("state")));
     }
 
     private static JSONObject descriptorToJson(PluginPackageDescriptor descriptor) throws JSONException {

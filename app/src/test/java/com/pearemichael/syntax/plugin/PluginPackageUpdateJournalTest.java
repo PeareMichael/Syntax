@@ -5,6 +5,7 @@ import static org.junit.Assert.*;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import org.json.JSONObject;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -58,6 +59,39 @@ public final class PluginPackageUpdateJournalTest {
                 reopened.advance(created.id, PluginPackageUpdateJournal.State.METADATA_SWITCHED,
                         PluginPackageUpdateJournal.State.COMPLETED).state);
         assertEquals(1, reopened.list().size());
+    }
+
+    @Test public void roundTripsInvalidatedCapabilitiesAndSupportsLegacyAbsentField() throws Exception {
+        File directory = new File(temporary.newFolder("update-journal-invalidation"), "updates");
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(directory);
+        PluginRecord previous = record("1.0.0").withInvalidatedCapability("storage.private");
+        PluginPackageUpdateJournal.Transaction tx = journal.begin(previous, descriptor("1.0.0", OLD_HASH),
+                record("1.1.0"), descriptor("1.1.0", NEW_HASH), REVIEW_ID);
+        assertEquals(Collections.singletonList("storage.private"),
+                new PluginPackageUpdateJournal(directory).get(tx.id).previousRecord.invalidatedCapabilities);
+        File recordFile = new File(directory, "syntax-plugin-update-" + tx.id + ".json");
+        JSONObject legacy = new JSONObject(new String(Files.readAllBytes(recordFile.toPath()), StandardCharsets.UTF_8));
+        legacy.getJSONObject("previousRecord").remove("invalidatedCapabilities");
+        legacy.getJSONObject("candidateRecord").remove("invalidatedCapabilities");
+        Files.write(recordFile.toPath(), legacy.toString().getBytes(StandardCharsets.UTF_8));
+        assertTrue("Legacy records without the marker field remain readable",
+                new PluginPackageUpdateJournal(directory).get(tx.id).previousRecord.invalidatedCapabilities.isEmpty());
+    }
+
+    @Test public void rejectsMalformedPresentInvalidationMarkerValues() throws Exception {
+        for (Object malformed : new Object[] { "storage.private", JSONObject.NULL,
+                new JSONObject().put("capability", "storage.private"), new org.json.JSONArray().put(7) }) {
+            File directory = new File(temporary.newFolder("bad-update-marker"), "updates");
+            PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(directory);
+            PluginPackageUpdateJournal.Transaction tx = journal.begin(record("1.0.0"),
+                    descriptor("1.0.0", OLD_HASH), record("1.1.0"), descriptor("1.1.0", NEW_HASH), REVIEW_ID);
+            File recordFile = new File(directory, "syntax-plugin-update-" + tx.id + ".json");
+            JSONObject root = new JSONObject(new String(Files.readAllBytes(recordFile.toPath()), StandardCharsets.UTF_8));
+            root.getJSONObject("previousRecord").put("invalidatedCapabilities", malformed);
+            Files.write(recordFile.toPath(), root.toString().getBytes(StandardCharsets.UTF_8));
+            try { journal.get(tx.id); fail("Malformed marker must fail closed: " + malformed); }
+            catch (java.io.IOException expected) { assertTrue(expected.getMessage().contains("corrupt")); }
+        }
     }
 
     @Test public void rollbackCanBeRequestedFromEveryCommittedUpdatePhase() throws Exception {
