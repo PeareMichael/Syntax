@@ -108,3 +108,15 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - [ ] Approved U2 non-production/test publication rehearsal.
 - [ ] Independent read-back of a published rehearsal release and asset digests.
 - [ ] Separately approved updater discovery and physical-device acceptance.
+
+
+## 11. Follow-up hardening — exact latest-manifest trust and version typing
+
+- Review tightened the signed-bundle workflow's U1 guard: the manual signed job runs only when explicit authorization is true and the workflow ref is exactly `refs/heads/main`. This prevents a manually dispatched feature-branch workflow definition from receiving signing credentials.
+- U1 now rejects a published manifest whose `versionCode` is not a positive integer before using it in the monotonicity comparison.
+- U2's existing latest-release trust path cryptographically verifies the latest manifest signature against the app-pinned public key before trusting its version; it now also requires the latest `versionCode` to be a positive integer. The U2 structural validator was strengthened to assert the actual signature-verification command and integer/digest checks, rather than only checking for marker strings.
+- U1 structural validation was similarly strengthened to assert the actual latest-manifest signature verification and positive-integer/digest checks.
+- Exact-head validation: [52203314454](https://github.com/PeareMichael/Syntax/actions/runs/52203314454), SUCCESS on `681adabe197eae581dbb868cdfabf40f3a173cb3`.
+- Evidence from the completed job log: U1 all 24 checks passed; U2 all 21 checks passed; all three workflow YAML files parsed; both validators compiled successfully.
+- Two intermediate CI failures were caught during this work because the new stricter U2 assertion exposed a missing integer guard, then the expected guard was added and exact-head CI passed. No signing, build, release, tag, asset, merge or deployment operation occurred.
+- Read-back of the PR head and workflow result confirms the exact tested commit. This is static/structural CI evidence only, not signed-bundle execution or release acceptance.
