@@ -390,7 +390,8 @@ public final class PluginManagementActivity extends Activity {
                     verificationSummary = "\n\nPackage bytes: "
                         + (verified.packageBytesVerified ? "Digest verified" : "Not verified")
                         + "\nPublisher signature/current trust: "
-                        + (verified.publisherTrusted ? "Verified (" + verified.publisherId + ")"
+                        + (verified.publisherTrusted ? "Verified (" + verified.publisherId + " / "
+                            + verified.publisherKeyId + ")"
                             : "Not verified (" + verified.reason + ")")
                         + "\nOriginal exact install consent: "
                         + (exactConsent ? "Recorded" : "Missing or revoked");
@@ -1359,12 +1360,13 @@ public final class PluginManagementActivity extends Activity {
                     } catch (IOException ignored) {
                         // An active runtime with unverifiable package identity must be stopped below.
                     }
-                    boolean matchesPublisher = verification != null
-                            && entry.publisherId.equals(verification.publisherId);
+                    boolean matchesKey = verification != null
+                            && entry.publisherId.equals(verification.publisherId)
+                            && entry.keyId.equals(verification.publisherKeyId);
                     boolean active = com.pearemichael.syntax.plugin.AndroidXPluginRuntime
                             .isRuntimeActive(record.id);
-                    if (matchesPublisher) affected.add(record);
-                    if (active && (matchesPublisher || verification == null
+                    if (matchesKey) affected.add(record);
+                    if (active && (matchesKey || verification == null
                             || !verification.packageBytesVerified || !verification.publisherTrusted)) {
                         activeToStop.add(record);
                     }
