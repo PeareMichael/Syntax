@@ -115,6 +115,28 @@ public final class PluginPackageUpdateJournalTest {
         assertEquals(PluginPackageUpdateJournal.State.PREPARED, journal.get(tx.id).state);
     }
 
+    @Test public void oneAdmissionReviewCannotBeBoundToMultipleUpdateRecords() throws Exception {
+        File directory = new File(temporary.newFolder("duplicate-update-review"), "updates");
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(directory);
+        PluginPackageUpdateJournal.Transaction tx = journal.begin(record("1.0.0"),
+                descriptor("1.0.0", OLD_HASH), record("1.1.0"),
+                descriptor("1.1.0", NEW_HASH), REVIEW_ID);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.ROLLBACK_PENDING);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.ROLLBACK_PENDING,
+                PluginPackageUpdateJournal.State.ROLLED_BACK);
+        try {
+            journal.begin(record("1.0.0"), descriptor("1.0.0", OLD_HASH),
+                    record("1.2.0"), descriptor("1.2.0",
+                            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"),
+                    REVIEW_ID);
+            fail("A review transaction must never bind to more than one update journal");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("already bound"));
+        }
+        assertEquals(1, journal.list().size());
+    }
+
     @Test public void corruptAndLinkedRecordsFailClosed() throws Exception {
         File directory = new File(temporary.newFolder("invalid-update-journal"), "updates");
         PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(directory);
