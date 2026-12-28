@@ -122,6 +122,7 @@ public final class PluginRepositoryTest {
         LocalPluginPermissionStore permissionStore = new LocalPluginPermissionStore(directory);
         PluginPermissionManager permissionManager = new PluginPermissionManager(repository, permissionStore);
         permissionManager.recordExplicitDecision(installed.id, "tabs.read", true);
+        permissionManager.recordExplicitDecision(installed.id, "history.read", true);
         PluginLifecycle lifecycle = new PluginLifecycle(repository, permissionStore);
 
         assertTrue(lifecycle.enable(installed.id));
