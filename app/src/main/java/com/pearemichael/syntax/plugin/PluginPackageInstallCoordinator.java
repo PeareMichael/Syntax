@@ -65,6 +65,20 @@ public final class PluginPackageInstallCoordinator {
                     && record.state != PluginRecord.State.INSTALLED_DISABLED) {
                 repository.put(record.withState(PluginRecord.State.INSTALLED_DISABLED));
                 recovered++;
+            } else if (transaction.state == PluginInstallTransactionJournal.State.INSTALLED_DISABLED
+                    && record.state == PluginRecord.State.INSTALLED_DISABLED) {
+                // The durable install is already complete. Reclaim only the exact staged object
+                // still bound to this transaction after re-verifying installed bytes and staging
+                // identity; damaged or mismatched evidence is preserved for safe manual recovery.
+                PluginPackageStagingStore.StagedPackage staged;
+                try {
+                    staged = stagingStore.recover(binding.stagingId);
+                } catch (IOException unavailableStagingEvidence) {
+                    continue;
+                }
+                if (!staged.sha256.equals(binding.sha256)
+                        || staged.sizeBytes != binding.sizeBytes || !staged.isIntact()) continue;
+                if (stagingStore.delete(staged)) recovered++;
             }
         }
         return recovered;
