@@ -65,7 +65,11 @@ public final class BrowserUpdateChecker {
             BrowserUpdateManifest.parseAndVerify(json, pinnedKey);
         validateManifestReleaseBinding(manifest, releaseTag);
         if (!manifest.isNewerThan(getInstalledVersionCode(context))) return null;
-        return manifest;
+        // Release notes are display-only metadata from the official HTTPS release API.
+        // They never participate in manifest, APK digest, package or signer trust decisions.
+        return new BrowserUpdateManifest(manifest.packageName, manifest.versionCode,
+            manifest.versionName, manifest.apkUrl, manifest.sha256,
+            release.optString("body", ""));
     }
 
     static boolean isTrustedFinalUrl(String address, boolean apiRequest) {
