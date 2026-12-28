@@ -179,6 +179,24 @@ public final class PluginPackageCandidateReaderTest {
         }
     }
 
+
+    @Test public void rejectsArchiveWithTooManyEntries() throws Exception {
+        File file = temporary.newFile("too-many-entries.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
+            for (int i = 0; i < 1025; i++) {
+                zip.putNextEntry(new ZipEntry("payload-" + i + ".txt"));
+                zip.write(0);
+                zip.closeEntry();
+            }
+        }
+        try {
+            PluginPackageCandidateReader.readUpdateCandidate(file, installed());
+            fail("Archive entry count above the candidate-reader bound must be rejected");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("entry limit"));
+        }
+    }
+
     @Test public void rejectsMissingManifestEntry() throws Exception {
         try {
             PluginPackageCandidateReader.readUpdateCandidate(archive(), installed());
