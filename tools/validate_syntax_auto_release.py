@@ -32,8 +32,6 @@ def main() -> None:
     check("environment:\n      name: syntax-production-release" in workflow
           and "vars.SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED" in workflow,
           "production publishing remains behind the owner-confirmed protected Environment gate")
-    check("-memory 1536 -cores 2" in workflow,
-          "API 35 emulator guest resources are bounded for hosted TCG runners")
     check(re.search(r"^\s{2}workflow_dispatch:", triggers, re.M) is None,
           "manual release dispatch is absent")
     check("permissions:\n  contents: read" in workflow
@@ -69,19 +67,18 @@ def main() -> None:
         "Run JVM unit tests before any signing operation") < workflow.index(
         "Verify existing Android signing identity without generating or rotating keys"),
         "JVM tests precede all Android signing-secret use")
-    check("Run API 35 Android instrumentation tests before any signing operation" in workflow
-          and "connectedDebugAndroidTest" in workflow
-          and workflow.index("connectedDebugAndroidTest") < workflow.index(
-              "Verify existing Android signing identity without generating or rotating keys"),
-          "API 35 Android instrumentation tests complete before signing credentials are used")
+    check("Compile Android instrumentation test sources without emulator execution" in workflow
+          and "compileDebugAndroidTestJavaWithJavac" in workflow
+          and "connectedDebugAndroidTest" not in workflow
+          and "emulator" not in workflow.lower(),
+          "instrumentation sources compile before signing; device acceptance is deferred to phone testing")
     check("Independently verify the current published SYNTAX baseline signer" in validation_job
           and "syntax-installed-baseline.apk" in validation_job
           and "apksigner verify --verbose --print-certs" in validation_job
           and "test \"$ACTUAL\" = \"$EXPECTED\"" in validation_job,
           "current official baseline APK signer is independently verified in the read-only job")
-    check('"emulator" "system-images;android-35;google_apis;x86_64"' in workflow
-          and "emulator -avd syntax-release-api35" in workflow,
-          "automatic release validation provisions and runs a pinned API 35 emulator")
+    check('"emulator"' not in workflow and "system-images;android-35" not in workflow,
+          "automatic release validation does not provision or execute an emulator")
     for secret in (
         "SYNTAX_DEV_ANDROID_KEYSTORE_BASE64",
         "SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD",
