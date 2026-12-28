@@ -63,12 +63,12 @@ If installation is cancelled or fails, retain the currently installed app and re
 
 ## 4. Browser identity and signing constraints
 
-- Freeze the application ID before the first release installation.
+- The installed application ID is permanently `com.pearemichael.syntax`; do not change it for updates.
 - Every normal update must satisfy Android's package and signer compatibility rules.
-- Use the dedicated SYNTAX release-signing identity documented in `SIGNING_AND_KEY_CUSTODY.md`.
+- Reuse the exact original permanent SYNTAX signing identity documented in `SIGNING_AND_KEY_CUSTODY.md`; do not create or substitute a separate development or production key.
 - Never use the EXTENZA key or a plugin publisher key to sign the browser APK.
 - Any signing-key rotation/recovery strategy must be separately assessed against the supported Android versions and existing installations.
-- No signing operation is authorized by this specification.
+- This specification does not authorise a one-off/manual signing or publication. The approved automatic publisher may sign only after its source is integrated to `main` through the separately approved process and every validation gate passes.
 
 ## 5. Plugin discovery and update flow
 
@@ -195,7 +195,7 @@ Tests must run against the exact commit being assessed. Unit tests and simulated
 ## 11. Implementation gates
 
 - [ ] Signing/key custody design reviewed.
-- [ ] Application ID and certificate-continuity policy decided before first release.
+- [x] Installed application ID and permanent certificate-continuity policy are fixed; preserve both for every update.
 - [ ] Release metadata and manifest schemas specified.
 - [ ] Shared acquisition/staging service specified.
 - [ ] Browser APK verification and Android installer handoff specified.
@@ -205,7 +205,7 @@ Tests must run against the exact commit being assessed. Unit tests and simulated
 - [ ] Android platform limitations documented.
 - [ ] Architecture reviewed before implementation begins.
 
-**Current state:** Specification only. No updater, downloader, installer, plugin runtime or rollback mechanism is implemented by this document. No APK has been downloaded, installed or signed.
+**Current state:** This section records the original design requirements. The Android updater, downloader, verification and installer hand-off implementation is tracked in Milestone 1 below; the plugin runtime and plugin rollback remain separate work. This specification does not authorise a one-off signed build or release.
 ## 12. Automated APK release pipeline
 
 The coordinated implementation is `.github/workflows/syntax-auto-release.yml`.
@@ -217,7 +217,7 @@ The coordinated implementation is `.github/workflows/syntax-auto-release.yml`.
 - For a new version, CI verifies the existing Android keystore certificate fingerprint and confirms the updater private key matches the public key pinned in the app. It does not create, rotate or replace either key.
 - CI assembles the signed APK, verifies package/version/alignment/signing certificate and checksum, creates and verifies the signed update manifest, then publishes the APK, manifest and evidence together in one GitHub Release.
 - The release tag must point to the exact source commit. CI downloads the published assets again and compares their SHA-256 values with the build outputs.
-- The old separately dispatched build and publisher workflows are retired by this implementation. Publication is part of the same run as the build.
+- The normal update cycle uses this single automatic publisher; the older separately dispatched bundle/publication workflows remain legacy, explicitly approval-gated alternatives and are not invoked by the automatic cycle.
 - Android still controls installation. The app can discover and stage the update, but Android may require the user to confirm installation.
 
 **Activation prerequisites:** this workflow must be merged to `main` alongside the Android application/build source. The existing GitHub Actions secrets must be present and valid: `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD`, `SYNTAX_DEV_ANDROID_KEY_ALIAS`, `SYNTAX_DEV_ANDROID_KEY_PASSWORD`, and either `SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64` or the documented legacy `SYNTAX_UPDATE_PRIVATE_KEY`. Missing or mismatched credentials cause a fail-closed run; CI never creates replacement keys.
