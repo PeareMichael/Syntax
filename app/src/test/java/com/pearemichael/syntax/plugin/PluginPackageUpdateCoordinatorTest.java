@@ -828,4 +828,61 @@ public final class PluginPackageUpdateCoordinatorTest {
         assertTrue("Rejected candidate remains staged", staged.isIntact());
         assertFalse(new File(root, "installed").exists());
     }
+    @Test public void completedUpdateRecoveryReclaimsOnlyItsBoundStagingCopy() throws Exception {
+        File root = temporary.newFolder("completed-update-staging-recovery");
+        File installedDirectory = new File(root, "installed");
+        File transactionDirectory = new File(root, "transactions");
+        File stagedDirectory = new File(root, "staged");
+        PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+        KeyPair keyPair = generator.generateKeyPair();
+        LocalPluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(root);
+        trust.recordExplicitEnrollment(TEST_PUBLISHER, TEST_KEY_ID,
+                keyPair.getPublic().getEncoded(), true);
+        File previousArchive = signedPackage(root, previous, keyPair, "previous package");
+        File candidateArchive = signedPackage(root, candidate, keyPair, "candidate package");
+        PluginPackageDescriptor previousDescriptor = descriptor(previousArchive, previous);
+        PluginPackageDescriptor candidateDescriptor = descriptor(candidateArchive, candidate);
+        PluginPackageStagingStore staging = new PluginPackageStagingStore(stagedDirectory);
+        PluginPackageStagingStore.StagedPackage previousStaged = staging.stage(previousArchive, previousDescriptor);
+        new PluginPackageInstallStore(installedDirectory).installDisabled(previousStaged, previousDescriptor, previous);
+        assertTrue(staging.delete(previousStaged));
+        PluginPackageStagingStore.StagedPackage candidateStaged = staging.stage(candidateArchive, candidateDescriptor);
+        PluginInstallReviewCoordinator reviews = new PluginInstallReviewCoordinator(transactionDirectory);
+        PluginInstallTransactionJournal.Transaction review = reviews.beginReview(candidateStaged,
+                candidateDescriptor, candidate, TEST_PUBLISHER, "1.0.0", "1.0.0-draft",
+                Collections.singletonMap("storage.private", 1));
+        LocalPluginInstallConsentStore consent = new LocalPluginInstallConsentStore(root);
+        consent.recordExplicitConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                candidateDescriptor.sha256, 3000L);
+        reviews.recordExplicitConsent(review.id, candidateStaged, consent);
+        new PluginPackageInstallStore(installedDirectory)
+                .installDisabled(candidateStaged, candidateDescriptor, candidate);
+        reviews.markInstalledDisabled(review.id, candidateStaged);
+
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
+        PluginPackageUpdateJournal.Transaction update = journal.begin(previous, previousDescriptor,
+                candidate, candidateDescriptor, review.id);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.CANDIDATE_STORED,
+                PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED,
+                PluginPackageUpdateJournal.State.METADATA_SWITCHED);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.METADATA_SWITCHED,
+                PluginPackageUpdateJournal.State.COMPLETED);
+
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                installedDirectory, transactionDirectory, repository(candidate));
+        coordinator.recoverInterruptedUpdates(trust, new LocalPluginPermissionStore(root),
+                Collections.singletonMap("storage.private", 1), "1.0.0", staging, consent);
+
+        assertEquals(PluginPackageUpdateJournal.State.COMPLETED, journal.get(update.id).state);
+        assertFalse("Only the completed update's matching staged duplicate should be reclaimed",
+                staging.hasStagingArtifacts(candidateStaged.stagingId));
+        assertTrue(new PluginPackageInstallStore(installedDirectory)
+                .verifyInstalled(candidate, candidateDescriptor));
+    }
+
 }
