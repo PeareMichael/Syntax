@@ -60,6 +60,28 @@ jobs:
       - name: Verify Gradle Wrapper JAR checksum
         shell: bash
         run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+      - name: Independently verify the current published SYNTAX baseline signer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_CERT_SHA256: "03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC"
+        run: |
+          set -euo pipefail
+          LATEST="$(gh api repos/PeareMichael/Syntax/releases/latest)"
+          TAG="$(jq -er '.tag_name' <<<"$LATEST")"
+          APK_URL="$(jq -er '[.assets[] | select(.name=="syntax.apk") | .browser_download_url] | if length == 1 then .[0] else error("latest release must contain exactly one SYNTAX APK") end' <<<"$LATEST")"
+          EXPECTED_URL="https://github.com/PeareMichael/Syntax/releases/download/$TAG/syntax.apk"
+          test "$APK_URL" = "$EXPECTED_URL"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --max-time 120 "$EXPECTED_URL" -o "$RUNNER_TEMP/syntax-installed-baseline.apk"
+          aapt dump badging "$RUNNER_TEMP/syntax-installed-baseline.apk" | grep -F "package: name='com.pearemichael.syntax'"
+          apksigner verify --verbose --print-certs "$RUNNER_TEMP/syntax-installed-baseline.apk" > "$RUNNER_TEMP/baseline-signature.txt"
+          grep -Fq "Verifies" "$RUNNER_TEMP/baseline-signature.txt"
+          test "$(grep -Ec '^[[:space:]]*Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/baseline-signature.txt")" -eq 1
+          ACTUAL="$(sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/baseline-signature.txt" | head -n 1 | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          test -n "$ACTUAL"
+          test "$ACTUAL" = "$EXPECTED"
+          echo "Current official baseline release $TAG is signed by the pinned SYNTAX Android certificate." >> "$GITHUB_STEP_SUMMARY"
       - name: Run JVM unit tests before any signing operation
         run: ./gradlew --no-daemon clean testDebugUnitTest
       - name: Run API 35 Android instrumentation tests before any signing operation
@@ -340,6 +362,7 @@ jobs:
         shell: bash
         run: |
           rm -f "$RUNNER_TEMP/syntax-dev-android.p12" "$RUNNER_TEMP/update-private.pem" \
+            "$RUNNER_TEMP/syntax-installed-baseline.apk" "$RUNNER_TEMP/baseline-signature.txt" \
             "$RUNNER_TEMP/update-public.der" "$RUNNER_TEMP/update-public.pem" \
             "$RUNNER_TEMP/update-signature.bin" "$RUNNER_TEMP/update-payload.txt" \
             "$RUNNER_TEMP/latest-update.json" "$RUNNER_TEMP/latest-public.der" \
