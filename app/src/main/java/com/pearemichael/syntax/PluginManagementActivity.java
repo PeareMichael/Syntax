@@ -776,10 +776,10 @@ public final class PluginManagementActivity extends Activity {
     }
 
     private void confirmRemoveRecord(PluginRecord record) {
-        new AlertDialog.Builder(this).setTitle("Remove plugin record?")
-            .setMessage("This removes only the PMS metadata record. It does not delete plugin package files or execute plugin code.")
+        new AlertDialog.Builder(this).setTitle("Uninstall plugin?")
+            .setMessage("SYNTAX will stop the plugin first, verify and remove its exact installed package file if present, clear its saved capability grants, and then remove its PMS record. If package integrity or removal cannot be confirmed, the plugin remains disabled and its record is kept for a safe retry.")
             .setNegativeButton("Cancel", null)
-            .setPositiveButton("Remove record", (confirm, choice) -> removeRecord(record))
+            .setPositiveButton("Uninstall", (confirm, choice) -> removeRecord(record))
             .show();
     }
 
@@ -800,14 +800,17 @@ public final class PluginManagementActivity extends Activity {
 
     private void removeRecord(PluginRecord record) {
         try {
-            boolean removed = new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
+            boolean removed = new com.pearemichael.syntax.plugin.PluginPackageUninstallCoordinator(
+                new File(getFilesDir(), "syntax_plugin_packages/installed"),
                 new LocalPluginRepository(this),
                 new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
-                lifecycleRuntimeStopper()).remove(record.id);
-            status.setText(removed ? "Plugin record removed" : "Plugin record was not removed");
+                lifecycleRuntimeStopper()).uninstall(record.id);
+            status.setText(removed ? "Plugin uninstalled; package bytes and PMS metadata removed"
+                : "Plugin uninstall was not completed; review the disabled record and retry");
             refresh();
         } catch (IOException error) {
-            status.setText("Could not remove plugin record");
+            status.setText("Uninstall stopped safely: " + error.getMessage());
+            refresh();
         }
     }
 

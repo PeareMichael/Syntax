@@ -11,6 +11,106 @@ import java.security.MessageDigest;
 import java.util.Collections;
 
 public class PluginPackageInstallStoreTest {
+    private static PluginRecord recordWithCapability(PluginRecord.State state) {
+        return new PluginRecord("example.plugin", "org.example.plugin", "Example Plugin",
+                "1.0.0", "test package", "1.0.0",
+                Collections.singletonList("storage.private"), state);
+    }
+
+    private static String sha256(byte[] bytes) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
+        StringBuilder value = new StringBuilder();
+        for (byte item : digest) value.append(String.format(java.util.Locale.ROOT, "%02x", item & 255));
+        return value.toString();
+    }
+
+    @Test public void uninstallFindsAndRemovesOnlyDigestVerifiedCurrentPackage() throws Exception {
+        File installed = temporary.newFolder("installed-uninstall");
+        File metadata = temporary.newFolder("metadata-uninstall");
+        PluginRecord record = recordWithCapability(PluginRecord.State.ENABLED);
+        LocalPluginRepository repository = new LocalPluginRepository(metadata);
+        repository.put(record);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(metadata);
+        new PluginPermissionManager(repository, permissions)
+                .recordExplicitDecision(record.id, "storage.private", true);
+        byte[] bytes = "verified-private-package".getBytes(StandardCharsets.UTF_8);
+        String digest = sha256(bytes);
+        File packageFile = new File(installed,
+                record.id + "-" + record.version + "-" + digest + ".zip");
+        java.nio.file.Files.write(packageFile.toPath(), bytes);
+        java.util.List<String> events = new java.util.ArrayList<>();
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { events.add("begin"); }
+            @Override public void stop(String id, String reason) { events.add("stop:" + reason); }
+            @Override public void endTransition(String id) { events.add("end"); }
+        };
+
+        assertTrue(new PluginPackageUninstallCoordinator(installed, repository,
+                permissions, stopper).uninstall(record.id));
+        assertFalse(packageFile.exists());
+        assertNull(repository.get(record.id));
+        assertNull(permissions.get(record.id, "storage.private"));
+        assertEquals(java.util.Arrays.asList("begin", "stop:uninstall", "end"), events);
+    }
+
+    @Test public void tamperedInstalledPackageLeavesDisabledRecordAndGrantsForRetry() throws Exception {
+        File installed = temporary.newFolder("installed-tampered");
+        File metadata = temporary.newFolder("metadata-tampered");
+        PluginRecord record = recordWithCapability(PluginRecord.State.ENABLED);
+        LocalPluginRepository repository = new LocalPluginRepository(metadata);
+        repository.put(record);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(metadata);
+        new PluginPermissionManager(repository, permissions)
+                .recordExplicitDecision(record.id, "storage.private", true);
+        byte[] original = "original-package".getBytes(StandardCharsets.UTF_8);
+        String digest = sha256(original);
+        File packageFile = new File(installed,
+                record.id + "-" + record.version + "-" + digest + ".zip");
+        java.nio.file.Files.write(packageFile.toPath(),
+                "tampered-package".getBytes(StandardCharsets.UTF_8));
+        java.util.List<String> events = new java.util.ArrayList<>();
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { events.add("begin"); }
+            @Override public void stop(String id, String reason) { events.add("stop:" + reason); }
+            @Override public void endTransition(String id) { events.add("end"); }
+        };
+
+        try {
+            new PluginPackageUninstallCoordinator(installed, repository,
+                    permissions, stopper).uninstall(record.id);
+            fail("Tampered installed bytes must not be deleted");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("digest"));
+        }
+        assertEquals(PluginRecord.State.INSTALLED_DISABLED, repository.get(record.id).state);
+        assertNotNull(permissions.get(record.id, "storage.private"));
+        assertTrue(packageFile.exists());
+        assertEquals(java.util.Arrays.asList("begin", "stop:uninstall", "end"), events);
+    }
+
+    @Test public void uninstallRemovesMetadataWhenNoInstalledPackageExists() throws Exception {
+        File installed = temporary.newFolder("installed-empty");
+        File metadata = temporary.newFolder("metadata-empty");
+        PluginRecord record = record();
+        LocalPluginRepository repository = new LocalPluginRepository(metadata);
+        repository.put(record);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(metadata);
+        java.util.List<String> events = new java.util.ArrayList<>();
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { events.add("begin"); }
+            @Override public void stop(String id, String reason) { events.add("stop:" + reason); }
+            @Override public void endTransition(String id) { events.add("end"); }
+        };
+
+        assertTrue(new PluginPackageUninstallCoordinator(installed, repository,
+                permissions, stopper).uninstall(record.id));
+        assertNull(repository.get(record.id));
+        assertEquals(java.util.Arrays.asList("begin", "stop:uninstall", "end"), events);
+    }
+
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
 
     private String hash(byte[] bytes) throws Exception {
