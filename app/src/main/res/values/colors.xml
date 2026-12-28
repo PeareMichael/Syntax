@@ -7,4 +7,5 @@
  <color name="syntax_text">#DCFFD6</color>
  <color name="syntax_muted">#709A69</color>
  <color name="syntax_green_highlight">#3339FF14</color>
+ <color name="syntax_icon_background">#07120B</color>
 </resources>
