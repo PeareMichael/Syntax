@@ -69,6 +69,74 @@ public final class PluginPackageInstallCoordinatorTest {
                 journal.get(transaction.id).state);
     }
 
+
+    @Test public void initialInstallCoordinatorCannotReplaceAnInstalledVersion() throws Exception {
+        File root = temporary.newFolder("no-implicit-update");
+        File installedDirectory = new File(root, "installed");
+        File transactionDirectory = new File(root, "transactions");
+        File stagingDirectory = new File(root, "staged");
+        PluginPackageInstallStore packageStore = new PluginPackageInstallStore(installedDirectory);
+
+        byte[] oldBytes = "old-verified-package".getBytes(StandardCharsets.UTF_8);
+        File oldSource = new File(root, "old.zip");
+        try (FileOutputStream output = new FileOutputStream(oldSource)) { output.write(oldBytes); }
+        PluginRecord installed = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example Plugin", "1.0.0", "", "1.0.0", Collections.emptyList(),
+                PluginRecord.State.INSTALLED_DISABLED);
+        PluginPackageDescriptor oldDescriptor = new PluginPackageDescriptor(installed.id,
+                installed.packageName, installed.version, sha256(oldBytes), oldBytes.length);
+        PluginPackageStagingStore oldStagingStore =
+                new PluginPackageStagingStore(new File(root, "old-staged"));
+        PluginPackageStagingStore.StagedPackage oldStaged =
+                oldStagingStore.stage(oldSource, oldDescriptor);
+        File oldInstalled = packageStore.installDisabled(oldStaged, oldDescriptor, installed);
+
+        byte[] candidateBytes = "new-candidate-package".getBytes(StandardCharsets.UTF_8);
+        File candidateSource = new File(root, "candidate.zip");
+        try (FileOutputStream output = new FileOutputStream(candidateSource)) {
+            output.write(candidateBytes);
+        }
+        PluginRecord candidate = new PluginRecord(installed.id, installed.packageName,
+                "Example Plugin Updated", "1.1.0", "", "1.0.0", Collections.emptyList(),
+                PluginRecord.State.INSTALLED_DISABLED);
+        PluginPackageDescriptor candidateDescriptor = new PluginPackageDescriptor(candidate.id,
+                candidate.packageName, candidate.version, sha256(candidateBytes), candidateBytes.length);
+        PluginPackageStagingStore candidateStagingStore =
+                new PluginPackageStagingStore(stagingDirectory);
+        PluginPackageStagingStore.StagedPackage candidateStaged =
+                candidateStagingStore.stage(candidateSource, candidateDescriptor);
+
+        PluginRepository repository = new PluginRepository() {
+            @Override public void put(PluginRecord record) { }
+            @Override public PluginRecord get(String id) {
+                return installed.id.equals(id) ? installed : null;
+            }
+            @Override public List<PluginRecord> list() { return Collections.singletonList(installed); }
+            @Override public boolean remove(String id) { return false; }
+        };
+        PluginPackageInstallCoordinator coordinator = new PluginPackageInstallCoordinator(
+                installedDirectory, transactionDirectory, repository);
+
+        try {
+            coordinator.installDisabled(candidateStaged, candidateStagingStore, candidateDescriptor,
+                    candidate, new LocalPluginInstallConsentStore(root),
+                    new LocalPluginPublisherTrustStore(root), Collections.emptyMap(),
+                    "1.0.0", "1.0.0-draft", true);
+            fail("The initial-install path must not act as a package update path");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("metadata no longer matches"));
+        }
+
+        assertTrue("The previously installed package must remain intact",
+                packageStore.verifyInstalled(installed, oldDescriptor));
+        assertTrue(oldInstalled.isFile());
+        assertFalse("The candidate must not be promoted by the initial-install coordinator",
+                packageStore.verifyInstalled(candidate, candidateDescriptor));
+        assertTrue("Rejected candidate remains staged for explicit review cleanup",
+                candidateStaged.isIntact());
+    }
+
+
     private static String sha256(byte[] bytes) throws Exception {
         StringBuilder value = new StringBuilder(64);
         for (byte b : MessageDigest.getInstance("SHA-256").digest(bytes)) {
