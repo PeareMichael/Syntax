@@ -1338,8 +1338,10 @@ public final class PluginManagementActivity extends Activity {
     private void revokePublisherKey(
             com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore.TrustEntrySummary entry) {
         new Thread(() -> {
-            List<String> fencedPluginIds = new ArrayList<>();
             try {
+                com.pearemichael.syntax.plugin.PluginPermissionGate.runExclusive(() -> {
+                    List<String> fencedPluginIds = new ArrayList<>();
+                    try {
                 com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore trust =
                         new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this);
                 LocalPluginRepository repository = new LocalPluginRepository(this);
@@ -1426,15 +1428,20 @@ public final class PluginManagementActivity extends Activity {
             } catch (Exception error) {
                 runOnUiThread(() -> status.setText("Publisher key was not revoked: "
                         + (error.getMessage() == null ? "runtime safety check failed" : error.getMessage())));
-            } finally {
-                for (int i = fencedPluginIds.size() - 1; i >= 0; i--) {
-                    try {
-                        com.pearemichael.syntax.plugin.AndroidXPluginRuntime
-                                .endLifecycleTransition(fencedPluginIds.get(i));
-                    } catch (RuntimeException ignored) {
-                        // A failed release remains fail-closed; preserve the primary operation result.
+                    } finally {
+                        for (int i = fencedPluginIds.size() - 1; i >= 0; i--) {
+                            try {
+                                com.pearemichael.syntax.plugin.AndroidXPluginRuntime
+                                        .endLifecycleTransition(fencedPluginIds.get(i));
+                            } catch (RuntimeException ignored) {
+                                // A failed release remains fail-closed; preserve the primary operation result.
+                            }
+                        }
                     }
-                }
+                });
+            } catch (IOException error) {
+                runOnUiThread(() -> status.setText("Publisher revocation could not acquire the PMS transaction lock: "
+                        + (error.getMessage() == null ? "transaction failed" : error.getMessage())));
             }
         }, "syntax-publisher-revocation").start();
     }
