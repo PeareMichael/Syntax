@@ -685,7 +685,7 @@ public final class PluginManagementActivity extends Activity {
             runOnUiThreadIfAlive(() -> {
                 try {
                     PluginInstallConsentConfirmation.show(this, descriptor,
-                        result.publisherId, ready, consentStore,
+                        result.publisherId, result.publisherKeyId, ready, consentStore,
                         new PluginInstallConsentConfirmation.Callback() {
                     @Override public void onConsentRecorded() {
                         new Thread(() -> {
@@ -839,7 +839,7 @@ public final class PluginManagementActivity extends Activity {
             runOnUiThreadIfAlive(() -> {
                 try {
                     PluginInstallConsentConfirmation.show(this, descriptor, result.publisherId,
-                        ready, consentStore, new PluginInstallConsentConfirmation.Callback() {
+                        result.publisherKeyId, ready, consentStore, new PluginInstallConsentConfirmation.Callback() {
                             @Override public void onConsentRecorded() {
                                 new Thread(() -> {
                                     try {
