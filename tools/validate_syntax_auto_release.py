@@ -40,6 +40,21 @@ def main() -> None:
           and "    permissions:\n      contents: write" in release_job
           and "contents: write" not in validation_job,
           "only the post-validation release job receives contents: write")
+    release_steps = release_job.split("    steps:\\n", 1)[1] if "    steps:\\n" in release_job else ""
+    gate_position = release_steps.find("- name: Require owner-confirmed production environment protection")
+    checkout_position = release_steps.find("- name: Checkout exact source commit that passed validation")
+    secret_positions = [release_steps.find(token) for token in (
+        "${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 }}",
+        "${{ secrets.SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64 }}",
+        "${{ secrets.SYNTAX_UPDATE_PRIVATE_KEY }}",
+    )]
+    secret_positions = [position for position in secret_positions if position >= 0]
+    check("environment:\\n      name: syntax-production-release" in release_job
+          and gate_position == 0 and checkout_position > gate_position
+          and secret_positions and min(secret_positions) > checkout_position
+          and "vars.SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED" in release_steps
+          and '!= "true"' in release_steps,
+          "owner-confirmed protected Environment gate is first and fails closed before checkout or signing secrets")
     tests = workflow.split("      - name: Run JVM unit tests before any signing operation", 1)
     signing = workflow.split("      - name: Verify existing Android signing identity without generating or rotating keys", 1)
     check(len(tests) == 2 and len(signing) == 2 and workflow.index(

@@ -113,7 +113,11 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          # Disposable CI emulator only: avoid slow package-verifier timeouts during test APK installation.
+          adb shell settings put global package_verifier_enable 0
+          adb shell settings put global verifier_verify_adb_installs 0
           ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
+          python3 tools/verify_syntax_android_instrumentation.py app/build/outputs/androidTest-results/connected/debug
   release:
     needs: validate
     # Defence in depth: only a direct push to this repository's protected main branch may enter the production publisher.
@@ -126,6 +130,17 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Require owner-confirmed production environment protection
+        shell: bash
+        env:
+          SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED: ${{ vars.SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED }}
+        run: |
+          set -euo pipefail
+          if [[ "${SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED:-}" != "true" ]]; then
+            echo "::error::Production release blocked: owner must configure required-reviewer protection and set SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED=true in the syntax-production-release Environment." >&2
+            exit 1
+          fi
+          echo "Owner-confirmed protected production Environment gate is enabled." >> "$GITHUB_STEP_SUMMARY"
       - name: Checkout exact source commit that passed validation
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
