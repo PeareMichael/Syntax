@@ -116,18 +116,15 @@ public final class PluginPackageCandidateReaderTest {
         }
     }
 
-    @Test public void rejectsDuplicateManifestEntry() throws Exception {
-        File file = temporary.newFile("duplicate-manifest.zip");
-        String manifest = manifest(sha256(ENTRY), "[]");
-        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
-            put(zip, "manifest.json", manifest.getBytes(StandardCharsets.UTF_8));
-            put(zip, "manifest.json", manifest.getBytes(StandardCharsets.UTF_8));
-        }
+    @Test public void rejectsDuplicateDecodedManifestKeys() throws Exception {
+        String manifest = manifest(sha256(ENTRY), "[]")
+                .replace("\\"manifestVersion\\":1,", "\\"manifestVersion\\":1,\\"manifestVersion\\":1,");
         try {
-            PluginPackageCandidateReader.readInstallCandidate(file, supported(), "1.0.0");
-            fail("Duplicate manifest must be rejected");
+            PluginPackageCandidateReader.readInstallCandidate(
+                    archive(manifest, true, true), supported(), "1.0.0");
+            fail("Duplicate decoded manifest keys must be rejected");
         } catch (java.io.IOException expected) {
-            assertTrue(expected.getMessage().contains("duplicated"));
+            assertTrue(expected.getMessage().contains("invalid"));
         }
     }
 
