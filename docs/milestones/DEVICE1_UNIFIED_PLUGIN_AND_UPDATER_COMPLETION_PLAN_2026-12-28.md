@@ -188,7 +188,7 @@ The dedicated disabled-plugin update path and its durable rollback workflow are 
 - Startup recovery restores the last verified disabled package only for interrupted (not completed) updates. It retries candidate cleanup and withdraws exact package consent/cancels any still-pending admission review. Completed updates are never silently reversed. Historical grants are never restored.
 - Recovery fails closed if the previous package is missing/tampered, its signature/trust no longer verifies, journal evidence conflicts, or installed metadata is ambiguous.
 
-**Still open:** signed-fixture end-to-end success/failure coverage of a complete update followed by a complete explicit rollback, additional crash-boundary/device testing, and physical-device acceptance. Current JVM coverage verifies journal durability/transitions, stale metadata refusal, missing/tampered previous-package rejection, explicit-confirmation guards and lifecycle-gate serialization; it does not claim a successful signed-package update/rollback on a device.
+**Still open:** additional crash-boundary recovery success/failure cases, interruption testing at every durable journal boundary, and physical-device acceptance. A new JVM end-to-end test now creates two genuinely signed Ed25519 package fixtures, installs the prior disabled package, admits and updates to the newer signed package, then performs a separately confirmed rollback. It verifies the previous signed package is restored as disabled, the candidate package is removed only after metadata restoration, and capability grants are not resurrected. This is host/JVM acceptance, not physical-device acceptance.
 
 ### Boundaries unchanged
 
@@ -243,3 +243,13 @@ PR #27 remains draft, open and unmerged. No merge, signing, APK build, device te
 - Android instrumentation test-source compilation: **SUCCESS**. Plugin contract validation [52246524863](https://github.com/PeareMichael/Syntax/actions/runs/52246524863): **SUCCESS**. Release-pipeline source validation [52246534642](https://github.com/PeareMichael/Syntax/actions/runs/52246534642): **SUCCESS**.
 - This proves the signed-package update/rollback path in JVM tests only. It does not prove Android filesystem crash recovery, physical-device runtime behaviour, or device acceptance. No instrumentation tests were executed; no APK was assembled, signed or installed.
 - PR #27 remains draft, open and unmerged. No merge, release, publication, deployment or installation occurred.
+
+
+## Signed update and explicit rollback end-to-end verification — 28 December 2026
+
+- Exact source/test head: 75dc89bd8ccdbc064587f7e33bd112b94adda863 on device-1/personal-pms-browser-updater-followup-2026-12-27.
+- Added signedUpdateAndExplicitRollbackRestorePreviousDisabledPackageWithoutGrants. It creates previous and candidate Ed25519-signed packages, enrolls the test publisher key through the host trust store, runs exact package consent and admission review, performs the disabled update, then exercises the explicit rollback path. Assertions verify old-version metadata and signed package restoration, candidate-package removal after restoration, and fail-closed capability-grant handling.
+- Android/JVM workflow [52246524798](https://github.com/PeareMichael/Syntax/actions/runs/52246524798): **SUCCESS** on exact head. Downloaded and inspected artifact [18030116624](https://github.com/PeareMichael/Syntax/actions/runs/52246524798/artifacts/18030116624): **389 tests / 34 suites / 0 failures / 0 errors / 0 skipped**. PluginPackageUpdateCoordinatorTest passed **10/10**, including the signed update-and-rollback end-to-end case; PluginPackageUpdateJournalTest passed **6/6**.
+- Android instrumentation test-source compilation: **SUCCESS**. Plugin contract validation [52246524863](https://github.com/PeareMichael/Syntax/actions/runs/52246524863): **SUCCESS**. Release-pipeline source validation [52246534642](https://github.com/PeareMichael/Syntax/actions/runs/52246534642): **SUCCESS**.
+- The successful signed fixture is a JVM test. No instrumentation tests were executed; no APK was assembled, signed or installed; no emulator or physical device was tested.
+- PR #27 remains draft, open and unmerged. No merge, release, public publication, installation, plugin execution or deployment occurred. Existing signing identity and explicit approval boundaries remain unchanged.
