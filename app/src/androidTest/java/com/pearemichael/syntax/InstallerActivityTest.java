@@ -450,8 +450,10 @@ public final class InstallerActivityTest {
                 preferences.getString("pending.releaseNotes", null));
 
             boolean completionRendered = false;
+            boolean releaseNotesRendered = false;
             long renderDeadline = System.currentTimeMillis() + 10000L;
-            while (!completionRendered && System.currentTimeMillis() < renderDeadline) {
+            while ((!completionRendered || !releaseNotesRendered)
+                    && System.currentTimeMillis() < renderDeadline) {
                 Set<String> renderedText = new HashSet<>();
                 Activity visibleActivity = recreated;
                 instrumentation.runOnMainSync(() -> collectText(
@@ -459,13 +461,17 @@ public final class InstallerActivityTest {
                 for (String value : renderedText) {
                     if (value.contains("Update 0.2.5 verified and retained. Ready for Android installation.")) {
                         completionRendered = true;
-                        break;
+                    }
+                    if (value.contains("What's new\\n• Faster startup\\nImproved update recovery.")) {
+                        releaseNotesRendered = true;
                     }
                 }
-                if (!completionRendered) Thread.sleep(25L);
+                if (!completionRendered || !releaseNotesRendered) Thread.sleep(25L);
             }
             assertTrue("Recreated Activity must render successful retained-package status",
                 completionRendered);
+            assertTrue("Recreated Activity must render release notes after download completion",
+                releaseNotesRendered);
         } finally {
             allowWorkerToFinish.countDown();
             if (recreated != null) instrumentation.runOnMainSync(recreated::finish);
