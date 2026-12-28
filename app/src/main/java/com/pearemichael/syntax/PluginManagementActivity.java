@@ -790,6 +790,145 @@ public final class PluginManagementActivity extends Activity {
     }
 
     /** Reviews the exact same immutable temp bytes used to derive first-import metadata. */
+    private void reviewSelectedPackage(Uri uri, PluginRecord record) {
+        File source = null;
+        com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged = null;
+        com.pearemichael.syntax.plugin.PluginPackageStagingStore stagingStore = null;
+        try {
+            source = File.createTempFile("syntax-import-", ".zip", getCacheDir());
+            long copied = 0L;
+            try (InputStream input = getContentResolver().openInputStream(uri);
+                    FileOutputStream output = new FileOutputStream(source, false)) {
+                if (input == null) throw new IOException("Package source unavailable");
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    copied += read;
+                    if (copied > com.pearemichael.syntax.plugin.PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
+                        throw new IOException("Package exceeds host size limit");
+                    }
+                    output.write(buffer, 0, read);
+                }
+                output.flush();
+                output.getFD().sync();
+            }
+            String digest = digest(source);
+            com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor =
+                new com.pearemichael.syntax.plugin.PluginPackageDescriptor(record.id,
+                    record.packageName, record.version, digest, copied);
+            stagingStore = new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
+            staged = stagingStore.stage(source, descriptor);
+            final com.pearemichael.syntax.plugin.PluginPackageStagingStore staging = stagingStore;
+            com.pearemichael.syntax.plugin.PluginPackagePreflightService.Result result =
+                new com.pearemichael.syntax.plugin.PluginPackagePreflightService().inspectStagedPackage(
+                    staged, descriptor, record, com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(), "1.0.0",
+                    new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(PluginManagementActivity.this));
+            if (!result.structurallyValid || result.admitted || result.publisherId == null) {
+                staging.delete(staged);
+                staged = null;
+                showImportStatus("Package preflight rejected: " + result.reason);
+                return;
+            }
+            final com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage ready = staged;
+            final com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consentStore =
+                new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir());
+            final com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator review =
+                new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
+                    new File(getFilesDir(), "syntax_plugin_install_transactions"));
+            final com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction transaction =
+                review.beginReview(ready, descriptor, record, result.publisherId, "1.0.0",
+                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION,
+                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions());
+            runOnUiThreadIfAlive(() -> {
+                try {
+                    PluginInstallConsentConfirmation.show(this, descriptor,
+                        result.publisherId, ready, consentStore,
+                        new PluginInstallConsentConfirmation.Callback() {
+                    @Override public void onConsentRecorded() {
+                        new Thread(() -> {
+                            try {
+                                com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction pending =
+                                    review.recordExplicitConsent(transaction.id, ready, consentStore);
+                                com.pearemichael.syntax.plugin.PluginHostAdmissionReviewService.Result eligibility =
+                                    new com.pearemichael.syntax.plugin.PluginHostAdmissionReviewService().review(
+                                        pending, ready, record, consentStore,
+                                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(PluginManagementActivity.this),
+                                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                                        "1.0.0",
+                                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION);
+                                if (eligibility.eligibleForExplicitHostDecision) {
+                                    showImportStatus("Package passed the fresh read-only admission review. Awaiting a separate host installation decision.");
+                                    runOnUiThreadIfAlive(() -> new AlertDialog.Builder(PluginManagementActivity.this)
+                                        .setTitle("Install plugin disabled?")
+                                        .setMessage("The package, publisher signature, current trust, exact consent, host API and capability catalogue have been rechecked. Install the verified package into SYNTAX private storage as INSTALLED_DISABLED? Plugin code will not execute and all capabilities remain denied until separately granted.")
+                                        .setNegativeButton("Not now", null)
+                                        .setPositiveButton("Install disabled", (confirm, selected) ->
+                                            installReviewedPackage(ready, staging, descriptor, record, consentStore))
+                                        .show());
+                                } else {
+                                    showImportStatus("Read-only admission review: NOT ELIGIBLE. "
+                                        + eligibility.reason + ". No admission or installation occurred.");
+                                }
+                            } catch (Exception failure) {
+                                boolean consentRemovalVerified = false;
+                                try {
+                                    consentStore.revoke(descriptor.pluginId, result.publisherId,
+                                        descriptor.version, descriptor.sha256);
+                                    consentRemovalVerified = !consentStore.hasConsent(descriptor.pluginId,
+                                        result.publisherId, descriptor.version, descriptor.sha256);
+                                } catch (IOException | RuntimeException ignored) {
+                                    // The status below must not imply that a failed revocation succeeded.
+                                }
+                                String consentStatus = consentRemovalVerified
+                                    ? "The exact consent record is confirmed absent."
+                                    : "WARNING: exact consent removal could not be verified; consent may remain stored. Do not assume it was withdrawn.";
+                                discardReview(review, transaction.id, staging, ready,
+                                    "Post-consent review failed. " + consentStatus);
+                            }
+                        }).start();
+                    }
+                    @Override public void onConsentFailed(String reason) {
+                        discardReview(review, transaction.id, staging, ready,
+                            "Consent not saved: " + reason);
+                    }
+                    @Override public void onConsentCancelled() {
+                        discardReview(review, transaction.id, staging, ready,
+                            "Package consent cancelled; no decision was recorded.");
+                    }
+                    });
+                } catch (RuntimeException dialogFailure) {
+                    discardReview(review, transaction.id, staging, ready,
+                        "Consent confirmation could not be opened. No new consent was recorded.");
+                }
+            });
+            staged = null;
+        } catch (Exception failure) {
+            String failureStatus = "Package review failed closed: " + failure.getMessage();
+            if (staged != null && stagingStore != null) {
+                try {
+                    com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator recovery =
+                        new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
+                            new File(getFilesDir(), "syntax_plugin_install_transactions"));
+                    boolean payloadRemoved =
+                        recovery.rollbackAndCleanupReviewIfPresent(staged, stagingStore);
+                    showImportStatus(failureStatus + (payloadRemoved
+                        ? " Staged payload was safely removed after journal-bound rollback."
+                        : " No staged payload remains; any matching orphan record was cleaned up."));
+                } catch (IOException | RuntimeException cleanupFailure) {
+                    showImportStatus(failureStatus
+                        + " Rollback/cleanup could not be fully confirmed; staged package state is uncertain "
+                        + "and requires rollback-only recovery. Do not retry this package until the journal is reviewed.");
+                }
+            } else {
+                showImportStatus(failureStatus);
+            }
+        } finally {
+            if (source != null) source.delete();
+        }
+    }
+
+
+    /** Reviews the exact immutable temp bytes used to derive first-import metadata. */
     private void reviewSelectedPackageFile(File source, PluginRecord record, long copied) {
         com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged = null;
         com.pearemichael.syntax.plugin.PluginPackageStagingStore stagingStore = null;
@@ -850,7 +989,8 @@ public final class PluginManagementActivity extends Activity {
                                 } else {
                                     showImportStatus("Read-only admission review: NOT ELIGIBLE. "
                                         + eligibility.reason + ". No admission or installation occurred.");
-        } catch (Exception failure) {
+                                }
+                            } catch (Exception failure) {
                                 boolean consentRemovalVerified = false;
                                 try {
                                     consentStore.revoke(descriptor.pluginId, result.publisherId,
@@ -902,7 +1042,7 @@ public final class PluginManagementActivity extends Activity {
                 }
             } else {
                 showImportStatus(failureStatus);
-        }
+            }
     }
 
     private void reviewSelectedUpdatePackage(Uri uri, PluginRecord installedRecord) {
