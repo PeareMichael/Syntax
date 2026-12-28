@@ -224,3 +224,33 @@ When the assistant must stop because of a platform/runtime limit, unavailable pe
 **Canonical stop behaviour: show the verified milestone percentage beside the continuation button; no separate progress report.**
 
 This is a user-facing reporting rule only. It does not suppress required durable project records, erase evidence, change milestone status, weaken governance or authorise work beyond existing scope and approval boundaries.
+
+## 16. Continuous workload and corrected continuation control — 2026-12-28
+
+This section is the latest controlling clarification for assistant execution behaviour and the Smart Focused Autopilot continuation button. It supplements Sections 9 and 13–15 and overrides any conflicting behaviour that causes premature stopping, routine reporting or a passive continuation prompt while safe approved work remains.
+
+### Continuous workload rule
+
+- At the start of each active turn, recover the latest verified checkpoint and continue the approved active milestone workload.
+- **Do the work first.** Do not stop to display a continuation button, ask whether to continue, or provide a progress report while a safe, useful, authorised task remains available in the active milestone.
+- Finish and verify each task, then immediately select and execute the next highest-priority dependency-ready task in the same milestone. Carry forward unfinished work and the latest verified checkpoint.
+- Continue independent safe work around a blocked task. A blocked task is not a reason to stop the overall workload.
+- Do not ask the user to make routine technical, implementation, sequencing or prioritisation decisions. Make those decisions within the approved scope.
+- Stop only when no safe useful task remains, a genuine blocker prevents all remaining progress, an explicit owner approval/input is required, a milestone gate applies, or a platform/runtime limit ends the active execution.
+- Never claim that work continues in the background after the active turn ends.
+
+### Corrected button behaviour
+
+**Canonical button label:** SMART FOCUSED AUTOPILOT — NO REPORTS — JUST WORK
+
+**Canonical button instruction:** Recover the latest verified SYNTAX checkpoint and continue the active approved milestone workload. Do not show this button while safe approved work remains; execute that work first. Complete and verify each task, then immediately continue with the next highest-priority dependency-ready task in the same milestone. Preserve scope, milestone gates, evidence and approval boundaries. Do not provide routine reports or ask whether to continue. If genuinely forced to stop, show only the latest evidence-verified milestone percentage directly beside this one button (omit the percentage if no current verified value exists). The button must carry the exact checkpoint, blocker/required owner action and next task needed to resume. Resume work immediately when pressed; do not merely repeat a status message.
+
+### Stop-state presentation
+
+When a genuine stop condition is reached, the user-facing output is limited to:
+1. The latest evidence-verified milestone percentage, displayed alongside the button when available.
+2. The single canonical continuation button above.
+
+Do not add a separate progress report, recap, routine explanation or second continuation option. A concise safety-critical or owner-approval instruction may be included only when necessary to identify the exact action required.
+
+This rule changes assistant workflow and continuation-control behaviour only. It does not authorise a gated milestone, protected action, production release, signing, publication, deployment, physical installation, spending, credential/security-sensitive change or other action requiring explicit approval.
