@@ -23,6 +23,7 @@ public final class PluginPackageInstallCoordinator {
     private final PluginPackageInstallStore packages;
     private final PluginInstallReviewCoordinator reviews;
     private final File transactionDirectory;
+    private final LocalPluginPermissionStore permissions;
 
     public PluginPackageInstallCoordinator(File privateInstalledDirectory,
             File privateTransactionDirectory, PluginRepository repository) {
@@ -30,6 +31,10 @@ public final class PluginPackageInstallCoordinator {
             throw new IllegalArgumentException("private stores and repository are required");
         this.repository = repository;
         this.transactionDirectory = privateTransactionDirectory;
+        File privateDataDirectory = privateTransactionDirectory.getParentFile();
+        if (privateDataDirectory == null)
+            throw new IllegalArgumentException("transaction directory must be inside app-private data");
+        permissions = new LocalPluginPermissionStore(privateDataDirectory);
         packages = new PluginPackageInstallStore(privateInstalledDirectory);
         reviews = new PluginInstallReviewCoordinator(privateTransactionDirectory);
     }
@@ -120,6 +125,12 @@ public final class PluginPackageInstallCoordinator {
         if (!eligibility.eligibleForExplicitHostDecision)
             throw new IOException("Final package admission review failed: " + eligibility.reason);
 
+        // A fresh install must not inherit stale grants from an older/uninstalled record
+        // with the same plugin identity. Idempotent recovery of an already installed disabled
+        // package preserves its current decisions; every genuinely new admission starts denied.
+        if (currentRecord.state != PluginRecord.State.INSTALLED_DISABLED) {
+            permissions.removeAll(record.id);
+        }
         packages.installDisabled(staged, descriptor, record);
         PluginRecord installedRecord = record.withState(PluginRecord.State.INSTALLED_DISABLED);
         if (currentRecord.state != PluginRecord.State.INSTALLED_DISABLED) {
