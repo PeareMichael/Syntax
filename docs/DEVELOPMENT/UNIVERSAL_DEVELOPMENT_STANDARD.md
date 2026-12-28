@@ -131,3 +131,15 @@ This standard governs general development behaviour across projects. Project-spe
 ---
 
 **Core operating principle:** Work quickly, continuously and intelligently; adapt the work order to keep progress moving; remain focused on the active milestone; verify everything; and preserve the approved goals, safety boundaries and evidence.
+
+### Conditional owner-approval button
+
+- When the next required action is blocked pending owner approval, display a separate approval control directly beneath the Smart Development continuation button.
+- Keep the approval control hidden whenever no owner approval is currently required.
+- Label the control with the specific requested action (for example, **Approve source changes and tests**); never use a vague or blanket label such as “Approve everything.”
+- Present the exact scope, purpose, material risks and boundaries of the pending action next to the control so the owner can make an informed decision.
+- Activating the control records approval only for the explicitly described action and scope. It does not approve adjacent work, future actions, additional files, broader CI runs, releases, deployments, merges or later milestones.
+- If the proposed action changes materially, obtain fresh approval. An approval is not reusable beyond its stated scope.
+- Keep working on independent safe and authorised tasks while an approval is pending; do not let the approval control become a reason to stop unrelated progress.
+- After the owner responds, verify that the response clearly authorises the exact requested action before proceeding. If approval is declined, ambiguous or incomplete, do not perform the gated action.
+- The approval control is a conversation-level workflow affordance. Its appearance or activation must not be represented as changing ChatGPT's app-wide interface or as automatically executing an action without the owner's explicit response.
