@@ -381,15 +381,15 @@ public final class PluginManagementActivity extends Activity {
                     boolean exactConsent = verified.publisherId != null
                         && new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir())
                             .hasConsent(record.id, verified.publisherId, record.version, verified.sha256);
-                    verificationSummary = "\\n\\nPackage bytes: "
+                    verificationSummary = "\n\nPackage bytes: "
                         + (verified.packageBytesVerified ? "Digest verified" : "Not verified")
-                        + "\\nPublisher signature/current trust: "
+                        + "\nPublisher signature/current trust: "
                         + (verified.publisherTrusted ? "Verified (" + verified.publisherId + ")"
                             : "Not verified (" + verified.reason + ")")
-                        + "\\nOriginal exact install consent: "
+                        + "\nOriginal exact install consent: "
                         + (exactConsent ? "Recorded" : "Missing or revoked");
                 } catch (IOException | RuntimeException failure) {
-                    verificationSummary = "\\n\\nPackage integrity/publisher trust: Could not be verified. "
+                    verificationSummary = "\n\nPackage integrity/publisher trust: Could not be verified. "
                         + "Run remains subject to the host's independent verification gate.";
                 }
                 final String summary = verificationSummary;
