@@ -188,3 +188,15 @@ This review does not change the production contract, capability catalogue, runti
 - Branch/PR head read-back matches the test commit. **Exact-head CI is pending**: the GitHub repository integration did not expose a workflow-dispatch action, and the contents-API commit did not produce an automatic push/pull-request run. Do not count this new regression as passed until the Android/JVM workflow is manually dispatched on the Device 1 branch and its JUnit artifact is inspected.
 - Previous tested source checkpoint remains `4f3fed6d1d1accf8a22967d66efff141da4455f0`: 340 tests across 29 suites, 0 failures/errors/skips, plus successful plugin contract validation. That evidence predates this new test.
 - No production code changed in this continuation; this is additional concurrency regression coverage only. No APK build/signing, device execution, plugin execution, merge, release or publication.
+
+
+## 12. Lifecycle/start-gate integration coverage extended to revoke and remove — 28 December 2026
+
+- Extended `PluginRuntimeLifecycleControllerTest` with three combined controller/gate concurrency regressions:
+  - `disableInvalidatesOldStartAndBlocksNewAdmissionUntilStopAndMetadataFinish`
+  - `revokeInvalidatesOldStartAndBlocksNewAdmissionUntilGrantRemovalAndStopFinish`
+  - `removeInvalidatesOldStartAndBlocksNewAdmissionUntilMetadataRemovalFinishes`
+- Together they exercise the actual `PluginRuntimeStartGate` from lifecycle-controller callbacks. Each test checks that a pre-transition token becomes stale, a fresh start is rejected while stop and durable metadata/permission operations are in progress, and a new token is accepted only after the transition releases its fence.
+- Latest test source commit: `1e0f58cca3e1130a86d9b17113cba10c8daf6a47`; test blob: `215f7c66f795b5c44244b74216638ee9b6b594f4`.
+- Exact-head CI remains **pending** for these three added tests. The prior 340-test success is on commit `4f3fed6d1d1accf8a22967d66efff141da4455f0` and predates this test-only extension. Manually dispatch the Android/JVM workflow on the Device 1 branch and inspect the resulting JUnit artifact before marking these regressions passed.
+- No production source, contract, capability catalogue or package-acceptance profile changed. No APK build/signing, device execution, plugin execution, merge, release or publication.
