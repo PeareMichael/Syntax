@@ -14,8 +14,10 @@ on:
   pull_request:
     paths:
       - '.github/workflows/android-browser-personal-release.yml'
+      - '.github/workflows/android-browser-release-publish.yml'
       - '.github/workflows/syntax-release-pipeline-validation.yml'
       - 'tools/validate_syntax_release_pipeline.py'
+      - 'tools/validate_syntax_release_publish.py'
       - 'app/build.gradle'
       - 'app/src/main/res/values/strings.xml'
   workflow_dispatch:
