@@ -126,6 +126,7 @@ jobs:
           zipalign -c -v 4 "$APK"
           apksigner verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/publish-apk-signature.txt"
           grep -Fq "Verifies" "$RUNNER_TEMP/publish-apk-signature.txt"
+          test "$(grep -Ec '^[[:space:]]*Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/publish-apk-signature.txt")" -eq 1
           APK_CERT="$(sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/publish-apk-signature.txt" | head -n 1 | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
           EXPECTED_CERT="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
           test "$APK_CERT" = "$EXPECTED_CERT"
