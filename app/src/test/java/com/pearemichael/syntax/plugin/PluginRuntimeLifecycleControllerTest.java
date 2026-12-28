@@ -59,7 +59,7 @@ public final class PluginRuntimeLifecycleControllerTest {
         assertEquals(Arrays.asList("stop:user_disabled", "metadata:INSTALLED_DISABLED"), events);
     }
 
-    @Test public void revokePersistsDenyBeforeStoppingRuntime() throws Exception {
+    @Test public void revokeDisablesBeforeRemovingGrantAndStoppingRuntime() throws Exception {
         List<String> events = new ArrayList<>();
         Repo repo = new Repo(events); repo.record = enabled();
         Permissions permissions = new Permissions(events);
@@ -67,17 +67,17 @@ public final class PluginRuntimeLifecycleControllerTest {
         PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
                 repo, permissions, (id, reason) -> events.add("stop:" + reason));
         assertTrue(controller.revoke(ID, CAP));
-        assertEquals(Arrays.asList("permission:revoked", "stop:permission_revoked"), events);
+        assertEquals(Arrays.asList("metadata:INSTALLED_DISABLED", "permission:revoked", "stop:permission_revoked"), events);
     }
 
-    @Test public void explicitDenialPersistsBeforeStoppingRuntime() throws Exception {
+    @Test public void explicitDenialDisablesBeforePersistingAndStoppingRuntime() throws Exception {
         List<String> events = new ArrayList<>();
         Repo repo = new Repo(events); repo.record = enabled();
         Permissions permissions = new Permissions(events);
         PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
                 repo, permissions, (id, reason) -> events.add("stop:" + reason));
         controller.recordExplicitDecision(ID, CAP, false);
-        assertEquals(Arrays.asList("permission:false", "stop:permission_revoked"), events);
+        assertEquals(Arrays.asList("metadata:INSTALLED_DISABLED", "permission:false", "stop:permission_revoked"), events);
     }
 
     @Test public void removeStopsRuntimeBeforeRemovingPermissionsAndMetadata() throws Exception {
@@ -88,7 +88,7 @@ public final class PluginRuntimeLifecycleControllerTest {
         PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
                 repo, permissions, (id, reason) -> events.add("stop:" + reason));
         assertTrue(controller.remove(ID));
-        assertEquals(Arrays.asList("stop:uninstall", "permission:removeAll", "metadata:removed"), events);
+        assertEquals(Arrays.asList("stop:uninstall", "metadata:INSTALLED_DISABLED", "permission:removeAll", "metadata:removed"), events);
     }
 
 
@@ -145,8 +145,8 @@ public final class PluginRuntimeLifecycleControllerTest {
                 new PluginRuntimeLifecycleController(repo, permissions, stopper);
 
         assertThrows(java.io.IOException.class, () -> controller.revoke(ID, CAP));
-        assertEquals(Arrays.asList("transition:begin", "stop:permission_revoked",
-                "transition:end"), events);
+        assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                "stop:permission_revoked", "transition:end"), events);
     }
 
     @Test public void explicitDenialStopsRuntimeAndReleasesStartFenceWhenPersistenceFails()
@@ -166,8 +166,8 @@ public final class PluginRuntimeLifecycleControllerTest {
 
         assertThrows(java.io.IOException.class,
                 () -> controller.recordExplicitDecision(ID, CAP, false));
-        assertEquals(Arrays.asList("transition:begin", "stop:permission_revoked",
-                "transition:end"), events);
+        assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                "stop:permission_revoked", "transition:end"), events);
     }
 
     @Test public void grantingCapabilityDoesNotStopOrExecutePlugin() throws Exception {
@@ -203,4 +203,23 @@ public final class PluginRuntimeLifecycleControllerTest {
         assertTrue("failed persistence must not leave future explicit starts permanently fenced",
                 gate.isCurrent(ID, nextStart));
     }
+    @Test public void enableFencesStartsAcrossGrantCheckAndMetadataTransition() throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events);
+        repo.record = enabled().withState(PluginRecord.State.INSTALLED_DISABLED);
+        Permissions permissions = new Permissions(events);
+        permissions.decision = new PluginPermissionStore.Decision(ID, CAP, true, 1L);
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { events.add("transition:begin"); }
+            @Override public void stop(String id, String reason) { events.add("stop:" + reason); }
+            @Override public void endTransition(String id) { events.add("transition:end"); }
+        };
+        PluginRuntimeLifecycleController controller =
+                new PluginRuntimeLifecycleController(repo, permissions, stopper);
+
+        assertTrue(controller.enable(ID));
+        assertEquals(Arrays.asList("transition:begin", "metadata:ENABLED", "transition:end"), events);
+    }
+
 }

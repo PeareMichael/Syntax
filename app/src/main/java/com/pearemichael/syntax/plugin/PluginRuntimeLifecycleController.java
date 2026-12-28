@@ -25,7 +25,12 @@ public final class PluginRuntimeLifecycleController {
     }
 
     public boolean enable(String pluginId) throws IOException {
-        return lifecycle.enable(pluginId);
+        stopper.beginTransition(pluginId);
+        try {
+            return lifecycle.enable(pluginId);
+        } finally {
+            stopper.endTransition(pluginId);
+        }
     }
 
     public boolean disable(String pluginId) throws IOException {
