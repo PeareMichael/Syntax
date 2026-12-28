@@ -790,28 +790,10 @@ public final class PluginManagementActivity extends Activity {
     }
 
     /** Reviews the exact same immutable temp bytes used to derive first-import metadata. */
-    private void reviewSelectedPackage(Uri uri, PluginRecord record) {
-        File source = null;
+    private void reviewSelectedPackageFile(File source, PluginRecord record, long copied) {
         com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged = null;
         com.pearemichael.syntax.plugin.PluginPackageStagingStore stagingStore = null;
         try {
-            source = File.createTempFile("syntax-import-", ".zip", getCacheDir());
-            long copied = 0L;
-            try (InputStream input = getContentResolver().openInputStream(uri);
-                    FileOutputStream output = new FileOutputStream(source, false)) {
-                if (input == null) throw new IOException("Package source unavailable");
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = input.read(buffer)) != -1) {
-                    copied += read;
-                    if (copied > com.pearemichael.syntax.plugin.PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
-                        throw new IOException("Package exceeds host size limit");
-                    }
-                    output.write(buffer, 0, read);
-                }
-                output.flush();
-                output.getFD().sync();
-            }
             String digest = digest(source);
             com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor =
                 new com.pearemichael.syntax.plugin.PluginPackageDescriptor(record.id,
