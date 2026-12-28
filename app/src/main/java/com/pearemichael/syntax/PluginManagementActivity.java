@@ -350,7 +350,7 @@ public final class PluginManagementActivity extends Activity {
             + "\nDeclared capabilities: " + (record.declaredCapabilities.isEmpty()
                 ? "None" : android.text.TextUtils.join(", ", record.declaredCapabilities))
             + "\n\nCapabilities are denied until explicitly granted. Enabling changes metadata only and does not start plugin code. Disabling stops any matching active runtime before changing metadata.";
-        new AlertDialog.Builder(this).setTitle(record.displayName).setMessage(message)
+        AlertDialog detailsDialog = new AlertDialog.Builder(this).setTitle(record.displayName).setMessage(message)
             .setItems(actions.toArray(new String[0]), (dialog, which) -> {
                 String action = actions.get(which);
                 if ("Review package and consent".equals(action)) choosePackageFile(record);
