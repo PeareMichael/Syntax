@@ -1,0 +1,191 @@
+# Device 2 — SYNTAX self-update publishing baseline audit
+
+**Date:** 28 December 2026  
+**Workstream:** SY-UPD-01 — Automated self-update publishing  
+**Repository:** `PeareMichael/Syntax`  
+**Implementation branch:** `device-2/automated-self-update-publishing-2026-12-28`  
+**Base source checkpoint:** `device-1/personal-pms-browser-updater-followup-2026-12-27` at `7f8829b195a70118e632b445119d135b4aa9c6b8`
+
+## 1. Verified release baseline
+
+Latest release read back from GitHub:
+
+- [v0.2.5](https://github.com/PeareMichael/Syntax/releases/tag/v0.2.5).
+- APK `syntax.apk`: 2,689,884 bytes; SHA-256 `4826eac2118f23ec77c5c3620a6fc06c6a412867d4be2033040451b1df00f1c4`.
+- Manifest `syntax-update.json`: 794 bytes; GitHub asset digest `sha256:2fa39c31fa63e879923c4142e36cff67d2cfb11aa459a67ed6ac5fb21f8af83d`.
+- Evidence `release-evidence.txt`: 845 bytes; GitHub asset digest `sha256:61774754f12556e8f13ec38e924597bad893c1b7420beb49a27072c1f2cec90c`.
+- Package `com.pearemichael.syntax`, version `0.2.5`, versionCode `7`.
+- Tag target commit `6171bad791c6df90028c172905f508e7710b2564`; signed workflow blob `8ffd07c37b2710d725b744e24534126fe01d031c`.
+- Successful signed-workflow runs for that exact commit: [52192683766](https://github.com/PeareMichael/Syntax/actions/runs/52192683766) and [52190595265](https://github.com/PeareMichael/Syntax/actions/runs/52190595265).
+
+These runs establish successful signed-bundle preparation for v0.2.5, not automated release-asset publication.
+
+## 2. Current source and process gap
+
+The implementation base is Device 1 branch `device-1/personal-pms-browser-updater-followup-2026-12-27`, commit `7f8829b195a70118e632b445119d135b4aa9c6b8`. Its Gradle version remains `0.2.4` / code `6`, older than published `0.2.5` / code `7`. A signed-bundle run on this unchanged source must fail closed until Device 1 advances the source version.
+
+The prior workflow pins the candidate version and creates a short-lived Actions artifact; it does not publish a GitHub Release. The final v0.2.5 release assets were attached manually. The pipeline must derive version data from the selected immutable source commit and preserve a separate approval boundary for publication.
+
+## 3. Security and approval model
+
+- Reuse only the existing Android signing identity and app-pinned updater publisher key.
+- Inspect secret names/references only; never read, print, export or change secret values.
+- No key generation/rotation, trust-anchor change or publisher enrolment.
+- JVM tests run before signing credentials are injected.
+- Keystore secrets are step-scoped; updater private-key secrets are limited to manifest generation/verification.
+- Bundle workflow token is read-only and cannot publish releases.
+- A required, false-by-default boolean explicitly authorizes each signed build.
+- U1 produces a review artifact only. U2 publication requires separate explicit approval.
+
+## 4. Pipeline contract
+
+The workflow reads package/version from the selected source commit, compares versionCode with the latest published signed manifest, and rejects an already-used tag. It then verifies the existing Android signer, runs JVM tests, builds the release APK, checks package/version/alignment/signer/size/digest, verifies the existing updater key against the app-pinned public key, signs and verifies the canonical manifest, and uploads one seven-day artifact containing `syntax.apk`, `syntax-update.json` and `release-evidence.txt`. Temporary signing files are removed.
+
+## 5. Audit outcome
+
+- [x] Latest release and asset names/digests read back.
+- [x] v0.2.5 signed workflow and successful run references identified.
+- [x] Current source version mismatch identified.
+- [x] Manual release-asset upload gap confirmed.
+- [x] Secret references reviewed without accessing secret values.
+- [x] Exact-head secret-free workflow validation CI — run [52199150454](https://github.com/PeareMichael/Syntax/actions/runs/52199150454), commit `36e3b5b67bacd91a491bb56fa4420515f67b7bc5`, SUCCESS; validation and Python compile steps passed.
+- [ ] Device 1 review.
+- [ ] Explicitly approved signed-bundle run and artifact verification.
+- [x] U2 approval-gated publishing workflow implemented on the Device 2 branch; no publication dispatch or release mutation performed.
+- [x] Exact-head CI for both U1 and U2 static validators — final-tree PR run [52200234453](https://github.com/PeareMichael/Syntax/actions/runs/52200234453), SUCCESS.
+- [ ] Updater discovery/update rehearsal and owner-device acceptance.
+
+**U0:** Complete. **U1:** Workflow and secret-free exact-head CI validation pass. Signed-build evidence remains pending separate explicit approval, and the current source version is intentionally ineligible against v0.2.5 until Device 1 advances it.
+
+## 6. Exact-head validation checkpoint
+
+- Workflow: `.github/workflows/syntax-release-pipeline-validation.yml`.
+- Run: [52199150454](https://github.com/PeareMichael/Syntax/actions/runs/52199150454), event `push`, branch `device-2/automated-self-update-publishing-2026-12-28`.
+- Exact tested commit: `36e3b5b67bacd91a491bb56fa4420515f67b7bc5`.
+- Job `validate-release-pipeline`: SUCCESS. Steps for source validation and Python compilation both completed successfully.
+- This run used no signing secrets, did not assemble an APK, did not sign a manifest and did not publish or alter a release.
+
+
+## 7. U2 — approval-gated release asset publisher
+
+Implemented at `.github/workflows/android-browser-release-publish.yml` with secret-free structural checks in `tools/validate_syntax_release_publish.py`.
+
+- Manual dispatch only; publication requires the explicit `authorize_publication=true` input (default false) and a specific successful U1 workflow run ID.
+- Both the publisher dispatch and source bundle run must be on `main`; the source run must be successful and originate from `.github/workflows/android-browser-personal-release.yml`.
+- The workflow downloads only the verified source run's versioned bundle, checks exact source SHA/run provenance, package/version, APK size/digest/signing certificate, manifest signature against the source commit's pinned key, and the exact three asset names.
+- `contents: write` is scoped to the gated publication job. No release is created by U1.
+- First publication creates the release tag against the exact source commit and attaches the three expected files. A retry verifies the existing tag target and matching digests, uploads only missing assets, refuses conflicting assets, and never uses overwrite/clobber.
+- Final release metadata and all three asset SHA-256 digests are read back before the workflow reports success.
+
+**U2 execution status:** Source implementation and exact-head secret-free validation are complete. The publisher workflow has not been dispatched. No release, tag or asset has been created or modified by this workstream.
+
+## 8. Exact-head U1 + U2 validation
+
+- Draft PR: [#30](https://github.com/PeareMichael/Syntax/pull/30).
+- Validation workflow: `.github/workflows/syntax-release-pipeline-validation.yml`.
+- PR validation run: [52199547014](https://github.com/PeareMichael/Syntax/actions/runs/52199547014), event `pull_request`, exact head `c30ff8291d1e480216276a172da355c9dde5a233`.
+- Job `validate-release-pipeline`: SUCCESS.
+- U1 static validator: all 21 reported checks passed, including false-by-default signing approval, read-only token, latest-version monotonicity, tag uniqueness, APK signer/metadata/alignment, manifest trust-anchor verification, step-scoped secrets, exact artifact names and cleanup.
+- U2 static validator: all 14 reported checks passed, including main-only source-run provenance, explicit publication approval, scoped write permission, independent artifact/signature verification, no-clobber retry logic and final API/digest read-back.
+- Both Python validators compiled successfully.
+- The CI run used no signing secrets and made no release/tag/asset changes. It did not build or sign an APK or execute the publisher.
+
+
+## 9. Final code-tree validation and correction record
+
+- The validated implementation tree is `d6d0b6ab14adead4ed05fa4e4dd20f1851a7c7d3`, at Device 2 code commit `53ee3b4a133bb0d4aa26b28ebf07dc4297f21e4b`. The current PR head is `9ccc6046166bbb9fb00a44716d147a9971104693`; its only changes after the validated code commit update the audit evidence.
+- Final code-tree PR validation: [52200234453](https://github.com/PeareMichael/Syntax/actions/runs/52200234453), SUCCESS on code commit `53ee3b4a133bb0d4aa26b28ebf07dc4297f21e4b`.
+- U1 secret-free validator: 23 checks passed.
+- U2 secret-free publisher validator: 17 checks passed.
+- Ruby YAML parsing succeeded for all three workflow files; both Python validators compiled successfully.
+- Two earlier CI attempts failed because the YAML-parser command was authored as an invalid/unquoted plain scalar. The command was moved into a YAML literal block and the exact final tree passed. These were CI-definition syntax corrections only; no signing secrets, APKs, release tags, or release assets were touched.
+- This validation remains source/structure evidence only. It is not evidence of an APK build, signing operation, release publication or physical-device update.
+
+## 10. U3 operator handoff preparation
+
+- [x] Operator guide drafted with exact workflow pages, branch, required input values, approvals, artifact checks, retry and recovery behaviour.
+- [ ] Approved U1 signed-bundle rehearsal on an eligible source version.
+- [ ] Approved U2 non-production/test publication rehearsal.
+- [ ] Independent read-back of a published rehearsal release and asset digests.
+- [ ] Separately approved updater discovery and physical-device acceptance.
+
+
+## 11. Follow-up hardening — exact latest-manifest trust and version typing
+
+- Review tightened the signed-bundle workflow's U1 guard: the manual signed job runs only when explicit authorization is true and the workflow ref is exactly `refs/heads/main`. This prevents a manually dispatched feature-branch workflow definition from receiving signing credentials.
+- U1 now rejects a published manifest whose `versionCode` is not a positive integer before using it in the monotonicity comparison.
+- U2's existing latest-release trust path cryptographically verifies the latest manifest signature against the app-pinned public key before trusting its version; it now also requires the latest `versionCode` to be a positive integer. The U2 structural validator was strengthened to assert the actual signature-verification command and integer/digest checks, rather than only checking for marker strings.
+- U1 structural validation was similarly strengthened to assert the actual latest-manifest signature verification and positive-integer/digest checks.
+- Exact-head validation: [52203314454](https://github.com/PeareMichael/Syntax/actions/runs/52203314454), SUCCESS on `681adabe197eae581dbb868cdfabf40f3a173cb3`.
+- Evidence from the completed job log: U1 all 24 checks passed; U2 all 21 checks passed; all three workflow YAML files parsed; both validators compiled successfully.
+- Two intermediate CI failures were caught during this work because the new stricter U2 assertion exposed a missing integer guard, then the expected guard was added and exact-head CI passed. No signing, build, release, tag, asset, merge or deployment operation occurred.
+- Read-back of the PR head and workflow result confirms the exact tested commit. This is static/structural CI evidence only, not signed-bundle execution or release acceptance.
+
+
+## 12. Publisher manifest-download origin hardening
+
+- A final source review found that U2 selected the latest release's `syntax-update.json` asset URL from GitHub release metadata and followed it before constraining the destination. The manifest signature prevented an unsigned payload from being trusted, but the download origin itself was not independently pinned.
+- U2 now derives the only permitted manifest URL from the API-reported release tag and requires an exact match to `https://github.com/PeareMichael/Syntax/releases/download/$LATEST_TAG/syntax-update.json` before downloading. Curl is explicitly restricted to HTTPS for both initial and redirected requests, with TLS 1.2 and a 30-second timeout.
+- The secret-free publisher validator now asserts the canonical URL equality check and HTTPS-only curl options.
+- Exact-head push CI: [52203885556](https://github.com/PeareMichael/Syntax/actions/runs/52203885556), SUCCESS on code head `f7cd5c7072a834630266c745bc69c98ee1665624`; 48 checks passed, including the new URL-origin assertion, YAML parsing of all three workflow files, and Python compilation.
+- No signing/build, manifest signing, release publication, tag/asset mutation, merge or deployment was performed. This is static workflow/validator evidence only.
+
+
+## 13. Signed-bundle manifest-download origin hardening
+
+- Extended the canonical download-origin control to U1, not only U2. The signed-bundle workflow now derives the expected `syntax-update.json` URL from the API-reported latest release tag, requires exact equality with the asset URL, and downloads only that canonical URL.
+- Initial and redirected requests remain HTTPS-only, TLS 1.2+, and bounded by a 30-second timeout.
+- The U1 structural validator now asserts the canonical URL derivation, equality guard, and HTTPS-only curl options. This complements the matching U2 assertion.
+- Exact-head push CI: [52204142951](https://github.com/PeareMichael/Syntax/actions/runs/52204142951), SUCCESS on validator head `2ce9349ebd7fc43875ea4b57d36a3341e8c5e59a`; 49 checks passed, including both U1/U2 origin assertions, parsing all three workflow YAML files, and Python compilation.
+- No build/signing, manifest signing, release publication, tag/asset mutation, merge or deployment was performed. Validation was secret-free and static.
+
+
+## 14. Embedded workflow Bash syntax validation
+
+- Source review identified a CI blind spot: YAML parsing and Python compilation did not syntax-check the Bash scripts embedded in the U1/U2 workflow `run:` blocks.
+- The secret-free validation workflow now extracts every `run:` block from U1, U2 and the validation workflow itself, writes each to a temporary script, and runs `bash -n` against it. This is syntax-only; it does not execute release workflow commands or access signing secrets.
+- The U1 structural validator asserts that this CI guard remains present.
+- An initial CI attempt on the intermediate workflow commit exposed a missing Ruby `tmpdir` require; that CI failure was corrected before acceptance. The exact final validator head passed both push and PR CI.
+- Exact-head PR CI: [52204315237](https://github.com/PeareMichael/Syntax/actions/runs/52204315237), SUCCESS on `5d750120de175ac67e3779adcda8949013a22d89`; 52 checks passed, 20 embedded Bash scripts syntax-checked, all three YAML files parsed, both Python validators compiled.
+- No workflow release job was dispatched; no build, signing, publication, merge or deployment occurred.
+
+
+## 15. Immutable workflow action pin enforcement
+
+- Extended source validation to inspect every external `uses:` reference in U1 and U2 and require a full 40-character lowercase commit SHA. This prevents mutable tag references from entering the release/signing/publishing workflows unnoticed.
+- The check covers all currently referenced actions in both workflows; each is pinned to an immutable commit SHA.
+- Exact-head push CI: [52204403382](https://github.com/PeareMichael/Syntax/actions/runs/52204403382), SUCCESS on `8c16fcdf9ec6aa65535545a60a69bcad434a5337`; 53 checks passed, including immutable action pin enforcement and the 20 embedded Bash syntax checks.
+- Exact-head PR CI: [52204409435](https://github.com/PeareMichael/Syntax/actions/runs/52204409435), SUCCESS on the same commit; 53 checks passed.
+- No signing, publishing, merge or deployment was performed.
+
+
+## 16. Release-tag race and target verification
+
+- Source review identified a narrow race in U2's first-publication path: checking that a release tag was absent and then calling `gh release create --target` did not independently guarantee that a tag created concurrently would point to the verified source commit. The release could otherwise be created against a pre-existing concurrent tag before a later check noticed the mismatch.
+- U2 now explicitly creates the Git tag ref at the verified `SOURCE_SHA` through the GitHub Git References API before release creation. If another actor wins the tag-creation race, the workflow fetches the resulting tag and proceeds only if its peeled commit exactly matches `SOURCE_SHA`; otherwise it fails closed.
+- Release creation now uses `gh release create --verify-tag`, preventing the CLI from silently auto-creating a tag at another target. The workflow also fetches and verifies the final tag target after both first-publication and retry paths.
+- The secret-free U2 validator asserts both the pre-release tag creation/verification guard and final tag-target read-back.
+- Exact-head push CI: [52204821261](https://github.com/PeareMichael/Syntax/actions/runs/52204821261), SUCCESS on `ae454cd86e992a78c3c6e4eb622ca091bf56c747`; 57 checks passed, including tag-race assertions and syntax checks for all 21 embedded Bash scripts.
+- Exact-head PR CI: [52204831765](https://github.com/PeareMichael/Syntax/actions/runs/52204831765), SUCCESS on the same commit; 57 checks passed.
+- These checks are secret-free static validation. The publication workflow was not dispatched; no tag, release, asset, signature, merge or deployment was created or changed.
+
+
+## 17. Shell linting and serialized publication dispatch
+
+- Added ShellCheck to the secret-free CI pipeline for every extracted Bash `run:` script. CI uses the runner's ShellCheck 0.9.0 in Bash mode with error-severity findings.
+- Serialized U2 publication dispatches with a dedicated concurrency group and `cancel-in-progress: false`, preventing two authorized release attempts on the same ref from executing concurrently.
+- The U2 validator asserts that the publication concurrency guard remains configured.
+- Initial actionlint integration exposed ShellCheck style finding SC2129 in the U1/U2 workflow-output writes. These writes were grouped into single redirections and the full pipeline then passed. The earlier actionlint attempts are retained in CI history as detected-and-corrected failures.
+- Exact-head push CI: [52204999124](https://github.com/PeareMichael/Syntax/actions/runs/52204999124), SUCCESS on `0e98c8ca71947ccc2aa6ef2212bba4d6e818a3fc`; 58 checks passed, 22 embedded Bash scripts syntax-checked, ShellCheck and actionlint passed, all workflow YAML parsed and both validators compiled.
+- Exact-head PR CI: [52205001447](https://github.com/PeareMichael/Syntax/actions/runs/52205001447), SUCCESS on the same commit with the same 58 checks and shell-analysis results.
+- These are static/secret-free checks. No U1 signing run, U2 publication dispatch, release mutation, merge or deployment was performed.
+
+
+## 18. Source-version dependency resolved on both working branches
+
+- Device 1 source branch `device-1/personal-pms-browser-updater-followup-2026-12-27` now declares `versionName '0.2.6'` and `versionCode 8`, committed as `ce8c2542ec374c006391c2ca1d59faecdfbd760c`.
+- Device 2 implementation branch carries the same source-version values, committed as `9d40b79b8c2cc14bbd415c1a245fb3eb4b155c1a`.
+- Both changes were read back from GitHub; both files have the same blob SHA `2850fb6020029ac45fcdc797f5d31e3a523b3cbe`.
+- This candidate is strictly newer than the verified published v0.2.5 / versionCode 7 baseline. It makes the source eligible for U1's monotonic-version check once the reviewed workflow and source are available on the required default branch.
+- No APK was assembled or signed, no release tag or asset was created or changed, and no merge or deployment was performed.
+- Remaining integration condition: Device 2 branch still diverges from the current Device 1 branch (38 commits behind at this checkpoint). Do not treat the version bump as branch synchronization or main-branch readiness; reconcile the source histories before any signed workflow run.

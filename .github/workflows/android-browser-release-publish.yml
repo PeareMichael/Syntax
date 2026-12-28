@@ -1,0 +1,232 @@
+name: SYNTAX approved release asset publication
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Successful signed-bundle workflow run ID from main"
+        required: true
+        type: string
+      authorize_publication:
+        description: "Explicitly authorize publishing these exact verified assets as a GitHub Release"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: syntax-release-publish-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify-source-run:
+    if: ${{ inputs.authorize_publication }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      source_sha: ${{ steps.source.outputs.source_sha }}
+      artifact_name: ${{ steps.source.outputs.artifact_name }}
+    steps:
+      - name: Verify source run is successful, from main, and from the bundle workflow
+        id: source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]
+          RUN="$(gh api "repos/PeareMichael/Syntax/actions/runs/$SOURCE_RUN_ID")"
+          test "$(jq -r '.repository.full_name' <<<"$RUN")" = "PeareMichael/Syntax"
+          test "$(jq -r '.path' <<<"$RUN")" = ".github/workflows/android-browser-personal-release.yml"
+          test "$(jq -r '.event' <<<"$RUN")" = "workflow_dispatch"
+          test "$(jq -r '.conclusion' <<<"$RUN")" = "success"
+          test "$(jq -r '.head_branch' <<<"$RUN")" = "main"
+          SOURCE_SHA="$(jq -er '.head_sha' <<<"$RUN")"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          ARTIFACTS="$(gh api "repos/PeareMichael/Syntax/actions/runs/$SOURCE_RUN_ID/artifacts")"
+          ARTIFACT_NAME="$(jq -er '[.artifacts[] | select(.expired == false and (.name | startswith("syntax-release-bundle-")))] | if length == 1 then .[0].name else error("expected exactly one unexpired SYNTAX release bundle artifact") end' <<<"$ARTIFACTS")"
+          {
+            echo "source_sha=$SOURCE_SHA"
+            echo "artifact_name=$ARTIFACT_NAME"
+          } >> "$GITHUB_OUTPUT"
+  publish:
+    needs: verify-source-run
+    if: ${{ inputs.authorize_publication }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Checkout the exact source commit that produced the bundle
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.verify-source-run.outputs.source_sha }}
+      - name: Set up JDK 17
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4.5.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pinned Android SDK verification tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          set -o pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+          echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
+      - name: Download the exact successful bundle artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          ARTIFACT_NAME: ${{ needs.verify-source-run.outputs.artifact_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/syntax-release-bundle"
+          gh run download "$SOURCE_RUN_ID" --name "$ARTIFACT_NAME" --dir "$RUNNER_TEMP/syntax-release-bundle"
+      - name: Verify artifact provenance, signatures, assets and publish idempotently
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          SOURCE_SHA: ${{ needs.verify-source-run.outputs.source_sha }}
+          ARTIFACT_NAME: ${{ needs.verify-source-run.outputs.artifact_name }}
+          EXPECTED_CERT_SHA256: "03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC"
+        run: |
+          set -euo pipefail
+          DIR="$RUNNER_TEMP/syntax-release-bundle"
+          ACTUAL_FILES="$(find "$DIR" -maxdepth 1 -type f -printf '%f\n' | sort)"
+          EXPECTED_FILES="$(printf '%s\n' release-evidence.txt syntax-update.json syntax.apk)"
+          test "$ACTUAL_FILES" = "$EXPECTED_FILES"
+          MANIFEST="$DIR/syntax-update.json"
+          APK="$DIR/syntax.apk"
+          EVIDENCE="$DIR/release-evidence.txt"
+          jq -e 'keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' "$MANIFEST" >/dev/null
+          PACKAGE="$(jq -er '.packageName' "$MANIFEST")"
+          VERSION_CODE="$(jq -er '.versionCode | numbers' "$MANIFEST")"
+          VERSION_NAME="$(jq -er '.versionName' "$MANIFEST")"
+          APK_URL="$(jq -er '.apkUrl' "$MANIFEST")"
+          APK_SHA256="$(jq -er '.sha256' "$MANIFEST")"
+          SIGNATURE="$(jq -er '.signature' "$MANIFEST")"
+          test "$PACKAGE" = "com.pearemichael.syntax"
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
+          [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]
+          TAG="v$VERSION_NAME"
+          EXPECTED_URL="https://github.com/PeareMichael/Syntax/releases/download/$TAG/syntax.apk"
+          test "$APK_URL" = "$EXPECTED_URL"
+          test "$(sha256sum "$APK" | awk '{print $1}')" = "$APK_SHA256"
+          APK_SIZE="$(stat -c '%s' "$APK")"
+          test "$APK_SIZE" -le 262144000
+          aapt dump badging "$APK" | grep -F "package: name='$PACKAGE' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'"
+          zipalign -c -v 4 "$APK"
+          apksigner verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/publish-apk-signature.txt"
+          grep -Fq "Verifies" "$RUNNER_TEMP/publish-apk-signature.txt"
+          APK_CERT="$(sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/publish-apk-signature.txt" | head -n 1 | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED_CERT="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          test "$APK_CERT" = "$EXPECTED_CERT"
+          grep -Fq "Source commit: $SOURCE_SHA" "$EVIDENCE"
+          grep -Fq "Workflow run: $SOURCE_RUN_ID" "$EVIDENCE"
+          grep -Fq "Version: $VERSION_NAME ($VERSION_CODE)" "$EVIDENCE"
+          grep -Fq "APK SHA-256: $APK_SHA256" "$EVIDENCE"
+          grep -Fq "APK bytes: $APK_SIZE" "$EVIDENCE"
+          MANIFEST_SHA256="$(sha256sum "$MANIFEST" | awk '{print $1}')"
+          grep -Fq "Manifest SHA-256: $MANIFEST_SHA256" "$EVIDENCE"
+          test "$ARTIFACT_NAME" = "syntax-release-bundle-$VERSION_NAME"
+          PINNED_PUBLIC="$(sed -n 's/.*<string name="browser_update_public_key">\([^<]*\)<\/string>.*/\1/p' app/src/main/res/values/strings.xml | tr -d '[:space:]')"
+          test -n "$PINNED_PUBLIC"
+          printf '%s' "$PINNED_PUBLIC" | base64 --decode > "$RUNNER_TEMP/publisher-public.der"
+          openssl pkey -pubin -inform DER -in "$RUNNER_TEMP/publisher-public.der" -out "$RUNNER_TEMP/publisher-public.pem"
+          printf '%s' "$SIGNATURE" | base64 --decode > "$RUNNER_TEMP/manifest-signature.bin"
+          SHA_LOWER="$(printf '%s' "$APK_SHA256" | tr '[:upper:]' '[:lower:]')"
+          printf '%s\n%s\n%s\n%s\n%s' "$PACKAGE" "$VERSION_CODE" "$VERSION_NAME" "$APK_URL" "$SHA_LOWER" > "$RUNNER_TEMP/manifest-payload.txt"
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/publisher-public.pem" -signature "$RUNNER_TEMP/manifest-signature.bin" "$RUNNER_TEMP/manifest-payload.txt"
+          HTTP="$(curl --silent --show-error --output "$RUNNER_TEMP/existing-release.json" --write-out '%{http_code}' --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/PeareMichael/Syntax/releases/tags/$TAG")"
+          if [ "$HTTP" = "404" ]; then
+            LATEST="$(gh api repos/PeareMichael/Syntax/releases/latest)"
+            LATEST_TAG="$(jq -er '.tag_name' <<<"$LATEST")"
+            LATEST_MANIFEST_URL="$(jq -er '[.assets[] | select(.name=="syntax-update.json") | .browser_download_url] | if length==1 then .[0] else error("latest release manifest missing or duplicated") end' <<<"$LATEST")"
+            EXPECTED_MANIFEST_URL="https://github.com/PeareMichael/Syntax/releases/download/$LATEST_TAG/syntax-update.json"
+            test "$LATEST_MANIFEST_URL" = "$EXPECTED_MANIFEST_URL"
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --max-time 30 "$EXPECTED_MANIFEST_URL" -o "$RUNNER_TEMP/latest-manifest.json"
+            jq -e 'keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' "$RUNNER_TEMP/latest-manifest.json" >/dev/null
+            LATEST_PACKAGE="$(jq -er '.packageName' "$RUNNER_TEMP/latest-manifest.json")"
+            LATEST_CODE="$(jq -er '.versionCode | numbers' "$RUNNER_TEMP/latest-manifest.json")"
+            LATEST_NAME="$(jq -er '.versionName' "$RUNNER_TEMP/latest-manifest.json")"
+            LATEST_URL="$(jq -er '.apkUrl' "$RUNNER_TEMP/latest-manifest.json")"
+            LATEST_SHA="$(jq -er '.sha256' "$RUNNER_TEMP/latest-manifest.json")"
+            LATEST_SIGNATURE="$(jq -er '.signature' "$RUNNER_TEMP/latest-manifest.json")"
+            test "$LATEST_PACKAGE" = "$PACKAGE"
+            test "$LATEST_TAG" = "v$LATEST_NAME"
+            test "$LATEST_URL" = "https://github.com/PeareMichael/Syntax/releases/download/$LATEST_TAG/syntax.apk"
+            [[ "$LATEST_CODE" =~ ^[1-9][0-9]*$ ]]
+            [[ "$LATEST_SHA" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s' "$LATEST_SIGNATURE" | base64 --decode > "$RUNNER_TEMP/latest-signature.bin"
+            printf '%s\n%s\n%s\n%s\n%s' "$LATEST_PACKAGE" "$LATEST_CODE" "$LATEST_NAME" "$LATEST_URL" "$LATEST_SHA" > "$RUNNER_TEMP/latest-payload.txt"
+            openssl dgst -sha256 -verify "$RUNNER_TEMP/publisher-public.pem" -signature "$RUNNER_TEMP/latest-signature.bin" "$RUNNER_TEMP/latest-payload.txt"
+            test "$VERSION_CODE" -gt "$LATEST_CODE"
+            TAG_REF="$(git ls-remote --tags origin "refs/tags/$TAG")"
+            test -z "$TAG_REF"
+            # Create and verify the exact tag first. --verify-tag prevents gh from
+            # silently creating a tag against a different target in a concurrent race.
+            if ! gh api --method POST repos/PeareMichael/Syntax/git/refs \
+              -f "ref=refs/tags/$TAG" -f "sha=$SOURCE_SHA"; then
+              git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+              test "$(git rev-parse "$TAG^{commit}")" = "$SOURCE_SHA"
+            fi
+            git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+            test "$(git rev-parse "$TAG^{commit}")" = "$SOURCE_SHA"
+            gh release create "$TAG" "$APK" "$MANIFEST" "$EVIDENCE" --verify-tag --title "SYNTAX $VERSION_NAME" --notes "Signed SYNTAX personal-use update. APK and signed update manifest were verified by the approved publishing workflow."
+          elif [ "$HTTP" = "200" ]; then
+            test "$(jq -r '.draft' "$RUNNER_TEMP/existing-release.json")" = "false"
+            test "$(jq -r '.prerelease' "$RUNNER_TEMP/existing-release.json")" = "false"
+            git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+            EXISTING_TAG_COMMIT="$(git rev-parse "$TAG^{commit}")"
+            test "$EXISTING_TAG_COMMIT" = "$SOURCE_SHA"
+            for ASSET in syntax.apk syntax-update.json release-evidence.txt; do
+              LOCAL_HASH="$(sha256sum "$DIR/$ASSET" | awk '{print $1}')"
+              REMOTE_COUNT="$(jq --arg name "$ASSET" '[.assets[] | select(.name == $name)] | length' "$RUNNER_TEMP/existing-release.json")"
+              test "$REMOTE_COUNT" -le 1
+              if [ "$REMOTE_COUNT" -eq 1 ]; then
+                REMOTE_HASH="$(jq -r --arg name "$ASSET" '.assets[] | select(.name == $name) | .digest // "" | sub("^sha256:";"")' "$RUNNER_TEMP/existing-release.json")"
+                test "$REMOTE_HASH" = "$LOCAL_HASH"
+              else
+                gh release upload "$TAG" "$DIR/$ASSET"
+              fi
+            done
+          else
+            echo "GitHub release lookup returned unexpected HTTP status $HTTP." >&2
+            exit 1
+          fi
+          # Verify the remote tag target after both create and retry paths. --target on
+          # release creation does not protect against a tag created in a concurrent race.
+          git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+          FINAL_TAG_COMMIT="$(git rev-parse "$TAG^{commit}")"
+          test "$FINAL_TAG_COMMIT" = "$SOURCE_SHA"
+          FINAL="$(gh api "repos/PeareMichael/Syntax/releases/tags/$TAG")"
+          test "$(jq -r '.draft' <<<"$FINAL")" = "false"
+          test "$(jq -r '.prerelease' <<<"$FINAL")" = "false"
+          test "$(jq -r '.tag_name' <<<"$FINAL")" = "$TAG"
+          FINAL_NAMES="$(jq -r '[.assets[].name] | sort | .[]' <<<"$FINAL")"
+          test "$FINAL_NAMES" = "$(printf '%s\n' release-evidence.txt syntax-update.json syntax.apk)"
+          for ASSET in syntax.apk syntax-update.json release-evidence.txt; do
+            LOCAL_HASH="$(sha256sum "$DIR/$ASSET" | awk '{print $1}')"
+            REMOTE_HASH="$(jq -er --arg name "$ASSET" '.assets[] | select(.name == $name) | .digest | sub("^sha256:";"")' <<<"$FINAL")"
+            test "$REMOTE_HASH" = "$LOCAL_HASH"
+          done
+          {
+            echo "Published release: https://github.com/PeareMichael/Syntax/releases/tag/$TAG"
+            echo "Source run: $SOURCE_RUN_ID"
+            echo "Source commit: $SOURCE_SHA"
+            echo "Artifact: $ARTIFACT_NAME"
+            echo "All three release assets read back with matching SHA-256 digests."
+            echo "Publication was explicitly authorized by this workflow dispatch."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove temporary publisher verification files
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/publisher-public.der" "$RUNNER_TEMP/publisher-public.pem" "$RUNNER_TEMP/manifest-signature.bin" "$RUNNER_TEMP/manifest-payload.txt" "$RUNNER_TEMP/latest-manifest.json" "$RUNNER_TEMP/latest-signature.bin" "$RUNNER_TEMP/latest-payload.txt" "$RUNNER_TEMP/existing-release.json" "$RUNNER_TEMP/publish-apk-signature.txt"
