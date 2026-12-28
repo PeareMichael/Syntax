@@ -48,10 +48,9 @@ public final class PluginPackageUninstallCoordinator {
                     }
                 }
 
-                PluginPackageDescriptor installed = packages.findInstalledDescriptor(current);
-                if (installed != null && !packages.removeInstalled(current, installed)) {
-                    throw new IOException("Digest-bound installed package removal could not be confirmed");
-                }
+                // Remove the current package and every retained historical/rollback version.
+                // The store validates the complete matching set before deleting any bytes.
+                packages.removeAllInstalledVersions(current);
 
                 // Only clear grants and metadata after package bytes have been safely removed.
                 permissions.removeAll(pluginId);

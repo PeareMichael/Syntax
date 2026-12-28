@@ -125,6 +125,51 @@ final class PluginPackageInstallStore {
         return found;
     }
 
+    /**
+     * Removes every retained immutable version for this exact plugin ID. Validate the complete
+     * matching set before deleting anything, so tampered or linked historical bytes block
+     * uninstall and remain available for safe retry/investigation.
+     */
+    int removeAllInstalledVersions(PluginRecord record) throws IOException {
+        if (record == null) throw new IllegalArgumentException("plugin record is required");
+        ensureDirectory();
+        File root = directory.getCanonicalFile();
+        File[] entries = directory.listFiles();
+        if (entries == null || entries.length > 512)
+            throw new IOException("Installed package directory is unavailable or exceeds its entry limit");
+        String prefix = record.id + "-";
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(
+                java.util.regex.Pattern.quote(record.id)
+                + "-((?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*))-([a-f0-9]{64})\\.zip");
+        java.util.List<File> verified = new java.util.ArrayList<>();
+        for (File entry : entries) {
+            String name = entry.getName();
+            if (!name.startsWith(prefix)) continue;
+            java.util.regex.Matcher match = pattern.matcher(name);
+            if (!match.matches())
+                throw new IOException("Installed package filename for this plugin is not version/digest-bound");
+            if (!root.equals(entry.getCanonicalFile().getParentFile())
+                    || Files.isSymbolicLink(entry.toPath())
+                    || !Files.isRegularFile(entry.toPath(), LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Historical installed package is not a private regular file");
+            long size = Files.size(entry.toPath());
+            if (size <= 0 || size > PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES)
+                throw new IOException("Historical installed package size is invalid");
+            PluginPackageDescriptor descriptor = new PluginPackageDescriptor(
+                    record.id, record.packageName, match.group(1), match.group(2), size);
+            if (!ownerOnly(entry, false))
+                throw new IOException("Historical installed package file is not private");
+            verify(entry, descriptor);
+            verified.add(entry);
+        }
+        for (File entry : verified) {
+            if (!Files.deleteIfExists(entry.toPath()))
+                throw new IOException("Could not remove a verified retained plugin package");
+        }
+        if (!verified.isEmpty()) syncDirectory(root);
+        return verified.size();
+    }
+
     /** Returns the exact verified immutable package file for read-only preflight. */
     File installedFile(PluginRecord record, PluginPackageDescriptor descriptor) throws IOException {
         if (!verifyInstalled(record, descriptor)) {

@@ -111,6 +111,65 @@ public class PluginPackageInstallStoreTest {
         assertEquals(java.util.Arrays.asList("begin", "stop:uninstall", "end"), events);
     }
 
+    @Test public void uninstallRemovesCurrentAndAllRetainedVerifiedVersions() throws Exception {
+        File installed = temporary.newFolder("installed-history");
+        File metadata = temporary.newFolder("metadata-history");
+        PluginRecord record = recordWithCapability(PluginRecord.State.INSTALLED_DISABLED);
+        LocalPluginRepository repository = new LocalPluginRepository(metadata);
+        repository.put(record);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(metadata);
+        byte[] oldBytes = "retained-old-package".getBytes(StandardCharsets.UTF_8);
+        byte[] currentBytes = "current-package".getBytes(StandardCharsets.UTF_8);
+        File oldFile = new File(installed, record.id + "-0.9.0-" + sha256(oldBytes) + ".zip");
+        File currentFile = new File(installed, record.id + "-" + record.version + "-" + sha256(currentBytes) + ".zip");
+        java.nio.file.Files.write(oldFile.toPath(), oldBytes);
+        java.nio.file.Files.write(currentFile.toPath(), currentBytes);
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { }
+            @Override public void stop(String id, String reason) { }
+            @Override public void endTransition(String id) { }
+        };
+
+        assertTrue(new PluginPackageUninstallCoordinator(installed, repository,
+                permissions, stopper).uninstall(record.id));
+        assertFalse(oldFile.exists());
+        assertFalse(currentFile.exists());
+        assertNull(repository.get(record.id));
+    }
+
+    @Test public void tamperedHistoricalVersionBlocksAllPackageDeletion() throws Exception {
+        File installed = temporary.newFolder("installed-history-tampered");
+        File metadata = temporary.newFolder("metadata-history-tampered");
+        PluginRecord record = recordWithCapability(PluginRecord.State.INSTALLED_DISABLED);
+        LocalPluginRepository repository = new LocalPluginRepository(metadata);
+        repository.put(record);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(metadata);
+        byte[] currentBytes = "current-package".getBytes(StandardCharsets.UTF_8);
+        byte[] historicalBytes = "historical-package".getBytes(StandardCharsets.UTF_8);
+        File currentFile = new File(installed, record.id + "-" + record.version + "-" + sha256(currentBytes) + ".zip");
+        File historicalFile = new File(installed, record.id + "-0.9.0-" + sha256(historicalBytes) + ".zip");
+        java.nio.file.Files.write(currentFile.toPath(), currentBytes);
+        java.nio.file.Files.write(historicalFile.toPath(), "tampered".getBytes(StandardCharsets.UTF_8));
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { }
+            @Override public void stop(String id, String reason) { }
+            @Override public void endTransition(String id) { }
+        };
+
+        try {
+            new PluginPackageUninstallCoordinator(installed, repository,
+                    permissions, stopper).uninstall(record.id);
+            fail("Tampered historical bytes must block uninstall cleanup");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("digest"));
+        }
+        assertTrue("Current package must remain when any historical version fails verification", currentFile.exists());
+        assertTrue("Tampered historical package must be preserved for investigation/retry", historicalFile.exists());
+        assertEquals(PluginRecord.State.INSTALLED_DISABLED, repository.get(record.id).state);
+    }
+
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
 
     private String hash(byte[] bytes) throws Exception {
