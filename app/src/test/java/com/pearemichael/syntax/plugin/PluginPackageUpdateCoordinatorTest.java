@@ -265,6 +265,47 @@ public final class PluginPackageUpdateCoordinatorTest {
         assertEquals(PluginPackageUpdateJournal.State.COMPLETED, journal.get(tx.id).state);
     }
 
+
+    @Test public void completedRollbackRefusesStaleInstalledMetadataBeforeTouchingPackageStores()
+            throws Exception {
+        File root = temporary.newFolder("stale-update-rollback");
+        PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+        String oldDigest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        String newDigest = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(
+                new File(root, "transactions"));
+        PluginPackageUpdateJournal.Transaction tx = journal.begin(previous,
+                new PluginPackageDescriptor(previous.id, previous.packageName, previous.version,
+                        oldDigest, 128L), candidate,
+                new PluginPackageDescriptor(candidate.id, candidate.packageName, candidate.version,
+                        newDigest, 128L), "00000000-0000-0000-0000-000000000003");
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.CANDIDATE_STORED,
+                PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED,
+                PluginPackageUpdateJournal.State.METADATA_SWITCHED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.METADATA_SWITCHED,
+                PluginPackageUpdateJournal.State.COMPLETED);
+
+        PluginRepository repository = repository(previous);
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                new File(root, "installed"), new File(root, "transactions"), repository);
+        try {
+            coordinator.rollbackCompletedUpdate(tx.id, true,
+                    new LocalPluginPublisherTrustStore(root), new LocalPluginPermissionStore(root),
+                    Collections.emptyMap(), "1.0.0");
+            fail("Rollback must refuse when installed metadata no longer matches the completed update");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("metadata changed"));
+        }
+        assertEquals(previous, repository.get(previous.id));
+        assertEquals(PluginPackageUpdateJournal.State.COMPLETED, journal.get(tx.id).state);
+        assertFalse("Stale rollback must not touch installed package storage",
+                new File(root, "installed").exists());
+    }
+
     @Test public void rejectsNonNewerCandidateBeforeChangingInstalledPackageOrPermissions() throws Exception {
         File root = temporary.newFolder("non-newer-update");
         PluginRecord installed = record("1.2.0", PluginRecord.State.INSTALLED_DISABLED);
