@@ -116,6 +116,8 @@ jobs:
           ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
   release:
     needs: validate
+    # Defence in depth: only a direct push to this repository's protected main branch may enter the production publisher.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'PeareMichael/Syntax'
     # Publishing is owner-gated by the required-reviewer protected Environment.
     environment:
       name: syntax-production-release
