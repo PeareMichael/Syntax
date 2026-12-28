@@ -1381,7 +1381,7 @@ public final class PluginManagementActivity extends Activity {
 
     private void confirmRemoveRecord(PluginRecord record) {
         new AlertDialog.Builder(this).setTitle("Uninstall plugin?")
-            .setMessage("SYNTAX will stop the plugin first, verify and remove its exact installed package file if present, clear its saved capability grants, and then remove its PMS record. If package integrity or removal cannot be confirmed, the plugin remains disabled and its record is kept for a safe retry.")
+            .setMessage("SYNTAX will stop the plugin first and verify the complete set of its current and retained rollback package files before deleting package bytes. If any package fails integrity verification, no package file is deleted; the plugin remains disabled and its record is kept for a safe retry. After verified package cleanup, SYNTAX clears saved capability grants and removes the PMS record. If the filesystem reports a deletion failure partway through cleanup, some already-verified files may have been removed; the disabled record remains for a safe retry.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Uninstall", (confirm, choice) -> removeRecord(record))
             .show();
