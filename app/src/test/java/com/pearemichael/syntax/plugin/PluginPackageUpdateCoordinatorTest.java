@@ -415,6 +415,77 @@ public final class PluginPackageUpdateCoordinatorTest {
         }
     }
 
+
+    @Test public void completedUpdateIsNeverAutomaticallyRolledBackDuringStartupRecovery()
+            throws Exception {
+        File root = temporary.newFolder("completed-update-startup");
+        File installedDirectory = new File(root, "installed");
+        File transactionDirectory = new File(root, "transactions");
+        PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+        KeyPair keyPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        LocalPluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(root);
+        trust.recordExplicitEnrollment(TEST_PUBLISHER, TEST_KEY_ID,
+                keyPair.getPublic().getEncoded(), true);
+        File previousArchive = signedPackage(root, previous, keyPair, "export default 1;");
+        File candidateArchive = signedPackage(root, candidate, keyPair, "export default 2;");
+        PluginPackageDescriptor previousDescriptor = descriptor(previousArchive, previous);
+        PluginPackageDescriptor candidateDescriptor = descriptor(candidateArchive, candidate);
+        PluginPackageStagingStore staging = new PluginPackageStagingStore(new File(root, "staged"));
+        PluginPackageStagingStore.StagedPackage previousStaged =
+                staging.stage(previousArchive, previousDescriptor);
+        PluginPackageInstallStore packageStore = new PluginPackageInstallStore(installedDirectory);
+        packageStore.installDisabled(previousStaged, previousDescriptor, previous);
+        assertTrue(staging.delete(previousStaged));
+        PluginPackageStagingStore.StagedPackage candidateStaged =
+                staging.stage(candidateArchive, candidateDescriptor);
+        packageStore.installDisabled(candidateStaged, candidateDescriptor, candidate);
+
+        PluginInstallReviewCoordinator reviews = new PluginInstallReviewCoordinator(transactionDirectory);
+        PluginInstallTransactionJournal.Transaction review = reviews.beginReview(candidateStaged,
+                candidateDescriptor, candidate, TEST_PUBLISHER, "1.0.0", "1.0.0-draft",
+                Collections.singletonMap("storage.private", 1));
+        LocalPluginInstallConsentStore consent = new LocalPluginInstallConsentStore(root);
+        consent.recordExplicitConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                candidateDescriptor.sha256, 5000L);
+        reviews.recordExplicitConsent(review.id, candidateStaged, consent);
+        reviews.markInstalledDisabled(review.id, candidateStaged);
+        assertTrue(staging.delete(candidateStaged));
+
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
+        PluginPackageUpdateJournal.Transaction update = journal.begin(previous, previousDescriptor,
+                candidate, candidateDescriptor, review.id);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.CANDIDATE_STORED,
+                PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED,
+                PluginPackageUpdateJournal.State.METADATA_SWITCHED);
+        journal.advance(update.id, PluginPackageUpdateJournal.State.METADATA_SWITCHED,
+                PluginPackageUpdateJournal.State.COMPLETED);
+
+        PluginRepository repository = repository(candidate);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(root);
+        permissions.put(new PluginPermissionStore.Decision(candidate.id,
+                "storage.private", true, 6000L));
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                installedDirectory, transactionDirectory, repository);
+        assertEquals(0, coordinator.recoverInterruptedUpdates(trust, permissions,
+                Collections.singletonMap("storage.private", 1), "1.0.0", staging, consent));
+
+        assertEquals("A completed update remains current after startup recovery",
+                candidate, repository.get(candidate.id));
+        assertTrue("Both immutable versions remain available until explicit rollback",
+                packageStore.verifyInstalled(previous, previousDescriptor)
+                        && packageStore.verifyInstalled(candidate, candidateDescriptor));
+        assertTrue("Startup recovery does not revoke a later explicit capability grant",
+                permissions.get(candidate.id, "storage.private").granted);
+        assertTrue("Completed update consent remains bound to the exact candidate",
+                consent.hasConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                        candidateDescriptor.sha256));
+        assertEquals(PluginPackageUpdateJournal.State.COMPLETED, journal.get(update.id).state);
+    }
+
     @Test public void updateRequiresSeparateExplicitConfirmationBeforeTouchingStores() throws Exception {
         File root = temporary.newFolder("update-confirmation");
         PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
