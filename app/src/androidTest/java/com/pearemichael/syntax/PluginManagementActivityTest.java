@@ -50,6 +50,8 @@ public final class PluginManagementActivityTest {
                     containsText(root, "PLUGIN MANAGEMENT"));
                 assertTrue("Return-to-browser control should be visible",
                     containsText(root, "Back to browser"));
+                assertTrue("Publisher trust manager control should be visible",
+                    containsText(root, "Manage publisher trust"));
             });
         } finally {
             if (activity != null) {
