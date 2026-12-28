@@ -9,6 +9,7 @@ on:
       - 'gradle.properties'
       - 'gradle/**'
       - 'gradlew'
+      - '.github/workflows/syntax-auto-release.yml'
 
 permissions:
   contents: write
