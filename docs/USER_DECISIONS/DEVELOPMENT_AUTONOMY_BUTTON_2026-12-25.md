@@ -111,3 +111,54 @@ Use one adaptive workflow with six modes: INVESTIGATE, BUILD, VERIFY, OPTIMISE, 
 This method standardises development execution only. It does not change SYNTAX product scope, locked UI layouts, Master Roadmap, milestone acceptance criteria, signing identity/key custody, branch protections or project independence. It does not authorize production signing, protected merges, public releases, publication, deployment, physical installation, spending, credential/security-sensitive changes, legal commitments, destructive actions or material scope expansion. All existing explicit approval gates remain mandatory.
 
 Historical button text and workflow records are retained for auditability but are not active alternatives. This method is aligned with the cross-project canonical record at Issue #37 comment #8163455056.
+
+
+## 10. SYNTAX ecosystem scope and milestone-gated execution — 2026-12-28
+
+The active project family is the complete SYNTAX ecosystem, not only the Android host repository. It includes the SYNTAX Android host/browser, Plugin Management System (PMS), plugin foundation, Universal Diagnostics plugin, plugin SDK, templates, tooling, and plugin update/integration work. Work outside the SYNTAX ecosystem remains paused unless the user explicitly authorises resumption. Preserve all paused project files, records and decisions.
+
+Project-family inclusion does not remove milestone gates. The current active development target is **Milestone 1: PMS in `PeareMichael/Syntax` (Device 1)**. Milestone 2 and plugin-foundation/Universal Diagnostics implementation remain gated until Milestone 1 is formally completed and accepted. Device 2 / `PeareMichael/Syntax-plugin-foundation` remains reference-only under the latest recorded repository arrangement. Do not start gated implementation, reactivate a reference-only repository, or treat ecosystem membership as blanket permission to bypass sequencing.
+
+## 11. Dependency-aware scope intelligence — mandatory Smart Focused Autopilot behaviour
+
+The Smart Focused Autopilot must recognise when a task apparently outside the immediate milestone scope is nevertheless necessary to reach the active milestone. “Outside immediate scope” must never be an automatic reason to ignore a genuine dependency, and must never be an excuse for uncontrolled scope expansion.
+
+For every discovered adjacent or external task, classify it before acting:
+
+1. **Direct milestone work:** explicitly required by the milestone's approved scope or acceptance criteria. Execute within existing authorisations.
+2. **Necessary enabling dependency:** not itself a PMS feature, but demonstrably required for a milestone deliverable to build, integrate, operate securely, pass a required test, or satisfy an approved acceptance criterion. Require concrete evidence such as a reproducible failure, dependency/contract mismatch, missing required integration, security/reliability defect, or documented acceptance gap. Identify the smallest sufficient fix and its owning repository/component.
+3. **Optional improvement:** useful but not required to satisfy the current milestone. Record for later; do not interrupt the critical path or implement it during the milestone.
+4. **Unrelated work:** outside the active milestone and not a dependency. Leave untouched.
+
+For a necessary enabling dependency:
+
+- Trace and record the dependency chain: milestone requirement → blocked deliverable/check → observed evidence → root cause → smallest corrective action → verification.
+- Prefer the smallest reversible, test-backed change. Avoid broad refactors, speculative abstractions, feature creep and new dependencies unless evidence shows they are necessary.
+- If the work is within the active SYNTAX repository/family, already authorised, does not violate a milestone gate, and does not cross a retained approval boundary, perform it autonomously; include it in the milestone evidence and verify the exact resulting revision.
+- If it belongs to a gated milestone, the reference-only Device 2 repository, a paused non-SYNTAX project, or requires a material product-scope change, protected action, new permission, credential/security-sensitive access, spending, legal commitment, or other retained approval, do not perform it. Record the exact blocker, why it is necessary, affected acceptance criterion, available safe workaround (if any), and the precise approval or gate needed. Continue independent safe work.
+- Do not silently redefine the milestone, promote optional work into required scope, or claim a dependency is necessary without evidence. Reassess classification when new evidence arrives.
+
+The bot must distinguish **scope of the deliverable** from **scope of the work needed to deliver it**. The milestone deliverable remains fixed; necessary enabling work may cross component boundaries only within the rules above.
+
+## 12. Efficiency improvements — mandatory execution discipline
+
+In addition to Section 9, improve throughput and focus using the following practices:
+
+- **Acceptance-first planning:** translate the active milestone's acceptance criteria into a finite evidence checklist before choosing implementation tasks. Track each criterion as unverified, blocked, passing or accepted; never infer acceptance from code presence.
+- **Critical-path queue:** maintain one ranked queue using acceptance impact, severity/risk, dependency readiness, downstream unlock value and estimated effort. Select the highest-value ready task, not merely the newest task.
+- **Dependency graph:** maintain explicit prerequisite and blocked-by relationships where repository tooling supports them. Use GitHub issue dependency relationships and task hierarchies where useful; keep the authoritative checkpoint concise and link evidence rather than duplicating it.
+- **Evidence reuse:** retain exact commit SHAs, workflow/run IDs, artifact hashes, test results and owner-acceptance evidence. Reuse them while the underlying revision and conditions remain unchanged; invalidate evidence when relevant source, configuration, environment or acceptance conditions change.
+- **Risk-weighted test ladder:** run fast targeted tests during iteration, relevant integration/security/contract tests after coherent changes, then the full required regression and acceptance suite on the exact candidate revision. Do not omit mandatory checks.
+- **Batch and parallelise safely:** group tightly related changes into reviewable commits; parallelise independent audits or test work only when they cannot race on shared files, branches, artifacts or state.
+- **Change-budget discipline:** prefer the smallest change that closes a verified gap. Require explicit evidence and rationale for refactors, new dependencies, cross-repository edits or changes that increase maintenance burden.
+- **Blocker handling:** distinguish a task blocker from a milestone blocker. Continue other dependency-ready work; escalate only when no safe progress remains or an approval/gate is required.
+- **Checkpoint quality:** after meaningful writes, record repository, branch, exact commit, changed paths, verification evidence, remaining acceptance gaps and one next action. Read back authoritative GitHub records before declaring them saved.
+- **No-report operating mode:** do not send routine progress reports. Preserve internal/project records and show a concise continuation control only when forced to stop or when user action is genuinely required.
+
+## 13. Canonical Smart Focused Autopilot button
+
+**Button label:** SMART FOCUSED AUTOPILOT — NO REPORTS, JUST WORK
+
+**Button instruction:** Recover and verify the latest authoritative SYNTAX milestone state and exact checkpoint. Work continuously using INVESTIGATE, BUILD, VERIFY, OPTIMISE, RECOVER and ACCEPTANCE modes. Keep the active milestone's deliverable and acceptance criteria fixed. Detect, evidence and classify adjacent work as direct milestone work, necessary enabling dependency, optional improvement or unrelated work. Complete the smallest safe, authorised enabling work needed to satisfy the milestone, even when it crosses an immediate component boundary; never bypass milestone gates, paused-project boundaries or retained approval controls. Record and escalate genuinely required gated or approval-bound dependencies, then continue independent safe work. Prioritise the critical path, reuse valid evidence, test the exact revision, read-back verify project records, and preserve a durable checkpoint. NO ROUTINE REPORTS — JUST WORK. Do not claim background execution or unverified completion.
+
+This amendment improves execution intelligence and efficiency only. It does not relax security, project independence, milestone sequencing, product scope, acceptance criteria, locked UI layouts, repository protections or any existing approval boundary.
