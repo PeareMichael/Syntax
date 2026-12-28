@@ -260,10 +260,14 @@ This review does not change the production contract, capability catalogue, runti
 - Broker integration regression commit: 980de7a0279ba73973a396d7124448c8d450eb2f; test blob: 99d2ae53c01daca9a4e1d95a1a1eb7eeefd0010d. Broker test class now contains 23 test methods.
 - Android/JVM workflow 52203991836 for the prior head ba1603000b9f20b0d164fbfdd266cea41f3bd51b remains reported as pending with no jobs and no artifacts; no JUnit XML is available to inspect. The subsequent documentation-only commit cfd8b43bfbf8b1d6c4e80afa8e0522786d5fe08e also created a pending/no-job run 52204219567.
 - For exact new source/test head 980de7a0279ba73973a396d7124448c8d450eb2f, Android/JVM workflow 52204257973 is reported pending and has not exposed jobs or artifacts. Do not count either new regression as CI-passed until a real run produces JUnit XML and the artifact is inspected.
-- Plugin contract validation workflow 52204258136 was started on this exact head; its result is not yet recorded here.
+- Plugin contract validation workflow 52204258136 was later cancelled by a subsequent push; it is not counted as a validation result.
 - No production contract, capability catalogue, package-acceptance profile, Diagnostics implementation, Device 2 workstream, APK build/signing, physical-device execution, merge, release or publication was changed or authorized.
 
 - Added a broker-level regression, failingEarlierCloseListenerCannotLeakBrokerSessionAdmissionSlot, which registers a throwing session listener before the broker registers its cleanup callback. It closes the session and then proves all 128 broker admission slots can be reused; without callback isolation the broker's callback would be skipped and one slot would leak.
 - Broker regression test commit: 980de7a0279ba73973a396d7124448c8d450eb2f; broker test blob: 99d2ae53c01daca9a4e1d95a1a1eb7eeefd0010d.
 - Follow-up Android/JVM workflow [52204257973](https://github.com/PeareMichael/Syntax/actions/runs/52204257973) also remains pending with zero jobs and zero artifacts. The same repository-level dispatch/queue anomaly persists; the test is present in the exact branch but remains NOT CI-VERIFIED.
-- The contract validation workflow [52204258136](https://github.com/PeareMichael/Syntax/actions/runs/52204258136) is running independently. Its result does not substitute for JVM regression execution.
+- A later exact-head plugin contract validation workflow [52204307123](https://github.com/PeareMichael/Syntax/actions/runs/52204307123) completed **SUCCESS** on branch head 9175b9ec935288684ae77952e5c573ce648c49d0. It validates the unchanged contract only; it does not substitute for JVM regression execution.
+
+
+- Final status read-back at branch head 9175b9ec935288684ae77952e5c573ce648c49d0: PR #27 remains open/draft/unmerged; source blob 94b12ad14ca88ca0a42d04e7f268a9884526d089 and both regression test blobs are present unchanged from the tested-source candidate 980de7a0279ba73973a396d7124448c8d450eb2f. The two commits after that candidate modify documentation only.
+- Latest Android/JVM workflow 52204307112 remains pending with zero reported jobs and zero artifacts. No JUnit report exists for this candidate. Manual dispatch is required to obtain actual test execution evidence; do not mark the session cleanup or broker admission regression as passed.
