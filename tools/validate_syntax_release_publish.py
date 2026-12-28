@@ -52,6 +52,10 @@ def main():
           "publisher never overwrites existing release assets")
     check("FINAL_NAMES" in text and 'test "$REMOTE_HASH" = "$LOCAL_HASH"' in text,
           "final release asset set and each SHA-256 digest are verified")
+    check(".prerelease" in text and 'test "$(jq -r \'.prerelease\' <<<"$FINAL")" = "false"' in text,
+          "published release is stable and discoverable by the updater")
+    check("Manifest SHA-256: $MANIFEST_SHA256" in text and "APK bytes: $APK_SIZE" in text,
+          "release evidence metadata is independently bound to artifact files")
     check("workflow_call:" not in triggers
           and re.search(r"^\s{2}(push|pull_request|schedule):", triggers, re.M) is None,
           "publication cannot run automatically or as an unreviewed reusable workflow")
