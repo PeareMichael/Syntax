@@ -168,3 +168,13 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - Exact-head push CI: [52204821261](https://github.com/PeareMichael/Syntax/actions/runs/52204821261), SUCCESS on `ae454cd86e992a78c3c6e4eb622ca091bf56c747`; 57 checks passed, including tag-race assertions and syntax checks for all 21 embedded Bash scripts.
 - Exact-head PR CI: [52204831765](https://github.com/PeareMichael/Syntax/actions/runs/52204831765), SUCCESS on the same commit; 57 checks passed.
 - These checks are secret-free static validation. The publication workflow was not dispatched; no tag, release, asset, signature, merge or deployment was created or changed.
+
+
+## 17. Shell linting and serialized publication dispatch
+
+- Added ShellCheck to the secret-free CI pipeline for every extracted Bash `run:` script. CI uses ShellCheck 0.9.0 in Bash mode with error-severity findings; the current workflow scripts pass.
+- Serialized U2 publication dispatches with a dedicated concurrency group and `cancel-in-progress: false`, preventing two authorized release attempts from racing one another.
+- The U2 validator asserts that the publication concurrency guard remains configured.
+- Exact-head push CI: [52204821261](https://github.com/PeareMichael/Syntax/actions/runs/52204821261), SUCCESS on `ae454cd86e992a78c3c6e4eb622ca091bf56c747`; 57 checks passed, 21 embedded Bash scripts syntax-checked, ShellCheck 0.9.0 passed, all workflow YAML parsed and both validators compiled.
+- Exact-head PR CI: [52204831765](https://github.com/PeareMichael/Syntax/actions/runs/52204831765), SUCCESS on the same code commit with the same 57 checks and shell-analysis results.
+- These are static/secret-free checks. No U1 signing run, U2 publication dispatch, release mutation, merge or deployment was performed.
