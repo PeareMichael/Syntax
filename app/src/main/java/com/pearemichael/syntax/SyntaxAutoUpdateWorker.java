@@ -67,7 +67,14 @@ public final class SyntaxAutoUpdateWorker extends Worker {
             }
 
             if (!retainedValid) {
-                Uri verified = BrowserUpdateInstaller.downloadAndVerify(context, update);
+                Uri verified = BrowserUpdateInstaller.downloadAndVerify(context, update,
+                    new BrowserUpdateInstaller.ProgressListener() {
+                        @Override public void onProgress(String stage, int percent,
+                                                         long completedBytes, long totalBytes) { }
+                        @Override public boolean isCancelled() {
+                            return isStopped() || Thread.currentThread().isInterrupted();
+                        }
+                    });
                 if (!InstallerActivity.persistPendingUpdate(context, verified, update.versionCode,
                         update.versionName, update.sha256)) {
                     BrowserUpdateInstaller.discardRetainedUpdate(context, verified);
