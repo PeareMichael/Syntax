@@ -1,6 +1,9 @@
 name: SYNTAX Android browser debug build
 on:
  workflow_dispatch:
+ push:
+  branches:
+   - integration/android-project-and-updater-2026-12-28
  pull_request:
   branches:
    - main
