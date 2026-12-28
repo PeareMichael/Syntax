@@ -1,0 +1,152 @@
+# Device 1 — Diagnostics host review matrix (SY-DIAG-01)
+
+**Review date:** 28 December 2026  
+**Repository:** `PeareMichael/Syntax`  
+**Review branch:** `device-1/personal-pms-browser-updater-followup-2026-12-27`  
+**Device 1 PR:** #27 (draft, open, unmerged)  
+**Device 1 reviewed head:** `1e3e5adffa6072162772dd98fc839c2554fc492c`  
+**Device 2 repository/PR:** `PeareMichael/Syntax-plugin-foundation` PR #4 (draft, open, unmerged)  
+**Device 2 live reviewed head:** `cbc4068b3d54a463fb2538b1417349bcfff8f044`
+
+## 1. Review outcome
+
+**Host integration decision: HOLD.** Device 2's Diagnostics implementation and report schema are a useful draft contract/reference implementation, but they are not yet a production-compatible host interface. The host branch reviewed here remains on the 0.1.0-draft / Host API 1.0.0 contract and does not implement the Diagnostics capability, method, report provider, host report persistence or native report UI.
+
+No production contract migration is made by this review. No API downgrade, speculative adapter, capability substitution, trust decision or package-profile relaxation is permitted.
+
+## 2. Evidence pins and freshness
+
+| Evidence | Exact identity | Review treatment |
+|---|---|---|
+| Device 1 host PR | #27, head `1e3e5adffa6072162772dd98fc839c2554fc492c` | Live PR metadata; authoritative for reviewed host candidate |
+| Device 1 contract proposal | PR #20, head `7edd3331473f76f55c4aa02b848b81b4951a19e8` | Draft/test-only reconciliation; not owner acceptance |
+| Device 2 Diagnostics PR | #4, head `cbc4068b3d54a463fb2538b1417349bcfff8f044` | Live PR metadata; review source |
+| Device 2 last explicitly documented full CI | run `52193478068`, tested commit `59eb7e139423a59e6227df21a5bf116bbe206313` | 164 passed, 0 failed, 0 skipped; this is not evidence for the newer PR head |
+| Device 2 report schema | `docs/contracts/diagnostics-report-v1.schema.json` | Draft schema on Device 2 branch |
+| Device 2 report specification | `docs/contracts/DIAGNOSTICS_REPORT_SPECIFICATION.md` | Draft; declares Host API 1.1.0 and capability v1 |
+| Device 2 report publisher proposal | `docs/contracts/GITHUB_REPORT_PUBLISHER_INTERFACE_V1.md` | Host-only draft port; no production provider or credentials |
+
+A fresh workflow-run lookup by the current Device 2 PR head did not return an exact-head run. Therefore the 164-test result above is retained as the last explicitly documented passing checkpoint only; it is not promoted to current-head CI evidence. Obtain and reconcile a successful run on the live head before relying on newer changes.
+
+## 3. Host source review
+
+The following exact Device 1 source files were read from the live PR #27 branch:
+
+- `app/src/main/java/com/pearemichael/syntax/plugin/PluginHostOperationBroker.java`
+- `app/src/main/java/com/pearemichael/syntax/plugin/PluginHostOperationRegistry.java`
+- `app/src/main/java/com/pearemichael/syntax/plugin/PluginCapabilityEnforcer.java`
+
+### 3.1 Broker allowlist and dispatch
+
+The broker's method policy is a closed static allowlist containing only:
+
+- `ui.panel.present`
+- `storage.get`
+- `storage.put`
+- `storage.delete`
+- `health.summary.read`
+
+The parameter validator and response validator are also method-specific. Unknown methods are rejected; a method without a registered handler returns `HOST_UNAVAILABLE`. The Diagnostics request shape (`detailLevel`) and response shape (`reportId`, `presentation=accepted`) are not implemented. No `diagnostics.report.present` policy exists.
+
+**Disposition:** correct fail-closed behaviour for the current host contract; Diagnostics remains unsupported. Do not add the method in isolation because capability catalogue, descriptor, protocol schemas, consent/foreground binding and host report lifecycle must be accepted and pinned together.
+
+### 3.2 Handler registry and report provider
+
+The production registry currently wires host-owned adapters for private storage, native panel presentation and health summary. It has no Diagnostics report provider, report repository, native report presenter, export flow or report deletion/retention interface.
+
+The health-summary handler is not a substitute for Diagnostics. Its result contract is a different, narrower data model and cannot be used to imply report generation, schema validation or privacy filtering.
+
+**Disposition:** no Diagnostics host handler/provider exists in this reviewed source.
+
+### 3.3 Capability authority
+
+The enforcer re-reads plugin enabled state, installed-package/publisher verification, manifest-declared capability, supported version and current permission grant at each operation. It fails closed when package/trust verification or permission storage fails. This is a suitable existing enforcement seam, but the host's supported capability catalogue and permission UI/store must explicitly include the new capability before it can be used.
+
+The current session model does not itself prove that a request is tied to a foreground, explicit user launch or that only one Diagnostics invocation is permitted per launch. Those are additional host lifecycle/consent obligations, not consequences of a capability grant alone.
+
+**Disposition:** reuse the existing authorization boundary only after an accepted contract decision; add launch-scoped invocation authority and revocation tests as separate host-owned controls.
+
+## 4. Device 2 contract/security review
+
+### 4.1 Plugin-facing boundary
+
+The Device 2 report specification requires a request containing only `detailLevel` and a response containing only an opaque report ID plus accepted acknowledgement. Report contents remain host-owned and must never cross back into plugin code. The report is read-only, foreground/user-initiated, default-deny, one request per explicit launch, and checked at dispatch time.
+
+**Review:** the stated boundary is appropriate as a candidate. The host must enforce it; plugin-side SDK tests cannot establish that enforcement.
+
+### 4.2 Report model and privacy
+
+The report schema is closed to unknown properties and constrains the report sections, plugin metadata, aggregate counts, recent errors and redaction metadata. Device 2 includes valid and negative fixtures and a Python semantic/privacy validator plus independent Ajv validation.
+
+Host acceptance still requires independent validation of every field's source and transformation. In particular:
+- no URLs, browsing history, page/search content, cookies, credentials, account/device identifiers, paths, content URIs, network endpoints, plugin storage/source/logs, raw exceptions, stack traces or key material;
+- only host-owned enums and bounded metadata for recent errors;
+- no fabricated values; unavailable sources map to explicit unknown/unavailable values;
+- aggregate totals must reconcile with source snapshots;
+- display names and other plugin-controlled strings require strict validation/redaction;
+- report content must not be returned by the broker, callbacks, logs or error messages.
+
+**Disposition:** candidate schema/fixtures are suitable inputs for threat/privacy review, not yet an accepted host schema or proven host redactor.
+
+### 4.3 Publisher interface
+
+The publisher proposal is explicitly host-internal and must not become a plugin capability or transport method. It proposes local-first persistence, configured destination aliases, per-report consent receipts, digest binding, idempotency and host-owned credentials.
+
+No actual Device 1 secure credential store, destination allowlist, receipt authority, provider adapter or provider test route has been established by the reviewed host source. The proposal must remain disabled and non-operational until those interfaces receive separate review and approval. Diagnostics report generation itself must not depend on publisher availability.
+
+**Disposition:** publisher proposal is deferred; no credentials, provider calls or publication are authorised by this review.
+
+## 5. Compatibility and contract decision
+
+The current host and Device 2 proposal are materially different:
+
+| Surface | Current host | Device 2 proposal |
+|---|---|---|
+| Host contract | `0.1.0-draft` | `0.2.0-draft` |
+| Host API | `1.0.0` | `1.1.0` |
+| Capability catalogue | `1.0.0-draft` | `1.1.0-draft` |
+| Fixture set | `0.1.0-draft` | `0.2.0-draft` |
+| Diagnostics method | absent | `diagnostics.report.present` |
+| Diagnostics capability | absent | `diagnostics.report.present@1`, default deny |
+| Manifest payload file bound | 200 | 61 |
+| Expanded payload bound | 50 MiB | 25 MiB |
+| ZIP directory entries | optional safe entries | forbidden |
+| ZIP data descriptors | permitted when metadata/stream checks agree | forbidden |
+
+This is not a safe no-op version update. In addition to the Diagnostics method, package acceptance limits change. Existing package compatibility and migration/rejection impact require explicit owner decision.
+
+**Required owner decision:** retain the existing host contract, accept the Device 2 candidate as a new host contract, or approve a separately reviewed reconciled version. Until then, the production contract and capability catalogue remain unchanged. PR #20 and PR #4 are proposals, not approval.
+
+## 6. Host implementation work that can proceed without contract migration
+
+The following work is contract-independent and may continue on Device 1's branch without enabling Diagnostics:
+
+1. Preserve and strengthen existing broker method/parameter/result allowlist tests.
+2. Add regression coverage proving unknown methods and Diagnostics requests are rejected by the current host contract with fixed, non-sensitive errors.
+3. Add host-owned report-model design notes and data-source inventory without wiring them into production.
+4. Identify authoritative source APIs and snapshot boundaries for app/build identity, engine status, Android API, updater verification state, plugin lifecycle aggregates, capability permission states and bounded error categories.
+5. Review lifecycle teardown, session revocation and stale-session fencing for the later launch-scoped Diagnostics admission gate.
+6. Keep the report/publisher feature entirely absent from production UI and runtime until the contract and interfaces are accepted.
+
+## 7. Acceptance matrix
+
+| Requirement | Current evidence | Status |
+|---|---|---|
+| Live Device 2 PR/source reviewed | PR #4 head recorded; report spec/schema and handoff read | REVIEWED, draft only |
+| Exact-head Device 2 CI | No run returned for live head; last documented run is on older commit | BLOCKED |
+| Host contract/API matches Device 2 | API 1.0.0 vs 1.1.0 | BLOCKED — owner decision |
+| Host capability catalogue includes Diagnostics | Current host catalogue remains 1.0.0-draft; no accepted new pin | BLOCKED |
+| Broker request/response method | Not implemented | BLOCKED |
+| Foreground/user-launch and one-shot gate | Not established for Diagnostics | BLOCKED |
+| Host report source aggregator/redactor | Not implemented | BLOCKED |
+| Schema/semantic validation in host | Not implemented | BLOCKED |
+| Host-controlled report persistence/retention | Not implemented | BLOCKED |
+| Native overview/detail, Copy/Export UI | Not implemented | BLOCKED |
+| Publisher credential/allowlist/provider boundary | Proposal only | DEFERRED |
+| Physical-device install/run/revoke/remove | No accepted evidence in reviewed PR | NOT RUN / BLOCKED |
+
+## 8. Safety and scope
+
+This review does not change the production contract, capability catalogue, runtime, permissions, package profile, signing identity, trust store, release workflow or public state. It does not authorise plugin installation/execution, credentials, signing, publisher enrolment, provider calls, merge, release or deployment. PR #27 remains draft/open/unmerged.
+
+**Next implementation gate:** continue contract-independent host tests and data-source inventory. Do not implement the Diagnostics production method or migrate the contract until the explicit owner decision and matched immutable contract pin exist.
