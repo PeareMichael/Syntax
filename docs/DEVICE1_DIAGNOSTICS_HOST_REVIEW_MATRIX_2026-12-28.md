@@ -249,3 +249,16 @@ This review does not change the production contract, capability catalogue, runti
 - Do not infer success from the older 345-test result on 42e59c2dde90d76b7aba623638bc5306756b3edf; that run predates this session-close change.
 - Next: cause a fresh push-triggered Android/JVM workflow from a documentation-only evidence update, then inspect its run jobs and JUnit artifact. If GitHub again leaves the run pending with no jobs, preserve the failure state and request the user to dispatch the workflow manually rather than claiming a pass.
 - No production API, capability catalogue, package-acceptance rule, Diagnostics support, Device 2 assignment, APK build/signing, physical-device execution, merge, release or publication was changed or authorised.
+
+## 17. Broker admission cleanup after a failing close listener — 28 December 2026
+
+- Follow-on source review confirmed that session close listeners are a cleanup boundary: if an earlier listener throws, later broker cleanup must still run. PluginCapabilityEnforcer.Session.close() now isolates each RuntimeException and proceeds through the remaining callbacks; late listeners use the same guarded path.
+- Added failingEarlierCloseListenerCannotLeakBrokerSessionAdmissionSlot to PluginHostOperationBrokerTest. It registers a throwing listener before the broker registers its cleanup listener, dispatches once to create broker admission state, closes the session, then admits 128 fresh sessions. This proves the broker's listener still reclaims the first slot rather than leaking capacity.
+- Session-enforcer regression: closeNotifiesEveryListenerEvenWhenOneFails.
+- Session-enforcer source commit: 18fc7fc3df6fb00a0181f1b5d166fa33355b8192; source blob: 94b12ad14ca88ca0a42d04e7f268a9884526d089.
+- Session-enforcer test commit: 29a20ac8cc40a0c456e8a5c6756f7c6cce2b30c8; test blob: 2bd1a92c6fccb9b00922c2ed98b5d2e682a7e7f5.
+- Broker integration regression commit: 980de7a0279ba73973a396d7124448c8d450eb2f; test blob: 99d2ae53c01daca9a4e1d95a1a1eb7eeefd0010d. Broker test class now contains 23 test methods.
+- Android/JVM workflow 52203991836 for the prior head ba1603000b9f20b0d164fbfdd266cea41f3bd51b remains reported as pending with no jobs and no artifacts; no JUnit XML is available to inspect. The subsequent documentation-only commit cfd8b43bfbf8b1d6c4e80afa8e0522786d5fe08e also created a pending/no-job run 52204219567.
+- For exact new source/test head 980de7a0279ba73973a396d7124448c8d450eb2f, Android/JVM workflow 52204257973 is reported pending and has not exposed jobs or artifacts. Do not count either new regression as CI-passed until a real run produces JUnit XML and the artifact is inspected.
+- Plugin contract validation workflow 52204258136 was started on this exact head; its result is not yet recorded here.
+- No production contract, capability catalogue, package-acceptance profile, Diagnostics implementation, Device 2 workstream, APK build/signing, physical-device execution, merge, release or publication was changed or authorized.
