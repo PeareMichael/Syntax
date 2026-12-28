@@ -118,7 +118,7 @@ public final class PluginPackageCandidateReaderTest {
 
     @Test public void rejectsDuplicateDecodedManifestKeys() throws Exception {
         String manifest = manifest(sha256(ENTRY), "[]")
-                .replace("\\"manifestVersion\\":1,", "\\"manifestVersion\\":1,\\"manifestVersion\\":1,");
+                .replace("\"manifestVersion\":1,", "\"manifestVersion\":1,\"manifestVersion\":1,");
         try {
             PluginPackageCandidateReader.readInstallCandidate(
                     archive(manifest, true, true), supported(), "1.0.0");
