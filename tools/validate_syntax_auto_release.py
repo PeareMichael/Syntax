@@ -32,6 +32,14 @@ def main() -> None:
         "Run JVM unit tests before any signing operation") < workflow.index(
         "Verify existing Android signing identity without generating or rotating keys"),
         "JVM tests precede all Android signing-secret use")
+    check("Run API 35 Android instrumentation tests before any signing operation" in workflow
+          and "connectedDebugAndroidTest" in workflow
+          and workflow.index("connectedDebugAndroidTest") < workflow.index(
+              "Verify existing Android signing identity without generating or rotating keys"),
+          "API 35 Android instrumentation tests complete before signing credentials are used")
+    check('"emulator" "system-images;android-35;google_apis;x86_64"' in workflow
+          and "emulator -avd syntax-release-api35" in workflow,
+          "automatic release validation provisions and runs a pinned API 35 emulator")
     for secret in (
         "SYNTAX_DEV_ANDROID_KEYSTORE_BASE64",
         "SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD",
