@@ -129,7 +129,7 @@ public final class InstallerActivityTest {
             assertTrue("Test preferences should reset", prefs.edit().clear().commit());
             android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
                 context, context.getPackageName() + ".updates", archive);
-            String releaseNotes = "Security fixes\\n• Faster updates";
+            String releaseNotes = "Security fixes\n• Faster updates";
             assertTrue("Verified package metadata should persist synchronously",
                 InstallerActivity.persistPendingUpdate(
                     context, uri, 987654L, "0.2.3", digest, releaseNotes));
