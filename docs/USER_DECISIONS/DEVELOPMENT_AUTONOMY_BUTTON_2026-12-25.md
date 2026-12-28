@@ -208,3 +208,17 @@ Continue until the next action would require owner input/approval, an unavailabl
 ### Button instruction — optimised execution wording
 
 **SMART FOCUSED AUTOPILOT — NO REPORTS, JUST WORK.** Recover the latest verified SYNTAX checkpoint once; validate only live state that may have changed. Work the highest-priority acceptance gap or proven enabling dependency using narrow inspection, the smallest coherent change, layered tests, one verified checkpoint update and immediate task reselection. Reuse valid evidence; batch safe reads and related changes; avoid duplicate scans, repeated tests, unchanged retries, speculative refactors, unnecessary CI/build runs and duplicate trackers. Detect and classify outside-immediate-scope dependencies using Section 11; complete only the smallest authorised necessary work, and respect milestone gates and approval boundaries. Continue independent safe work around blockers. NO ROUTINE REPORTS — JUST WORK.
+
+## 15. Silent stop and continuation — no milestone percentage reports
+
+When the assistant must stop because of a platform/runtime limit, unavailable permission, genuine blocker or required owner approval, the user-facing stop behaviour must remain silent and action-oriented:
+
+- **Do not display milestone completion percentages, progress percentages, progress summaries, routine status reports or a recap of completed work when stopping.** This applies even when an internally verified percentage is available.
+- Preserve the exact verified checkpoint, milestone state, evidence, remaining acceptance gaps, blocker and next action in the authoritative project record as needed. Accurate internal/project tracking must continue; this rule changes only user-facing reporting.
+- Show only the canonical Smart Focused Autopilot continuation button, with the exact next action and enough verified checkpoint context to resume safely. If a genuine owner decision or approval is required, the button must state that specific decision/action plainly.
+- Do not add extra report text before or after the continuation control unless essential to identify the required owner action or explain a safety-critical limitation.
+- Do not calculate, refresh or spend time preparing a milestone percentage solely for a stop message. Never let this reporting rule reduce verification quality or alter acceptance criteria.
+
+**Canonical stop behaviour: preserve checkpoint silently; show continuation button only; no percentage and no progress report.**
+
+This is a user-facing reporting rule only. It does not suppress required durable project records, erase evidence, change milestone status, weaken governance or authorise work beyond existing scope and approval boundaries.
