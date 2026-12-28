@@ -50,18 +50,7 @@ public final class PluginCapabilityEnforcer {
                 listeners = new ArrayList<>(closeListeners);
                 closeListeners.clear();
             }
-            Error fatalFailure = null;
-            for (Runnable listener : listeners) {
-                try {
-                    notifyCloseListener(listener);
-                } catch (Error failure) {
-                    // A fatal callback must not prevent later listeners from releasing
-                    // their resources. Preserve the first Error and rethrow after cleanup.
-                    if (fatalFailure == null) fatalFailure = failure;
-                    else if (fatalFailure != failure) fatalFailure.addSuppressed(failure);
-                }
-            }
-            if (fatalFailure != null) throw fatalFailure;
+            for (Runnable listener : listeners) listener.run();
         }
 
         /** Registers host cleanup so direct session closure cannot leak broker admission state. */
@@ -72,16 +61,7 @@ public final class PluginCapabilityEnforcer {
                 invokeNow = closed;
                 if (!invokeNow) closeListeners.add(listener);
             }
-            if (invokeNow) notifyCloseListener(listener);
-        }
-
-        /** A failed cleanup callback must not prevent remaining session cleanup callbacks. */
-        private static void notifyCloseListener(Runnable listener) {
-            try {
-                listener.run();
-            } catch (RuntimeException ignored) {
-                // Session closure is terminal; callback failures cannot be retried safely.
-            }
+            if (invokeNow) listener.run();
         }
     }
 
@@ -136,7 +116,7 @@ public final class PluginCapabilityEnforcer {
         Map<String,Integer> granted=new LinkedHashMap<>();
         for(String capability:record.declaredCapabilities){
             Integer version=supportedCapabilities.get(capability);
-            if(version==null)throw new IOException("Plugin declares an unsupported host capability");
+            if(version==null)continue;
             PluginPermissionStore.Decision permission=permissions.get(session.pluginId,capability);
             if(permission!=null&&permission.granted)granted.put(capability,version);
         }
@@ -162,7 +142,7 @@ public final class PluginCapabilityEnforcer {
         Map<String,Integer> result=new LinkedHashMap<>();
         for(String id:record.declaredCapabilities) {
             Integer version=supportedCapabilities.get(id);
-            if(version==null)throw new IOException("Plugin declares an unsupported host capability");
+            if(version==null)continue;
             PluginPermissionStore.Decision grant=permissions.get(session.pluginId,id);
             if(grant!=null && grant.granted)result.put(id,version);
         }

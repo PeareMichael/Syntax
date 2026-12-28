@@ -61,6 +61,10 @@ public final class PluginPackageInstallCoordinator {
                 reviews.markInstalledDisabled(transaction.id, staged);
                 stagingStore.delete(staged);
                 recovered++;
+            } else if (transaction.state == PluginInstallTransactionJournal.State.INSTALLED_DISABLED
+                    && record.state != PluginRecord.State.INSTALLED_DISABLED) {
+                repository.put(record.withState(PluginRecord.State.INSTALLED_DISABLED));
+                recovered++;
             }
         }
         return recovered;
@@ -91,17 +95,6 @@ public final class PluginPackageInstallCoordinator {
                 || !currentRecord.version.equals(record.version)
                 || !currentRecord.declaredCapabilities.equals(record.declaredCapabilities))
             throw new IOException("Current plugin metadata no longer matches the reviewed record");
-
-        // The initial-install path may recover only the exact package already installed
-        // as disabled. It must never replace bytes for an existing identity/version or
-        // reset an enabled plugin to disabled; updates require their own reviewed flow.
-        if (currentRecord.state == PluginRecord.State.INSTALLED_DISABLED) {
-            if (!packages.verifyInstalled(currentRecord, descriptor))
-                throw new IOException("An installed package already exists; updates require the dedicated update path");
-        } else if (currentRecord.state != PluginRecord.State.AVAILABLE
-                && currentRecord.state != PluginRecord.State.INSTALL_FAILED) {
-            throw new IOException("An active plugin cannot be replaced through the initial-install path");
-        }
 
         PluginInstallTransactionJournal.Transaction transaction =
                 reviews.recoverReview(staged.stagingId, stagingStore);

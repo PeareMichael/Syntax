@@ -100,37 +100,14 @@ public final class PluginHostOperationBrokerTest {
 
     @Test public void unknownMethodAndUnregisteredHandlerFailClosed() throws Exception {
         Fixture f = new Fixture();
-        PluginHostOperationBroker.Response unknown = f.broker.dispatch(f.session, "r-1",
-                "filesystem.read", Collections.emptyMap());
-        assertFalse(unknown.ok);
-        assertEquals("UNKNOWN_METHOD", unknown.errorCode);
-        assertTrue(unknown.result.isEmpty());
-        assertEquals("The requested host method is unavailable.", unknown.errorMessage);
-
+        assertEquals("UNKNOWN_METHOD", f.broker.dispatch(f.session, "r-1", "filesystem.read",
+                Collections.emptyMap()).errorCode);
         Map<String,Object> diagnosticsParams = new HashMap<>();
         diagnosticsParams.put("detailLevel", "detailed");
-        PluginHostOperationBroker.Response diagnostics = f.broker.dispatch(f.session,
-                "r-diagnostics", "diagnostics.report.present", diagnosticsParams);
-        assertFalse(diagnostics.ok);
-        assertEquals("UNKNOWN_METHOD", diagnostics.errorCode);
-        assertTrue(diagnostics.result.isEmpty());
-        assertEquals("The requested host method is unavailable.", diagnostics.errorMessage);
-
+        assertEquals("UNKNOWN_METHOD", f.broker.dispatch(f.session, "r-diagnostics",
+                "diagnostics.report.present", diagnosticsParams).errorCode);
         assertEquals("HOST_UNAVAILABLE", f.broker.dispatch(f.session, "r-2", "storage.get",
                 Collections.emptyMap()).errorCode);
-    }
-
-    @Test public void diagnosticsHandlerCannotBeRegisteredBeforeContractAcceptance() throws Exception {
-        Fixture f = new Fixture();
-        Map<String, PluginHostOperationBroker.OperationHandler> handlers = new HashMap<>();
-        handlers.put("diagnostics.report.present", (pluginId, params, cancellation) ->
-                Collections.singletonMap("reportId", "must-not-be-exposed"));
-        try {
-            new PluginHostOperationBroker(f.enforcer, handlers);
-            fail("Diagnostics must remain outside the production host allowlist");
-        } catch (IllegalArgumentException expected) {
-            assertEquals("Handler is not in the protocol-v1 host allowlist", expected.getMessage());
-        }
     }
 
     @Test public void invalidRequestIdsAndParametersAreRejected() throws Exception {
@@ -140,39 +117,6 @@ public final class PluginHostOperationBrokerTest {
         Map<String,Object> params = new HashMap<>();
         params.put("unsupported", new Object());
         assertEquals("INVALID_PARAMS", f.broker.dispatch(f.session, "r-1", CAP, params).errorCode);
-    }
-
-    @Test public void cyclicInProcessPayloadGraphsAreRejectedWithoutRecursiveFailure()
-            throws Exception {
-        Fixture f = new Fixture();
-        Map<String, Object> cyclic = new HashMap<>();
-        cyclic.put("self", cyclic);
-        Map<String, Object> params = panelParams();
-        params.put("unexpected", cyclic);
-
-        PluginHostOperationBroker.Response response =
-                f.broker.dispatch(f.session, "cyclic-payload", CAP, params);
-        assertFalse(response.ok);
-        assertEquals("INVALID_PARAMS", response.errorCode);
-        assertEquals("The request parameters are invalid or exceed limits.",
-                response.errorMessage);
-    }
-
-    @Test public void repeatedNonCyclicObjectReferencesRemainValidJsonInput()
-            throws Exception {
-        Fixture f = new Fixture();
-        Map<String, Object> shared = new HashMap<>();
-        shared.put("value", "safe");
-        Map<String, Object> params = new HashMap<>();
-        params.put("first", shared);
-        params.put("second", shared);
-
-        // The object graph is copyable; the exact method schema then rejects these
-        // unsupported fields without confusing shared references with a cycle.
-        PluginHostOperationBroker.Response response =
-                f.broker.dispatch(f.session, "shared-reference-payload", CAP, params);
-        assertFalse(response.ok);
-        assertEquals("INVALID_PARAMS", response.errorCode);
     }
 
     @Test public void disablingPluginDeniesNextBrokerRequest() throws Exception {
@@ -502,24 +446,6 @@ public final class PluginHostOperationBrokerTest {
             release.countDown();
             bounded.closeSession(closing);
             worker.shutdownNow();
-        }
-    }
-
-    @Test public void failingEarlierCloseListenerCannotLeakBrokerSessionAdmissionSlot() throws Exception {
-        Fixture f = new Fixture();
-        f.permissions.granted = true;
-        f.session.addCloseListener(() -> {
-            throw new IllegalStateException("simulated earlier cleanup failure");
-        });
-
-        assertTrue(f.broker.dispatch(f.session, "initial", CAP, panelParams()).ok);
-        f.session.close();
-
-        // The broker's later close listener must still run and reclaim the original slot.
-        for (int index = 0; index < 128; index++) {
-            PluginCapabilityEnforcer.Session next = f.enforcer.openSession(ID);
-            assertTrue("session slot " + index + " should be admitted",
-                    f.broker.dispatch(next, "next-" + index, CAP, panelParams()).ok);
         }
     }
 

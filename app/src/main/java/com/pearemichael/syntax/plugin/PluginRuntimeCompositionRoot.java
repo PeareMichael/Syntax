@@ -41,12 +41,6 @@ public final class PluginRuntimeCompositionRoot implements AutoCloseable {
         if(closed)throw new IllegalStateException("PMS runtime host is closed");
         if(pluginId==null||entrypoint==null||!pluginId.equals(entrypoint.pluginId))
             throw new IllegalArgumentException("Plugin identity mismatch");
-        AndroidXPluginRuntime previous=runtimes.get(pluginId);
-        if(previous!=null&&previous.isClosed()&&previous.isResourcesTerminated()
-                &&runtimes.remove(pluginId,previous)) {
-            PluginCapabilityEnforcer.Session staleSession=sessions.remove(pluginId);
-            if(staleSession!=null)broker.closeSession(staleSession);
-        }
         if(runtimes.containsKey(pluginId)||!starting.add(pluginId))
             throw new IllegalStateException("Plugin runtime is already running or starting");
         PluginCapabilityEnforcer.Session session=null;

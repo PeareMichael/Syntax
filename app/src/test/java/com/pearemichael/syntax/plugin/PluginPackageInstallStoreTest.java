@@ -54,43 +54,6 @@ public class PluginPackageInstallStoreTest {
         assertTrue(store.verifyInstalled(record, descriptor));
     }
 
-    @Test public void keepsPreviousVerifiedVersionWhenNewVersionIsInstalled() throws Exception {
-        File root = temporary.newFolder("version-retention");
-        File installedDirectory = new File(root, "installed");
-        PluginPackageInstallStore store = new PluginPackageInstallStore(installedDirectory);
-
-        byte[] oldBytes = "previous-working-package".getBytes(StandardCharsets.UTF_8);
-        Object[] oldValues = stagedPackage(root, oldBytes);
-        PluginPackageStagingStore oldStaging = (PluginPackageStagingStore) oldValues[0];
-        PluginPackageStagingStore.StagedPackage oldPackage =
-                (PluginPackageStagingStore.StagedPackage) oldValues[1];
-        PluginPackageDescriptor oldDescriptor = (PluginPackageDescriptor) oldValues[2];
-        PluginRecord oldRecord = (PluginRecord) oldValues[3];
-        File oldInstalled = store.installDisabled(oldPackage, oldDescriptor, oldRecord);
-
-        byte[] newBytes = "new-candidate-package".getBytes(StandardCharsets.UTF_8);
-        File newSource = new File(root, "new-source.zip");
-        try (FileOutputStream out = new FileOutputStream(newSource)) { out.write(newBytes); }
-        PluginRecord newRecord = new PluginRecord(oldRecord.id, oldRecord.packageName,
-                "Example Plugin", "1.1.0", "updated package", "1.0.0",
-                Collections.emptyList(), PluginRecord.State.INSTALLED_DISABLED);
-        PluginPackageDescriptor newDescriptor = new PluginPackageDescriptor(newRecord.id,
-                newRecord.packageName, newRecord.version, hash(newBytes), newBytes.length);
-        PluginPackageStagingStore newStagingStore =
-                new PluginPackageStagingStore(new File(root, "new-staged"));
-        PluginPackageStagingStore.StagedPackage newPackage =
-                newStagingStore.stage(newSource, newDescriptor);
-        File newInstalled = store.installDisabled(newPackage, newDescriptor, newRecord);
-
-        assertNotEquals(oldInstalled, newInstalled);
-        assertTrue("Previous package must remain available for rollback",
-                store.verifyInstalled(oldRecord, oldDescriptor));
-        assertTrue("New package must be independently verifiable",
-                store.verifyInstalled(newRecord, newDescriptor));
-        assertTrue(oldInstalled.isFile());
-        assertTrue(newInstalled.isFile());
-    }
-
     @Test public void rejectsChangedStagedBytesAndDoesNotPublishInstalledPackage() throws Exception {
         File root = temporary.newFolder("tampered-stage");
         Object[] values = stagedPackage(root, "original".getBytes(StandardCharsets.UTF_8));

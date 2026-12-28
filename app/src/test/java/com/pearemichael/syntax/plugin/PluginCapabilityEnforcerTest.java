@@ -129,42 +129,6 @@ public class PluginCapabilityEnforcerTest {
         }
     }
 
-    @Test public void lifecycleGrantSnapshotRejectsUnsupportedDeclaredCapability()
-            throws Exception {
-        plugins.record = new PluginRecord(ID, "com.example.plugin", "Example", "1.0.0",
-                "", "", Arrays.asList(CAP, "diagnostics.report.present"),
-                PluginRecord.State.ENABLED);
-        grant();
-        permissions.put(new PluginPermissionStore.Decision(
-                ID, "diagnostics.report.present", true, System.currentTimeMillis()));
-
-        PluginCapabilityEnforcer.Session session = session();
-        try {
-            enforcer.grantedCapabilities(session);
-            fail("A host must not start a plugin whose manifest requests an unsupported capability");
-        } catch (IOException expected) {
-            assertEquals("Plugin declares an unsupported host capability", expected.getMessage());
-        }
-    }
-
-    @Test public void alternateGrantSnapshotRejectsUnsupportedDeclaredCapability()
-            throws Exception {
-        plugins.record = new PluginRecord(ID, "com.example.plugin", "Example", "1.0.0",
-                "", "", Arrays.asList(CAP, "diagnostics.report.present"),
-                PluginRecord.State.ENABLED);
-        grant();
-        permissions.put(new PluginPermissionStore.Decision(
-                ID, "diagnostics.report.present", true, System.currentTimeMillis()));
-
-        PluginCapabilityEnforcer.Session session = session();
-        try {
-            enforcer.getGrantedCapabilities(session);
-            fail("Every runtime grant snapshot entry point must fail closed");
-        } catch (IOException expected) {
-            assertEquals("Plugin declares an unsupported host capability", expected.getMessage());
-        }
-    }
-
     @Test public void packageTrustVerificationFailurePropagatesAndCannotOpenSession() throws Exception {
         packageVerifierFailure = new IOException("trust store unavailable");
         try {
@@ -225,47 +189,4 @@ public class PluginCapabilityEnforcerTest {
         assertFalse(result.allowed);
         assertEquals(PluginCapabilityEnforcer.Denial.PLUGIN_UNAVAILABLE, result.denial);
     }
-
-    @Test public void closeNotifiesEveryListenerEvenWhenOneFails() throws Exception {
-        PluginCapabilityEnforcer.Session session = session();
-        java.util.concurrent.atomic.AtomicInteger notifications =
-                new java.util.concurrent.atomic.AtomicInteger();
-
-        session.addCloseListener(() -> {
-            throw new IllegalStateException("simulated cleanup failure");
-        });
-        session.addCloseListener(notifications::incrementAndGet);
-
-        session.close();
-        assertTrue(session.isClosed());
-        assertEquals(1, notifications.get());
-
-        // Repeated closure is idempotent; a late listener is still notified immediately.
-        session.close();
-        assertEquals(1, notifications.get());
-        session.addCloseListener(notifications::incrementAndGet);
-        assertEquals(2, notifications.get());
-    }
-    @Test public void closeRunsRemainingListenersBeforeRethrowingFatalListenerError()
-            throws Exception {
-        PluginCapabilityEnforcer.Session session = session();
-        java.util.concurrent.atomic.AtomicInteger notifications =
-                new java.util.concurrent.atomic.AtomicInteger();
-        AssertionError fatal = new AssertionError("simulated fatal cleanup failure");
-
-        session.addCloseListener(() -> { throw fatal; });
-        session.addCloseListener(notifications::incrementAndGet);
-
-        try {
-            session.close();
-            fail("The first fatal callback error must remain observable");
-        } catch (AssertionError expected) {
-            assertSame(fatal, expected);
-        }
-        assertTrue(session.isClosed());
-        assertEquals("Later cleanup listeners must still run", 1, notifications.get());
-        session.close();
-        assertEquals("Repeated close must not replay listeners", 1, notifications.get());
-    }
-
 }

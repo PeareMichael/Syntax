@@ -228,11 +228,6 @@ public final class InstallerActivity extends Activity {
             downloadSession.attach(this);
         }
         render();
-        if (getIntent() != null && getIntent().getBooleanExtra(
-                SyntaxAutoUpdateWorker.EXTRA_INSTALL_FROM_UPDATE, false) && pendingUri != null) {
-            getIntent().removeExtra(SyntaxAutoUpdateWorker.EXTRA_INSTALL_FROM_UPDATE);
-            new Handler(Looper.getMainLooper()).post(this::prepareInstall);
-        }
     }
 
     @Override public Object onRetainNonConfigurationInstance() {

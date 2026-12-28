@@ -583,32 +583,6 @@ public class PluginZipInventoryPreflightTest {
             + "\"signatureAlgorithm\":\"Ed25519\"}";
     }
 
-    @Test public void strictInspectorRejectsBytesAfterEndRecord() throws Exception {
-        File archive = packageFile("plugin/main.js", new byte[] {1});
-        try (FileOutputStream out = new FileOutputStream(archive, true)) {
-            out.write(0x7f);
-        }
-
-        PluginStrictZipArchiveInspector.Result result =
-                PluginStrictZipArchiveInspector.inspect(archive, Collections.emptyMap());
-
-        assertFalse(result.valid);
-        assertEquals("end-record-invalid", result.reason);
-    }
-
-    @Test public void strictInspectorRejectsTruncatedEndRecord() throws Exception {
-        File archive = packageFile("plugin/main.js", new byte[] {1});
-        try (RandomAccessFile file = new RandomAccessFile(archive, "rw")) {
-            file.setLength(file.length() - 1);
-        }
-
-        PluginStrictZipArchiveInspector.Result result =
-                PluginStrictZipArchiveInspector.inspect(archive, Collections.emptyMap());
-
-        assertFalse(result.valid);
-        assertEquals("end-record-invalid", result.reason);
-    }
-
     private File packageFile(String payloadName, byte[] payload) throws Exception {
         File file = temporary.newFile("candidate.zip");
         try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {

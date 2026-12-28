@@ -368,54 +368,34 @@ public final class PluginHostOperationBroker {
 
     private static Map<String, Object> immutableMap(Map<String, Object> source) {
         if (source == null) throw new IllegalArgumentException("params required");
-        Object copy = copyValue(source, 0, new int[] {0},
-                Collections.newSetFromMap(new IdentityHashMap<>()));
+        Object copy = copyValue(source, 0, new int[] {0});
         @SuppressWarnings("unchecked") Map<String, Object> result = (Map<String, Object>) copy;
         return result;
     }
 
-    /**
-     * Copies only bounded JSON-shaped values. The active-container identity set rejects
-     * cyclic in-process object graphs instead of recursing until the host stack is exhausted.
-     * Repeated references in separate branches remain valid because each container is removed
-     * from the active set after its own copy completes.
-     */
-    private static Object copyValue(Object value, int depth, int[] members, Set<Object> active) {
+    private static Object copyValue(Object value, int depth, int[] members) {
         if (depth > 16 || ++members[0] > 256) throw new IllegalArgumentException("Value bounds");
-        if (value instanceof String) {
-            if (((String) value).length() > 16384) throw new IllegalArgumentException("String bounds");
-            return value;
-        }
-        if (value == null || value instanceof Boolean || value instanceof Integer || value instanceof Long
+        if (value == null || value instanceof String || value instanceof Boolean
+                || value instanceof Integer || value instanceof Long
                 || (value instanceof Double && Double.isFinite((Double) value))) return value;
         if (value instanceof Map) {
-            if (!active.add(value)) throw new IllegalArgumentException("Cyclic protocol value");
-            try {
-                Map<?, ?> input = (Map<?, ?>) value;
-                if (input.size() > 256) throw new IllegalArgumentException("Object bounds");
-                Map<String, Object> output = new LinkedHashMap<>();
-                for (Map.Entry<?, ?> entry : input.entrySet()) {
-                    if (!(entry.getKey() instanceof String)) throw new IllegalArgumentException("Object key");
-                    String key = (String) entry.getKey();
-                    if (key.length() > 128) throw new IllegalArgumentException("Object key bounds");
-                    output.put(key, copyValue(entry.getValue(), depth + 1, members, active));
-                }
-                return Collections.unmodifiableMap(output);
-            } finally {
-                active.remove(value);
+            Map<?, ?> input = (Map<?, ?>) value;
+            if (input.size() > 256) throw new IllegalArgumentException("Object bounds");
+            Map<String, Object> output = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> entry : input.entrySet()) {
+                if (!(entry.getKey() instanceof String)) throw new IllegalArgumentException("Object key");
+                String key = (String) entry.getKey();
+                if (key.length() > 128) throw new IllegalArgumentException("Object key bounds");
+                output.put(key, copyValue(entry.getValue(), depth + 1, members));
             }
+            return Collections.unmodifiableMap(output);
         }
         if (value instanceof List) {
-            if (!active.add(value)) throw new IllegalArgumentException("Cyclic protocol value");
-            try {
-                List<?> input = (List<?>) value;
-                if (input.size() > 256) throw new IllegalArgumentException("Array bounds");
-                List<Object> output = new ArrayList<>();
-                for (Object item : input) output.add(copyValue(item, depth + 1, members, active));
-                return Collections.unmodifiableList(output);
-            } finally {
-                active.remove(value);
-            }
+            List<?> input = (List<?>) value;
+            if (input.size() > 256) throw new IllegalArgumentException("Array bounds");
+            List<Object> output = new ArrayList<>();
+            for (Object item : input) output.add(copyValue(item, depth + 1, members));
+            return Collections.unmodifiableList(output);
         }
         throw new IllegalArgumentException("Unsupported protocol value");
     }

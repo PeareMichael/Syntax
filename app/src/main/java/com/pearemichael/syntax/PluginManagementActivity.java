@@ -35,7 +35,6 @@ public final class PluginManagementActivity extends Activity {
     private TextView status;
     private static final int REQUEST_PLUGIN_PACKAGE = 7402;
     private PluginRecord pendingImportRecord;
-    private PluginRecord pendingUpdateRecord;
     private boolean startupRecoveryStarted;
     private boolean statusMessageActive;
     private Button recoveryRetry;
@@ -314,9 +313,6 @@ public final class PluginManagementActivity extends Activity {
         if (record.state == PluginRecord.State.AVAILABLE || record.state == PluginRecord.State.INSTALL_FAILED) {
             actions.add("Review package and consent");
         }
-        if (record.state == PluginRecord.State.INSTALLED_DISABLED) {
-            actions.add("Review update package");
-        }
         if (!record.declaredCapabilities.isEmpty()) actions.add("Manage permissions");
         if (record.state == PluginRecord.State.INSTALLED_DISABLED) actions.add("Mark enabled");
         else if (record.state == PluginRecord.State.ENABLED) {
@@ -338,7 +334,6 @@ public final class PluginManagementActivity extends Activity {
             .setItems(actions.toArray(new String[0]), (dialog, which) -> {
                 String action = actions.get(which);
                 if ("Review package and consent".equals(action)) choosePackageFile(record);
-                else if ("Review update package".equals(action)) chooseUpdatePackageFile(record);
                 else if ("Manage permissions".equals(action)) showPermissionManager(record);
                 else if ("Mark enabled".equals(action)) updateLifecycle(record, true);
                 else if ("Mark disabled".equals(action)) updateLifecycle(record, false);
@@ -472,39 +467,18 @@ public final class PluginManagementActivity extends Activity {
         }
     }
 
-    private void chooseUpdatePackageFile(PluginRecord record) {
-        pendingUpdateRecord = record;
-        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        picker.addCategory(Intent.CATEGORY_OPENABLE);
-        picker.setType("application/zip");
-        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try {
-            startActivityForResult(picker, REQUEST_PLUGIN_PACKAGE);
-        } catch (android.content.ActivityNotFoundException unavailable) {
-            status.setText("No document picker is available");
-            pendingUpdateRecord = null;
-        }
-    }
-
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQUEST_PLUGIN_PACKAGE) return;
-        PluginRecord updateRecord = pendingUpdateRecord;
         PluginRecord record = pendingImportRecord;
-        pendingUpdateRecord = null;
         pendingImportRecord = null;
-        if (resultCode != RESULT_OK || data == null || data.getData() == null
-                || (record == null && updateRecord == null)) {
+        if (resultCode != RESULT_OK || data == null || data.getData() == null || record == null) {
             status.setText("Package review cancelled");
             return;
         }
         Uri uri = data.getData();
         status.setText("Copying package into private staging…");
-        if (updateRecord != null) {
-            new Thread(() -> reviewSelectedUpdatePackage(uri, updateRecord)).start();
-        } else {
-            new Thread(() -> reviewSelectedPackage(uri, record)).start();
-        }
+        new Thread(() -> reviewSelectedPackage(uri, record)).start();
     }
 
     private void reviewSelectedPackage(Uri uri, PluginRecord record) {
@@ -645,182 +619,6 @@ public final class PluginManagementActivity extends Activity {
     }
 
 
-    /**
-     * Reviews a newer package against the installed plugin's exact identity and publisher.
-     * The candidate is still untrusted until full preflight, signature/trust verification,
-     * exact consent and the separate host update confirmation all succeed.
-     */
-    private void reviewSelectedUpdatePackage(Uri uri, PluginRecord installedRecord) {
-        File source = null;
-        com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged = null;
-        com.pearemichael.syntax.plugin.PluginPackageStagingStore stagingStore = null;
-        com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator review = null;
-        String transactionId = null;
-        try {
-            source = File.createTempFile("syntax-update-import-", ".zip", getCacheDir());
-            long copied = 0L;
-            try (InputStream input = getContentResolver().openInputStream(uri);
-                    FileOutputStream output = new FileOutputStream(source, false)) {
-                if (input == null) throw new IOException("Update package source unavailable");
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = input.read(buffer)) != -1) {
-                    copied += read;
-                    if (copied > com.pearemichael.syntax.plugin.PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
-                        throw new IOException("Update package exceeds host size limit");
-                    }
-                    output.write(buffer, 0, read);
-                }
-                output.flush();
-                output.getFD().sync();
-            }
-            com.pearemichael.syntax.plugin.PluginRecord candidate =
-                com.pearemichael.syntax.plugin.PluginPackageCandidateReader.readUpdateCandidate(
-                    source, installedRecord);
-            String digest = digest(source);
-            com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor =
-                new com.pearemichael.syntax.plugin.PluginPackageDescriptor(candidate.id,
-                    candidate.packageName, candidate.version, digest, copied);
-            stagingStore = new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
-            staged = stagingStore.stage(source, descriptor);
-            final com.pearemichael.syntax.plugin.PluginPackageStagingStore staging = stagingStore;
-            com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore trust =
-                new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this);
-            com.pearemichael.syntax.plugin.PluginPackagePreflightService.Result result =
-                new com.pearemichael.syntax.plugin.PluginPackagePreflightService().inspectStagedPackage(
-                    staged, descriptor, candidate,
-                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
-                    "1.0.0", trust);
-            if (!result.structurallyValid || result.admitted || result.publisherId == null) {
-                staging.delete(staged);
-                staged = null;
-                showImportStatus("Update package preflight rejected: " + result.reason);
-                return;
-            }
-            // The update coordinator re-verifies the installed publisher and enforces exact
-            // publisher continuity at the final host decision, immediately before replacement.
-            final com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage ready = staged;
-            final com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consentStore =
-                new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir());
-            review = new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
-                new File(getFilesDir(), "syntax_plugin_install_transactions"));
-            final com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction transaction =
-                review.beginReview(ready, descriptor, candidate, result.publisherId, "1.0.0",
-                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION,
-                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions());
-            transactionId = transaction.id;
-            final com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator activeReview = review;
-            runOnUiThreadIfAlive(() -> {
-                try {
-                    PluginInstallConsentConfirmation.show(this, descriptor, result.publisherId,
-                        ready, consentStore, new PluginInstallConsentConfirmation.Callback() {
-                            @Override public void onConsentRecorded() {
-                                new Thread(() -> {
-                                    try {
-                                        com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction pending =
-                                            activeReview.recordExplicitConsent(transaction.id, ready, consentStore);
-                                        com.pearemichael.syntax.plugin.PluginHostAdmissionReviewService.Result eligibility =
-                                            new com.pearemichael.syntax.plugin.PluginHostAdmissionReviewService().review(
-                                                pending, ready, candidate, consentStore,
-                                                new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(PluginManagementActivity.this),
-                                                com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
-                                                "1.0.0", com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION);
-                                        if (!eligibility.eligibleForExplicitHostDecision) {
-                                            discardUpdateReview(activeReview, transaction.id, staging, ready,
-                                                descriptor, result.publisherId, consentStore,
-                                                "Update admission review failed: " + eligibility.reason);
-                                            return;
-                                        }
-                                        showImportStatus("Update passed fresh package, signature, trust and consent checks. Awaiting separate host confirmation.");
-                                        runOnUiThreadIfAlive(() -> new AlertDialog.Builder(PluginManagementActivity.this)
-                                            .setTitle("Update plugin while disabled?")
-                                            .setMessage("Replace " + installedRecord.version + " with " + candidate.version
-                                                + "? The plugin must remain disabled. The previous verified package is retained. "
-                                                + "All existing capability decisions will be cleared and must be granted again. "
-                                                + "The update will not execute plugin code.")
-                                            .setNegativeButton("Not now", (dialog, which) ->
-                                                discardUpdateReview(activeReview, transaction.id, staging, ready,
-                                                    descriptor, result.publisherId, consentStore,
-                                                    "Plugin update cancelled; no package version was switched."))
-                                            .setPositiveButton("Update disabled", (dialog, which) ->
-                                                updateReviewedPackage(ready, staging, descriptor,
-                                                    installedRecord, candidate, consentStore))
-                                            .show());
-                                    } catch (Exception failure) {
-                                        discardUpdateReview(activeReview, transaction.id, staging, ready,
-                                            descriptor, result.publisherId, consentStore,
-                                            "Update review failed closed: " + failure.getMessage());
-                                    }
-                                }, "syntax-pms-update-admission-review").start();
-                            }
-                            @Override public void onConsentFailed(String reason) {
-                                discardReview(activeReview, transaction.id, staging, ready,
-                                    "Update consent not saved: " + reason);
-                            }
-                            @Override public void onConsentCancelled() {
-                                discardReview(activeReview, transaction.id, staging, ready,
-                                    "Update consent cancelled; no update was made.");
-                            }
-                        });
-                } catch (RuntimeException dialogFailure) {
-                    discardReview(activeReview, transaction.id, staging, ready,
-                        "Update consent confirmation could not be opened; no update was made.");
-                }
-            });
-            staged = null;
-        } catch (Exception failure) {
-            String message = "Plugin update review failed closed: " + failure.getMessage();
-            if (staged != null && stagingStore != null) {
-                try {
-                    if (review != null && transactionId != null) {
-                        review.cancelReview(transactionId, staged);
-                        review.cleanupRolledBackReview(staged.stagingId, stagingStore);
-                    } else {
-                        stagingStore.delete(staged);
-                    }
-                } catch (IOException | RuntimeException cleanupFailure) {
-                    message += " Safe rollback/cleanup remains pending; do not retry until recovery completes.";
-                }
-            }
-            showImportStatus(message);
-        } finally {
-            if (source != null) source.delete();
-        }
-    }
-
-    private void updateReviewedPackage(
-            com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged,
-            com.pearemichael.syntax.plugin.PluginPackageStagingStore staging,
-            com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor,
-            PluginRecord previousRecord, PluginRecord candidateRecord,
-            com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consentStore) {
-        new Thread(() -> {
-            try {
-                com.pearemichael.syntax.plugin.PluginPackageUpdateCoordinator coordinator =
-                    new com.pearemichael.syntax.plugin.PluginPackageUpdateCoordinator(
-                        new File(getFilesDir(), "syntax_plugin_packages/installed"),
-                        new File(getFilesDir(), "syntax_plugin_install_transactions"),
-                        new LocalPluginRepository(this));
-                com.pearemichael.syntax.plugin.PluginPackageUpdateCoordinator.Result result =
-                    coordinator.updateDisabled(staged, staging, descriptor, previousRecord,
-                        candidateRecord, consentStore,
-                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
-                        new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
-                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
-                        "1.0.0", com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION, true);
-                showImportStatus("Plugin updated to " + result.record.version
-                    + " as INSTALLED_DISABLED. Existing capability decisions were cleared; "
-                    + "the previous verified package remains stored. No plugin code was executed. "
-                    + (result.stagedCopyRemoved ? "Staged copy removed." : "Staged cleanup remains pending."));
-                runOnUiThreadIfAlive(this::refresh);
-            } catch (Exception failure) {
-                showImportStatus("Plugin update did not complete: "
-                    + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage())
-                    + ". The existing installed version remains authoritative unless durable metadata read-back proves otherwise.");
-            }
-        }, "syntax-pms-update-disabled").start();
-    }
-
     private void installReviewedPackage(
             com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged,
             com.pearemichael.syntax.plugin.PluginPackageStagingStore staging,
@@ -849,32 +647,6 @@ public final class PluginManagementActivity extends Activity {
                     + ". The package remains disabled; review evidence is preserved for safe retry.");
             }
         }, "syntax-pms-install-disabled").start();
-    }
-
-    private void discardUpdateReview(
-            com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator review,
-            String transactionId,
-            com.pearemichael.syntax.plugin.PluginPackageStagingStore staging,
-            com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged,
-            com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor,
-            String publisherId,
-            com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consentStore,
-            String message) {
-        new Thread(() -> {
-            boolean consentAbsent = false;
-            try {
-                consentStore.revoke(descriptor.pluginId, publisherId,
-                    descriptor.version, descriptor.sha256);
-                consentAbsent = !consentStore.hasConsent(descriptor.pluginId, publisherId,
-                    descriptor.version, descriptor.sha256);
-            } catch (IOException | RuntimeException ignored) {
-                // The status below must not imply that consent withdrawal succeeded.
-            }
-            discardReview(review, transactionId, staging, staged, message
-                + (consentAbsent
-                    ? " Exact package consent was withdrawn and verified."
-                    : " WARNING: exact package consent withdrawal could not be verified."));
-        }, "syntax-pms-update-consent-withdrawal").start();
     }
 
     private void discardReview(
