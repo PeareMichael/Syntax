@@ -159,9 +159,9 @@ public final class InstallerActivityTest {
                 instrumentation.runOnMainSync(() -> collectText(
                     restoredActivity.findViewById(android.R.id.content), overviewText));
                 assertTrue("Release notes should survive Activity recreation",
-                    overviewText.contains("Security fixes"));
+                    overviewText.toString().contains("Security fixes"));
                 assertTrue("Release note details should remain visible after reopening",
-                    overviewText.contains("Faster updates"));
+                    overviewText.toString().contains("Faster updates"));
                 instrumentation.runOnMainSync(() -> {
                     TextView packageTab = findText(
                         restoredActivity.findViewById(android.R.id.content), "Package");
