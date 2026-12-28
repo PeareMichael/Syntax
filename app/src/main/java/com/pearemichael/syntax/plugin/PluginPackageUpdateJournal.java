@@ -110,7 +110,7 @@ public final class PluginPackageUpdateJournal {
 
     /** Blocks uninstall while any update transaction for this plugin is unfinished. */
     public void assertNoPendingForPlugin(String pluginId) throws IOException {
-        validId(pluginId);
+        validPluginId(pluginId);
         synchronized (JVM_LOCK) {
             locked(() -> {
                 for (Transaction tx : readAll()) {
@@ -125,7 +125,7 @@ public final class PluginPackageUpdateJournal {
 
     /** Removes completed update/rollback history after all package versions are uninstalled. */
     public int removeCompletedForPlugin(String pluginId) throws IOException {
-        validId(pluginId);
+        validPluginId(pluginId);
         synchronized (JVM_LOCK) {
             return locked(() -> {
                 List<Transaction> all = readAll();
@@ -397,5 +397,11 @@ public final class PluginPackageUpdateJournal {
     private static void validId(String id) throws IOException {
         if (id == null || !id.matches("[a-f0-9-]{36}"))
             throw new IOException("Invalid update journal identifier");
+    }
+
+    private static void validPluginId(String pluginId) throws IOException {
+        if (pluginId == null || pluginId.length() > 128
+                || !pluginId.matches("[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*"))
+            throw new IOException("Invalid plugin identifier");
     }
 }
