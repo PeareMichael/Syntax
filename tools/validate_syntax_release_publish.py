@@ -76,6 +76,12 @@ def main():
           "published release is stable and discoverable by the updater")
     check("Manifest SHA-256: $MANIFEST_SHA256" in text and "APK bytes: $APK_SIZE" in text,
           "release evidence metadata is independently bound to artifact files")
+    cleanup = text.split("      - name: Remove temporary publisher verification files", 1)[1]
+    check(all(name in cleanup for name in (
+        "publisher-public.der", "publisher-public.pem", "manifest-signature.bin",
+        "manifest-payload.txt", "latest-manifest.json", "latest-signature.bin",
+        "latest-payload.txt", "existing-release.json", "publish-apk-signature.txt",
+    )), "always-run publisher cleanup removes temporary trust and verification files")
     check("workflow_call:" not in triggers
           and re.search(r"^\s{2}(push|pull_request|schedule):", triggers, re.M) is None,
           "publication cannot run automatically or as an unreviewed reusable workflow")
