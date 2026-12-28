@@ -39,8 +39,12 @@ def main():
           "APK package, signer and alignment are independently verified")
     check("openssl dgst -sha256 -verify" in text and "browser_update_public_key" in text,
           "manifest signature is verified against source commit trust anchor")
-    check("LATEST_SIGNATURE" in text and "latest-payload.txt" in text,
-          "latest published manifest signature is verified before version monotonicity is trusted")
+    latest_check = text.split('LATEST_SIGNATURE="$(jq -er', 1)[1].split('test "$VERSION_CODE" -gt "$LATEST_CODE"', 1)[0]
+    check("latest-signature.bin" in latest_check
+          and 'openssl dgst -sha256 -verify "$RUNNER_TEMP/publisher-public.pem"' in latest_check
+          and '[[ "$LATEST_CODE" =~ ^[1-9][0-9]*$ ]]' in latest_check
+          and '[[ "$LATEST_SHA" =~ ^[0-9a-f]{64}$ ]]' in latest_check,
+          "latest published manifest signature, integer version and digest are verified before monotonicity is trusted")
     check('keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' in text,
           "latest manifest schema is exact before publication")
     check('git rev-parse "$TAG^{commit}"' in text and "LOCAL_HASH" in text and "REMOTE_HASH" in text,
