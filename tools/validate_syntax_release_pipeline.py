@@ -50,6 +50,8 @@ def main():
           "manifest signature is verified against the app-pinned key")
     check("LATEST_SIGNATURE" in workflow and "latest-payload.txt" in workflow and "latest-public.pem" in workflow,
           "latest published manifest signature is verified before its version is trusted")
+    check('keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' in workflow,
+          "latest manifest schema is exact before version comparison")
     check(re.search(r"^\s{4}env:\s*$", workflow, re.M) is None,
           "no job-level environment leaks secrets across steps")
     tests = workflow.split("      - name: Run JVM tests without signing credentials", 1)[1].split(
