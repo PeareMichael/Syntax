@@ -9,6 +9,8 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -36,6 +38,7 @@ public final class PluginManagementActivity extends Activity {
     private static final int REQUEST_PLUGIN_PACKAGE = 7402;
     private PluginRecord pendingImportRecord;
     private PluginRecord pendingUpdateRecord;
+    private boolean pendingNewImport;
     private boolean startupRecoveryStarted;
     private boolean statusMessageActive;
     private Button recoveryRetry;
@@ -288,6 +291,12 @@ public final class PluginManagementActivity extends Activity {
 
     private void refresh() {
         content.removeAllViews();
+        Button addPackage = button("Add plugin package");
+        addPackage.setOnClickListener(view -> chooseNewPackageFile());
+        content.addView(addPackage, new LinearLayout.LayoutParams(-1, dp(48)));
+        Button publisherTrust = button("Manage publisher trust");
+        publisherTrust.setOnClickListener(view -> showPublisherTrustManager());
+        content.addView(publisherTrust, new LinearLayout.LayoutParams(-1, dp(48)));
         try {
             List<PluginRecord> records = new LocalPluginRepository(this).list();
             if (!statusMessageActive) status.setText(records.size() + " plugin record(s)");
@@ -319,6 +328,109 @@ public final class PluginManagementActivity extends Activity {
         }
     }
 
+    private void showPublisherTrustManager() {
+        try {
+            com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore store =
+                new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this);
+            LinearLayout panel = new LinearLayout(this);
+            panel.setOrientation(LinearLayout.VERTICAL);
+            panel.setPadding(dp(12), dp(4), dp(12), dp(4));
+            List<com.pearemichael.syntax.plugin.PluginPublisherTrustStore.TrustRecord> records = store.listRecords();
+            if (records.isEmpty()) panel.addView(text("No publisher keys are trusted. Unknown publishers remain denied.", 14, MUTED_GREEN));
+            for (com.pearemichael.syntax.plugin.PluginPublisherTrustStore.TrustRecord record : records) {
+                TextView identity = text("Publisher: " + record.publisherId + "\nKey ID: " + record.keyId
+                    + "\nState: " + record.state + "\n" + record.fingerprint, 13, MUTED_GREEN);
+                panel.addView(identity, new LinearLayout.LayoutParams(-1, dp(92)));
+                if ("ACTIVE".equals(record.state)) {
+                    Button revoke = button("Revoke " + record.keyId);
+                    revoke.setOnClickListener(view -> new AlertDialog.Builder(this)
+                        .setTitle("Revoke publisher key?")
+                        .setMessage("This returns this publisher/key pair to deny-by-default. Existing installations are not removed.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Revoke key", (dialog, which) -> {
+                            try {
+                                // Stop every active host session before changing publisher trust.
+                                // The host does not currently maintain a trusted publisher-to-session index,
+                                // so a conservative all-session stop avoids leaving a revoked publisher running.
+                                closeRuntimeHost();
+                                store.revoke(record.publisherId, record.keyId);
+                                showImportStatus("Publisher key revoked. Active plugin sessions were stopped; packages signed by this key will no longer pass trust verification.");
+                                showPublisherTrustManager();
+                            } catch (IOException failure) {
+                                status.setText("Publisher key revocation failed closed: " + failure.getMessage());
+                            }
+                        }).show());
+                    panel.addView(revoke, new LinearLayout.LayoutParams(-1, dp(44)));
+                }
+                View separator = new View(this);
+                separator.setBackgroundColor(Color.rgb(50, 70, 54));
+                panel.addView(separator, new LinearLayout.LayoutParams(-1, dp(1)));
+            }
+            Button enroll = button("Enroll independently verified publisher key");
+            enroll.setOnClickListener(view -> showPublisherEnrollmentForm());
+            panel.addView(enroll, new LinearLayout.LayoutParams(-1, dp(48)));
+            ScrollView scroll = new ScrollView(this);
+            scroll.addView(panel);
+            new AlertDialog.Builder(this).setTitle("Publisher trust manager")
+                .setView(scroll).setNegativeButton("Close", null).show();
+        } catch (IOException failure) {
+            status.setText("Publisher trust records could not be read: " + failure.getMessage());
+        }
+    }
+
+    private void showPublisherEnrollmentForm() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(12), dp(8), dp(12), dp(8));
+        EditText publisher = new EditText(this);
+        publisher.setSingleLine(true);
+        publisher.setHint("Publisher ID");
+        EditText keyId = new EditText(this);
+        keyId.setSingleLine(true);
+        keyId.setHint("Publisher key ID");
+        EditText encodedKey = new EditText(this);
+        encodedKey.setHint("Base64 X.509 Ed25519 public key");
+        encodedKey.setMinLines(2);
+        encodedKey.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        CheckBox verified = new CheckBox(this);
+        verified.setText("I independently verified this publisher identity and key fingerprint using a trusted out-of-band source.");
+        verified.setTextColor(MUTED_GREEN);
+        panel.addView(text("Never enroll a key merely because a plugin package supplied it. Compare its SHA-256 fingerprint with a publisher source you already trust.", 13, MUTED_GREEN));
+        panel.addView(publisher);
+        panel.addView(keyId);
+        panel.addView(encodedKey);
+        panel.addView(verified);
+        new AlertDialog.Builder(this).setTitle("Enroll publisher key").setView(panel)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Review fingerprint", (dialog, which) -> {
+                try {
+                    String publisherId = publisher.getText().toString().trim();
+                    String publisherKeyId = keyId.getText().toString().trim();
+                    byte[] keyBytes = android.util.Base64.decode(encodedKey.getText().toString().trim(), android.util.Base64.DEFAULT);
+                    String fingerprint = com.pearemichael.syntax.plugin.PluginPublisherKeyFingerprint.fromX509Ed25519(keyBytes);
+                    if (!verified.isChecked()) {
+                        status.setText("Publisher enrollment blocked: independent identity verification was not confirmed.");
+                        return;
+                    }
+                    new AlertDialog.Builder(this).setTitle("Confirm publisher fingerprint")
+                        .setMessage("Publisher: " + publisherId + "\nKey ID: " + publisherKeyId + "\nFingerprint: " + fingerprint
+                            + "\n\nOnly enroll if this exact fingerprint was independently verified through a trusted publisher channel. Importing a package does not establish trust.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Enroll trusted key", (confirm, selected) -> {
+                            try {
+                                new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this)
+                                    .recordExplicitEnrollment(publisherId, publisherKeyId, keyBytes, true);
+                                showImportStatus("Publisher key explicitly enrolled after your independent verification.");
+                                showPublisherTrustManager();
+                            } catch (IOException | IllegalArgumentException | SecurityException failure) {
+                                status.setText("Publisher key enrollment failed closed: " + failure.getMessage());
+                            }
+                        }).show();
+                } catch (IllegalArgumentException failure) {
+                    status.setText("Publisher key data is invalid: " + failure.getMessage());
+                }
+            }).show();
+    }
     private void showDetails(PluginRecord record) {
         List<String> actions = new java.util.ArrayList<>();
         if (record.state == PluginRecord.State.AVAILABLE || record.state == PluginRecord.State.INSTALL_FAILED) {
@@ -344,6 +456,8 @@ public final class PluginManagementActivity extends Activity {
             + "\nDescription: " + (record.description.isEmpty() ? "Not specified" : record.description)
             + "\nDeclared capabilities: " + (record.declaredCapabilities.isEmpty()
                 ? "None" : android.text.TextUtils.join(", ", record.declaredCapabilities))
+            + (record.state == PluginRecord.State.AVAILABLE
+                ? "\nPublisher trust: not established by adding this candidate." : "")
             + "\n\nCapabilities are denied until explicitly granted. Enabling changes metadata only and does not start plugin code. Disabling stops any matching active runtime before changing metadata.";
         new AlertDialog.Builder(this).setTitle(record.displayName).setMessage(message)
             .setItems(actions.toArray(new String[0]), (dialog, which) -> {
@@ -471,6 +585,7 @@ public final class PluginManagementActivity extends Activity {
     }
 
     private void choosePackageFile(PluginRecord record) {
+        pendingNewImport = false;
         pendingUpdateRecord = null;
         pendingImportRecord = record;
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -486,6 +601,7 @@ public final class PluginManagementActivity extends Activity {
     }
 
     private void chooseUpdatePackageFile(PluginRecord record) {
+        pendingNewImport = false;
         pendingImportRecord = null;
         pendingUpdateRecord = record;
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -505,19 +621,78 @@ public final class PluginManagementActivity extends Activity {
         if (requestCode != REQUEST_PLUGIN_PACKAGE) return;
         PluginRecord updateRecord = pendingUpdateRecord;
         PluginRecord record = pendingImportRecord;
+        boolean newImport = pendingNewImport;
         pendingUpdateRecord = null;
         pendingImportRecord = null;
+        pendingNewImport = false;
         if (resultCode != RESULT_OK || data == null || data.getData() == null
-                || (record == null && updateRecord == null)) {
+                || (record == null && updateRecord == null && !newImport)) {
             status.setText("Package review cancelled");
             return;
         }
         Uri uri = data.getData();
-        status.setText("Copying package into private staging…");
-        if (updateRecord != null) {
+        status.setText(newImport ? "Validating first-import candidate…" : "Copying package into private staging…");
+        if (newImport) {
+            new Thread(() -> registerAndReviewSelectedPackage(uri)).start();
+        } else if (updateRecord != null) {
             new Thread(() -> reviewSelectedUpdatePackage(uri, updateRecord)).start();
         } else {
             new Thread(() -> reviewSelectedPackage(uri, record)).start();
+        }
+    }
+
+    private void chooseNewPackageFile() {
+        pendingImportRecord = null;
+        pendingNewImport = true;
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("application/zip");
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(picker, REQUEST_PLUGIN_PACKAGE);
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            status.setText("No document picker is available");
+            pendingNewImport = false;
+        }
+    }
+
+    private void registerAndReviewSelectedPackage(Uri uri) {
+        File source = null;
+        try {
+            source = File.createTempFile("syntax-candidate-", ".zip", getCacheDir());
+            long copied = 0L;
+            try (InputStream input = getContentResolver().openInputStream(uri);
+                    FileOutputStream output = new FileOutputStream(source, false)) {
+                if (input == null) throw new IOException("Package source unavailable");
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    copied += read;
+                    if (copied > com.pearemichael.syntax.plugin.PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
+                        throw new IOException("Package exceeds host size limit");
+                    }
+                    output.write(buffer, 0, read);
+                }
+                output.flush();
+                output.getFD().sync();
+            }
+            PluginRecord candidate =
+                com.pearemichael.syntax.plugin.PluginPackageCandidateReader.readInstallCandidate(
+                    source, com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                    "1.0.0");
+            LocalPluginRepository repository = new LocalPluginRepository(this);
+            if (!repository.putIfAbsent(candidate)) {
+                throw new IOException("A plugin record with this ID already exists. This first-import path will not replace or update an existing plugin.");
+            }
+            showImportStatus("Untrusted candidate added as AVAILABLE. Publisher trust, consent and installation have not been granted. Starting the separate package review…");
+            runOnUiThreadIfAlive(this::refresh);
+            reviewSelectedPackage(uri, candidate);
+        } catch (Exception failure) {
+            showImportStatus("First-import candidate rejected: "
+                + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage())
+                + ". No package was installed or executed.");
+        } finally {
+            if (source != null) source.delete();
         }
     }
 
