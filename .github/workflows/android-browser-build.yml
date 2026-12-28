@@ -134,6 +134,25 @@ jobs:
        sleep 5
       done
       test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+      # sys.boot_completed can become 1 before Android publishes system services,
+      # especially on the software-rendered TCG fallback. Wait for Settings and
+      # Package Manager before issuing settings commands or starting tests.
+      services_ready=0
+      for _ in $(seq 1 24); do
+       settings_service="$(adb shell service check settings 2>/dev/null | tr -d '\r' || true)"
+       package_probe="$(adb shell cmd package path android 2>/dev/null | head -n 1 | tr -d '\r' || true)"
+       if [[ "$settings_service" == *"found"* && "$package_probe" == package:* ]]; then
+        services_ready=1
+        break
+       fi
+       sleep 5
+      done
+      if [ "$services_ready" -ne 1 ]; then
+       echo "::error::Android boot property completed but Settings/Package Manager services did not become ready."
+       adb shell getprop sys.boot_completed || true
+       adb shell service list || true
+       exit 1
+      fi
       adb shell settings put global window_animation_scale 0
       adb shell settings put global transition_animation_scale 0
       adb shell settings put global animator_duration_scale 0
