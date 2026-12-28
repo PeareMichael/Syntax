@@ -21,6 +21,8 @@ def main() -> None:
     check("connectedDebugAndroidTest" in DEBUG and "-avd syntax-pms-api35" in DEBUG
           and "system-images;android-35;google_apis;x86_64" in DEBUG,
           "debug CI provisions a clean API 35 emulator and executes Android instrumentation tests")
+    check("verify_syntax_android_instrumentation.py" in DEBUG,
+          "debug CI rejects missing, failed, errored or skipped instrumentation result reports")
     check("testDebugUnitTest" in DEBUG and "testDebugUnitTest" in UNIT
           and "compileDebugAndroidTestJavaWithJavac" in UNIT,
           "debug and unit CI retain JVM tests and the separate instrumentation-source compile check")
