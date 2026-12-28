@@ -145,7 +145,7 @@ jobs:
           SHA_LOWER="$(printf '%s' "$APK_SHA256" | tr '[:upper:]' '[:lower:]')"
           printf '%s\n%s\n%s\n%s\n%s' "$PACKAGE" "$VERSION_CODE" "$VERSION_NAME" "$APK_URL" "$SHA_LOWER" > "$RUNNER_TEMP/manifest-payload.txt"
           openssl dgst -sha256 -verify "$RUNNER_TEMP/publisher-public.pem" -signature "$RUNNER_TEMP/manifest-signature.bin" "$RUNNER_TEMP/manifest-payload.txt"
-          HTTP="$(curl --silent --show-error --output "$RUNNER_TEMP/existing-release.json" --write-out '%{http_code}' --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/PeareMichael/Syntax/releases/tags/$TAG")"
+          HTTP="$(curl --silent --show-error --proto '=https' --max-time 30 --output "$RUNNER_TEMP/existing-release.json" --write-out '%{http_code}' --header "Authorization: Bearer $GH_TOKEN" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/PeareMichael/Syntax/releases/tags/$TAG")"
           if [ "$HTTP" = "404" ]; then
             LATEST="$(gh api repos/PeareMichael/Syntax/releases/latest)"
             LATEST_TAG="$(jq -er '.tag_name' <<<"$LATEST")"
