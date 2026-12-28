@@ -116,7 +116,7 @@ public final class PluginCapabilityEnforcer {
         Map<String,Integer> granted=new LinkedHashMap<>();
         for(String capability:record.declaredCapabilities){
             Integer version=supportedCapabilities.get(capability);
-            if(version==null)continue;
+            if(version==null)throw new IOException("Plugin declares an unsupported host capability");
             PluginPermissionStore.Decision permission=permissions.get(session.pluginId,capability);
             if(permission!=null&&permission.granted)granted.put(capability,version);
         }
@@ -142,7 +142,7 @@ public final class PluginCapabilityEnforcer {
         Map<String,Integer> result=new LinkedHashMap<>();
         for(String id:record.declaredCapabilities) {
             Integer version=supportedCapabilities.get(id);
-            if(version==null)continue;
+            if(version==null)throw new IOException("Plugin declares an unsupported host capability");
             PluginPermissionStore.Decision grant=permissions.get(session.pluginId,id);
             if(grant!=null && grant.granted)result.put(id,version);
         }
