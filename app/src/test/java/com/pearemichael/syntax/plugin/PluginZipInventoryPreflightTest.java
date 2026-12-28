@@ -714,7 +714,7 @@ public class PluginZipInventoryPreflightTest {
     }
 
     private File packageFile(String payloadName, byte[] payload) throws Exception {
-        File file = temporary.newFile("candidate.zip");
+        File file = File.createTempFile("candidate-", ".zip", temporary.getRoot());
         try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
             put(zip, "manifest.json", "{}".getBytes(StandardCharsets.UTF_8));
             put(zip, "META-INF/syntax/publisher.json", "{}".getBytes(StandardCharsets.UTF_8));
