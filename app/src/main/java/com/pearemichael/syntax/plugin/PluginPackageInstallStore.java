@@ -125,6 +125,22 @@ final class PluginPackageInstallStore {
         return found;
     }
 
+    /** Returns the exact verified immutable package file for read-only preflight. */
+    File installedFile(PluginRecord record, PluginPackageDescriptor descriptor) throws IOException {
+        if (!verifyInstalled(record, descriptor)) {
+            throw new IOException("Installed package failed digest verification");
+        }
+        File root = directory.getCanonicalFile();
+        File file = new File(root,
+                record.id + "-" + record.version + "-" + descriptor.sha256 + ".zip");
+        if (!root.equals(file.getCanonicalFile().getParentFile())
+                || Files.isSymbolicLink(file.toPath())
+                || !Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Installed package path is not a private regular file");
+        }
+        return file;
+    }
+
     boolean removeInstalled(PluginRecord record, PluginPackageDescriptor descriptor) throws IOException {
         if (!verifyInstalled(record, descriptor)) return false;
         File file = new File(directory.getCanonicalFile(),
