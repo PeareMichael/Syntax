@@ -217,9 +217,21 @@ public final class LocalPluginPublisherTrustStore implements PluginPublisherTrus
             throw new IOException("Cannot create publisher trust directory");
         }
         File temporary = new File(parent, FILE_NAME + ".tmp");
+        // A process may be killed after creating the temporary file but before publishing the
+        // replacement. Recover only an orphaned regular file; never follow or remove a link or
+        // unexpected file type. This keeps interrupted trust updates retryable without weakening
+        // the existing symlink fail-closed guard.
+        if (Files.exists(temporary.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            if (Files.isSymbolicLink(temporary.toPath())
+                    || !Files.isRegularFile(temporary.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                throw new IOException("Publisher trust temporary file type is invalid");
+            }
+            if (!Files.deleteIfExists(temporary.toPath())) {
+                throw new IOException("Cannot recover interrupted publisher trust write");
+            }
+        }
         try {
-            // CREATE_NEW prevents a pre-existing temporary symlink from redirecting trust data.
-            // NOFOLLOW_LINKS is an additional explicit guard for providers that support it.
+            // CREATE_NEW and NOFOLLOW_LINKS prevent a raced/pre-existing link from redirecting trust data.
             try (FileChannel out = FileChannel.open(temporary.toPath(),
                     StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
                 ByteBuffer buffer = ByteBuffer.wrap(bytes);
