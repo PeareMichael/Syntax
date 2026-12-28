@@ -41,6 +41,8 @@ def main():
           "manifest signature is verified against source commit trust anchor")
     check("LATEST_SIGNATURE" in text and "latest-payload.txt" in text,
           "latest published manifest signature is verified before version monotonicity is trusted")
+    check('keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' in text,
+          "latest manifest schema is exact before publication")
     check('git rev-parse "$TAG^{commit}"' in text and "LOCAL_HASH" in text and "REMOTE_HASH" in text,
           "retry path verifies tag target and refuses asset replacement on digest mismatch")
     check("gh release create" in text and "gh release upload" in text
