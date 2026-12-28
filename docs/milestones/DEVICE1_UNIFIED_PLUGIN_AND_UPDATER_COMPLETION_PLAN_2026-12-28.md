@@ -62,7 +62,8 @@ Latest source checkpoint before this plan-only update: `f86c9a0d93701d6671418930
 ## 4. Remaining work — plugin/PMS completion
 
 ### P1 — Finish source-level integration review
-- [ ] Re-review the complete PMS user journey in the actual app: browse/list, details, package import/admission, trust decision, capability review, install, enable, one-shot Run, stop, disable, revoke, update/rollback and remove.
+- [ ] Re-review the complete PMS user journey in the actual app: browse/list, details, package import/admission, trust decision, capability review, install, enable, one-shot Run, stop, disable, revoke, update/rollback and metadata-record removal.
+- [x] Source-reviewed removal semantics: the current UI action is explicitly **Remove record**, not uninstall. It stops the matching runtime, removes the metadata record and saved grants, and deliberately does not delete installed package bytes or application data. Keep this distinction explicit in UI and acceptance evidence; do not claim package uninstall or storage cleanup. A future true-uninstall feature would require its own digest-bound, retry-safe package cleanup design and focused approval/tests.
 - [ ] Confirm every UI state reflects real package/trust/runtime state rather than metadata-only flags.
 - [ ] Close remaining lifecycle/recovery edge cases and add focused regression tests where source review identifies gaps.
 - [ ] Confirm package update failure preserves the previous working installation and journal recovery is safe after process death.
