@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <color name="syntax_background">#000000</color>
+ <color name="syntax_surface">#080E09</color>
+ <color name="syntax_green">#39FF14</color>
+ <color name="syntax_green_dark">#19752B</color>
+ <color name="syntax_text">#DCFFD6</color>
+ <color name="syntax_muted">#709A69</color>
+ <color name="syntax_green_highlight">#3339FF14</color>
+</resources>
