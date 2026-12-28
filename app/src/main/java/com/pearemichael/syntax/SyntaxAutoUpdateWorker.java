@@ -76,7 +76,7 @@ public final class SyntaxAutoUpdateWorker extends Worker {
                         }
                     });
                 if (!InstallerActivity.persistPendingUpdate(context, verified, update.versionCode,
-                        update.versionName, update.sha256)) {
+                        update.versionName, update.sha256, update.releaseNotes)) {
                     BrowserUpdateInstaller.discardRetainedUpdate(context, verified);
                     return Result.retry();
                 }
