@@ -80,6 +80,17 @@ public final class PluginRepositoryTest {
         assertEquals(1, repository.list().size());
     }
 
+    @Test public void putIfAbsentNeverReplacesAnExistingPluginId() throws Exception {
+        PluginRecord first = record("example.reader", PluginRecord.State.AVAILABLE);
+        PluginRecord second = new PluginRecord(first.id, first.packageName, "Replacement",
+                "2.0.0", "different candidate", first.compatibility,
+                first.declaredCapabilities, PluginRecord.State.AVAILABLE);
+
+        assertTrue(repository.putIfAbsent(first));
+        assertFalse(repository.putIfAbsent(second));
+        assertEquals(first, repository.get(first.id));
+    }
+
     @Test public void rejectsInvalidIdsAndNullRecords() {
         assertThrows(IllegalArgumentException.class, () -> repository.get("../bad"));
         assertThrows(IllegalArgumentException.class, () -> repository.remove("Bad ID"));

@@ -35,6 +35,7 @@ public final class PluginManagementActivity extends Activity {
     private TextView status;
     private static final int REQUEST_PLUGIN_PACKAGE = 7402;
     private PluginRecord pendingImportRecord;
+    private boolean pendingNewImport;
     private boolean startupRecoveryStarted;
     private boolean statusMessageActive;
     private Button recoveryRetry;
@@ -277,6 +278,9 @@ public final class PluginManagementActivity extends Activity {
 
     private void refresh() {
         content.removeAllViews();
+        Button addPackage = button("Add plugin package");
+        addPackage.setOnClickListener(view -> chooseNewPackageFile());
+        content.addView(addPackage, new LinearLayout.LayoutParams(-1, dp(48)));
         try {
             List<PluginRecord> records = new LocalPluginRepository(this).list();
             if (!statusMessageActive) status.setText(records.size() + " plugin record(s)");
@@ -329,6 +333,8 @@ public final class PluginManagementActivity extends Activity {
             + "\nDescription: " + (record.description.isEmpty() ? "Not specified" : record.description)
             + "\nDeclared capabilities: " + (record.declaredCapabilities.isEmpty()
                 ? "None" : android.text.TextUtils.join(", ", record.declaredCapabilities))
+            + (record.state == PluginRecord.State.AVAILABLE
+                ? "\nPublisher trust: not established by adding this candidate." : "")
             + "\n\nCapabilities are denied until explicitly granted. Enabling changes metadata only and does not start plugin code. Disabling stops any matching active runtime before changing metadata.";
         new AlertDialog.Builder(this).setTitle(record.displayName).setMessage(message)
             .setItems(actions.toArray(new String[0]), (dialog, which) -> {
@@ -453,7 +459,23 @@ public final class PluginManagementActivity extends Activity {
         else com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(pluginId, reason);
     }
 
+    private void chooseNewPackageFile() {
+        pendingImportRecord = null;
+        pendingNewImport = true;
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("application/zip");
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(picker, REQUEST_PLUGIN_PACKAGE);
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            status.setText("No document picker is available");
+            pendingNewImport = false;
+        }
+    }
+
     private void choosePackageFile(PluginRecord record) {
+        pendingNewImport = false;
         pendingImportRecord = record;
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         picker.addCategory(Intent.CATEGORY_OPENABLE);
@@ -471,14 +493,65 @@ public final class PluginManagementActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQUEST_PLUGIN_PACKAGE) return;
         PluginRecord record = pendingImportRecord;
+        boolean newImport = pendingNewImport;
         pendingImportRecord = null;
-        if (resultCode != RESULT_OK || data == null || data.getData() == null || record == null) {
+        pendingNewImport = false;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null
+                || (record == null && !newImport)) {
             status.setText("Package review cancelled");
             return;
         }
         Uri uri = data.getData();
-        status.setText("Copying package into private staging…");
-        new Thread(() -> reviewSelectedPackage(uri, record)).start();
+        status.setText(newImport ? "Validating first-import candidate…" : "Copying package into private staging…");
+        if (newImport) {
+            new Thread(() -> registerAndReviewSelectedPackage(uri)).start();
+        } else {
+            new Thread(() -> reviewSelectedPackage(uri, record)).start();
+        }
+    }
+
+    /**
+     * Adds only structurally valid, untrusted AVAILABLE metadata. Publisher trust, exact user
+     * consent, host admission and the final disabled-install decision remain separate gates.
+     */
+    private void registerAndReviewSelectedPackage(Uri uri) {
+        File source = null;
+        try {
+            source = File.createTempFile("syntax-candidate-", ".zip", getCacheDir());
+            long copied = 0L;
+            try (InputStream input = getContentResolver().openInputStream(uri);
+                    FileOutputStream output = new FileOutputStream(source, false)) {
+                if (input == null) throw new IOException("Package source unavailable");
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    copied += read;
+                    if (copied > com.pearemichael.syntax.plugin.PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
+                        throw new IOException("Package exceeds host size limit");
+                    }
+                    output.write(buffer, 0, read);
+                }
+                output.flush();
+                output.getFD().sync();
+            }
+            PluginRecord candidate =
+                com.pearemichael.syntax.plugin.PluginPackageCandidateReader.readInstallCandidate(
+                    source, com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                    "1.0.0");
+            LocalPluginRepository repository = new LocalPluginRepository(this);
+            if (!repository.putIfAbsent(candidate)) {
+                throw new IOException("A plugin record with this ID already exists. This first-import path will not replace or update an existing plugin.");
+            }
+            showImportStatus("Untrusted candidate added as AVAILABLE. Publisher trust, consent and installation have not been granted. Starting the separate package review…");
+            runOnUiThreadIfAlive(this::refresh);
+            reviewSelectedPackage(uri, candidate);
+        } catch (Exception failure) {
+            showImportStatus("First-import candidate rejected: "
+                + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage())
+                + ". No package was installed or executed.");
+        } finally {
+            if (source != null) source.delete();
+        }
     }
 
     private void reviewSelectedPackage(Uri uri, PluginRecord record) {

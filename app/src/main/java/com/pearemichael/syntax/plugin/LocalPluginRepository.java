@@ -61,6 +61,26 @@ public final class LocalPluginRepository implements PluginRepository {
         }
     }
 
+    /**
+     * Atomically creates a new metadata record only when its plugin ID is absent.
+     * This prevents two concurrent first-import flows from replacing each other's candidate.
+     */
+    public boolean putIfAbsent(PluginRecord record) throws IOException {
+        if (record == null) throw new IllegalArgumentException("record is required");
+        synchronized (LOCK) {
+            List<PluginRecord> records = readAll();
+            for (PluginRecord current : records) {
+                if (current.id.equals(record.id)) return false;
+            }
+            if (records.size() >= PluginRecord.MAX_RECORDS) {
+                throw new IOException("Plugin record limit reached");
+            }
+            records.add(record);
+            writeAll(records);
+            return true;
+        }
+    }
+
     @Override public PluginRecord get(String id) throws IOException {
         validateId(id);
         synchronized (LOCK) {
