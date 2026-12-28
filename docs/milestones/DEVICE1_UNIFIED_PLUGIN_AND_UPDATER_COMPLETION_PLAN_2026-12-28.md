@@ -64,6 +64,7 @@ Latest source checkpoint before this plan-only update: `f86c9a0d93701d6671418930
 ### P1 — Finish source-level integration review
 - [ ] Re-review the complete PMS user journey in the actual app: browse/list, details, package import/admission, trust decision, capability review, install, enable, one-shot Run, stop, disable, revoke, update/rollback and metadata-record removal.
 - [x] Source-reviewed removal semantics: the current UI action is explicitly **Remove record**, not uninstall. It stops the matching runtime, removes the metadata record and saved grants, and deliberately does not delete installed package bytes or application data. Keep this distinction explicit in UI and acceptance evidence; do not claim package uninstall or storage cleanup. A future true-uninstall feature would require its own digest-bound, retry-safe package cleanup design and focused approval/tests.
+- [x] Audited the current package-update surface: the PMS details screen exposes package review only for `AVAILABLE` / `INSTALL_FAILED` records; installed records expose permission management, enable/disable, Run once and Remove record, but no update or rollback action. `PluginPackageInstallCoordinator.installDisabled` also requires the current repository record's version to match the reviewed package version, so it is an initial-install/recovery path, not an in-place version upgrade. **Do not claim plugin update/rollback acceptance.** A safe update needs a separately journalled, digest-bound replacement/rollback path that retains the prior package until the new package and disabled metadata are durably committed. This remains an open source-level completion item.
 - [ ] Confirm every UI state reflects real package/trust/runtime state rather than metadata-only flags.
 - [ ] Close remaining lifecycle/recovery edge cases and add focused regression tests where source review identifies gaps.
 - [ ] Confirm package update failure preserves the previous working installation and journal recovery is safe after process death.
@@ -140,3 +141,10 @@ The combined Device 1 delivery is complete only when:
 - U1/U2 release-pipeline source validation [52217312878](https://github.com/PeareMichael/Syntax/actions/runs/52217312878): **SUCCESS** on exact head.
 - Instrumentation test sources compiled in the Android/JVM workflow; instrumentation was not executed. No APK was assembled, signed or installed; no emulator/physical-device test, plugin execution, secret access, merge or publication occurred.
 - **Matched source-level CI gate is green on the exact current branch head.** Physical-device PMS acceptance, integration to `main`, approved signed U1 bundle, approved U2 publication and phone-side update verification remain open.
+
+## Latest exact-head CI confirmation — 28 December 2026 (Device 1 continuation)
+
+- Branch head: `bee683da470351e91ee1e7b9f1416ef01d9b4a79` (documentation-only update to the completion plan; no production/test source changed from `cb5c6a5e57767fada0a7f65a56093e90dbf95b4d`).
+- Android/JVM workflow [52218238900](https://github.com/PeareMichael/Syntax/actions/runs/52218238900): **SUCCESS** on exact head. Downloaded and inspected JUnit artifact [18019421937](https://github.com/PeareMichael/Syntax/actions/runs/52218238900): **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**.
+- Plugin contract validation [52218238892](https://github.com/PeareMichael/Syntax/actions/runs/52218238892): **SUCCESS** on exact head.
+- The above workflow does not assemble an APK or execute instrumentation tests. No APK build/signing, emulator or physical-device run, plugin execution, merge or release occurred.
