@@ -12,6 +12,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class PluginPackageUpdateCoordinatorTest {
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
@@ -66,6 +69,40 @@ public final class PluginPackageUpdateCoordinatorTest {
             assertTrue(expected.getMessage().contains("explicit host update confirmation"));
         }
         assertFalse(new File(root, "installed").exists());
+    }
+
+
+    @Test public void updateWaitsForSharedLifecycleAndPermissionGate() throws Exception {
+        File root = temporary.newFolder("update-shared-gate");
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                new File(root, "installed"), new File(root, "transactions"),
+                repository(record("1.0.0", PluginRecord.State.INSTALLED_DISABLED)));
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch finished = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread update = new Thread(() -> {
+            started.countDown();
+            try {
+                coordinator.updateDisabled(null, null, null, null, null, null, null, null,
+                        null, null, null, false);
+            } catch (Throwable expected) {
+                failure.set(expected);
+            } finally {
+                finished.countDown();
+            }
+        }, "plugin-update-gate-regression");
+
+        synchronized (PluginPermissionGate.LOCK) {
+            update.start();
+            assertTrue("Update worker should start", started.await(2, TimeUnit.SECONDS));
+            assertFalse("Update must wait while a lifecycle/permission transition owns the shared gate",
+                    finished.await(150, TimeUnit.MILLISECONDS));
+        }
+        assertTrue("Update should proceed after the shared gate is released",
+                finished.await(2, TimeUnit.SECONDS));
+        assertTrue("The worker should reach the explicit confirmation guard",
+                failure.get() instanceof java.io.IOException);
+        assertTrue(failure.get().getMessage().contains("explicit host update confirmation"));
     }
 
     @Test public void enabledPluginMustBeDisabledBeforeUpdate() throws Exception {
