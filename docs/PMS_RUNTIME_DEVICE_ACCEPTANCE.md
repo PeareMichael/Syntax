@@ -5,7 +5,7 @@ Status: **prepared, not executed**. This plan does not build, sign, install, pub
 ## Fixed candidate and guardrails
 
 - App package: `com.pearemichael.syntax`
-- Candidate: `0.2.4`, versionCode `6`
+- Candidate source: `0.2.6`, versionCode `8` (from the consolidated Device 1 branch; this does not imply an APK has been built, signed or installed)
 - Plugin protocol contract: `0.1.0-draft`
 - Runtime: AndroidX JavaScriptEngine isolated process; require heap limit, isolate termination, message ports and promise-return support.
 - Fixed host ceilings: 32 MiB isolate heap; 256 KiB plugin entrypoint; 32 queued host callbacks; 64 KiB protocol messages; 16 JSON nesting levels; 256 JSON members; 15 s sandbox connection, 5 s bootstrap and 10 s entrypoint evaluation deadlines.
@@ -91,7 +91,7 @@ Record the complete outputs in the evidence sheet. For signing identity, copy th
 
 ## Device acceptance evidence sheet
 
-Complete this section from the actual designated Device 1 before any device acceptance session. Do not infer values from another SYNTAX device or from a separate app project.
+Complete this section from the actual designated Device 1 before any device acceptance session. The source candidate is 0.2.6 / versionCode 8; do not assume that version is installed. Do not infer values from another SYNTAX device or from a separate app project.
 
 | Field | Captured value |
 |---|---|
@@ -105,7 +105,7 @@ Complete this section from the actual designated Device 1 before any device acce
 | Isolate termination support | Not captured |
 | Message-port support | Not captured |
 | Promise-return support | Not captured |
-| App package/version/versionCode | `com.pearemichael.syntax` / `0.2.4` / `6` (must be read back from installed candidate) |
+| App package/version/versionCode | `com.pearemichael.syntax` / `0.2.6` / `8` expected source metadata; installed values must be read back from the actual approved candidate |
 | Installed signing-certificate SHA-256 | Not captured; read-only inspection only |
 | Browser toolbar visual baseline | Not captured |
 | Test fixture plugin ID/version/SHA-256 | Not selected; use a synthetic non-production fixture only |
