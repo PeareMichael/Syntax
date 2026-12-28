@@ -48,6 +48,8 @@ def main():
           "APK identity, signer and alignment are verified")
     check("browser_update_public_key" in workflow and "openssl dgst -sha256 -verify" in workflow,
           "manifest signature is verified against the app-pinned key")
+    check("LATEST_SIGNATURE" in workflow and "latest-payload.txt" in workflow and "latest-public.pem" in workflow,
+          "latest published manifest signature is verified before its version is trusted")
     check(re.search(r"^\s{4}env:\s*$", workflow, re.M) is None,
           "no job-level environment leaks secrets across steps")
     tests = workflow.split("      - name: Run JVM tests without signing credentials", 1)[1].split(
