@@ -234,3 +234,18 @@ This review does not change the production contract, capability catalogue, runti
 - Android instrumentation test-source compilation: **SUCCESS**. The workflow did not assemble an APK or run an emulator/device.
 - Source fix commit: `010149dd3be81df0aed27afe90249895129d29c4`; regression-test commit: `7a5607ef8087f5b07e79d7b1a44dba272831da82`; exact-head workflow/evidence commit: `42e59c2dde90d76b7aba623638bc5306756b3edf`.
 - No Host API/catalogue/package-acceptance change, Diagnostics API adoption, Device 2 reassignment, APK build/signing, plugin execution, physical-device acceptance, PR merge or release.
+
+
+## 16. Session close-listener failure isolation — exact source review and CI dispatch anomaly, 28 December 2026
+
+- Reviewed the current PluginCapabilityEnforcer.Session close-listener lifecycle. Previously, close() invoked listeners sequentially without isolation: one listener throwing a RuntimeException could prevent later listeners from running, leaving their associated broker/session cleanup incomplete even though the session was already marked closed.
+- Session.close() now routes each registered callback through notifyCloseListener, which isolates a RuntimeException per callback so subsequent cleanup callbacks still execute. addCloseListener() uses the same helper when a listener is registered after closure, preserving immediate notification without allowing callback failure to escape.
+- Added closeNotifiesEveryListenerEvenWhenOneFails: a first listener throws, a second listener is still notified, repeated close remains idempotent, and a late listener is notified immediately.
+- Source commit: 18fc7fc3df6fb00a0181f1b5d166fa33355b8192; source blob: 94b12ad14ca88ca0a42d04e7f268a9884526d089.
+- Regression test commit: 29a20ac8cc40a0c456e8a5c6756f7c6cce2b30c8; test blob: 2bd1a92c6fccb9b00922c2ed98b5d2e682a7e7f5.
+- The regression was read back from the Device 1 branch. Static source inspection confirms the helper is used for both ordinary and late listeners.
+- Android/JVM workflow [52203991836](https://github.com/PeareMichael/Syntax/actions/runs/52203991836) was created for exact branch head ba1603000b9f20b0d164fbfdd266cea41f3bd51b, but GitHub reports the run status as pending, with total_count: 0 jobs and total_count: 0 artifacts. No JUnit XML exists to inspect. This is a dispatch/queue anomaly, not a passing test result; the new regression is NOT YET VERIFIED BY CI.
+- Plugin contract validation [52203991755](https://github.com/PeareMichael/Syntax/actions/runs/52203991755) completed successfully on the same exact head. It validates the unchanged contract schemas/fixtures, not the Android/JVM regression.
+- Do not infer success from the older 345-test result on 42e59c2dde90d76b7aba623638bc5306756b3edf; that run predates this session-close change.
+- Next: cause a fresh push-triggered Android/JVM workflow from a documentation-only evidence update, then inspect its run jobs and JUnit artifact. If GitHub again leaves the run pending with no jobs, preserve the failure state and request the user to dispatch the workflow manually rather than claiming a pass.
+- No production API, capability catalogue, package-acceptance rule, Diagnostics support, Device 2 assignment, APK build/signing, physical-device execution, merge, release or publication was changed or authorised.
