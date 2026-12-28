@@ -462,7 +462,7 @@ public final class InstallerActivityTest {
                     if (value.contains("Update 0.2.5 verified and retained. Ready for Android installation.")) {
                         completionRendered = true;
                     }
-                    if (value.contains("What's new\\n• Faster startup\\nImproved update recovery.")) {
+                    if (value.contains("What's new\n• Faster startup\nImproved update recovery.")) {
                         releaseNotesRendered = true;
                     }
                 }
