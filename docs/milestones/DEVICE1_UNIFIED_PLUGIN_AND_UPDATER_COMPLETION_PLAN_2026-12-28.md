@@ -197,3 +197,13 @@ PR #27 remains draft, open and unmerged. No merge, signing, APK build, device te
 - Instrumentation test-source compilation: **SUCCESS**; no instrumentation execution, APK assembly, signing, emulator, or physical-device test was performed.
 - Plugin contract validation [52243812956](https://github.com/PeareMichael/Syntax/actions/runs/52243812956): **SUCCESS**.
 - No merge, release, installation, signing operation, plugin execution, or publication occurred. PR #27 remains draft and unmerged.
+
+
+## Update/lifecycle serialization checkpoint — 28 December 2026
+
+- `PluginPackageUpdateCoordinator.updateDisabled` now holds the shared `PluginPermissionGate.LOCK` for the complete update decision and replacement sequence. This serializes the update against the existing lifecycle and permission-management transitions instead of relying on an instance-local synchronized method.
+- Added `updateWaitsForSharedLifecycleAndPermissionGate` to verify the update worker is actually BLOCKED on the shared monitor while a lifecycle/permission transition owns it, then proceeds to the independent explicit-confirmation guard after release.
+- Exact source commit: `84f6a3b1d26173ae44632e498ecc3beb3ad5e18c`; main-source blob `2955739d02739683296f2b375ccf9007f7ec1660`; regression-test blob `171d0e86588258d41c01a161ff0d2bf5b2f18bab`. Both files were read back from the commit.
+- Android/JVM workflow [52244208339](https://github.com/PeareMichael/Syntax/actions/runs/52244208339): **SUCCESS** on the exact source commit. Downloaded and inspected artifact [18029741636](https://github.com/PeareMichael/Syntax/actions/runs/52244208339/artifacts/18029741636): **377 tests / 33 suites / 0 failures / 0 errors / 0 skipped**. `PluginPackageUpdateCoordinatorTest` passed all 4 tests, including the shared-gate concurrency regression; `PluginPackageInstallCoordinatorTest` passed all 4 tests.
+- Android instrumentation test-source compilation: **SUCCESS**. Plugin contract validation [52244208430](https://github.com/PeareMichael/Syntax/actions/runs/52244208430): **SUCCESS**.
+- This is source/JVM/contract verification only. No instrumentation tests were executed, APK was assembled/signed/installed, plugin was executed, or physical-device acceptance claimed. No merge, release, publication or deployment occurred. PR #27 remains draft and unmerged.
