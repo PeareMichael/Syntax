@@ -57,6 +57,10 @@ def main():
           "latest manifest download is pinned to the canonical HTTPS release asset URL")
     check('git rev-parse "$TAG^{commit}"' in text and "LOCAL_HASH" in text and "REMOTE_HASH" in text,
           "retry path verifies tag target and refuses asset replacement on digest mismatch")
+    check('gh api --method POST repos/PeareMichael/Syntax/git/refs' in text
+          and '-f "ref=refs/tags/$TAG" -f "sha=$SOURCE_SHA"' in text
+          and 'gh release create "$TAG" "$APK" "$MANIFEST" "$EVIDENCE" --verify-tag' in text,
+          "new release tag is explicitly created at the verified source commit before release creation; gh cannot auto-create a different target")
     check('git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"' in text
           and 'FINAL_TAG_COMMIT="$(git rev-parse "$TAG^{commit}")"' in text
           and 'test "$FINAL_TAG_COMMIT" = "$SOURCE_SHA"' in text,
