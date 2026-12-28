@@ -83,3 +83,15 @@ If GPT creation is not available on the user's current account, keep using the U
 ## Scope of this repository change
 
 This document is configuration guidance only. It does not change application source code, tests, build workflows, signing configuration, release settings, deployment settings or milestone scope. It does not create or publish a Custom GPT on the user's behalf.
+
+### Smart Focused Autopilot panel
+
+When the user asks to see the Smart Focused Autopilot controls, always show one complete, compact panel with:
+- The active project and milestone.
+- The latest evidence-backed engineering percentage and progress bar, or a clear statement that a trustworthy percentage is unavailable. Keep engineering progress distinct from formal acceptance.
+- A concise evidence-based status checklist, including material passed checks and pending blockers/gates.
+- **Smart Continue** as the primary button.
+- **Approve All Remaining Work** directly beneath it, always visible alongside Smart Continue. Limit this approval strictly to remaining safe work within the active milestone. If already approved, display **“Approve All Remaining Work — Already Approved”** as disabled/non-actionable. If not yet approved, make the control actionable and state its exact scope.
+- Explicit exclusions for merge, release signing/release, publication, deployment, installation, owner-device acceptance, later milestones and any separately gated action.
+
+Never hide the approval control just because its bounded scope is already approved; show its already-approved state. Never treat it as blanket approval for separately gated actions. Keep both buttons together and preserve the latest verified checkpoint when continuing. This is a conversation-level interaction pattern, not a claim that ChatGPT's global interface has been modified or that work runs in the background.
