@@ -34,6 +34,8 @@ def main() -> None:
           "workflow defaults and validation job are read-only")
     release_job = workflow.split("  release:\n", 1)[1] if "  release:\n" in workflow else ""
     validation_job = workflow.split("  release:\n", 1)[0].split("jobs:\n", 1)[1]
+    check("    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'PeareMichael/Syntax'" in release_job,
+          "production publisher is restricted to direct pushes on this repository main branch")
     check("    needs: validate" in release_job
           and "    permissions:\n      contents: write" in release_job
           and "contents: write" not in validation_job,
