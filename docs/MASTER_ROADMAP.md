@@ -702,7 +702,7 @@ Completion requires:
 - The existing main-branch legacy workflow is not a substitute for the new U1 pipeline and must not be dispatched.
 - If a GitHub Actions workflow requires manual dispatch, provide the exact workflow URL, exact branch and all inputs with copy/paste-ready values and steps. Prefer verified automatic CI when available; never claim a run occurred unless its exact commit and result are read back.
 
-**Immediate next action:** complete remaining contract validation, then continue Device 1 source and physical-device acceptance work. Keep all signed-build and publication steps approval-gated.
+**Immediate next action:** continue the remaining source-only review and prepare the read-only physical-device inventory against the current 0.2.6 / versionCode 8 source candidate. Do not infer installed-device facts. Keep signed-build and publication steps separately approval-gated.
 
 
 ### 18.6 Consolidation execution checkpoint — selectively ported and verified
@@ -746,3 +746,14 @@ Completion requires:
 - [ ] U2 publication: not dispatched; requires separate explicit publication approval after a successful eligible U1 run from `main`.
 
 **Gate B interpretation:** both code deliverables now share one reviewed Device 1 source revision and all available source-level CI/contract checks pass. This is a matched source/CI acceptance checkpoint, not final physical-device, signed-bundle or published-release acceptance. Keep those remaining gates open and explicit.
+
+
+### 18.9 Acceptance documentation and release-asset reconciliation — 28 December 2026
+
+- Read back the actual consolidated source metadata: package `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`; latest published release remains v0.2.5 / code 7 per the reviewed release-pipeline baseline.
+- Corrected `docs/PMS_RUNTIME_DEVICE_ACCEPTANCE.md` to identify 0.2.6 / code 8 as the expected source candidate while explicitly requiring installed package/version/signer details to be read from the actual designated device. No device identity or installed version is inferred.
+- Corrected the superseded Goal 0 checklist's pointer to the current candidate metadata.
+- Reconciled `docs/UPDATE_MANIFEST_SPEC.md` with the actual U1/U2 contract: release tag `v0.2.6`, manifest `syntax-update.json`, APK asset `syntax.apk`, and URL `https://github.com/PeareMichael/Syntax/releases/download/v0.2.6/syntax.apk`. Removed the stale version-specific APK filename from the manifest example and current-candidate note.
+- Each changed document was read back from the Device 1 branch and checked against the exact intended content.
+- This is documentation/contract reconciliation only. No production source, signing configuration, workflow permissions, secret values, release assets, tags or `main` were changed.
+- Next safe work remains source-only review and exact-head validation. Physical-device inventory/runtime tests require the actual designated device and real evidence; plugin execution still requires a separate fresh explicit Run approval for each named synthetic test.
