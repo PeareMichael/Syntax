@@ -172,17 +172,18 @@ All three checks completed successfully on exact head `79d784a4696f695b9b3a3d2ca
 
 The Android workflow compiled instrumentation test sources only. It did not execute instrumentation tests, assemble an APK, run an emulator or test a physical device.
 
-### Further source-review findings — update path remains unimplemented
+### Plugin update and rollback — source implementation in place; device acceptance open
 
-The installed-package update gap is confirmed to span both the host and UI:
+The dedicated disabled-plugin update path and its durable rollback workflow are now implemented at source level:
 
-- `PluginPackageManifestValidator` binds the manifest version to the supplied `PluginRecord.version`.
-- `PluginManagementActivity.reviewSelectedPackage` currently constructs the candidate descriptor using the existing record version.
-- Installed records have no update or rollback action.
-- The package store already names package files by plugin ID, version and digest, allowing multiple package versions to coexist, but no update transaction coordinates candidate admission, metadata switch, recovery and rollback.
-- A safe implementation must derive and validate the candidate version from the signed manifest, keep the previous verified package available until the new disabled record is durably committed, and provide explicit rollback with digest-bound evidence. It must not inherit unsafe capability grants for newly requested capabilities or execute the new package during update.
+- `PluginPackageCandidateReader` derives the candidate version from the package manifest; the candidate then passes fresh structural, signature, publisher-trust, exact-consent and admission review. The update path requires publisher continuity with the installed package.
+- `PluginPackageUpdateJournal` persists both metadata snapshots and both digest-bound package descriptors, plus the linked admission-review transaction. Its durable phases are `PREPARED`, `CANDIDATE_STORED`, `PERMISSIONS_CLEARED`, `METADATA_SWITCHED`, `COMPLETED`, `ROLLBACK_PENDING` and `ROLLED_BACK`.
+- `PluginPackageUpdateCoordinator.updateDisabled` serializes against lifecycle/permission transitions, journals before package mutation, stores the candidate disabled, clears all previous capability decisions, switches metadata only after the package is stored, and verifies the durable review/update completion.
+- Installed disabled records expose a separate **Rollback to previous version** action. It requires another explicit owner confirmation, verifies the retained previous package's digest, manifest, publisher signature and current trust, confirms publisher continuity against the original review, clears all capability decisions, restores the previous metadata as `INSTALLED_DISABLED`, reads it back, then removes the superseded candidate package.
+- Startup recovery restores the last verified disabled package only for interrupted (not completed) updates. It retries candidate cleanup and withdraws exact package consent/cancels any still-pending admission review. Completed updates are never silently reversed. Historical grants are never restored.
+- Recovery fails closed if the previous package is missing/tampered, its signature/trust no longer verifies, journal evidence conflicts, or installed metadata is ambiguous.
 
-This is the next active source milestone. No update/rollback acceptance is claimed.
+**Still open:** signed-fixture end-to-end success/failure coverage of a complete update followed by a complete explicit rollback, additional crash-boundary/device testing, and physical-device acceptance. Current JVM coverage verifies journal durability/transitions, stale metadata refusal, missing/tampered previous-package rejection, explicit-confirmation guards and lifecycle-gate serialization; it does not claim a successful signed-package update/rollback on a device.
 
 ### Boundaries unchanged
 
@@ -216,3 +217,13 @@ PR #27 remains draft, open and unmerged. No merge, signing, APK build, device te
 - Android/JVM workflow [52244454913](https://github.com/PeareMichael/Syntax/actions/runs/52244454913): **SUCCESS** on exact head. Downloaded and inspected artifact [18028629395](https://github.com/PeareMichael/Syntax/actions/runs/52244454913/artifacts/18028629395): **378 tests / 33 suites / 0 failures / 0 errors / 0 skipped**. `PluginPackageUpdateCoordinatorTest` passed all 5 tests, including lifecycle-gate serialization and tampered-previous-package rejection.
 - Instrumentation test-source compilation: **SUCCESS**; plugin contract validation [52244454789](https://github.com/PeareMichael/Syntax/actions/runs/52244454789): **SUCCESS**.
 - No APK assembly/signing/installation, emulator or physical-device testing, plugin execution, merge, release, publication or deployment occurred. PR #27 remains draft and unmerged. Rollback and device acceptance remain open.
+
+
+## Durable update/rollback implementation checkpoint — 28 December 2026
+
+- Exact source head: `4c2862932c1e8de79f779c9b381262031614bb5d` on `device-1/personal-pms-browser-updater-followup-2026-12-27`.
+- Read-back source blobs: update coordinator `ec9bc6c3d014df74cc50fc5c9ad08ed1b483ab6f`; durable update journal `4bd00e62cc045b28979382bddcfb8b3f5e0b2ac0`; PMS UI `407cf86f1ce63e7f941cf13909c9a042a5873c1a`; update coordinator tests `1273fc0ae2b88447d8209dee545ae96e85ec7fc0`; update journal tests `29bdb2ed4c52be65571831ab46af2ff995428fdc`.
+- Android/JVM workflow [52245986668](https://github.com/PeareMichael/Syntax/actions/runs/52245986668): **SUCCESS** on the exact source head. Downloaded and inspected test artifact [18029783076](https://github.com/PeareMichael/Syntax/actions/runs/52245986668/artifacts/18029783076): **388 tests / 34 suites / 0 failures / 0 errors / 0 skipped**. The update coordinator suite passed all 9 tests; the update journal suite passed all 6 tests.
+- Android instrumentation test-source compilation: **SUCCESS**. Plugin contract validation [52245986698](https://github.com/PeareMichael/Syntax/actions/runs/52245986698): **SUCCESS**. Release-pipeline source validation [52245992274](https://github.com/PeareMichael/Syntax/actions/runs/52245992274): **SUCCESS**.
+- Verification scope is JVM tests, instrumentation-source compilation and source/contract validation only. No instrumentation tests were executed; no APK was assembled, signed or installed; no emulator or physical-device test was performed.
+- PR #27 remains draft, open and unmerged. No signing, merge, release, publication, deployment or installation occurred.
