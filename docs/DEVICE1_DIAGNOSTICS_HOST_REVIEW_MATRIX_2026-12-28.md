@@ -283,3 +283,12 @@ This review does not change the production contract, capability catalogue, runti
 - Android/JVM CI remains blocked by the existing workflow anomaly. Run `52204307112` still reports zero jobs and zero artifacts; older run `52203955554` still has an in-progress `unit-tests` job but no steps/logs, and the connector log endpoint returned 404. The newly added Error-path regression is **not CI-verified**.
 - Exact branch read-back and a fresh workflow dispatch are required before counting the new regression as passed. No APK build, signing, plugin execution, physical-device test, merge, release or publication was performed.
 
+## 19. Exact-head CI dispatch blocker after close-listener hardening — 28 December 2026
+
+- Latest Device 1 source/test/evidence branch head: `e02cb75c84f6984435145973c8e3ac52ec679378`. The source and test changes in sections 16–18 are present at this head.
+- The Android/JVM workflow cannot be dispatched through the connected GitHub actions available in this session: no workflow-dispatch action is exposed. Commit updates through the repository contents API did not create a new workflow run for this head (`fetch_commit_workflow_runs` returned no runs).
+- Prior run [52204307112](https://github.com/PeareMichael/Syntax/actions/runs/52204307112) targets the earlier `9175b9ec935288684ae77952e5c573ce648c49d0` checkpoint, has zero jobs and zero artifacts, and therefore cannot verify this head. Older run [52203955554](https://github.com/PeareMichael/Syntax/actions/runs/52203955554) still exposes one `unit-tests` job in progress with no steps; the job-log endpoint returned 404. It cannot provide JUnit evidence.
+- **Required owner action:** manually dispatch [SYNTAX Android browser unit tests](https://github.com/PeareMichael/Syntax/actions/workflows/android-browser-unit-tests.yml), selecting branch `device-1/personal-pms-browser-updater-followup-2026-12-27`; there are no inputs. Then inspect the run's JUnit artifact before treating any section 16–18 regression as passed.
+- Exact-head JUnit status: **NOT RUN / NOT VERIFIED**. The previously successful 345-test run applies only to the earlier `42e59c2...` checkpoint.
+- Contract pin remains Option A: host contract `0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft`, existing package-acceptance profile. No merge, APK build/signing, plugin execution, device test, release or publication occurred.
+
