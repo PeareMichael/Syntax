@@ -292,3 +292,14 @@ This review does not change the production contract, capability catalogue, runti
 - Exact-head JUnit status: **NOT RUN / NOT VERIFIED**. The previously successful 345-test run applies only to the earlier `42e59c2...` checkpoint.
 - Contract pin remains Option A: host contract `0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft`, existing package-acceptance profile. No merge, APK build/signing, plugin execution, device test, release or publication occurred.
 
+
+
+## 20. Current candidate version alignment and exact-head CI evidence — 28 December 2026
+
+- Current source candidate on Device 1 is versionName `0.2.6`, versionCode `8`; `app/build.gradle` blob `2850fb6020029ac45fcdc797f5d31e3a523b3cbe` was read back from the active branch.
+- The manual signed-validation workflow now checks APK metadata for versionName `0.2.6` / versionCode `8`, builds the manifest for tag `v0.2.6`, and names the APK asset `syntax-0.2.6.apk`. Workflow blob: `40e868585502b57e98381944e5772b4570c087f7`.
+- `docs/UPDATE_MANIFEST_SPEC.md` now consistently documents version `0.2.6`, code `8`, tag `v0.2.6`, and asset `syntax-0.2.6.apk`. Blob: `23c86afd15cd5d91eb805bc1d42e0264774aad92`.
+- Android/JVM workflow [52205157588](https://github.com/PeareMichael/Syntax/actions/runs/52205157588) completed **SUCCESS** on exact source head `ce8c2542ec374c006391c2ca1d59faecdfbd760c`. All job steps passed, including `testDebugUnitTest` and `compileDebugAndroidTestJavaWithJavac`. Inspected JUnit artifact `18014021702`: **348 tests across 29 suites; 0 failures, 0 errors, 0 skipped**. Focused suites: capability enforcer 19/19, host-operation broker 23/23, runtime lifecycle controller 16/16.
+- The exact tested source head includes the `0.2.6` / code `8` Gradle version update. The subsequent commits changed only the manual signed-validation workflow, update-manifest specification, PR description and this evidence record; they do not alter Android/JVM production or test source.
+- The manual signed-validation workflow was **not dispatched**. No APK was assembled or signed in this continuation; no signing secrets were accessed; no device/plugin execution occurred; no release was created or published. Earlier `0.2.4` signed artifact evidence remains historical only.
+- Current PR #27 remains open, draft and unmerged. Host API 1.0.0, capability catalogue 1.0.0-draft, existing package-acceptance profile and approved browser toolbar remain unchanged.
