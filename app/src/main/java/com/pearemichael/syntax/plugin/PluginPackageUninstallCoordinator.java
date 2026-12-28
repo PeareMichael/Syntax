@@ -17,24 +17,17 @@ public final class PluginPackageUninstallCoordinator {
     private final PluginRuntimeLifecycleController.RuntimeStopper stopper;
 
     public PluginPackageUninstallCoordinator(File privateInstalledDirectory,
-            PluginRepository repository, PluginPermissionStore permissions,
-            PluginRuntimeLifecycleController.RuntimeStopper stopper) {
-        this(privateInstalledDirectory, null, null, repository, permissions, stopper);
-    }
-
-    public PluginPackageUninstallCoordinator(File privateInstalledDirectory,
             File updateJournalDirectory, LocalPluginInstallConsentStore consents,
             PluginRepository repository, PluginPermissionStore permissions,
             PluginRuntimeLifecycleController.RuntimeStopper stopper) {
-        if (privateInstalledDirectory == null || repository == null
-                || permissions == null || stopper == null) {
-            throw new IllegalArgumentException("Uninstall stores and runtime stopper are required");
+        if (privateInstalledDirectory == null || updateJournalDirectory == null
+                || consents == null || repository == null || permissions == null || stopper == null) {
+            throw new IllegalArgumentException("Package, update journal, consent, repository, permission and runtime stores are required");
         }
         this.repository = repository;
         this.permissions = permissions;
         this.packages = new PluginPackageInstallStore(privateInstalledDirectory);
-        this.updates = updateJournalDirectory == null ? null
-                : new PluginPackageUpdateJournal(updateJournalDirectory);
+        this.updates = new PluginPackageUpdateJournal(updateJournalDirectory);
         this.consents = consents;
         this.stopper = stopper;
     }
@@ -62,7 +55,7 @@ public final class PluginPackageUninstallCoordinator {
 
                 // Do not race an unfinished update/rollback transaction. The shared gate
                 // also prevents a new update from starting until uninstall completes.
-                if (updates != null) updates.assertNoPendingForPlugin(pluginId);
+                updates.assertNoPendingForPlugin(pluginId);
 
                 // Remove the current package and every retained historical/rollback version.
                 // The store validates the complete matching set before deleting any bytes.
@@ -70,8 +63,8 @@ public final class PluginPackageUninstallCoordinator {
 
                 // Uninstall invalidates rollback history and all prior digest-bound install consents.
                 // If either durable cleanup fails, metadata remains disabled for a safe retry.
-                if (updates != null) updates.removeCompletedForPlugin(pluginId);
-                if (consents != null) consents.revokeAllForPlugin(pluginId);
+                updates.removeCompletedForPlugin(pluginId);
+                consents.revokeAllForPlugin(pluginId);
 
                 // Only clear grants and metadata after package bytes and stale consent/history are removed.
                 permissions.removeAll(pluginId);
