@@ -101,6 +101,49 @@ public final class PluginPackageCandidateReaderTest {
         }
     }
 
+    @Test public void rejectsManifestWithUtf8Bom() throws Exception {
+        String candidate = manifest("com.example.plugin", "1.3.0", "[]");
+        File file = temporary.newFile("bom-candidate.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
+            zip.putNextEntry(new ZipEntry("manifest.json"));
+            zip.write(new byte[] {(byte) 0xef, (byte) 0xbb, (byte) 0xbf});
+            zip.write(candidate.getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        try {
+            PluginPackageCandidateReader.readUpdateCandidate(file, installed());
+            fail("Manifest BOM must be rejected");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("BOM"));
+        }
+    }
+
+    @Test public void rejectsDuplicateDecodedManifestKeys() throws Exception {
+        String candidate = manifest("com.example.plugin", "1.3.0", "[]")
+                .replace("\\"manifestVersion\\":1,", "\\"manifestVersion\\":1,\\"manifestVersion\\":1,");
+        try {
+            PluginPackageCandidateReader.readUpdateCandidate(archive(candidate), installed());
+            fail("Duplicate manifest keys must be rejected");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("invalid"));
+        }
+    }
+
+    @Test public void rejectsMalformedUtf8Manifest() throws Exception {
+        File file = temporary.newFile("invalid-utf8-candidate.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
+            zip.putNextEntry(new ZipEntry("manifest.json"));
+            zip.write(new byte[] {(byte) 0xc3, (byte) 0x28});
+            zip.closeEntry();
+        }
+        try {
+            PluginPackageCandidateReader.readUpdateCandidate(file, installed());
+            fail("Malformed UTF-8 must be rejected");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("invalid"));
+        }
+    }
+
     @Test public void rejectsMissingManifestEntry() throws Exception {
         try {
             PluginPackageCandidateReader.readUpdateCandidate(archive(), installed());
