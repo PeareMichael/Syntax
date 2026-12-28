@@ -148,3 +148,42 @@ The combined Device 1 delivery is complete only when:
 - Android/JVM workflow [52218238900](https://github.com/PeareMichael/Syntax/actions/runs/52218238900): **SUCCESS** on exact head. Downloaded and inspected JUnit artifact [18019421937](https://github.com/PeareMichael/Syntax/actions/runs/52218238900): **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**.
 - Plugin contract validation [52218238892](https://github.com/PeareMichael/Syntax/actions/runs/52218238892): **SUCCESS** on exact head.
 - The above workflow does not assemble an APK or execute instrumentation tests. No APK build/signing, emulator or physical-device run, plugin execution, merge or release occurred.
+
+
+## Latest Device 1 continuation — exact-head verification (28 December 2026)
+
+**Current branch head:** `79d784a4696f695b9b3a3d2ca7bfbbc47de6ce2d`.
+
+### Completed source hardening
+
+- `LocalPluginPermissionStore` now serializes writes across processes with a private lock file, uses unique temporary files, syncs file and directory data, requires atomic replacement, rejects symbolic-link paths, and reclaims only validated abandoned temporary files while holding the lock.
+- Added seven permission-store regression tests for persistence/removal, cross-instance reads, corrupt/oversized content, symbolic-link protection, and abandoned temporary-file recovery.
+- Found and fixed a PMS startup-recovery defect: an already-completed install journal could rewrite a plugin's later `ENABLED` metadata state to `INSTALLED_DISABLED`. Completed journals now remain read-only during reconciliation; only the still-pending admission-review transaction can complete the interrupted install transition.
+- Added a regression test that constructs an installed package and completed journal, runs startup reconciliation, and proves the later `ENABLED` state is preserved.
+- Source and test commits: `4a95ea842dc17c2c159caf6b96490b17577ad723`, `96ced843b26491573524a9b67ef31ca5c8a8d807`, `dee62252d124348127c5022976034e73ac07ed0d`, and `79d784a4696f695b9b3a3d2ca7bfbbc47de6ce2d`.
+
+### Exact-head CI
+
+All three checks completed successfully on exact head `79d784a4696f695b9b3a3d2ca7bfbbc47de6ce2d`:
+
+- Android/JVM unit tests and instrumentation-source compilation: [run 52219543905](https://github.com/PeareMichael/Syntax/actions/runs/52219543905) — SUCCESS. Downloaded and inspected artifact [18020360383](https://github.com/PeareMichael/Syntax/actions/runs/52219543905): **358 tests / 31 suites / 0 failures / 0 errors / 0 skipped**.
+- Plugin contract validation: [run 52219543979](https://github.com/PeareMichael/Syntax/actions/runs/52219543979) — SUCCESS.
+- Release-pipeline source validation: [run 52219549797](https://github.com/PeareMichael/Syntax/actions/runs/52219549797) — SUCCESS.
+
+The Android workflow compiled instrumentation test sources only. It did not execute instrumentation tests, assemble an APK, run an emulator or test a physical device.
+
+### Further source-review findings — update path remains unimplemented
+
+The installed-package update gap is confirmed to span both the host and UI:
+
+- `PluginPackageManifestValidator` binds the manifest version to the supplied `PluginRecord.version`.
+- `PluginManagementActivity.reviewSelectedPackage` currently constructs the candidate descriptor using the existing record version.
+- Installed records have no update or rollback action.
+- The package store already names package files by plugin ID, version and digest, allowing multiple package versions to coexist, but no update transaction coordinates candidate admission, metadata switch, recovery and rollback.
+- A safe implementation must derive and validate the candidate version from the signed manifest, keep the previous verified package available until the new disabled record is durably committed, and provide explicit rollback with digest-bound evidence. It must not inherit unsafe capability grants for newly requested capabilities or execute the new package during update.
+
+This is the next active source milestone. No update/rollback acceptance is claimed.
+
+### Boundaries unchanged
+
+PR #27 remains draft, open and unmerged. No merge, signing, APK build, device test, plugin execution, U1 signed bundle or U2 public release was performed. Separate explicit approvals remain required for those actions.
