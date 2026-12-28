@@ -471,6 +471,7 @@ public final class PluginManagementActivity extends Activity {
     }
 
     private void choosePackageFile(PluginRecord record) {
+        pendingUpdateRecord = null;
         pendingImportRecord = record;
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         picker.addCategory(Intent.CATEGORY_OPENABLE);
@@ -485,6 +486,7 @@ public final class PluginManagementActivity extends Activity {
     }
 
     private void chooseUpdatePackageFile(PluginRecord record) {
+        pendingImportRecord = null;
         pendingUpdateRecord = record;
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         picker.addCategory(Intent.CATEGORY_OPENABLE);
