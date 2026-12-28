@@ -83,6 +83,13 @@ public final class LocalInstalledPluginPackageVerifier
         if (current == null || !current.equals(requested)) {
             return new ManagementStatus(false, false, null, null, "installed-metadata-mismatch");
         }
+        if (!packageDirectory.exists()
+                || java.nio.file.Files.isSymbolicLink(packageDirectory.toPath())
+                || !java.nio.file.Files.isDirectory(packageDirectory.toPath(),
+                        java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            return new ManagementStatus(false, false, null, null,
+                    "installed-package-directory-unavailable");
+        }
         PluginPackageInstallStore installed = new PluginPackageInstallStore(packageDirectory);
         PluginPackageDescriptor descriptor = installed.findInstalledDescriptor(current);
         File archive = installed.installedFile(current, descriptor);
