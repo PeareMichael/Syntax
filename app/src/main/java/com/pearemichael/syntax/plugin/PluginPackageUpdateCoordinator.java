@@ -173,6 +173,14 @@ public final class PluginPackageUpdateCoordinator {
     public int recoverInterruptedUpdates(PluginPublisherTrustStore trustStore,
             PluginPermissionStore permissionStore, Map<String, Integer> supportedCapabilities,
             String hostApiVersion) throws IOException {
+        return recoverInterruptedUpdates(trustStore, permissionStore, supportedCapabilities,
+                hostApiVersion, null, null);
+    }
+
+    public int recoverInterruptedUpdates(PluginPublisherTrustStore trustStore,
+            PluginPermissionStore permissionStore, Map<String, Integer> supportedCapabilities,
+            String hostApiVersion, PluginPackageStagingStore stagingStore,
+            LocalPluginInstallConsentStore consentStore) throws IOException {
         if (trustStore == null || permissionStore == null || supportedCapabilities == null)
             throw new IllegalArgumentException("Complete update recovery evidence is required");
         synchronized (PluginPermissionGate.LOCK) {
@@ -184,8 +192,20 @@ public final class PluginPackageUpdateCoordinator {
                     cleanupRolledBackCandidate(tx);
                     continue;
                 }
+                PluginInstallTransactionJournal.Transaction review =
+                        new PluginInstallTransactionJournal(transactionDirectory).get(tx.reviewTransactionId);
+                boolean pendingReview = review.state == PluginInstallTransactionJournal.State.STAGED
+                        || review.state == PluginInstallTransactionJournal.State.PREFLIGHTED
+                        || review.state == PluginInstallTransactionJournal.State.CONSENTED
+                        || review.state == PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING;
+                if (pendingReview && (stagingStore == null || consentStore == null)) {
+                    throw new IOException("Interrupted update review cleanup requires its staging and consent stores");
+                }
                 rollbackTransaction(tx, trustStore, permissionStore, supportedCapabilities,
                         hostApiVersion, false);
+                if (pendingReview) {
+                    reviews.cancelReviewByTransactionId(tx.reviewTransactionId, stagingStore, consentStore);
+                }
                 recovered++;
             }
             return recovered;
