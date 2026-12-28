@@ -123,7 +123,9 @@ jobs:
        export ANDROID_I_WANT_MY_TCG=yes
        ACCEL_ARGS=(-accel off)
       fi
-      emulator -avd syntax-api35 -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect -no-snapshot "${ACCEL_ARGS[@]}" > /tmp/syntax-emulator.log 2>&1 &
+      # Keep the software-rendered TCG fallback within the hosted runner memory budget.
+      # Explicit limits reduce guest RAM/CPU pressure without weakening the API 35 test target.
+      emulator -avd syntax-api35 -no-window -no-audio -no-boot-anim -no-metrics -memory 1536 -cores 2 -gpu swiftshader_indirect -no-snapshot "${ACCEL_ARGS[@]}" > /tmp/syntax-emulator.log 2>&1 &
       if ! timeout 900s adb wait-for-device; then
        cat /tmp/syntax-emulator.log
        exit 1
