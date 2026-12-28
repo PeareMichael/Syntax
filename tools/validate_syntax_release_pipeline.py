@@ -48,8 +48,12 @@ def main():
           "APK identity, signer and alignment are verified")
     check("browser_update_public_key" in workflow and "openssl dgst -sha256 -verify" in workflow,
           "manifest signature is verified against the app-pinned key")
-    check("LATEST_SIGNATURE" in workflow and "latest-payload.txt" in workflow and "latest-public.pem" in workflow,
-          "latest published manifest signature is verified before its version is trusted")
+    latest_check = workflow.split('LATEST_SIGNATURE="$(jq -er', 1)[1].split('test "$VERSION_CODE" -gt "$LATEST_CODE"', 1)[0]
+    check("latest-signature.bin" in latest_check
+          and 'openssl dgst -sha256 -verify "$RUNNER_TEMP/latest-public.pem"' in latest_check
+          and '[[ "$LATEST_CODE" =~ ^[1-9][0-9]*$ ]]' in latest_check
+          and '[[ "$LATEST_SHA" =~ ^[0-9a-f]{64}$ ]]' in latest_check,
+          "latest published manifest signature, integer version and digest are verified before monotonicity is trusted")
     check('keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' in workflow,
           "latest manifest schema is exact before version comparison")
     check(re.search(r"^\s{4}env:\s*$", workflow, re.M) is None,
