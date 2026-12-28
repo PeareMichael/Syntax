@@ -119,6 +119,23 @@ public final class LocalInstalledPluginPackageVerifierTest {
         assertEquals("publisher-signature-valid-user-consent-required", status.reason);
     }
 
+
+    @Test public void managementStatusDoesNotCreateMissingInstalledPackageDirectory()
+            throws Exception {
+        Fixture fixture = new Fixture(temporary.newFolder());
+        assertTrue(Files.deleteIfExists(fixture.archive.toPath()));
+        assertTrue(Files.deleteIfExists(fixture.directory.toPath()));
+
+        LocalInstalledPluginPackageVerifier.ManagementStatus status =
+                fixture.verifier.inspectInstalledPackageForManagement(fixture.record);
+
+        assertFalse(status.packageBytesVerified);
+        assertFalse(status.publisherTrusted);
+        assertEquals("installed-package-directory-unavailable", status.reason);
+        assertFalse("A read-only PMS inspection must not recreate a missing package directory",
+                fixture.directory.exists());
+    }
+
     @Test public void managementStatusSeparatesVerifiedBytesFromRevokedPublisherTrust()
             throws Exception {
         Fixture fixture = new Fixture(temporary.newFolder());
