@@ -10,7 +10,7 @@
 
 ## 1. Review outcome
 
-**Host integration decision: HOLD.** Device 2's Diagnostics implementation and report schema are a useful draft contract/reference implementation, but they are not yet a production-compatible host interface. The host branch reviewed here remains on the 0.1.0-draft / Host API 1.0.0 contract and does not implement the Diagnostics capability, method, report provider, host report persistence or native report UI.
+**Host integration decision: retain the existing production contract (Option A); defer Diagnostics integration.** Device 2's Diagnostics implementation and report schema remain useful draft contract/reference material, but are not accepted as a production host interface. The host branch reviewed here remains on the 0.1.0-draft / Host API 1.0.0 contract and does not implement the Diagnostics capability, method, report provider, host report persistence or native report UI.
 
 No production contract migration is made by this review. No API downgrade, speculative adapter, capability substitution, trust decision or package-profile relaxation is permitted.
 
@@ -115,7 +115,7 @@ The current host and Device 2 proposal are materially different:
 
 This is not a safe no-op version update. In addition to the Diagnostics method, package acceptance limits change. Existing package compatibility and migration/rejection impact require explicit owner decision.
 
-**Required owner decision:** retain the existing host contract, accept the Device 2 candidate as a new host contract, or approve a separately reviewed reconciled version. Until then, the production contract and capability catalogue remain unchanged. PR #20 and PR #4 are proposals, not approval.
+**Owner decision — Option A approved on 28 December 2026:** retain host contract `0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft` and the existing package-acceptance profile. Diagnostics capability/method and all API 1.1.0-dependent work remain deferred. Do not adopt Device 2's proposed 61-file / 25 MiB package limits or its ZIP directory/data-descriptor restrictions. PR #20 and PR #4 remain proposals and do not override this decision.
 
 ## 6. Host implementation work that can proceed without contract migration
 
@@ -134,8 +134,8 @@ The following work is contract-independent and may continue on Device 1's branch
 |---|---|---|
 | Live Device 2 PR/source reviewed | PR #4 head recorded; report spec/schema and handoff read | REVIEWED, draft only |
 | Exact-head Device 2 CI | No run returned for live head; last documented run is on older commit | BLOCKED |
-| Host contract/API matches Device 2 | API 1.0.0 vs 1.1.0 | BLOCKED — owner decision |
-| Host capability catalogue includes Diagnostics | Current host catalogue remains 1.0.0-draft; no accepted new pin | BLOCKED |
+| Host contract/API matches Device 2 | API 1.0.0 vs 1.1.0 | DEFERRED — Option A intentionally retains host API 1.0.0 |
+| Host capability catalogue includes Diagnostics | Current host catalogue remains 1.0.0-draft; Diagnostics is not accepted | DEFERRED — contract-dependent |
 | Broker request/response method | Not implemented | BLOCKED |
 | Foreground/user-launch and one-shot gate | Not established for Diagnostics | BLOCKED |
 | Host report source aggregator/redactor | Not implemented | BLOCKED |
@@ -149,4 +149,14 @@ The following work is contract-independent and may continue on Device 1's branch
 
 This review does not change the production contract, capability catalogue, runtime, permissions, package profile, signing identity, trust store, release workflow or public state. It does not authorise plugin installation/execution, credentials, signing, publisher enrolment, provider calls, merge, release or deployment. PR #27 remains draft/open/unmerged.
 
-**Next implementation gate:** continue contract-independent host tests and data-source inventory. Do not implement the Diagnostics production method or migrate the contract until the explicit owner decision and matched immutable contract pin exist.
+**Next implementation gate:** continue contract-independent host hardening, regression tests and data-source inventory against the owner-approved API 1.0.0 baseline. Do not implement the Diagnostics production method or migrate the package profile. Reopening this decision requires a new explicit owner approval and a matched immutable contract pin.
+
+
+## 9. Owner decision and continuation update — 28 December 2026
+
+- The owner explicitly approved **Option A**: retain the existing production contract.
+- Device 1 remains pinned to host contract `0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft` and the existing package-acceptance profile.
+- Device 2's Diagnostics API 1.1.0 proposal and stricter package profile are not accepted for production. Diagnostics-specific method, capability, report persistence and UI remain deferred.
+- Contract-independent Device 1 work may continue. No Device 2 reassignment, production contract migration, package-profile migration, merge, APK build/sign, release or publication is authorized by this decision.
+- Follow-on hardening: the broker's bounded JSON-shaped input copier now detects cyclic in-process Map/List object graphs using active-container identity tracking. It rejects cycles as fixed `INVALID_PARAMS` rather than risking unbounded recursion/StackOverflowError; repeated non-cyclic references remain accepted by the copier. Regression tests cover both cases.
+- This follow-on changes no protocol method, schema, capability, package limit, permission decision or Diagnostics support.
