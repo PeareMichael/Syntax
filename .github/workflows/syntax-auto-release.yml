@@ -116,6 +116,9 @@ jobs:
           ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
   release:
     needs: validate
+    # Publishing is owner-gated by the required-reviewer protected Environment.
+    environment:
+      name: syntax-production-release
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
