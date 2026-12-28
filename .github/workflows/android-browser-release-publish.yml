@@ -156,6 +156,7 @@ jobs:
             test "$LATEST_PACKAGE" = "$PACKAGE"
             test "$LATEST_TAG" = "v$LATEST_NAME"
             test "$LATEST_URL" = "https://github.com/PeareMichael/Syntax/releases/download/$LATEST_TAG/syntax.apk"
+            [[ "$LATEST_CODE" =~ ^[1-9][0-9]*$ ]]
             [[ "$LATEST_SHA" =~ ^[0-9a-f]{64}$ ]]
             printf '%s' "$LATEST_SIGNATURE" | base64 --decode > "$RUNNER_TEMP/latest-signature.bin"
             printf '%s\n%s\n%s\n%s\n%s' "$LATEST_PACKAGE" "$LATEST_CODE" "$LATEST_NAME" "$LATEST_URL" "$LATEST_SHA" > "$RUNNER_TEMP/latest-payload.txt"
