@@ -270,4 +270,105 @@ public class PluginPackageInstallStoreTest {
         }
         assertFalse(new File(root, "installed").exists());
     }
+    @Test public void uninstallClearsCompletedUpdateHistoryAndAllPackageConsents() throws Exception {
+        File installed = temporary.newFolder("installed-clear-history");
+        File metadata = temporary.newFolder("metadata-clear-history");
+        PluginRecord current = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example Plugin", "1.1.0", "test package", "1.0.0",
+                Collections.singletonList("storage.private"), PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord previous = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example Plugin", "1.0.0", "test package", "1.0.0",
+                Collections.singletonList("storage.private"), PluginRecord.State.INSTALLED_DISABLED);
+        LocalPluginRepository repository = new LocalPluginRepository(metadata);
+        repository.put(current);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(metadata);
+        permissions.put(new PluginPermissionStore.Decision(current.id, "storage.private", true, 1234L));
+        LocalPluginInstallConsentStore consents = new LocalPluginInstallConsentStore(metadata);
+        String publisher = "org.example.publisher";
+        String oldDigest = sha256("old".getBytes(StandardCharsets.UTF_8));
+        String newDigest = sha256("new".getBytes(StandardCharsets.UTF_8));
+        consents.recordExplicitConsent(current.id, publisher, previous.version, oldDigest, 1234L);
+        consents.recordExplicitConsent(current.id, publisher, current.version, newDigest, 1235L);
+
+        File updateDirectory = new File(metadata, "updates");
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(updateDirectory);
+        PluginPackageUpdateJournal.Transaction tx = journal.begin(previous,
+                new PluginPackageDescriptor(previous.id, previous.packageName, previous.version,
+                        oldDigest, 3L),
+                current, new PluginPackageDescriptor(current.id, current.packageName, current.version,
+                        newDigest, 3L),
+                "00000000-0000-0000-0000-000000000099");
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.CANDIDATE_STORED,
+                PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED,
+                PluginPackageUpdateJournal.State.METADATA_SWITCHED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.METADATA_SWITCHED,
+                PluginPackageUpdateJournal.State.COMPLETED);
+
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { }
+            @Override public void stop(String id, String reason) { }
+            @Override public void endTransition(String id) { }
+        };
+        assertTrue(new PluginPackageUninstallCoordinator(installed, updateDirectory, consents,
+                repository, permissions, stopper).uninstall(current.id));
+
+        assertTrue(journal.list().isEmpty());
+        assertFalse(consents.hasConsent(current.id, publisher, previous.version, oldDigest));
+        assertFalse(consents.hasConsent(current.id, publisher, current.version, newDigest));
+        assertNull(permissions.get(current.id, "storage.private"));
+        assertNull(repository.get(current.id));
+    }
+
+    @Test public void unfinishedUpdateBlocksUninstallBeforePackageOrConsentDeletion() throws Exception {
+        File installed = temporary.newFolder("installed-pending-history");
+        File metadata = temporary.newFolder("metadata-pending-history");
+        PluginRecord current = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example Plugin", "1.1.0", "test package", "1.0.0",
+                Collections.singletonList("storage.private"), PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord previous = new PluginRecord("com.example.plugin", "org.example.plugin",
+                "Example Plugin", "1.0.0", "test package", "1.0.0",
+                Collections.singletonList("storage.private"), PluginRecord.State.INSTALLED_DISABLED);
+        LocalPluginRepository repository = new LocalPluginRepository(metadata);
+        repository.put(current);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(metadata);
+        LocalPluginInstallConsentStore consents = new LocalPluginInstallConsentStore(metadata);
+        String publisher = "org.example.publisher";
+        byte[] bytes = "current package".getBytes(StandardCharsets.UTF_8);
+        String digest = sha256(bytes);
+        consents.recordExplicitConsent(current.id, publisher, current.version, digest, 1234L);
+        File packageFile = new File(installed, current.id + "-" + current.version + "-" + digest + ".zip");
+        java.nio.file.Files.write(packageFile.toPath(), bytes);
+
+        File updateDirectory = new File(metadata, "updates");
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(updateDirectory);
+        journal.begin(previous,
+                new PluginPackageDescriptor(previous.id, previous.packageName, previous.version,
+                        sha256("old".getBytes(StandardCharsets.UTF_8)), 3L),
+                current, new PluginPackageDescriptor(current.id, current.packageName, current.version,
+                        digest, bytes.length),
+                "00000000-0000-0000-0000-000000000100");
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { }
+            @Override public void stop(String id, String reason) { }
+            @Override public void endTransition(String id) { }
+        };
+
+        try {
+            new PluginPackageUninstallCoordinator(installed, updateDirectory, consents,
+                    repository, permissions, stopper).uninstall(current.id);
+            fail("Unfinished update must block uninstall");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("unfinished update"));
+        }
+        assertTrue(packageFile.exists());
+        assertTrue(consents.hasConsent(current.id, publisher, current.version, digest));
+        assertEquals(PluginRecord.State.INSTALLED_DISABLED, repository.get(current.id).state);
+        assertEquals(1, journal.list().size());
+    }
+
 }

@@ -1406,6 +1406,8 @@ public final class PluginManagementActivity extends Activity {
         try {
             boolean removed = new com.pearemichael.syntax.plugin.PluginPackageUninstallCoordinator(
                 new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                new File(getFilesDir(), "syntax_plugin_install_transactions"),
+                new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir()),
                 new LocalPluginRepository(this),
                 new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
                 lifecycleRuntimeStopper()).uninstall(record.id);
