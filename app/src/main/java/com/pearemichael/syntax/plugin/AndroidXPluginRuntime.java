@@ -64,6 +64,9 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     private final ExecutorService callbacks;
     private volatile boolean closed;
     private volatile boolean lifecycleStarted;
+    // Published runtime ownership begins during bootstrap so lifecycle stop can cancel startup,
+    // but UI/status callers must not report it active until the entrypoint has completed.
+    private volatile boolean startupComplete;
 
     private AndroidXPluginRuntime(JavaScriptSandbox sandbox,JavaScriptIsolate isolate,
             MessagePort port,PluginCapabilityEnforcer.Session session,PluginHostOperationBroker broker,
@@ -157,6 +160,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             entrypointFuture.get(PluginRuntimeResourcePolicy.ENTRYPOINT_TIMEOUT_MS,TimeUnit.MILLISECONDS);
             if(runtime.closed||authenticatedSession.isClosed()||!isStartCurrent(authenticatedSession.pluginId, startGeneration))
                 throw new IllegalStateException("Plugin session closed during startup");
+            runtime.startupComplete=true;
             return runtime;
         }catch(Exception failure){
             PluginRuntimeStartupCancellation.cancelPending(sandboxFuture,bootstrapFuture,entrypointFuture);
@@ -215,7 +219,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
     /** True only while the isolated runtime has completed startup and remains open. */
     public static boolean isRuntimeActive() {
         AndroidXPluginRuntime current=activeRuntime;
-        return current!=null && !current.closed;
+        return current!=null && current.startupComplete && !current.closed;
     }
 
     /** Stop is fail-closed: notify, revoke the session immediately, then terminate the process. */
