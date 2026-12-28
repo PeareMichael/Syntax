@@ -129,6 +129,42 @@ public class PluginCapabilityEnforcerTest {
         }
     }
 
+    @Test public void lifecycleGrantSnapshotRejectsUnsupportedDeclaredCapability()
+            throws Exception {
+        plugins.record = new PluginRecord(ID, "com.example.plugin", "Example", "1.0.0",
+                "", "", Arrays.asList(CAP, "diagnostics.report.present"),
+                PluginRecord.State.ENABLED);
+        grant();
+        permissions.put(new PluginPermissionStore.Decision(
+                ID, "diagnostics.report.present", true, System.currentTimeMillis()));
+
+        PluginCapabilityEnforcer.Session session = session();
+        try {
+            enforcer.grantedCapabilities(session);
+            fail("A host must not start a plugin whose manifest requests an unsupported capability");
+        } catch (IOException expected) {
+            assertEquals("Plugin declares an unsupported host capability", expected.getMessage());
+        }
+    }
+
+    @Test public void alternateGrantSnapshotRejectsUnsupportedDeclaredCapability()
+            throws Exception {
+        plugins.record = new PluginRecord(ID, "com.example.plugin", "Example", "1.0.0",
+                "", "", Arrays.asList(CAP, "diagnostics.report.present"),
+                PluginRecord.State.ENABLED);
+        grant();
+        permissions.put(new PluginPermissionStore.Decision(
+                ID, "diagnostics.report.present", true, System.currentTimeMillis()));
+
+        PluginCapabilityEnforcer.Session session = session();
+        try {
+            enforcer.getGrantedCapabilities(session);
+            fail("Every runtime grant snapshot entry point must fail closed");
+        } catch (IOException expected) {
+            assertEquals("Plugin declares an unsupported host capability", expected.getMessage());
+        }
+    }
+
     @Test public void packageTrustVerificationFailurePropagatesAndCannotOpenSession() throws Exception {
         packageVerifierFailure = new IOException("trust store unavailable");
         try {
