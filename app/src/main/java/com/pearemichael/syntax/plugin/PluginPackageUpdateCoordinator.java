@@ -179,8 +179,11 @@ public final class PluginPackageUpdateCoordinator {
             PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
             int recovered = 0;
             for (PluginPackageUpdateJournal.Transaction tx : journal.list()) {
-                if (tx.state == PluginPackageUpdateJournal.State.COMPLETED
-                        || tx.state == PluginPackageUpdateJournal.State.ROLLED_BACK) continue;
+                if (tx.state == PluginPackageUpdateJournal.State.COMPLETED) continue;
+                if (tx.state == PluginPackageUpdateJournal.State.ROLLED_BACK) {
+                    cleanupRolledBackCandidate(tx);
+                    continue;
+                }
                 rollbackTransaction(tx, trustStore, permissionStore, supportedCapabilities,
                         hostApiVersion, false);
                 recovered++;
@@ -214,9 +217,7 @@ public final class PluginPackageUpdateCoordinator {
         PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
         PluginPackageUpdateJournal.Transaction tx = original;
         if (tx.state == PluginPackageUpdateJournal.State.ROLLED_BACK) {
-            PluginRecord current = repository.get(tx.previousRecord.id);
-            if (!tx.previousRecord.equals(current))
-                throw new IOException("Rolled-back update metadata no longer matches its journal");
+            cleanupRolledBackCandidate(tx);
             return;
         }
         if (tx.state == PluginPackageUpdateJournal.State.COMPLETED && !explicitRollback)
@@ -253,15 +254,26 @@ public final class PluginPackageUpdateCoordinator {
             throw new IOException("Update publisher or candidate digest does not match its admission review");
         }
 
-        // If the update reached candidate storage, grants may have been removed just before a
-        // crash without the next journal fsync. Revoke idempotently; never restore old grants.
-        if (tx.state != PluginPackageUpdateJournal.State.ROLLBACK_PENDING
-                || !tx.previousRecord.equals(current)) {
-            permissionStore.removeAll(tx.previousRecord.id);
-        }
-        repository.put(tx.previousRecord.withState(PluginRecord.State.INSTALLED_DISABLED));
+        // Revoke idempotently at every rollback boundary. This is safe whether the previous
+        // or candidate metadata is current and ensures no candidate-version grant survives.
+        permissionStore.removeAll(tx.previousRecord.id);
+        PluginRecord restored = tx.previousRecord.withState(PluginRecord.State.INSTALLED_DISABLED);
+        repository.put(restored);
+        PluginRecord readBack = repository.get(restored.id);
+        if (!restored.equals(readBack))
+            throw new IOException("Previous disabled metadata could not be verified after rollback");
         journal.advance(tx.id, PluginPackageUpdateJournal.State.ROLLBACK_PENDING,
                 PluginPackageUpdateJournal.State.ROLLED_BACK);
+        cleanupRolledBackCandidate(tx);
+    }
+
+    private void cleanupRolledBackCandidate(PluginPackageUpdateJournal.Transaction tx)
+            throws IOException {
+        PluginRecord current = repository.get(tx.previousRecord.id);
+        if (!tx.previousRecord.equals(current))
+            throw new IOException("Refusing candidate cleanup while previous metadata is not authoritative");
+        if (packages.verifyInstalled(tx.candidateRecord, tx.candidatePackage))
+            packages.removeInstalled(tx.candidateRecord, tx.candidatePackage);
     }
 
     private static boolean isStrictlyNewer(String candidate, String installed) {
