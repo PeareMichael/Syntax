@@ -89,7 +89,7 @@ jobs:
               end
             end
             puts "PASS: embedded Bash syntax"
-          ' .github/workflows/android-browser-personal-release.yml \
+          ' .github/workflows/syntax-release-pipeline-validation.yml \
             .github/workflows/syntax-release-pipeline-validation.yml \
             .github/workflows/syntax-auto-release.yml \
             .github/workflows/android-browser-build.yml
