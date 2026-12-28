@@ -304,6 +304,33 @@ The browser must be able to discover and download updates from GitHub, but Andro
 15. Verify launch, essential browser operation and data/plugin preservation.
 16. Clean temporary files safely and retain diagnostic failure information without sensitive data.
 
+### D2.1 One-time-authorised automatic APK release pipeline
+
+**Accepted delivery outcome:** after the owner gives one-time authorisation to the narrowly scoped release automation, future approved SYNTAX version updates must flow from source change to an installable update without the owner manually starting separate GitHub Actions workflows for each release.
+
+Required pipeline behaviour:
+
+1. A qualifying versioned release change on the protected release branch (or an explicitly approved release tag) automatically starts one coordinated workflow. Ordinary documentation, test-only and unrelated commits must not publish an APK.
+2. The workflow runs the required source validation, unit/integration tests and release checks before building.
+3. It builds the release APK using the existing, stable SYNTAX signing identity held only in protected GitHub Actions secrets; it must never print, export, commit, rotate or replace private signing material.
+4. It verifies the APK signature and pinned certificate fingerprint, application ID, monotonic versionCode, APK checksum, update-manifest schema/signature, source commit and artifact provenance.
+5. Only when every required check passes does the same workflow publish the verified APK and signed update metadata to the configured personal-use release channel. Build and publication must be connected automatically; no second manually dispatched publisher workflow.
+6. The in-app updater discovers the published version, validates compatibility and integrity, downloads/stages it, and hands installation to Android PackageInstaller.
+7. Android remains in control of installation. The device may require the owner to confirm installation; silent installation must never be promised or attempted.
+8. Failed, cancelled, duplicate-version, untrusted-source or mismatched-provenance runs fail closed and do not publish or replace a known-good release.
+
+**One-time authorisation boundary:** the owner may pre-authorise this exact automated build/sign/verify/publish policy once. That authorisation does not permit changing or replacing signing keys, changing release identity, broadening triggers, publishing outside the personal-use channel, spending money, or bypassing failed checks. Those changes remain separately approval-gated. Routine qualifying releases must not require a fresh manual workflow dispatch or a separate per-release approval once the one-time policy is active.
+
+**Acceptance evidence:**
+- [ ] One-time authorisation and the exact trigger/release scope are recorded.
+- [ ] One qualifying version bump triggers the complete build → sign → verify → publish chain automatically.
+- [ ] No separate manual publisher workflow is required.
+- [ ] A non-release commit does not publish an APK.
+- [ ] Invalid signature, certificate mismatch, bad manifest, non-monotonic version or provenance mismatch blocks publication.
+- [ ] The published asset and metadata are read back and match the successful workflow's source commit and checksums.
+- [ ] The installed app discovers the update and hands off to Android's installer; user confirmation is supported where Android requires it.
+- [ ] A subsequent qualifying version bump repeats the process without manual workflow operation.
+
 ### D3. Signing and release integrity
 
 - [ ] Freeze the SYNTAX application ID/package name before first release.
@@ -315,7 +342,7 @@ The browser must be able to discover and download updates from GitHub, but Andro
 - [ ] Verify backup restoration and certificate fingerprint before relying on backups.
 - [ ] Never commit, upload to GitHub, attach to CI, log or send private keys/passwords in chat.
 - [ ] Record only public certificate fingerprints and non-secret release metadata.
-- [ ] Obtain explicit user approval before creating/changing the signing-key arrangement and before every signing operation.
+- [ ] Obtain explicit user approval before creating/changing the signing-key arrangement. A narrowly scoped release workflow may perform routine signing under the owner's recorded one-time pre-authorisation in §7 D2.1; no other signing use is covered.
 - [ ] Never initiate signing merely because a build is ready.
 - [ ] Define debug/test versus personal-use release build separation.
 - [ ] Keep debug builds out of personal-use delivery unless explicitly requested.
