@@ -6,7 +6,10 @@ on:
     paths:
       - '.github/workflows/android-browser-personal-release.yml'
       - '.github/workflows/android-browser-release-publish.yml'
-      - '.github/workflows/syntax-release-pipeline-validation.yml'
+      - '.github/workflows/syntax-release-pipeline-validation.yml \
+            .github/workflows/syntax-auto-release.yml'
+      - '.github/workflows/syntax-auto-release.yml'
+      - 'docs/UPDATE_SYSTEM.md'
       - '.github/workflows/syntax-auto-release.yml'
       - 'docs/UPDATE_SYSTEM.md'
       - 'tools/validate_syntax_release_pipeline.py'
@@ -17,7 +20,10 @@ on:
     paths:
       - '.github/workflows/android-browser-personal-release.yml'
       - '.github/workflows/android-browser-release-publish.yml'
-      - '.github/workflows/syntax-release-pipeline-validation.yml'
+      - '.github/workflows/syntax-release-pipeline-validation.yml \
+            .github/workflows/syntax-auto-release.yml'
+      - '.github/workflows/syntax-auto-release.yml'
+      - 'docs/UPDATE_SYSTEM.md'
       - 'tools/validate_syntax_release_pipeline.py'
       - 'tools/validate_syntax_release_publish.py'
       - 'app/build.gradle'
@@ -46,6 +52,7 @@ jobs:
             .github/workflows/android-browser-personal-release.yml \
             .github/workflows/android-browser-release-publish.yml \
             .github/workflows/syntax-release-pipeline-validation.yml \
+            .github/workflows/syntax-auto-release.yml \
             .github/workflows/syntax-auto-release.yml
       - name: Validate GitHub Actions workflow semantics with pinned actionlint
         run: |
@@ -53,7 +60,8 @@ jobs:
           go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 \
             .github/workflows/android-browser-personal-release.yml \
             .github/workflows/android-browser-release-publish.yml \
-            .github/workflows/syntax-release-pipeline-validation.yml
+            .github/workflows/syntax-release-pipeline-validation.yml \
+            .github/workflows/syntax-auto-release.yml
       - name: Syntax-check embedded Bash workflow scripts
         run: |
           set -euo pipefail
@@ -79,7 +87,8 @@ jobs:
             puts "PASS: embedded Bash syntax"
           ' .github/workflows/android-browser-personal-release.yml \
             .github/workflows/android-browser-release-publish.yml \
-            .github/workflows/syntax-release-pipeline-validation.yml
+            .github/workflows/syntax-release-pipeline-validation.yml \
+            .github/workflows/syntax-auto-release.yml
       - name: ShellCheck embedded Bash workflow scripts
         run: |
           set -euo pipefail
