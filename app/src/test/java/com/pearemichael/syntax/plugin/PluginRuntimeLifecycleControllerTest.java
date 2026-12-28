@@ -170,6 +170,60 @@ public final class PluginRuntimeLifecycleControllerTest {
                 "stop:permission_revoked", "transition:end"), events);
     }
 
+    @Test public void revokePreservesPermissionFailureWhenRuntimeStopAlsoFails() throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events); repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        permissions.decision = new PluginPermissionStore.Decision(ID, CAP, true, 1L);
+        permissions.failRemove = true;
+        IllegalStateException stopFailure = new IllegalStateException("simulated runtime stop failure");
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { events.add("transition:begin"); }
+            @Override public void stop(String id, String reason) {
+                events.add("stop:" + reason);
+                throw stopFailure;
+            }
+            @Override public void endTransition(String id) { events.add("transition:end"); }
+        };
+        PluginRuntimeLifecycleController controller =
+                new PluginRuntimeLifecycleController(repo, permissions, stopper);
+
+        java.io.IOException failure = assertThrows(java.io.IOException.class,
+                () -> controller.revoke(ID, CAP));
+        assertEquals("simulated permission removal failure", failure.getMessage());
+        assertArrayEquals(new Throwable[] {stopFailure}, failure.getSuppressed());
+        assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                "stop:permission_revoked", "transition:end"), events);
+    }
+
+    @Test public void explicitDenialPreservesPersistenceFailureWhenRuntimeStopAlsoFails()
+            throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events); repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        permissions.failPut = true;
+        IllegalStateException stopFailure = new IllegalStateException("simulated runtime stop failure");
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) { events.add("transition:begin"); }
+            @Override public void stop(String id, String reason) {
+                events.add("stop:" + reason);
+                throw stopFailure;
+            }
+            @Override public void endTransition(String id) { events.add("transition:end"); }
+        };
+        PluginRuntimeLifecycleController controller =
+                new PluginRuntimeLifecycleController(repo, permissions, stopper);
+
+        java.io.IOException failure = assertThrows(java.io.IOException.class,
+                () -> controller.recordExplicitDecision(ID, CAP, false));
+        assertEquals("simulated permission persistence failure", failure.getMessage());
+        assertArrayEquals(new Throwable[] {stopFailure}, failure.getSuppressed());
+        assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                "stop:permission_revoked", "transition:end"), events);
+    }
+
     @Test public void grantingCapabilityDoesNotStopOrExecutePlugin() throws Exception {
         List<String> events = new ArrayList<>();
         Repo repo = new Repo(events); repo.record = enabled();
