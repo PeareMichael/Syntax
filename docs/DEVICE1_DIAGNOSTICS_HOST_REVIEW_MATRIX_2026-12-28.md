@@ -303,3 +303,14 @@ This review does not change the production contract, capability catalogue, runti
 - The exact tested source head includes the `0.2.6` / code `8` Gradle version update. The subsequent commits changed only the manual signed-validation workflow, update-manifest specification, PR description and this evidence record; they do not alter Android/JVM production or test source.
 - The manual signed-validation workflow was **not dispatched**. No APK was assembled or signed in this continuation; no signing secrets were accessed; no device/plugin execution occurred; no release was created or published. Earlier `0.2.4` signed artifact evidence remains historical only.
 - Current PR #27 remains open, draft and unmerged. Host API 1.0.0, capability catalogue 1.0.0-draft, existing package-acceptance profile and approved browser toolbar remain unchanged.
+
+
+## 21. Strict ZIP end-record boundary regressions — 28 December 2026
+
+- Added two JVM regressions to `PluginZipInventoryPreflightTest` for strict archive framing:
+  - `strictInspectorRejectsBytesAfterEndRecord` appends a trailing byte after a valid ZIP end record and expects rejection as `end-record-invalid`.
+  - `strictInspectorRejectsTruncatedEndRecord` truncates the final byte of the end record and expects the same fail-closed result.
+- These tests protect the strict parser's EOCD framing rule: the end record plus its declared comment must terminate exactly at EOF; trailing or truncated bytes cannot be silently accepted.
+- Test commit: `288a22190a6432ba278dac17d88705b7e97398a9`; test blob: `8946055661f1c3c9a8eb6a30beb33b999b9fb230`. Read-back confirms both methods are present; the test class now contains 29 test methods.
+- CI for this exact head: **NOT YET RUN / NOT VERIFIED** — the connected GitHub actions expose no workflow-dispatch action, and no run is associated with this commit.
+- These are test-only additions. No production parser, host API, capability catalogue, package-acceptance profile, Diagnostics contract, browser UI, Device 2 work, signing, APK build, plugin execution, merge or release was changed or performed.
