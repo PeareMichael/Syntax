@@ -314,3 +314,14 @@ This review does not change the production contract, capability catalogue, runti
 - Test commit: `288a22190a6432ba278dac17d88705b7e97398a9`; test blob: `8946055661f1c3c9a8eb6a30beb33b999b9fb230`. Read-back confirms both methods are present; the test class now contains 29 test methods.
 - CI for this exact head: **NOT YET RUN / NOT VERIFIED** — the connected GitHub actions expose no workflow-dispatch action, and no run is associated with this commit.
 - These are test-only additions. No production parser, host API, capability catalogue, package-acceptance profile, Diagnostics contract, browser UI, Device 2 work, signing, APK build, plugin execution, merge or release was changed or performed.
+
+
+## 22. Runtime-active status and exact-head validation — 28 December 2026
+
+- Review found that `activeRuntime` is deliberately published during bootstrap so lifecycle cancellation can stop an in-progress start. The public `isRuntimeActive()` status had treated any non-closed published runtime as active, briefly reporting an active plugin before bootstrap and entrypoint evaluation completed.
+- Added a separate volatile `startupComplete` state. It is set only after bootstrap, explicit lifecycle-start delivery, entrypoint evaluation, and the final session/generation checks succeed. `isRuntimeActive()` now requires both completed startup and a non-closed runtime. The early runtime publication remains in place so stop/revoke/disable can still cancel startup.
+- Source commit: `5db269c7a519e03b51a18076728eb645e5737605`; source blob: `7333efa71e18e99d6b770f4f3f987b207ad2097d`. Exact branch read-back confirmed the field, completion assignment and status guard.
+- Exact-head Android/JVM workflow [52216587526](https://github.com/PeareMichael/Syntax/actions/runs/52216587526): **SUCCESS** on `5db269c7a519e03b51a18076728eb645e5737605`. Inspected JUnit artifact [18017194199](https://github.com/PeareMichael/Syntax/actions/runs/52216587526): **350 tests across 29 suites; 0 failures, 0 errors, 0 skipped**. Android instrumentation test sources compiled successfully; this workflow did not assemble an APK or run an emulator or physical device.
+- Exact-head plugin contract validation [52216587171](https://github.com/PeareMichael/Syntax/actions/runs/52216587171): **SUCCESS**. Release-pipeline source validation [52216592630](https://github.com/PeareMichael/Syntax/actions/runs/52216592630): **SUCCESS**. Neither workflow reads signing secrets, signs an APK, or publishes a release.
+- This is contract-independent host-status hardening. Host API `1.0.0`, contract `0.1.0-draft`, capability catalogue `1.0.0-draft`, package-acceptance profile, Diagnostics deferral and approved browser toolbar are unchanged.
+- No APK assembly/signing, install, plugin execution, physical-device acceptance, merge, release or publication occurred.
