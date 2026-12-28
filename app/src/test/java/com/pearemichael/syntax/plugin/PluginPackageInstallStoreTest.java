@@ -12,7 +12,7 @@ import java.util.Collections;
 
 public class PluginPackageInstallStoreTest {
     private static PluginRecord recordWithCapability(PluginRecord.State state) {
-        return new PluginRecord("example.plugin", "org.example.plugin", "Example Plugin",
+        return new PluginRecord("com.example.plugin", "org.example.plugin", "Example Plugin",
                 "1.0.0", "test package", "1.0.0",
                 Collections.singletonList("storage.private"), state);
     }
@@ -180,7 +180,7 @@ public class PluginPackageInstallStoreTest {
     }
 
     private static PluginRecord record() {
-        return new PluginRecord("example.plugin", "org.example.plugin", "Example Plugin",
+        return new PluginRecord("com.example.plugin", "org.example.plugin", "Example Plugin",
                 "1.0.0", "test package", "1.0.0", Collections.emptyList(),
                 PluginRecord.State.AVAILABLE);
     }
