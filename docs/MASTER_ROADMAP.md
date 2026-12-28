@@ -757,3 +757,12 @@ Completion requires:
 - Each changed document was read back from the Device 1 branch and checked against the exact intended content.
 - This is documentation/contract reconciliation only. No production source, signing configuration, workflow permissions, secret values, release assets, tags or `main` were changed.
 - Next safe work remains source-only review and exact-head validation. Physical-device inventory/runtime tests require the actual designated device and real evidence; plugin execution still requires a separate fresh explicit Run approval for each named synthetic test.
+
+
+### 18.10 Live release baseline and operator-contract verification — 28 December 2026
+
+- Read-only GitHub Releases API read-back confirms latest stable published release is `v0.2.5` (published 28 December 2026), with exactly three assets: `syntax.apk`, `syntax-update.json`, and `release-evidence.txt`. This corrects the earlier stale note that the Releases API was empty.
+- The new consolidated source candidate remains `0.2.6` / versionCode `8`, strictly above the published release baseline. The actual U1 workflow emits the same generic APK filename `syntax.apk`; the manifest spec now matches it.
+- Re-read the U1 and U2 workflows, both structural validators, app version metadata, updater manifest parser/checker/installer, and current release operator instructions. The existing approval guards remain intact: U1 is manual-dispatch only, false-by-default, main-only, read-only at token level, with signing secrets scoped to the specific steps that require them; U2 remains separately authorized, main-only and write-enabled only in its publish job.
+- The current exact-head release-pipeline and plugin-contract validations passed at `239d7ff59e275af970c3f890d199326e19587f4d`; Android/JVM tests were queued at that head when this record was drafted. Re-run/verify the Android/JVM workflow against the final documentation head before recording a complete latest-head CI set.
+- No signing secrets were read, no APK was assembled/signed, no release/tag/asset was created or changed, and `main` remains untouched.
