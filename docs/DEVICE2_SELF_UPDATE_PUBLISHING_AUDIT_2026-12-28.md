@@ -52,7 +52,7 @@ The workflow reads package/version from the selected source commit, compares ver
 - [ ] Device 1 review.
 - [ ] Explicitly approved signed-bundle run and artifact verification.
 - [x] U2 approval-gated publishing workflow implemented on the Device 2 branch; no publication dispatch or release mutation performed.
-- [x] Exact-head CI for both U1 and U2 static validators — final-tree PR run [52199937594](https://github.com/PeareMichael/Syntax/actions/runs/52199937594), SUCCESS.
+- [x] Exact-head CI for both U1 and U2 static validators — final-tree PR run [52200234453](https://github.com/PeareMichael/Syntax/actions/runs/52200234453), SUCCESS.
 - [ ] Updater discovery/update rehearsal and owner-device acceptance.
 
 **U0:** Complete. **U1:** Workflow and secret-free exact-head CI validation pass. Signed-build evidence remains pending separate explicit approval, and the current source version is intentionally ineligible against v0.2.5 until Device 1 advances it.
@@ -94,8 +94,8 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 ## 9. Final code-tree validation and correction record
 
 - Final workflow/source tree SHA: `f4de1788b9fa324e252ef65e3bc7f376196aaf97`.
-- The final Device 2 branch head `e18cebe7e3c28cd76a6d0de4573f30bd47b5848c` has the same tree SHA as the validated commit `d60f2d3125d886bc1d51b004752b2040a4678c48`.
-- Final-tree PR validation: [52199937594](https://github.com/PeareMichael/Syntax/actions/runs/52199937594), SUCCESS.
+- The validated implementation tree is `d6d0b6ab14adead4ed05fa4e4dd20f1851a7c7d3`, at Device 2 code commit `53ee3b4a133bb0d4aa26b28ebf07dc4297f21e4b`.
+- Final-tree PR validation: [52200234453](https://github.com/PeareMichael/Syntax/actions/runs/52200234453), SUCCESS; exact PR head `53ee3b4a133bb0d4aa26b28ebf07dc4297f21e4b`.
 - U1 secret-free validator: 23 checks passed.
 - U2 secret-free publisher validator: 17 checks passed.
 - Ruby YAML parsing succeeded for all three workflow files; both Python validators compiled successfully.
