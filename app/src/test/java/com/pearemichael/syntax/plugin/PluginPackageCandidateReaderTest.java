@@ -144,6 +144,41 @@ public final class PluginPackageCandidateReaderTest {
         }
     }
 
+    @Test public void rejectsManifestExpandedBeyondLimit() throws Exception {
+        File file = temporary.newFile("oversized-manifest.zip");
+        byte[] oversized = new byte[PluginStrictZipArchiveInspector.MAX_MANIFEST_BYTES + 1];
+        java.util.Arrays.fill(oversized, (byte) ' ');
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
+            zip.putNextEntry(new ZipEntry("manifest.json"));
+            zip.write(oversized);
+            zip.closeEntry();
+        }
+        try {
+            PluginPackageCandidateReader.readUpdateCandidate(file, installed());
+            fail("Expanded manifest over the configured limit must be rejected");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("size limit"));
+        }
+    }
+
+    @Test public void rejectsSymbolicLinkArchive() throws Exception {
+        File real = archive(manifest("com.example.plugin", "1.3.0", "[]"));
+        File link = new File(temporary.getRoot(), "candidate-link.zip");
+        try {
+            java.nio.file.Files.createSymbolicLink(link.toPath(), real.toPath());
+        } catch (UnsupportedOperationException | SecurityException unavailable) {
+            return;
+        } catch (java.io.IOException unavailable) {
+            return;
+        }
+        try {
+            PluginPackageCandidateReader.readUpdateCandidate(link, installed());
+            fail("Symbolic-link package archives must be rejected");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("regular file"));
+        }
+    }
+
     @Test public void rejectsMissingManifestEntry() throws Exception {
         try {
             PluginPackageCandidateReader.readUpdateCandidate(archive(), installed());
