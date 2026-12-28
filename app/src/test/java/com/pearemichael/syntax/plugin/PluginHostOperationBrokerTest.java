@@ -100,14 +100,37 @@ public final class PluginHostOperationBrokerTest {
 
     @Test public void unknownMethodAndUnregisteredHandlerFailClosed() throws Exception {
         Fixture f = new Fixture();
-        assertEquals("UNKNOWN_METHOD", f.broker.dispatch(f.session, "r-1", "filesystem.read",
-                Collections.emptyMap()).errorCode);
+        PluginHostOperationBroker.Response unknown = f.broker.dispatch(f.session, "r-1",
+                "filesystem.read", Collections.emptyMap());
+        assertFalse(unknown.ok);
+        assertEquals("UNKNOWN_METHOD", unknown.errorCode);
+        assertTrue(unknown.result.isEmpty());
+        assertEquals("The requested host method is unavailable.", unknown.errorMessage);
+
         Map<String,Object> diagnosticsParams = new HashMap<>();
         diagnosticsParams.put("detailLevel", "detailed");
-        assertEquals("UNKNOWN_METHOD", f.broker.dispatch(f.session, "r-diagnostics",
-                "diagnostics.report.present", diagnosticsParams).errorCode);
+        PluginHostOperationBroker.Response diagnostics = f.broker.dispatch(f.session,
+                "r-diagnostics", "diagnostics.report.present", diagnosticsParams);
+        assertFalse(diagnostics.ok);
+        assertEquals("UNKNOWN_METHOD", diagnostics.errorCode);
+        assertTrue(diagnostics.result.isEmpty());
+        assertEquals("The requested host method is unavailable.", diagnostics.errorMessage);
+
         assertEquals("HOST_UNAVAILABLE", f.broker.dispatch(f.session, "r-2", "storage.get",
                 Collections.emptyMap()).errorCode);
+    }
+
+    @Test public void diagnosticsHandlerCannotBeRegisteredBeforeContractAcceptance() {
+        Fixture f = new Fixture();
+        Map<String, PluginHostOperationBroker.OperationHandler> handlers = new HashMap<>();
+        handlers.put("diagnostics.report.present", (pluginId, params, cancellation) ->
+                Collections.singletonMap("reportId", "must-not-be-exposed"));
+        try {
+            new PluginHostOperationBroker(f.enforcer, handlers);
+            fail("Diagnostics must remain outside the production host allowlist");
+        } catch (IllegalArgumentException expected) {
+            assertEquals("Handler is not in the protocol-v1 host allowlist", expected.getMessage());
+        }
     }
 
     @Test public void invalidRequestIdsAndParametersAreRejected() throws Exception {
