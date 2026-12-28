@@ -73,6 +73,7 @@ Latest source checkpoint before this plan-only update: `f86c9a0d93701d6671418930
 - [x] Added a guard proving a completed update is never automatically rolled back during startup recovery; only a separate explicit owner action may reverse a completed update.
 - [ ] Android filesystem/process-kill behaviour, live runtime stop/start behaviour and physical-device acceptance remain separate gates. **Do not claim PMS update/rollback device acceptance yet.**
 - [x] Added per-plugin runtime status derived from the actual active runtime identity, plus a separate **Stop runtime** action. Stopping leaves enablement metadata unchanged and a fresh explicit Run once approval is required to restart. Metadata `ENABLED` is no longer conflated with a running isolate.
+- [x] Closed the pre-install capability-grant gap: PMS hides permission controls until installation; PluginPermissionManager refuses capability decisions for AVAILABLE/INSTALL_FAILED records and does not treat stale grants as effective; initial install clears stale grants before package admission while idempotent recovery preserves legitimate decisions.
 - [ ] Complete the remaining trust/admission-state UI audit and validate live runtime start/stop behaviour on a physical Android device.
 - [ ] Close remaining lifecycle/recovery edge cases and add focused regression tests where source review identifies gaps.
 - [x] Source-level package-update failure and recovery guards preserve the previous metadata/package when the prior package is missing or tampered; the durable journal records the interrupted phase and fails closed. Signed-fixture end-to-end recovery and device proof remain open.
@@ -287,3 +288,15 @@ PR #27 remains draft, open and unmerged. No merge, signing, APK build, device te
 - Android instrumentation test-source compilation: **SUCCESS**. Plugin contract validation [52247285016](https://github.com/PeareMichael/Syntax/actions/runs/52247285016): **SUCCESS**. Release-pipeline source validation [52247287537](https://github.com/PeareMichael/Syntax/actions/runs/52247287537): **SUCCESS**.
 - Verification remains JVM plus instrumentation-source compilation; no instrumentation test was executed and no physical device/emulator, APK assembly, signing, installation, merge or release occurred.
 - PR #27 remains draft, open and unmerged.
+
+
+## Pre-install capability-grant hardening — 28 December 2026
+
+- Exact source/test head: 089d28ee7b62b49b8f3e007dc118216aaad0381e.
+- PMS offers Manage permissions only for INSTALLED_DISABLED or ENABLED records. PluginPermissionManager rejects grant/deny/revoke operations before installation and returns false for stale grants attached to AVAILABLE or INSTALL_FAILED metadata.
+- Initial installation clears stale capability decisions for a genuinely new admission before copying package bytes or publishing INSTALLED_DISABLED metadata. Idempotent recovery of an already-installed disabled package preserves its current explicit decisions.
+- Added PluginPermissionManagerTest for uninstalled/stale-grant fail-closed behaviour and a signed-package install regression proving a stale pre-install grant is cleared before admission.
+- Read-back source blobs: PluginPermissionManager 08fbf704270f03263f9ec432024b825c35735f3c; PluginPackageInstallCoordinator c79a9e1f3fa68a105e6798dddd49f218e7b89c8c; PluginManagementActivity 2a9272db544a5e220d9ab95d0f56fd10112c403d; PluginPermissionManagerTest 2507f91434485fb3591efe29e831516104e8c4a4; PluginPackageInstallCoordinatorTest 6668bb49af02b9de5fae4fb9fb11143d48efa396.
+- Android/JVM workflow [52247983651](https://github.com/PeareMichael/Syntax/actions/runs/52247983651): SUCCESS on exact head. Downloaded and inspected artifact [18030567665](https://github.com/PeareMichael/Syntax/actions/runs/52247983651/artifacts/18030567665): 398 tests / 35 suites / 0 failures / 0 errors / 0 skipped. PluginPermissionManagerTest passed 2/2; PluginPackageInstallCoordinatorTest passed 5/5; PluginPackageUpdateCoordinatorTest passed 13/13.
+- Android instrumentation test-source compilation: SUCCESS; instrumentation tests were not executed. Plugin contract validation [52247983606](https://github.com/PeareMichael/Syntax/actions/runs/52247983606): SUCCESS. Release-pipeline source validation [52247990695](https://github.com/PeareMichael/Syntax/actions/runs/52247990695): SUCCESS.
+- Live device trust/admission UI and runtime stop/start validation remain open. No APK was assembled, signed or installed; no merge, release, publication or deployment occurred.
