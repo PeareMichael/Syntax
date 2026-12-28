@@ -626,3 +626,29 @@ Local validation of the recovered original artifact completed successfully witho
 A single-value recovery file was prepared from the original saved artifact at `/mnt/data/SYNTAX_DEV_ANDROID_KEYSTORE_BASE64.txt` for replacing only the malformed GitHub Actions secret. The complete five-value original artifact remains in the user's Library; no private value was added to this roadmap or committed to GitHub.
 
 **Remaining action:** replace only `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64` with the complete value from the recovery file, then manually rerun the existing verification workflow. The other four GitHub secrets need not be re-entered. Once the workflow succeeds, read back the run and close the development-key priority. No build or signing operation is authorised by this recovery or verification.
+
+
+---
+
+## Priority reset — Goal 0: SYNTAX Core Foundation (25 December 2026)
+
+**Owner decision:** Goal 0 is now the official immediate priority. It is the first delivery milestone before returning to completion of the full Android browser and independent plugin platform goals.
+
+### Goal 0 acceptance target
+
+Deliver a working, installable SYNTAX Android application with:
+- A functioning Android browser engine and basic browser interface.
+- Address/search input and working navigation controls.
+- Basic settings that persist across application restarts.
+- A GitHub-based update path: check an official GitHub release or controlled update manifest, identify a compatible newer APK, download it, verify its integrity and package/signing identity, and hand installation to Android's supported package installer. The user confirms installation in Android; silent installation is not promised.
+- A documented, tested foundation that can be extended into the complete browser and plugin platform.
+
+### Revised delivery order
+
+0. **Goal 0 — SYNTAX Core Foundation** (current priority).
+1. **Goal 1 — Complete Android browser**, including the remaining browser features and robust update experience.
+2. **Goal 2 — Independent plugin platform**, with versioned host contract, plugin acquisition, validation, lifecycle and management.
+3. **Goal 3 — Universal Diagnostics and second independent plugin**, proving the reusable master template.
+4. **Goal 4 — Full testing, installation and update verification**, with exact CI, artifact and physical-device evidence.
+
+Goal 0 does not mean the full browser or plugin platform is complete. Existing technical and approval gates remain in force. No APK build, signing, merge, release/publication or installer handoff is authorised by this priority decision alone.
