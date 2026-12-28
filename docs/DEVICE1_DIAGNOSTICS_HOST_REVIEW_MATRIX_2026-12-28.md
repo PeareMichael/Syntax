@@ -211,3 +211,14 @@ This review does not change the production contract, capability catalogue, runti
 - A first run on the preceding test commit exposed one incorrect expected event sequence in the new remove regression (the test omitted its own `start:blocked` observation). Corrected the assertion in `e5667de2d8295c0a6258fe838bd78466eeccbbb5`; the subsequent exact-head run above passes. No production-code change was needed.
 - The workflow ran JVM unit tests and compiled Android instrumentation test sources only. It did not assemble an APK or execute an emulator/physical-device test.
 - This exact-head evidence validates source/test behaviour only; physical-device runtime acceptance, protected signing, plugin execution, merge and release remain separate gates.
+
+
+## 14. Permission persistence failure precedence during runtime stop — 28 December 2026
+
+- Source hardening commit: `010149dd3be81df0aed27afe90249895129d29c4`; `PluginRuntimeLifecycleController.java` blob `67d419d3f7649abb589fd84ca0c479b48b28a62f`.
+- Review found that `revoke` and explicit-denial paths used `finally { stopper.stop(...) }`. If durable permission persistence threw `IOException` and runtime shutdown also threw, Java's finally semantics replaced the primary persistence exception with the stop exception. That hid the actual authorization-store failure from callers and diagnostics.
+- Updated both paths to preserve the permission persistence exception as primary, attach any runtime-stop `RuntimeException`/`Error` as a suppressed exception, and still release the lifecycle transition in the outer `finally`. When persistence succeeds, a stop failure remains the primary propagated failure. The granted-permission path is unchanged.
+- Added regressions `revokePreservesPermissionFailureWhenRuntimeStopAlsoFails` and `explicitDenialPreservesPersistenceFailureWhenRuntimeStopAlsoFails`.
+- Test source commit: `7a5607ef8087f5b07e79d7b1a44dba272831da82`; test blob `1af277054cd332df500f402cab9e13f57a395823`.
+- Exact-head CI for these new source/tests is **pending**. Trigger/inspect the Android/JVM unit-test workflow on the latest Device 1 branch head and inspect the JUnit artifact before counting these regressions as passed.
+- No host API, capability catalogue, package-acceptance rule, Diagnostics implementation, Device 2 task, signing, APK, merge or release was changed.
