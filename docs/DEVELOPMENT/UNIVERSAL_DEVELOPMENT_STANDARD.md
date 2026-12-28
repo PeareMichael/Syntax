@@ -143,3 +143,21 @@ This standard governs general development behaviour across projects. Project-spe
 - Keep working on independent safe and authorised tasks while an approval is pending; do not let the approval control become a reason to stop unrelated progress.
 - After the owner responds, verify that the response clearly authorises the exact requested action before proceeding. If approval is declined, ambiguous or incomplete, do not perform the gated action.
 - The approval control is a conversation-level workflow affordance. Its appearance or activation must not be represented as changing ChatGPT's app-wide interface or as automatically executing an action without the owner's explicit response.
+
+## 12. Smart Focused Autopilot — persistent two-button panel
+
+Whenever the user asks to see, or the workflow needs to present, the Smart Focused Autopilot controls, render the complete panel in this order:
+
+1. **Active project and milestone:** show the exact active project and milestone name.
+2. **Milestone progress:** show the latest trustworthy, evidence-backed engineering completion percentage and a progress bar. The percentage must be recalculated from verified work against the agreed milestone scope and acceptance criteria. Never reuse a stale value or invent one. If no trustworthy percentage is available, say so and omit the numeric percentage/bar. Label engineering progress separately from formal milestone acceptance.
+3. **Current status:** concise checklist of material passed checks and remaining blockers/gates, each grounded in current evidence. Distinguish automated test/build evidence from owner-device acceptance.
+4. **Smart Continue button:** always show this as the primary continuation action. It resumes the active milestone from the latest verified checkpoint and continues safe, authorised work.
+5. **Approve All Remaining Work button:** always show this directly beneath Smart Continue, so both controls appear together. Its scope is limited to remaining safe, in-scope work for the active milestone (including ordinary source changes, fixes, regression tests, CI and verification where those activities are within the approved milestone scope). It never authorises merge, release signing, release, publication, deployment, installation, owner-device acceptance, later milestones, scope expansion, spending, credentials/security-sensitive access, or any separately gated action.
+   - If this active-milestone safe-work scope has already been approved, show the button as **“Approve All Remaining Work — Already Approved”** and make it clearly non-actionable.
+   - If that scope has not been approved, show **“Approve All Remaining Work”** as an actionable, explicit approval control. Explain its exact scope and exclusions next to it. Activation grants only the bounded scope above; it is not blanket approval.
+   - If a newly encountered action falls outside that scope or has its own approval gate, do not silently include it. Request that specific approval separately and continue independent safe work.
+6. **Separate approval boundaries:** clearly list any relevant exclusions or pending owner/device gates, especially merge, production signing/release, publication/deployment, owner-device acceptance and later milestones.
+
+The two primary controls must be displayed together; do not alternate between showing only one. Do not hide the approval control merely because its scope is already approved: display its already-approved, disabled state instead. Keep the panel compact and avoid routine reports. The panel is a conversation-level interaction pattern; do not claim it modifies ChatGPT's global interface or executes work in the background.
+
+**Precedence:** This section supersedes any earlier wording in this standard that says to show only one continuation button or to hide the approval button whenever no approval is pending. The bounded scope and all other approval boundaries remain binding.
