@@ -254,3 +254,13 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
   - Device 1 vs `main` also reports diverged history (1,219 ahead / 27 behind); this does not establish integration of the candidate source into `main`.
 - Integration remains a read-only blocker pending an explicitly reviewed reconciliation path. No branch retarget, rebase, merge, cherry-pick or main update was performed.
 - No signing secrets were used; no APK was built or signed; no release workflow was dispatched; no tag, release or asset was created or changed; no merge or deployment was performed.
+
+
+## 24. Device 1 / Device 2 branch alignment checkpoint
+
+- Live Device 1 branch: `device-1/personal-pms-browser-updater-followup-2026-12-27` at `3a4cb72f77aacf62f4a851a43b54f21f250272fd`.
+- Live Device 2 branch: `device-2/automated-self-update-publishing-2026-12-28` at `6dbef8bc502ad7c8f8c066ec935983f75f24da5a`.
+- GitHub compare reports the branches are **diverged** from common ancestor `7f8829b195a70118e632b445119d135b4aa9c6b8`: Device 2 is 80 commits ahead and 45 commits behind Device 1.
+- Both branches still carry matching package/version metadata: `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`. This satisfies the source-version monotonicity prerequisite relative to published v0.2.5 / code 7, but does not establish branch integration or main-branch readiness.
+- PR #30 remains open/draft and targets the Device 1 branch at the older common-ancestor checkpoint. No branch merge, PR merge, rebase, force-push or retarget was performed. These operations remain outside the current approval boundary.
+- U1 signing and U2 publication workflows remain explicitly restricted to `main`; neither workflow was dispatched. Static validation on the Device 2 branch does not constitute a signed bundle, published release or matched device acceptance.
