@@ -86,7 +86,7 @@ def main():
     check("No GitHub Release was created or changed." in workflow
           and "Remove temporary signing material" in workflow,
           "no publication claim and temporary signing files are cleaned")
-    action_refs = re.findall(r"^\\s*uses:\\s*[^@\\s]+@([^\\s#]+)", workflow + "\\n" + publish_workflow, re.M)
+    action_refs = re.findall(r"^\s*uses:\s*[^@\s]+@([^\s#]+)", workflow + "\\n" + publish_workflow, re.M)
     check(bool(action_refs) and all(re.fullmatch(r"[0-9a-f]{40}", ref) for ref in action_refs),
           "all third-party workflow actions are pinned to immutable full commit SHAs")
     check("Syntax-check embedded Bash workflow scripts" in ci_workflow
