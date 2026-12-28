@@ -1371,7 +1371,7 @@ public final class PluginManagementActivity extends Activity {
                 }
 
                 for (PluginRecord record : activeToStop) {
-                    com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(record.id);
+                    com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(record.id, "publisher_trust_revoked");
                     if (com.pearemichael.syntax.plugin.AndroidXPluginRuntime.isRuntimeActive(record.id)) {
                         throw new IOException("An affected plugin runtime did not stop; publisher key remains trusted");
                     }
