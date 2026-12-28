@@ -87,7 +87,7 @@ This is host-side metadata/lifecycle hardening only. It does not add Diagnostics
 - These workflows run JVM tests and compile instrumentation test sources only. They do not assemble an APK, run an emulator, install on a phone, or establish physical-device acceptance.
 
 
-### 6.1 Owner decision options — no option selected
+### 6.1 Owner decision options — Option A approved by owner
 
 **A — Retain current production contract.** Keep host contract `0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft` and the existing package acceptance profile. Diagnostics remains unsupported and contract-dependent work stays deferred.
 
@@ -95,11 +95,11 @@ This is host-side metadata/lifecycle hardening only. It does not add Diagnostics
 
 **C — Request a reconciled candidate.** Keep Diagnostics as an additive Host API 1.1.0 feature but separately version or preserve the existing package-acceptance profile, with explicit migration/compatibility rules. Device 2 would need to update its descriptor, validators, fixtures and cross-repository conformance pin to that reconciled profile. This is the compatibility-preserving route but requires additional Device 2 work.
 
-No option is inferred from an open PR, successful CI or the test-only contract consumer. Device 1 must not migrate the production contract until the owner explicitly selects an option and the two devices record the same immutable contract/schema/catalogue/fixture pin.
+The owner explicitly approved **Option A on 28 December 2026**. This is the authoritative decision for Device 1: retain `syntax.plugin-host 0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft`, and the existing package-acceptance profile. Do not import Device 2's API 1.1.0 Diagnostics method/capability or its stricter package limits. Diagnostics-specific production functionality remains deferred. Contract-independent host hardening may continue. No cross-device contract migration is authorized by this decision.
 
-## 6. Required owner decision and implementation order
+## 6. Required implementation order under the approved contract
 
-The host remains on `syntax.plugin-host 0.1.0-draft` / Host API `1.0.0`. Device 2 proposes `0.2.0-draft` / API `1.1.0`, a new Diagnostics method/capability and stricter package limits. PR #20 is only a proposal. No production migration is made by this inventory.
+The host remains on `syntax.plugin-host 0.1.0-draft` / Host API `1.0.0` by explicit owner decision (Option A, 28 December 2026). Device 2's `0.2.0-draft` / API `1.1.0` Diagnostics proposal and stricter package limits are not accepted for production. PR #20 remains a proposal; no production migration is authorized.
 
 After explicit contract acceptance and a matching immutable descriptor/schema/catalogue/fixture pin, Device 1 can proceed in this order:
 
@@ -113,3 +113,14 @@ After explicit contract acceptance and a matching immutable descriptor/schema/ca
 8. Proceed to matched Gate B only with the exact trusted package and real host/device evidence.
 
 **Current disposition:** contract-independent hardening and source inventory may proceed. Diagnostics production method, capability catalogue migration, package-profile migration, report persistence/UI and publisher interfaces remain unimplemented pending the required contract decision.
+
+
+## 7. Owner decision record — 28 December 2026
+
+- **Decision:** Option A — retain the existing production contract.
+- **Approval:** Explicitly approved by the project owner in the SYNTAX Device 1 development conversation on 28 December 2026.
+- **Pinned baseline:** `syntax.plugin-host 0.1.0-draft`; Host API `1.0.0`; capability catalogue `1.0.0-draft`; existing package-acceptance profile unchanged.
+- **Deferred:** Diagnostics capability/method, report implementation and any contract-dependent integration requiring API 1.1.0.
+- **Allowed continuation:** Contract-independent Device 1 host hardening and tests that preserve the pinned production contract.
+- **Compatibility rationale:** Avoids changing package acceptance limits or rejecting packages that are valid under the current profile; minimizes blast radius to existing plugins and host behaviour.
+- **Boundaries:** No Device 2 reassignment, production contract migration, package-profile migration, PR merge, APK build/signing, release or publication is authorized by this decision.
