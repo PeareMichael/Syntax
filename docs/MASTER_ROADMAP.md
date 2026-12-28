@@ -626,3 +626,69 @@ Local validation of the recovered original artifact completed successfully witho
 A single-value recovery file was prepared from the original saved artifact at `/mnt/data/SYNTAX_DEV_ANDROID_KEYSTORE_BASE64.txt` for replacing only the malformed GitHub Actions secret. The complete five-value original artifact remains in the user's Library; no private value was added to this roadmap or committed to GitHub.
 
 **Remaining action:** replace only `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64` with the complete value from the recovery file, then manually rerun the existing verification workflow. The other four GitHub secrets need not be re-entered. Once the workflow succeeds, read back the run and close the development-key priority. No build or signing operation is authorised by this recovery or verification.
+
+
+---
+
+## Definitive next major milestone — Plugin Management System update from v0.2.6
+
+**Recorded:** 28 December 2026  
+**Status:** OWNER-SET NEXT PRIORITY — supersedes the older immediate-next-action ordering and the standalone Plugin Update priority in issue #25.  
+**Authoritative execution record:** [Issue #37 — NEXT MAJOR MILESTONE: Plugin Management System update from v0.2.6 baseline](https://github.com/PeareMichael/Syntax/issues/37)  
+**Production baseline:** `v0.2.6`, tag `v0.2.6`, published 28 December 2026, source commit `60104b4c49e8566fbd9418d6fb218e03ffa29c5f`.  
+**Device acceptance:** The owner reports that the v0.2.6 update downloaded and installed on the physical phone successfully and that everything worked as expected. This is the accepted working baseline.
+
+### Owner's definitive next-step decision
+
+The next major SYNTAX milestone is a **focused Plugin Management System update**, starting from the v0.2.6 production baseline. Review and reconcile existing plugin work first, then close the actual host/UI/package/runtime integration gaps and get the first trusted, SYNTAX-compatible Universal Diagnostics plugin installed and running.
+
+Prefer small, test-backed incremental host updates through the now-working automatic updater. Do not rebuild or redesign the browser updater as part of this milestone.
+
+### Current plugin position — source review at v0.2.6
+
+The v0.2.6 main tree already contains substantial PMS implementation: native `PluginManagementActivity`; app-private plugin repository and lifecycle model; package manifest/protocol validation; strict ZIP preflight; package staging/install transactions and recovery journal; publisher signature/trust components; explicit install-consent and capability stores/enforcement; admission review; bounded host-operation broker/handlers; privacy-filtered health summary; host/runtime composition roots; AndroidX JavaScriptEngine runtime adapter and resource/feature gates; lifecycle/start fences; one-shot explicit Run approval; and JVM/Android instrumentation test sources.
+
+This is an implemented source foundation, **not yet proof of a complete real plugin installation and execution on the owner's phone**. The remaining work must be determined by tracing the actual production wiring and failure paths, not by assuming every class is integrated because it exists.
+
+### Contract constraint and Diagnostics gap
+
+The current owner-approved production contract remains:
+- `syntax.plugin-host` `0.1.0-draft`;
+- Host API `1.0.0`;
+- capability catalogue `1.0.0-draft`;
+- existing package-acceptance profile unchanged.
+
+The catalogue currently allows `ui.panel.present`, `storage.private` and `health.summary.read`. The existing health summary is a coarse read-only operational projection, not the full Diagnostics report capability or a complete Universal Diagnostics implementation. Do not silently import Device 2's proposed API 1.1.0 or its stricter package limits. Any required Diagnostics contract change must be minimal, additive, privacy-reviewed, compatibility-preserving, owner-reviewed and pinned to exact schemas/fixtures before dependent implementation.
+
+### Existing work to reconcile
+
+Open draft PRs #22 (PMS metadata integration), #23 (package verification/trust/preflight), #24 (explicit capability/lifecycle gate), #27 (browser/PMS integration) and #31 (Diagnostics host compatibility review) are not merged into main. Compare each exact branch/commit with v0.2.6, classify its changes as already present, still needed, superseded or unsafe/stale, and retain only necessary fixes/tests/docs. Do not blindly merge branch ancestry or duplicate code.
+
+Device 2's plugin-foundation V0.6/V0.7 and the separate diagnostics repository are reference inputs, not proof of a SYNTAX-installable package. The previous all-zero/placeholder-signed candidate is not installable. Keep EXTENZA-specific calls and trust identities out of SYNTAX.
+
+### Ordered execution
+
+1. Pin and verify the v0.2.6 baseline; inventory PMS UI, package, trust, permission, lifecycle, runtime, persistence and recovery wiring.
+2. Diff/reconcile PRs #22, #23, #24, #27 and #31 against v0.2.6; preserve useful tests/evidence and retire stale work without losing history.
+3. Trace the complete host-owned path: acquisition → bounded staging → archive/manifest/digest/publisher verification → explicit install consent → durable installed-disabled state → capability review/grants → fresh explicit one-shot Run approval → isolated runtime → host UI/operations → disable/revoke/uninstall/update/recovery.
+4. Fix the highest-risk integration gaps in small, reviewable changes; add targeted regressions and exact-head CI/contract validation. Preserve browser navigation, tabs, updater, release pipeline and original Android signing identity.
+5. Define the smallest privacy-safe Diagnostics interface from authoritative host data. Never fabricate unavailable values or expose browsing data, credentials, raw logs or private-session information.
+6. Build/adapt a real Diagnostics package against the accepted SYNTAX contract; verify package identity, digest, real publisher signature and compatibility; install disabled after explicit consent; execute only after a fresh explicit Run approval.
+7. Deliver compatible host fixes as incremental updates through the existing automatic updater. Preserve all merge, signing, release, publication and installation approval boundaries and physical-phone acceptance requirements.
+
+### Milestone completion criteria
+
+- [ ] Exact v0.2.6 baseline and current main head recorded.
+- [ ] Existing PMS branches/PRs reconciled with file-level disposition.
+- [ ] One documented and tested production path covers package admission through runtime and recovery.
+- [ ] Plugin manager accurately displays installed state, publisher/trust, compatibility, permissions and lifecycle outcome.
+- [ ] Invalid, tampered, untrusted, incompatible and revoked packages fail closed.
+- [ ] Install consent, capability grants/revocation and one-shot Run approval remain independent and enforced.
+- [ ] Lifecycle transitions and crash/restart recovery are durable and regression-tested.
+- [ ] Diagnostics uses only the accepted host contract and verified privacy-filtered data.
+- [ ] A real, correctly signed SYNTAX Diagnostics package is installed disabled and demonstrably runs only after explicit user approval.
+- [ ] Exact-commit CI evidence and separate owner-phone acceptance evidence are recorded.
+- [ ] A focused compatible host update is delivered through the v0.2.6 updater path without changing the original Android signing identity.
+
+**Definition of done:** the PMS works end-to-end from v0.2.6 and the first trusted Universal Diagnostics plugin is installed and demonstrably runs inside SYNTAX under explicit user control.
+
