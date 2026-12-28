@@ -636,3 +636,70 @@ The manual development-secret verification workflow completed successfully on 24
 - The workflow did not build an APK, sign an APK/plugin, upload artifacts or publish a release.
 
 This closes the development-secret presence/format verification priority only. It does not authorise any build or signing operation. The development Android certificate is not the production release identity, and the Ed25519 plugin key is not the RSA public key required by the browser update-manifest verifier. Production signing, browser update-manifest trust-anchor provisioning, APK builds/signing, publication, physical installation and merge approvals remain separate gates.
+
+
+---
+
+## 18. Consolidated execution plan — 28 December 2026
+
+**Execution owner:** Device 1 only.  
+**Device 2:** stopped; its branch and draft PR are preserved as review/evidence sources and must receive no further implementation commits.  
+**Working base:** `device-1/personal-pms-browser-updater-followup-2026-12-27` (reviewed head `3a4cb72f77aacf62f4a851a43b54f21f250272fd`).  
+**Default branch:** `main` remains untouched pending the explicit integration/release approvals below.
+
+### 18.1 Consolidation decision and branch evidence
+
+- Device 1 PR #27 remains draft/open/unmerged; head `3a4cb72f77aacf62f4a851a43b54f21f250272fd`. Its current base is `device-1/package-inventory-preflight-2026-12-26`, not `main`. Preserve that PR and its branch; do not assume it is a main-branch integration.
+- Device 2 PR #30 remains draft/open/unmerged; latest API read-back head `a9258e96be03975d8d9c640e24b74775a3abbaae`. Its base is the Device 1 branch at the common ancestor checkpoint `7f8829b195a70118e632b445119d135b4aa9c6b8`.
+- Live branch comparison: Device 2 is 93 commits ahead and 45 commits behind Device 1; common ancestor is `7f8829b195a70118e632b445119d135b4aa9c6b8`. This is a divergent history, not a fast-forward. Do not merge the complete Device 2 branch or rebase/force-push either preserved branch.
+- The comparison identifies the Device 2 deliverable surface: source-derived U1 workflow (`.github/workflows/android-browser-personal-release.yml`), approval-gated U2 publisher (`.github/workflows/android-browser-release-publish.yml`), secret-free validation workflow, two Python validators, operator guide, and app version metadata.
+- Both working branches were previously read back with package `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`. The documented latest published release is v0.2.5 / code 7. Reconfirm source metadata and latest release before any signing or publication attempt.
+- Device 2's documented static checks include U1/U2 structural validators, workflow YAML parsing, pinned actionlint, embedded Bash syntax, ShellCheck and Python compilation. These are static/secret-free checks, not a signed APK, device acceptance, or release rehearsal. Preserve their exact-head CI evidence; rerun on the consolidated Device 1 head before acceptance.
+- Device 1's last documented Android/browser CI checkpoint passed 348 tests across 29 suites. Two later strict ZIP end-record regression tests were added after that run and require exact-head execution before claiming the current Device 1 source is fully green.
+
+### 18.2 Contract and design boundaries retained
+
+- Retain the owner-approved Option A production contract: plugin host `0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft`, and the existing package-acceptance profile.
+- Do not import Device 2 Diagnostics API 1.1.0, the `diagnostics.report.present` method/capability, its report provider/persistence/UI, or its stricter package profile as production functionality. Diagnostics-specific production integration remains deferred pending a separate explicit contract decision.
+- Continue only contract-independent Device 1 host hardening and acceptance work. Keep unknown methods/capabilities fail-closed.
+- Preserve the approved compact neon-green browser toolbar without redesign.
+
+### 18.3 Two deliverables — one Device 1 execution stream
+
+**Deliverable A — Device 1 browser, plugin-host and updater candidate**
+1. Continue from the preserved Device 1 branch and its reviewed Option A host boundary.
+2. Finish source review and contract-independent host hardening; resolve only findings that fit the accepted API 1.0.0 contract.
+3. Run exact-head JVM/unit and instrumentation-compilation CI, including the two pending strict ZIP tests; inspect failures and correct source/test defects.
+4. Complete the existing physical-device acceptance checklist using actual device evidence. Do not claim sandbox/runtime acceptance without observed device capability and execution evidence. Plugin execution still requires separate explicit approval for the named synthetic test plugin.
+5. Verify browser toolbar, PMS lifecycle, permission revocation, package integrity and updater behaviour against the current approved checklist.
+6. Keep PR #27 draft until its acceptance evidence and integration target are correct.
+
+**Deliverable B — automated signed-update bundle and approval-gated publisher**
+1. Treat Device 2 PR #30 as a reviewed implementation/evidence source only; Device 1 owns the port and final acceptance.
+2. Port the U1/U2 workflow and validator changes selectively onto the Device 1 branch. Do not merge the divergent Device 2 history wholesale. Reconcile the shared U1 workflow against the Device 1 source and preserve the accepted host/package contract.
+3. Preserve U1's explicit false-by-default approval, main-ref execution guard, read-only default permissions, minimum signing-secret scope, exact source/version derivation, manifest signature verification, signer identity checks, artifact provenance and short-lived review artifact. U1 must not publish a Release.
+4. Preserve U2's separate explicit approval, successful-main-U1-run provenance check, least-privilege write permission, exact source/tag binding, no-overwrite policy, digest-verified retry/recovery, prerelease rejection and final release asset read-back.
+5. Preserve immutable action pins, actionlint, YAML parsing, embedded Bash syntax, ShellCheck and both secret-free structural validators. Rerun all checks against the consolidated exact commit.
+6. Produce a verified, unsigned review candidate first. Any actual signing or publisher dispatch remains blocked until its dedicated approval and main-branch prerequisites are satisfied.
+
+### 18.4 Matched acceptance and completion definition
+
+Both deliverables must be tested against one consolidated source SHA. The final evidence record must identify the exact branch, commit SHA, workflow run URLs, test totals, failures/skips, artifact identity and device evidence. A successful static validator must not be described as a signed bundle or published update.
+
+Completion requires:
+- [ ] Device 1 host/browser/updater source and tests pass on the consolidated exact head.
+- [ ] Device 2 U1/U2 implementation has been selectively ported and all secret-free validators/lint/syntax checks pass on that same head.
+- [ ] Physical-device acceptance evidence is recorded, or each unexecuted item is explicitly marked blocked/not run.
+- [ ] Both deliverables have separate operator instructions and rollback/recovery notes.
+- [ ] A final matched Gate B report records exact evidence and outstanding limitations.
+
+### 18.5 Approval and safety gates
+
+- Device 2 remains stopped; preserve its branch and PR #30 as immutable review history.
+- No merge, rebase, force-push, branch deletion, PR closure, or retarget is implied by this consolidation.
+- Do not modify `main`, replace/disable the legacy main-branch release workflow, or dispatch U1/U2 until the consolidated source and workflows have passed review and the owner explicitly approves the main integration.
+- Do not access signing secret values, create/replace signing keys, run a signed build, dispatch U1, dispatch U2, create/move tags, create or mutate GitHub Releases/assets, or deploy without the separate explicit approval required for that action.
+- The existing main-branch legacy workflow is not a substitute for the new U1 pipeline and must not be dispatched.
+- If a GitHub Actions workflow requires manual dispatch, provide the exact workflow URL, exact branch and all inputs with copy/paste-ready values and steps. Prefer verified automatic CI when available; never claim a run occurred unless its exact commit and result are read back.
+
+**Immediate next action:** Device 1 performs a read-only file/commit overlap review of the Device 2 deliverable, then selectively ports the minimum required U1/U2 files and validators onto its working branch. It must not copy Device 2's Diagnostics contract proposal into production. After each coherent port, read back the changed files and run exact-head CI before continuing.
