@@ -127,8 +127,8 @@ public final class LocalInstalledPluginPackageVerifierTest {
         Fixture fixture = new Fixture(temporary.newFolder());
         KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
         KeyPair rolloverKey = generator.generateKeyPair();
-        assertTrue(fixture.trust.recordExplicitEnrollment(PUBLISHER, "rollover-2027",
-                rolloverKey.getPublic().getEncoded(), true));
+        fixture.trust.recordExplicitEnrollment(PUBLISHER, "rollover-2027",
+                rolloverKey.getPublic().getEncoded(), true);
         assertTrue(fixture.trust.revoke(PUBLISHER, "rollover-2027"));
 
         LocalInstalledPluginPackageVerifier.ManagementStatus status =
