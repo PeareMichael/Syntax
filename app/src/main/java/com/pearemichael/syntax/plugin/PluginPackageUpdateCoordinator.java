@@ -103,8 +103,7 @@ public final class PluginPackageUpdateCoordinator {
         if (!packages.verifyInstalled(previousRecord, previousDescriptor)) {
             throw new IOException("Previous installed package failed integrity verification");
         }
-        java.io.File previousFile = new java.io.File(
-                packagesDirectoryPath(previousDescriptor, previousRecord), packageFileName(previousDescriptor, previousRecord));
+        java.io.File previousFile = packages.installedFile(previousRecord, previousDescriptor);
         // Re-read the old package's manifest, publisher statement, signature and current trust.
         PluginPackagePreflightService.Result previousReview = preflight.inspectInstalledPackage(
                 previousFile, previousDescriptor, previousRecord, supportedCapabilities,
@@ -166,23 +165,6 @@ public final class PluginPackageUpdateCoordinator {
         boolean stagedRemoved = stagingStore.delete(staged);
         return new Result(updated, packages.verifyInstalled(previousRecord, previousDescriptor),
                 stagedRemoved);
-    }
-
-    private java.io.File packagesDirectoryPath(PluginPackageDescriptor descriptor, PluginRecord record)
-            throws IOException {
-        // Resolve through the store's canonical private directory without exposing a writable path.
-        java.lang.reflect.Field field;
-        try {
-            field = PluginPackageInstallStore.class.getDeclaredField("directory");
-            field.setAccessible(true);
-            return (java.io.File) field.get(packages);
-        } catch (ReflectiveOperationException failure) {
-            throw new IOException("Installed package directory is unavailable", failure);
-        }
-    }
-
-    private static String packageFileName(PluginPackageDescriptor descriptor, PluginRecord record) {
-        return record.id + "-" + record.version + "-" + descriptor.sha256 + ".zip";
     }
 
     private static boolean isStrictlyNewer(String candidate, String installed) {
