@@ -58,6 +58,8 @@ def main() -> None:
         "SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD",
         "SYNTAX_DEV_ANDROID_KEY_ALIAS",
         "SYNTAX_DEV_ANDROID_KEY_PASSWORD",
+        "SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64",
+        "SYNTAX_UPDATE_PRIVATE_KEY",
     ):
         check(secret in release_job and secret not in validation_job,
               "existing permanent Android signing secret is confined to release job: " + secret)
