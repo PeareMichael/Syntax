@@ -26,6 +26,14 @@ def main() -> None:
           "automatic publisher runs on main-branch source integration")
     check("workflow_dispatch:" not in triggers and "pull_request:" not in triggers,
           "normal publisher has no manual dispatch or pull-request trigger")
+    check("android-browser-personal-release.yml" not in workflow
+          and "android-browser-release-publish.yml" not in workflow,
+          "automatic publisher is the sole supported release path; retired manual paths are not dependencies")
+    check("environment:\\n      name: syntax-production-release" in workflow
+          and "vars.SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED" in workflow,
+          "production publishing remains behind the owner-confirmed protected Environment gate")
+    check("-memory 1536 -cores 2" in workflow,
+          "API 35 emulator guest resources are bounded for hosted TCG runners")
     check(re.search(r"^\s{2}workflow_dispatch:", triggers, re.M) is None,
           "manual release dispatch is absent")
     check("permissions:\n  contents: read" in workflow
