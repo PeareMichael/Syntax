@@ -244,6 +244,89 @@ public final class PluginRuntimeLifecycleControllerTest {
         assertFalse(gate.isCurrent(ID, admittedBeforeDisable));
     }
 
+    @Test public void revokeInvalidatesOldStartAndBlocksNewAdmissionUntilGrantRemovalAndStopFinish()
+            throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events); repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        permissions.decision = new PluginPermissionStore.Decision(ID, CAP, true, 1L);
+        PluginRuntimeStartGate gate = new PluginRuntimeStartGate();
+        long admittedBeforeRevoke = gate.beginStart(ID);
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) {
+                gate.beginLifecycleTransition(id);
+                events.add("transition:begin");
+            }
+            @Override public void stop(String id, String reason) {
+                events.add("stop:" + reason);
+                assertFalse(gate.isCurrent(ID, admittedBeforeRevoke));
+                try {
+                    gate.beginStart(ID);
+                    fail("A new start must not enter while revoke is in progress");
+                } catch (java.util.concurrent.CancellationException expected) {
+                    events.add("start:blocked");
+                }
+            }
+            @Override public void endTransition(String id) {
+                events.add("transition:end");
+                gate.endLifecycleTransition(id);
+            }
+        };
+        PluginRuntimeLifecycleController controller =
+                new PluginRuntimeLifecycleController(repo, permissions, stopper);
+
+        assertTrue(controller.revoke(ID, CAP));
+        assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                "permission:revoked", "stop:permission_revoked", "start:blocked",
+                "transition:end"), events);
+        long afterRevoke = gate.beginStart(ID);
+        assertTrue(gate.isCurrent(ID, afterRevoke));
+        assertFalse(gate.isCurrent(ID, admittedBeforeRevoke));
+    }
+
+    @Test public void removeInvalidatesOldStartAndBlocksNewAdmissionUntilMetadataRemovalFinishes()
+            throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events); repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        permissions.decision = new PluginPermissionStore.Decision(ID, CAP, true, 1L);
+        PluginRuntimeStartGate gate = new PluginRuntimeStartGate();
+        long admittedBeforeRemove = gate.beginStart(ID);
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) {
+                gate.beginLifecycleTransition(id);
+                events.add("transition:begin");
+            }
+            @Override public void stop(String id, String reason) {
+                events.add("stop:" + reason);
+                assertFalse(gate.isCurrent(ID, admittedBeforeRemove));
+                try {
+                    gate.beginStart(ID);
+                    fail("A new start must not enter while removal is in progress");
+                } catch (java.util.concurrent.CancellationException expected) {
+                    events.add("start:blocked");
+                }
+            }
+            @Override public void endTransition(String id) {
+                events.add("transition:end");
+                gate.endLifecycleTransition(id);
+            }
+        };
+        PluginRuntimeLifecycleController controller =
+                new PluginRuntimeLifecycleController(repo, permissions, stopper);
+
+        assertTrue(controller.remove(ID));
+        assertEquals(Arrays.asList("transition:begin", "stop:uninstall",
+                "metadata:INSTALLED_DISABLED", "permission:removeAll", "metadata:removed",
+                "transition:end"), events);
+        assertNull(repo.get(ID));
+        long afterRemove = gate.beginStart(ID);
+        assertTrue(gate.isCurrent(ID, afterRemove));
+        assertFalse(gate.isCurrent(ID, admittedBeforeRemove));
+    }
+
     @Test public void enableFencesStartsAcrossGrantCheckAndMetadataTransition() throws Exception {
         List<String> events = new ArrayList<>();
         Repo repo = new Repo(events);
