@@ -702,4 +702,19 @@ Completion requires:
 - The existing main-branch legacy workflow is not a substitute for the new U1 pipeline and must not be dispatched.
 - If a GitHub Actions workflow requires manual dispatch, provide the exact workflow URL, exact branch and all inputs with copy/paste-ready values and steps. Prefer verified automatic CI when available; never claim a run occurred unless its exact commit and result are read back.
 
-**Immediate next action:** Device 1 performs a read-only file/commit overlap review of the Device 2 deliverable, then selectively ports the minimum required U1/U2 files and validators onto its working branch. It must not copy Device 2's Diagnostics contract proposal into production. After each coherent port, read back the changed files and run exact-head CI before continuing.
+**Immediate next action:** complete remaining contract validation, then continue Device 1 source and physical-device acceptance work. Keep all signed-build and publication steps approval-gated.
+
+
+### 18.6 Consolidation execution checkpoint — selectively ported and verified
+
+- Selective port completed on Device 1; no Device 2 commits were merged or cherry-picked wholesale.
+- Ported U1 source-derived signed review-bundle workflow, U2 separate approval-gated publisher, both secret-free Python validators, the YAML/actionlint/Bash/ShellCheck validation workflow, and the operator guide. The shared app metadata file was already identical on both branches: package `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`.
+- The Device 1 U1 workflow replacement removes the previous job-wide signing-secret exposure and uses the reviewed false-by-default explicit approval, `refs/heads/main` guard, read-only workflow permissions and step-scoped signing secrets. U2 keeps `contents: write` only in its approval-gated publish job.
+- Each of the six ported files was read back from the Device 1 branch and its content exactly matched the reviewed Device 2 source blob. Device 2 branch/PR remain preserved and unchanged.
+- Updated the release-pipeline validation workflow's push branch filter to the active Device 1 branch. This allowed the complete validator job to execute without merging anything into `main`.
+- Exact consolidated source/test checkpoint: `337a4ad82f42a93fd2e9fb68b8ef6c299d993437`.
+- Release-pipeline validation [52207788547](https://github.com/PeareMichael/Syntax/actions/runs/52207788547): **SUCCESS** on that exact checkpoint. Both validators, all three YAML parses, pinned actionlint v1.7.7, embedded Bash syntax checks, ShellCheck 0.9.0 and Python compilation passed.
+- Android/JVM unit test workflow [52207788593](https://github.com/PeareMichael/Syntax/actions/runs/52207788593): **SUCCESS** on that exact checkpoint. Inspected artifact `18015137289` contains **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**. Both newly added strict ZIP EOCD cases (`strictInspectorRejectsBytesAfterEndRecord` and `strictInspectorRejectsTruncatedEndRecord`) are present in the JUnit XML. Instrumentation test sources compiled successfully.
+- Plugin contract validation [52207788591](https://github.com/PeareMichael/Syntax/actions/runs/52207788591) was still queued at the time of this record; do not count it as passed until its completed result is read back.
+- These CI checks did not assemble an APK, run an emulator or physical device, execute a plugin, access signing secrets, sign an APK, dispatch U1/U2, create a tag/release/asset, merge or deploy.
+- Physical-device runtime/PMS acceptance remains outstanding and must be based on real device evidence. The prior signed v0.2.4 artifact is historical only; candidate source is now v0.2.6 / code 8.
