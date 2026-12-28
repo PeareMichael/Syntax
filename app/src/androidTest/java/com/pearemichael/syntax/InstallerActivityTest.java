@@ -129,10 +129,14 @@ public final class InstallerActivityTest {
             assertTrue("Test preferences should reset", prefs.edit().clear().commit());
             android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
                 context, context.getPackageName() + ".updates", archive);
+            String releaseNotes = "Security fixes\\n• Faster updates";
             assertTrue("Verified package metadata should persist synchronously",
-                InstallerActivity.persistPendingUpdate(context, uri, 987654L, "0.2.3", digest));
+                InstallerActivity.persistPendingUpdate(
+                    context, uri, 987654L, "0.2.3", digest, releaseNotes));
             assertEquals("URI should be immediately recoverable", uri.toString(),
                 prefs.getString("pending.uri", null));
+            assertEquals("Sanitized release notes should be retained with the verified package",
+                releaseNotes, prefs.getString("pending.releaseNotes", null));
             assertEquals("Version code should be immediately recoverable", 987654L,
                 prefs.getLong("pending.versionCode", 0L));
             assertEquals("Version name should be immediately recoverable", "0.2.3",
