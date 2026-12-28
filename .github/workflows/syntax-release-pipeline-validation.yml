@@ -12,6 +12,11 @@ on:
       - 'tools/validate_syntax_release_pipeline.py'
       - 'tools/validate_syntax_release_publish.py'
       - 'tools/validate_syntax_auto_release.py'
+      - 'docs/SIGNING_AND_KEY_CUSTODY.md'
+      - 'app/src/main/java/com/pearemichael/syntax/BrowserUpdateChecker.java'
+      - 'app/src/main/java/com/pearemichael/syntax/BrowserUpdateManifest.java'
+      - 'app/src/test/java/com/pearemichael/syntax/BrowserUpdateCheckerTest.java'
+      - 'app/src/test/java/com/pearemichael/syntax/BrowserUpdateManifestTest.java'
       - 'app/build.gradle'
       - 'app/src/main/res/values/strings.xml'
   pull_request:
@@ -24,6 +29,11 @@ on:
       - 'tools/validate_syntax_release_pipeline.py'
       - 'tools/validate_syntax_release_publish.py'
       - 'tools/validate_syntax_auto_release.py'
+      - 'docs/SIGNING_AND_KEY_CUSTODY.md'
+      - 'app/src/main/java/com/pearemichael/syntax/BrowserUpdateChecker.java'
+      - 'app/src/main/java/com/pearemichael/syntax/BrowserUpdateManifest.java'
+      - 'app/src/test/java/com/pearemichael/syntax/BrowserUpdateCheckerTest.java'
+      - 'app/src/test/java/com/pearemichael/syntax/BrowserUpdateManifestTest.java'
       - 'app/build.gradle'
       - 'app/src/main/res/values/strings.xml'
   workflow_dispatch:
