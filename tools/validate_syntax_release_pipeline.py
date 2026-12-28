@@ -86,8 +86,9 @@ def main():
     cleanup = workflow.split("      - name: Remove temporary signing material", 1)[1]
     check(all(name in cleanup for name in (
         "syntax-dev-android.p12", "update-private.pem", "update-public.der",
-        "update-public.pem", "update-signature.bin", "latest-public.der",
-        "latest-public.pem", "latest-signature.bin", "latest-payload.txt",
+        "update-public.pem", "update-signature.bin", "update-payload.txt",
+        "latest-update.json", "latest-public.der", "latest-public.pem",
+        "latest-signature.bin", "latest-payload.txt",
     )), "always-run cleanup removes temporary keystore and updater signing material")
     check("No GitHub Release was created or changed." in workflow
           and "Remove temporary signing material" in workflow,
