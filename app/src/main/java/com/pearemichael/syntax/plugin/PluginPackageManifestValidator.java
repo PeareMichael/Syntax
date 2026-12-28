@@ -182,6 +182,13 @@ public final class PluginPackageManifestValidator {
     static PluginRecord readNewerUpdateCandidate(byte[] bytes, PluginRecord installed)
             throws IOException {
         if (installed == null || bytes == null) throw new IOException("Update candidate input missing");
+        if (bytes.length == 0 || bytes.length > PluginStrictZipArchiveInspector.MAX_MANIFEST_BYTES) {
+            throw new IOException("Update candidate manifest size is invalid");
+        }
+        if (bytes.length >= 3 && (bytes[0] & 255) == 0xef
+                && (bytes[1] & 255) == 0xbb && (bytes[2] & 255) == 0xbf) {
+            throw new IOException("Update candidate manifest BOM is not allowed");
+        }
         try {
             String json = StandardCharsets.UTF_8.newDecoder()
                     .onMalformedInput(CodingErrorAction.REPORT)
