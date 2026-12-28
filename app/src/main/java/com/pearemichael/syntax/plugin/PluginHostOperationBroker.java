@@ -382,8 +382,11 @@ public final class PluginHostOperationBroker {
      */
     private static Object copyValue(Object value, int depth, int[] members, Set<Object> active) {
         if (depth > 16 || ++members[0] > 256) throw new IllegalArgumentException("Value bounds");
-        if (value == null || value instanceof String || value instanceof Boolean
-                || value instanceof Integer || value instanceof Long
+        if (value instanceof String) {
+            if (((String) value).length() > 16384) throw new IllegalArgumentException("String bounds");
+            return value;
+        }
+        if (value == null || value instanceof Boolean || value instanceof Integer || value instanceof Long
                 || (value instanceof Double && Double.isFinite((Double) value))) return value;
         if (value instanceof Map) {
             if (!active.add(value)) throw new IllegalArgumentException("Cyclic protocol value");
