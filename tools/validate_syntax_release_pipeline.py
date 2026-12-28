@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Secret-free structural checks for the SYNTAX signed release-bundle workflow."""
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = ROOT / ".github/workflows/android-browser-personal-release.yml"
+GRADLE = ROOT / "app/build.gradle"
+STRINGS = ROOT / "app/src/main/res/values/strings.xml"
+
+
+def check(condition, label):
+    if not condition:
+        raise SystemExit("FAIL: " + label)
+    print("PASS: " + label)
+
+
+def main():
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    gradle = GRADLE.read_text(encoding="utf-8")
+    strings = STRINGS.read_text(encoding="utf-8")
+    triggers = workflow.split("permissions:", 1)[0]
+    check("workflow_dispatch:" in triggers, "manual dispatch only")
+    check("authorize_signed_build:" in triggers and "type: boolean" in triggers
+          and "required: true" in triggers and "default: false" in triggers,
+          "signed-build authorization is required and false by default")
+    check("if: ${{ inputs.authorize_signed_build }}" in workflow,
+          "signed job requires explicit authorization")
+    check(re.search(r"^\s{2}(push|pull_request|schedule|workflow_call):", triggers, re.M) is None,
+          "no automatic or reusable signed-build trigger")
+    check(re.search(r"permissions:\s*\n\s+contents:\s*read\b", workflow) is not None
+          and "contents: write" not in workflow,
+          "workflow token is read-only")
+    check("gh release create" not in workflow and "gh release upload" not in workflow
+          and "softprops/action-gh-release" not in workflow,
+          "bundle workflow cannot publish a GitHub Release")
+    check("app/build.gradle" in workflow and "versionCode" in workflow and "versionName" in workflow,
+          "version metadata is read from selected source")
+    check("gh api repos/PeareMichael/Syntax/releases/latest" in workflow
+          and 'test "$VERSION_CODE" -gt "$LATEST_CODE"' in workflow,
+          "versionCode must exceed latest published manifest")
+    check("git ls-remote --tags origin" in workflow and 'test -z "$TAG_REF"' in workflow,
+          "existing release tags are rejected")
+    check('syntax.apk' in workflow and 'syntax-update.json' in workflow,
+          "updater-compatible asset names are fixed")
+    check("EXPECTED_CERT_SHA256" in workflow and "apksigner verify" in workflow
+          and "zipalign -c -v 4" in workflow and "aapt dump badging" in workflow,
+          "APK identity, signer and alignment are verified")
+    check("browser_update_public_key" in workflow and "openssl dgst -sha256 -verify" in workflow,
+          "manifest signature is verified against the app-pinned key")
+    check(re.search(r"^\s{4}env:\s*$", workflow, re.M) is None,
+          "no job-level environment leaks secrets across steps")
+    tests = workflow.split("      - name: Run JVM tests without signing credentials", 1)[1].split(
+        "      - name: Assemble signed APK with minimum required credentials", 1)[0]
+    check("./gradlew --no-daemon clean testDebugUnitTest" in tests and "secrets." not in tests,
+          "JVM tests run without signing credentials")
+    build = workflow.split("      - name: Assemble signed APK with minimum required credentials", 1)[1].split(
+        "      - name: Verify APK identity", 1)[0]
+    check("assembleRelease" in build and "SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets." in build,
+          "only APK assembly receives scoped Android signing credentials")
+    manifest = workflow.split("      - name: Generate and verify signed manifest", 1)[1].split(
+        "      - name: Upload one versioned review artifact only", 1)[0]
+    check("SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64: ${{ secrets." in manifest
+          and "SYNTAX_UPDATE_PRIVATE_KEY_LEGACY: ${{ secrets." in manifest,
+          "updater private key is scoped to manifest generation")
+    check("retention-days: 7" in workflow and "release-evidence/syntax.apk" in workflow
+          and "release-evidence/syntax-update.json" in workflow
+          and "release-evidence/release-evidence.txt" in workflow,
+          "single seven-day review artifact contains exact bundle files")
+    check("No GitHub Release was created or changed." in workflow
+          and "Remove temporary signing material" in workflow,
+          "no publication claim and temporary signing files are cleaned")
+    check("keytool -genkey" not in workflow and "openssl genpkey" not in workflow,
+          "no signing key generation or rotation")
+    app_id = re.search(r"applicationId\s+'([^']+)'", gradle)
+    pinned = re.search(r'<string name="browser_update_public_key">([^<]+)</string>', strings)
+    check(app_id is not None and app_id.group(1) == "com.pearemichael.syntax",
+          "package identity matches established SYNTAX application ID")
+    check(pinned is not None and len(pinned.group(1).strip()) > 100,
+          "app-pinned updater public key is present")
+    print("All secret-free release pipeline checks passed; no build, signing or publication was run.")
+
+
+if __name__ == "__main__":
+    main()
