@@ -697,25 +697,8 @@ public final class PluginManagementActivity extends Activity {
                 showImportStatus("Update package preflight rejected: " + result.reason);
                 return;
             }
-            com.pearemichael.syntax.plugin.PluginPackageDescriptor installedDescriptor =
-                new com.pearemichael.syntax.plugin.PluginPackageInstallStore(
-                    new File(getFilesDir(), "syntax_plugin_packages/installed"))
-                    .findInstalledDescriptor(installedRecord);
-            java.io.File installedFile = new com.pearemichael.syntax.plugin.PluginPackageInstallStore(
-                new File(getFilesDir(), "syntax_plugin_packages/installed"))
-                .installedFile(installedRecord, installedDescriptor);
-            com.pearemichael.syntax.plugin.PluginPackagePreflightService.Result installedReview =
-                new com.pearemichael.syntax.plugin.PluginPackagePreflightService().inspectInstalledPackage(
-                    installedFile, installedDescriptor, installedRecord,
-                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
-                    "1.0.0", trust);
-            if (!installedReview.structurallyValid || installedReview.publisherId == null
-                    || !installedReview.publisherId.equals(result.publisherId)) {
-                staging.delete(staged);
-                staged = null;
-                showImportStatus("Update rejected: publisher identity does not match the currently installed trusted publisher.");
-                return;
-            }
+            // The update coordinator re-verifies the installed publisher and enforces exact
+            // publisher continuity at the final host decision, immediately before replacement.
             final com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage ready = staged;
             final com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consentStore =
                 new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir());
