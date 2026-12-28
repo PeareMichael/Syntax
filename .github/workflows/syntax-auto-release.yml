@@ -99,7 +99,8 @@ jobs:
             export ANDROID_I_WANT_MY_TCG=yes
             ACCEL_ARGS=(-accel off)
           fi
-          emulator -avd syntax-release-api35 -no-window -no-audio -no-boot-anim -no-metrics -gpu swiftshader_indirect -no-snapshot "${ACCEL_ARGS[@]}" > "$RUNNER_TEMP/syntax-release-emulator.log" 2>&1 &
+          # Bound guest resources on hosted runners, including the software-rendered TCG fallback.
+          emulator -avd syntax-release-api35 -no-window -no-audio -no-boot-anim -no-metrics -memory 1536 -cores 2 -gpu swiftshader_indirect -no-snapshot "${ACCEL_ARGS[@]}" > "$RUNNER_TEMP/syntax-release-emulator.log" 2>&1 &
           if ! timeout 900s adb wait-for-device; then
             cat "$RUNNER_TEMP/syntax-release-emulator.log"
             exit 1
