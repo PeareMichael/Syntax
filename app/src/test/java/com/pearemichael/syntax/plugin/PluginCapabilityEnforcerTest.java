@@ -246,4 +246,26 @@ public class PluginCapabilityEnforcerTest {
         session.addCloseListener(notifications::incrementAndGet);
         assertEquals(2, notifications.get());
     }
+    @Test public void closeRunsRemainingListenersBeforeRethrowingFatalListenerError()
+            throws Exception {
+        PluginCapabilityEnforcer.Session session = session();
+        java.util.concurrent.atomic.AtomicInteger notifications =
+                new java.util.concurrent.atomic.AtomicInteger();
+        AssertionError fatal = new AssertionError("simulated fatal cleanup failure");
+
+        session.addCloseListener(() -> { throw fatal; });
+        session.addCloseListener(notifications::incrementAndGet);
+
+        try {
+            session.close();
+            fail("The first fatal callback error must remain observable");
+        } catch (AssertionError expected) {
+            assertSame(fatal, expected);
+        }
+        assertTrue(session.isClosed());
+        assertEquals("Later cleanup listeners must still run", 1, notifications.get());
+        session.close();
+        assertEquals("Repeated close must not replay listeners", 1, notifications.get());
+    }
+
 }
