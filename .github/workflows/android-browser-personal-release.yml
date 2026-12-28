@@ -99,7 +99,7 @@ jobs:
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          aapt dump badging "$APK" | grep -F "package: name='com.pearemichael.syntax' versionCode='6' versionName='0.2.4'"
+          aapt dump badging "$APK" | grep -F "package: name='com.pearemichael.syntax' versionCode='8' versionName='0.2.6'"
           zipalign -c -v 4 "$APK"
           apksigner verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/syntax-apksigner-verification.txt"
           grep -Fq "Verifies" "$RUNNER_TEMP/syntax-apksigner-verification.txt"
@@ -114,7 +114,7 @@ jobs:
             echo "SYNTAX personal-use signed validation APK"
             echo "Source commit: $GITHUB_SHA"
             echo "Package: com.pearemichael.syntax"
-            echo "Version: 6 (0.2.4)"
+            echo "Version: 8 (0.2.6)"
             echo "Signing certificate SHA-256: $EXPECTED_CERT_SHA256"
             echo "APK SHA-256: $APK_SHA256"
             echo "Existing Android signing identity reused; no key generated."
@@ -140,8 +140,8 @@ jobs:
           printf '%s' "$EXPECTED_UPDATE_PUBLIC_KEY" | base64 --decode > "$PUB_DER"
           openssl pkey -pubin -inform DER -in "$PUB_DER" -out "$PUB_PEM"
           PACKAGE_NAME="com.pearemichael.syntax"
-          VERSION_CODE="6"
-          VERSION_NAME="0.2.4"
+          VERSION_CODE="8"
+          VERSION_NAME="0.2.6"
           RELEASE_TAG="v$VERSION_NAME"
           APK_ASSET="syntax-$VERSION_NAME.apk"
           APK_URL="https://github.com/PeareMichael/Syntax/releases/download/$RELEASE_TAG/$APK_ASSET"
@@ -160,7 +160,7 @@ jobs:
         with:
           name: syntax-personal-use-signed-validation-apk
           path: |
-            release-evidence/syntax-0.2.4.apk
+            release-evidence/syntax-0.2.6.apk
             release-evidence/syntax-update.json
             release-evidence/release-evidence.txt
           if-no-files-found: error
