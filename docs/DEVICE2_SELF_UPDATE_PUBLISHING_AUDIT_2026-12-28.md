@@ -200,3 +200,12 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - Exact-head push CI for workflow change: [52205737518](https://github.com/PeareMichael/Syntax/actions/runs/52205737518), SUCCESS. Exact-head push CI for final validator head: [52205745877](https://github.com/PeareMichael/Syntax/actions/runs/52205745877), SUCCESS. Both runs completed U1/U2 structural validators, YAML parsing, pinned actionlint, Bash syntax checks, ShellCheck and Python compilation.
 - No signing secrets were used; no APK was assembled or signed; no release workflow was dispatched; no tag, release or asset was created or changed; no merge or deployment was performed.
 - The source-version increment is now present on both Device 1 and Device 2 working branches. This does not itself integrate the branch into `main` or authorize signing/publication; the main-branch and explicit approval gates remain mandatory.
+
+
+## 20. Bounded HTTPS release-existence lookup
+
+- U2's release-tag lookup now explicitly restricts the request to HTTPS and applies a 30-second maximum transfer time. The endpoint is fixed to the repository's GitHub API release-by-tag path; this closes an unbounded network-wait path inside the approval-gated publisher.
+- The secret-free U2 validator asserts both the HTTPS-only protocol option and timeout.
+- Workflow change commit: `a69df05e22090049603de1236d190aed49a25863`; validator commit/current code head: `46a71eecf2116309e04631825e08bdbb1a7b8759`.
+- Exact-head push CI: [52205861971](https://github.com/PeareMichael/Syntax/actions/runs/52205861971), SUCCESS. U1/U2 structural validators, YAML parsing, pinned actionlint, all embedded Bash syntax checks, ShellCheck and Python compilation passed.
+- No signing secrets, APK build/signing, release dispatch, tag/release/asset mutation, merge or deployment occurred.
