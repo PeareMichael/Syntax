@@ -29,7 +29,7 @@ def main() -> None:
     check("android-browser-personal-release.yml" not in workflow
           and "android-browser-release-publish.yml" not in workflow,
           "automatic publisher is the sole supported release path; retired manual paths are not dependencies")
-    check("environment:\\n      name: syntax-production-release" in workflow
+    check("environment:\n      name: syntax-production-release" in workflow
           and "vars.SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED" in workflow,
           "production publishing remains behind the owner-confirmed protected Environment gate")
     check("-memory 1536 -cores 2" in workflow,
