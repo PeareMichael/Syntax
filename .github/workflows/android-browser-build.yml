@@ -1,4 +1,4 @@
-name: SYNTAX Android browser debug build
+name: SYNTAX Android browser debug build and PMS instrumentation
 on:
  workflow_dispatch:
  push:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
  android-debug:
   runs-on: ubuntu-24.04
-  timeout-minutes: 30
+  timeout-minutes: 45
   steps:
    - name: Checkout
      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -29,13 +29,37 @@ jobs:
      with:
       cache-read-only: false
       cache-cleanup: always
-   - name: Install pinned Android SDK build components (no emulator)
+   - name: Install pinned Android SDK and API 35 emulator components
      shell: bash
      run: |
       set +o pipefail
       yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
       set -o pipefail
-      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+   - name: Create and boot clean API 35 emulator
+     shell: bash
+     run: |
+      set -euo pipefail
+      echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-pms-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
+      "${ANDROID_HOME}/emulator/emulator" -avd syntax-pms-api35 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel auto > "${RUNNER_TEMP}/syntax-emulator.log" 2>&1 &
+      echo $! > "${RUNNER_TEMP}/syntax-emulator.pid"
+      adb wait-for-device
+      for attempt in $(seq 1 90); do
+       booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')"
+       if [ "$booted" = "1" ]; then
+        break
+       fi
+       if [ "$attempt" -eq 90 ]; then
+        cat "${RUNNER_TEMP}/syntax-emulator.log"
+        echo "::error::Android emulator did not finish booting."
+        exit 1
+       fi
+       sleep 5
+      done
+      adb shell input keyevent 82
+      adb shell settings put global window_animation_scale 0
+      adb shell settings put global transition_animation_scale 0
+      adb shell settings put global animator_duration_scale 0
    - name: Verify official Gradle Wrapper JAR checksum
      shell: bash
      run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
@@ -70,7 +94,7 @@ jobs:
       for attempt in 1 2 3; do
        echo "::group::Gradle validation attempt ${attempt}/3"
        set +e
-       ./gradlew --no-daemon --stacktrace clean testDebugUnitTest assembleDebug 2>&1 | tee "$log_file"
+       ./gradlew --no-daemon --stacktrace clean testDebugUnitTest connectedDebugAndroidTest assembleDebug 2>&1 | tee "$log_file"
        gradle_status=${PIPESTATUS[0]}
        set -e
        echo "::endgroup::"
@@ -102,5 +126,7 @@ jobs:
       path: |
        app/build/outputs/apk/debug/app-debug.apk
        app/build/test-results/testDebugUnitTest/*.xml
+       app/build/outputs/androidTest-results/connected/**
+       app/build/reports/androidTests/connected/**
       if-no-files-found: error
       retention-days: 7
