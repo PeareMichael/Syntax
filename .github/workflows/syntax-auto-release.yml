@@ -84,7 +84,7 @@ jobs:
     needs: validate
     # Defence in depth: only a direct push to this repository's protected main branch may enter the production publisher.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'PeareMichael/Syntax'
-    # Publishing is owner-gated by the required-reviewer protected Environment.
+    # Publishing is enabled by a one-time owner-confirmed Environment variable; no per-release reviewer approval is required.
     environment:
       name: syntax-production-release
     runs-on: ubuntu-24.04
@@ -99,7 +99,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "${SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED:-}" != "true" ]]; then
-            echo "::error::Production release blocked: owner must configure required-reviewer protection and set SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED=true in the syntax-production-release Environment." >&2
+            echo "::error::Production release blocked: owner must set SYNTAX_RELEASE_APPROVAL_GATE_CONFIRMED=true in the syntax-production-release Environment to enable automatic publishing." >&2
             exit 1
           fi
           echo "Owner-confirmed protected production Environment gate is enabled." >> "$GITHUB_STEP_SUMMARY"
