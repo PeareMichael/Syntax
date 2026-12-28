@@ -6,10 +6,7 @@ on:
     paths:
       - '.github/workflows/android-browser-personal-release.yml'
       - '.github/workflows/android-browser-release-publish.yml'
-      - '.github/workflows/syntax-release-pipeline-validation.yml \
-            .github/workflows/syntax-auto-release.yml'
-      - '.github/workflows/syntax-auto-release.yml'
-      - 'docs/UPDATE_SYSTEM.md'
+      - '.github/workflows/syntax-release-pipeline-validation.yml'
       - '.github/workflows/syntax-auto-release.yml'
       - 'docs/UPDATE_SYSTEM.md'
       - 'tools/validate_syntax_release_pipeline.py'
@@ -20,8 +17,7 @@ on:
     paths:
       - '.github/workflows/android-browser-personal-release.yml'
       - '.github/workflows/android-browser-release-publish.yml'
-      - '.github/workflows/syntax-release-pipeline-validation.yml \
-            .github/workflows/syntax-auto-release.yml'
+      - '.github/workflows/syntax-release-pipeline-validation.yml'
       - '.github/workflows/syntax-auto-release.yml'
       - 'docs/UPDATE_SYSTEM.md'
       - 'tools/validate_syntax_release_pipeline.py'
@@ -52,7 +48,6 @@ jobs:
             .github/workflows/android-browser-personal-release.yml \
             .github/workflows/android-browser-release-publish.yml \
             .github/workflows/syntax-release-pipeline-validation.yml \
-            .github/workflows/syntax-auto-release.yml \
             .github/workflows/syntax-auto-release.yml
       - name: Validate GitHub Actions workflow semantics with pinned actionlint
         run: |
