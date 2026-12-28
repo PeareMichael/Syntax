@@ -21,6 +21,10 @@ def main():
           "publication requires false-by-default explicit boolean approval")
     check("source_run_id:" in triggers and "type: string" in triggers,
           "publication requires exact source workflow run ID")
+    check("concurrency:" in text
+          and "group: syntax-release-publish-${{ github.ref }}" in text
+          and "cancel-in-progress: false" in text,
+          "approved publication runs are serialized without cancelling an in-flight release")
     check("if: ${{ inputs.authorize_publication }}" in text,
           "publication jobs are approval-gated")
     check('test "$GITHUB_REF" = "refs/heads/main"' in text
