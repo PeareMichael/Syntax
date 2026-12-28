@@ -24,14 +24,14 @@ def main() -> None:
           "normal publisher has no manual dispatch or pull-request trigger")
     check(re.search(r"^\s{2}workflow_dispatch:", triggers, re.M) is None,
           "manual release dispatch is absent")
-    check("permissions:\\n  contents: read" in workflow
-          and "  validate:\\n" in workflow
-          and "    permissions:\\n      contents: read" in workflow,
+    check("permissions:\n  contents: read" in workflow
+          and "  validate:\n" in workflow
+          and "    permissions:\n      contents: read" in workflow,
           "workflow defaults and validation job are read-only")
-    release_job = workflow.split("  release:\\n", 1)[1] if "  release:\\n" in workflow else ""
-    validation_job = workflow.split("  release:\\n", 1)[0].split("jobs:\\n", 1)[1]
+    release_job = workflow.split("  release:\n", 1)[1] if "  release:\n" in workflow else ""
+    validation_job = workflow.split("  release:\n", 1)[0].split("jobs:\n", 1)[1]
     check("    needs: validate" in release_job
-          and "    permissions:\\n      contents: write" in release_job
+          and "    permissions:\n      contents: write" in release_job
           and "contents: write" not in validation_job,
           "only the post-validation release job receives contents: write")
     tests = workflow.split("      - name: Run JVM unit tests before any signing operation", 1)
