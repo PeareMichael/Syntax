@@ -97,7 +97,8 @@ jobs:
                 job.fetch("steps", []).each_with_index do |step, index|
                   next unless step["run"]
                   script = File.join(dir, "#{File.basename(path)}-#{job_name}-#{index}.sh")
-                  File.write(script, step["run"])
+                  shell_source = step["run"].gsub(/\\$\\{\\{.*?\\}\\}/, "github_expression_placeholder")
+                  File.write(script, shell_source)
                   puts "CHECK: #{path} job=#{job_name} step=#{index}"
                   system("bash", "-n", script) or abort("Bash syntax failed: #{script}")
                 end
