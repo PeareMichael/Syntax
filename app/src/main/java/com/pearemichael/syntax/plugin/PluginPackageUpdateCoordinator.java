@@ -250,7 +250,7 @@ public final class PluginPackageUpdateCoordinator {
     private void rollbackTransaction(PluginPackageUpdateJournal.Transaction original,
             PluginPublisherTrustStore trustStore, PluginPermissionStore permissionStore,
             Map<String, Integer> supportedCapabilities, String hostApiVersion,
-            boolean explicitRollback) throws IOException {
+            boolean explicitRollback, LocalPluginInstallConsentStore consentStore) throws IOException {
         PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
         PluginPackageUpdateJournal.Transaction tx = original;
         PluginPackageUpdateJournal.State originalState = tx.state;
