@@ -689,7 +689,8 @@ public final class PluginPackageUpdateCoordinatorTest {
         PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
                 new File(root, "installed"), new File(root, "transactions"), repository);
         try {
-            coordinator.rollbackCompletedUpdate(tx.id, false, null, null, null, "1.0.0");
+            coordinator.rollbackCompletedUpdate(tx.id, false, null, null,
+                    new LocalPluginInstallConsentStore(root), null, "1.0.0");
             fail("A completed update must require separate explicit owner confirmation");
         } catch (java.io.IOException expected) {
             assertTrue(expected.getMessage().contains("explicit host rollback confirmation"));
@@ -728,7 +729,7 @@ public final class PluginPackageUpdateCoordinatorTest {
         try {
             coordinator.rollbackCompletedUpdate(tx.id, true,
                     new LocalPluginPublisherTrustStore(root), new LocalPluginPermissionStore(root),
-                    Collections.emptyMap(), "1.0.0");
+                    new LocalPluginInstallConsentStore(root), Collections.emptyMap(), "1.0.0");
             fail("Rollback must refuse when installed metadata no longer matches the completed update");
         } catch (java.io.IOException expected) {
             assertTrue(expected.getMessage().contains("metadata changed"));
