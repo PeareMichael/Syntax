@@ -2,7 +2,7 @@ name: SYNTAX release-pipeline source validation
 on:
   push:
     branches:
-      - 'device-2/**'
+      - 'device-1/personal-pms-browser-updater-followup-2026-12-27'
     paths:
       - '.github/workflows/android-browser-personal-release.yml'
       - '.github/workflows/android-browser-release-publish.yml'
