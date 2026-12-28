@@ -165,3 +165,16 @@ This review does not change the production contract, capability catalogue, runti
 - Android instrumentation test-source compilation: **SUCCESS**. The workflow runs JVM unit tests and compiles Android instrumentation test sources only; it does not assemble an APK or execute emulator/physical-device tests.
 - Plugin contract validation [52202474572](https://github.com/PeareMichael/Syntax/actions/runs/52202474572): **SUCCESS** on the same exact head, including Draft 2020-12 schema/fixture/semantic validation and independent Ajv cross-check.
 - Test artifact: `syntax-browser-unit-test-reports`, ID `18012402588`, expires 4 January 2027. No test artifact implies device acceptance.
+
+
+## 10. Unsupported declared capability snapshot hardening — 28 December 2026
+
+- Defense-in-depth review found that the runtime capability snapshot methods skipped declared capabilities absent from the host's supported catalogue. A plugin with stale/corrupt metadata and a persisted grant for an unsupported capability could therefore receive a partial startup grant snapshot instead of being rejected at the startup boundary.
+- Both `grantedCapabilities()` and the alternate `getGrantedCapabilities()` now fail closed with a fixed `IOException` when any declared capability is unsupported. Supported capabilities still require their current explicit grant; no capability is added or granted by this change.
+- Regression tests cover both snapshot entry points using a plugin record that declares `diagnostics.report.present` while the approved API 1.0.0 catalogue does not support it. The test deliberately includes a persisted grant to prove that a grant cannot make an unsupported capability acceptable.
+- Source commit: `1e7b4623e8c253bdf99932ab3e1fae352f27b8c5`; source blob: `4e05319c8eb331c2ad532cef3830353044bdb46e`.
+- Test commit: `4f3fed6d1d1accf8a22967d66efff141da4455f0`; test blob: `7653149c8e9ffde7a234f7d9fa32638fc593c70d`.
+- Exact-head Android/JVM workflow [52202806739](https://github.com/PeareMichael/Syntax/actions/runs/52202806739): **SUCCESS** on `4f3fed6d1d1accf8a22967d66efff141da4455f0`. Parsed artifact `18013241996`: **340 tests across 29 XML suites; 0 failures, 0 errors, 0 skipped**. Capability-enforcer suite: 17 tests; broker suite: 22 tests.
+- Android instrumentation test-source compilation: **SUCCESS**; no APK assembly or emulator/physical-device execution.
+- Plugin contract validation [52202806734](https://github.com/PeareMichael/Syntax/actions/runs/52202806734): **SUCCESS** on the same exact head, including Python Draft 2020-12 semantic validation and independent Ajv cross-check.
+- This is contract-independent enforcement of the existing API 1.0.0 capability catalogue. It does not implement Diagnostics, change package acceptance, or alter Device 2's workstream.
