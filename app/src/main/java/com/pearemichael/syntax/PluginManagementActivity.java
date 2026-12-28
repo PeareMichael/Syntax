@@ -750,7 +750,7 @@ public final class PluginManagementActivity extends Activity {
             }
             showImportStatus("Untrusted candidate added as AVAILABLE. Publisher trust, consent and installation have not been granted. Starting the separate package review…");
             runOnUiThreadIfAlive(this::refresh);
-            reviewSelectedPackage(uri, candidate);
+            reviewSelectedPackageFile(source, candidate, copied);
         } catch (Exception failure) {
             showImportStatus("First-import candidate rejected: "
                 + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage())
@@ -762,8 +762,6 @@ public final class PluginManagementActivity extends Activity {
 
     private void reviewSelectedPackage(Uri uri, PluginRecord record) {
         File source = null;
-        com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged = null;
-        com.pearemichael.syntax.plugin.PluginPackageStagingStore stagingStore = null;
         try {
             source = File.createTempFile("syntax-import-", ".zip", getCacheDir());
             long copied = 0L;
@@ -782,6 +780,20 @@ public final class PluginManagementActivity extends Activity {
                 output.flush();
                 output.getFD().sync();
             }
+            reviewSelectedPackageFile(source, record, copied);
+        } catch (Exception failure) {
+            showImportStatus("Package review failed closed: "
+                + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
+        } finally {
+            if (source != null) source.delete();
+        }
+    }
+
+    /** Reviews the exact same immutable temp bytes used to derive first-import metadata. */
+    private void reviewSelectedPackageFile(File source, PluginRecord record, long copied) {
+        com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged = null;
+        com.pearemichael.syntax.plugin.PluginPackageStagingStore stagingStore = null;
+        try {
             String digest = digest(source);
             com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor =
                 new com.pearemichael.syntax.plugin.PluginPackageDescriptor(record.id,
@@ -838,8 +850,7 @@ public final class PluginManagementActivity extends Activity {
                                 } else {
                                     showImportStatus("Read-only admission review: NOT ELIGIBLE. "
                                         + eligibility.reason + ". No admission or installation occurred.");
-                                }
-                            } catch (Exception failure) {
+        } catch (Exception failure) {
                                 boolean consentRemovalVerified = false;
                                 try {
                                     consentStore.revoke(descriptor.pluginId, result.publisherId,
@@ -891,12 +902,8 @@ public final class PluginManagementActivity extends Activity {
                 }
             } else {
                 showImportStatus(failureStatus);
-            }
-        } finally {
-            if (source != null) source.delete();
         }
     }
-
 
     private void reviewSelectedUpdatePackage(Uri uri, PluginRecord installedRecord) {
         File source = null;
