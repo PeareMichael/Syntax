@@ -139,7 +139,7 @@ public final class PluginManagementActivity extends Activity {
                         + review.consentRevalidationFailures + " review(s) need consent revalidation, "
                         + review.recoveryFailures + " need local evidence/store recovery; "
                         + rollback.stagedPackagesRemoved + " rollback package(s) removed. "
-                        + "Failed active reviews were preserved. No package was admitted or installed.");
+                        + "Unresolved active reviews were preserved where evidence was incomplete. No plugin code was executed.");
                     if (review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0
                             || review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
                         runOnUiThreadIfAlive(() -> {
