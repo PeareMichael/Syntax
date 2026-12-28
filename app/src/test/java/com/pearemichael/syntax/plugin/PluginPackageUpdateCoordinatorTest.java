@@ -1008,4 +1008,64 @@ public final class PluginPackageUpdateCoordinatorTest {
                         candidateDescriptor.sha256));
     }
 
+    @Test public void legacyPreparedRecoveryPreservesNewerPermissionInvalidationMarker()
+            throws Exception {
+        File root = temporary.newFolder("legacy-prepared-update-marker-recovery");
+        File installedDirectory = new File(root, "installed");
+        File transactionDirectory = new File(root, "transactions");
+        PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord currentPrevious = previous.withInvalidatedCapability("storage.private");
+        PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+        KeyPair keyPair = generator.generateKeyPair();
+        LocalPluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(root);
+        trust.recordExplicitEnrollment(TEST_PUBLISHER, TEST_KEY_ID,
+                keyPair.getPublic().getEncoded(), true);
+        File previousArchive = signedPackage(root, previous, keyPair, "legacy previous package");
+        File candidateArchive = signedPackage(root, candidate, keyPair, "legacy candidate package");
+        PluginPackageDescriptor previousDescriptor = descriptor(previousArchive, previous);
+        PluginPackageDescriptor candidateDescriptor = descriptor(candidateArchive, candidate);
+        PluginPackageStagingStore staging = new PluginPackageStagingStore(new File(root, "staged"));
+        PluginPackageStagingStore.StagedPackage previousStaged = staging.stage(previousArchive, previousDescriptor);
+        new PluginPackageInstallStore(installedDirectory).installDisabled(previousStaged, previousDescriptor, previous);
+        assertTrue(staging.delete(previousStaged));
+        PluginPackageStagingStore.StagedPackage candidateStaged = staging.stage(candidateArchive, candidateDescriptor);
+        PluginInstallReviewCoordinator reviews = new PluginInstallReviewCoordinator(transactionDirectory);
+        PluginInstallTransactionJournal.Transaction review = reviews.beginReview(candidateStaged,
+                candidateDescriptor, candidate, TEST_PUBLISHER, "1.0.0", "1.0.0-draft",
+                Collections.singletonMap("storage.private", 1));
+        LocalPluginInstallConsentStore consent = new LocalPluginInstallConsentStore(root);
+        consent.recordExplicitConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                candidateDescriptor.sha256, 6000L);
+        reviews.recordExplicitConsent(review.id, candidateStaged, consent);
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
+        PluginPackageUpdateJournal.Transaction update = journal.begin(previous, previousDescriptor,
+                candidate, candidateDescriptor, review.id);
+        File journalFile = new File(transactionDirectory,
+                "syntax-plugin-update-" + update.id + ".json");
+        JSONObject legacy = new JSONObject(new String(
+                java.nio.file.Files.readAllBytes(journalFile.toPath()), StandardCharsets.UTF_8));
+        legacy.getJSONObject("previousRecord").remove("invalidatedCapabilities");
+        legacy.getJSONObject("candidateRecord").remove("invalidatedCapabilities");
+        java.nio.file.Files.write(journalFile.toPath(),
+                legacy.toString().getBytes(StandardCharsets.UTF_8));
+
+        PluginRepository repository = repository(currentPrevious);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(root);
+        permissions.put(new PluginPermissionStore.Decision(previous.id, "storage.private", true, 7000L));
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                installedDirectory, transactionDirectory, repository);
+        coordinator.recoverInterruptedUpdates(trust, permissions,
+                Collections.singletonMap("storage.private", 1), "1.0.0", staging, consent);
+
+        PluginRecord recovered = repository.get(previous.id);
+        assertTrue("Legacy PREPARED recovery must preserve a newer durable deny marker",
+                recovered.isCapabilityInvalidated("storage.private"));
+        assertEquals(PluginPackageUpdateJournal.State.ROLLED_BACK, journal.get(update.id).state);
+        assertFalse("Legacy candidate staging is reclaimed only after verified rollback",
+                staging.hasStagingArtifacts(candidateStaged.stagingId));
+        assertTrue("The pre-update grant remains unusable under the preserved marker",
+                permissions.get(previous.id, "storage.private").granted);
+    }
+
 }
