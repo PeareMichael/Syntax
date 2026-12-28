@@ -120,7 +120,7 @@ public final class PluginHostOperationBrokerTest {
                 Collections.emptyMap()).errorCode);
     }
 
-    @Test public void diagnosticsHandlerCannotBeRegisteredBeforeContractAcceptance() {
+    @Test public void diagnosticsHandlerCannotBeRegisteredBeforeContractAcceptance() throws Exception {
         Fixture f = new Fixture();
         Map<String, PluginHostOperationBroker.OperationHandler> handlers = new HashMap<>();
         handlers.put("diagnostics.report.present", (pluginId, params, cancellation) ->
