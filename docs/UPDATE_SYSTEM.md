@@ -223,3 +223,18 @@ The coordinated implementation is `.github/workflows/syntax-auto-release.yml`.
 **Activation prerequisites:** this workflow must be merged to `main` alongside the Android application/build source. The existing GitHub Actions secrets must be present and valid: `SYNTAX_DEV_ANDROID_KEYSTORE_BASE64`, `SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD`, `SYNTAX_DEV_ANDROID_KEY_ALIAS`, `SYNTAX_DEV_ANDROID_KEY_PASSWORD`, and either `SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64` or the documented legacy `SYNTAX_UPDATE_PRIVATE_KEY`. Missing or mismatched credentials cause a fail-closed run; CI never creates replacement keys.
 
 **Evidence status:** workflow implementation is committed on the automation branch, but it has not yet run on `main`. The default branch currently does not contain the Android Gradle application source tree, so a successful APK build/publication cannot be claimed until the source integration lands and the first automatic run completes.
+
+
+---
+
+## 10. Canonical automated release and in-app update baseline (28 December 2026)
+
+The normal release path is automatic. After an approved app change, increment both `versionCode` and `versionName` in `app/build.gradle`, then merge to `main`. The push to `main` starts `.github/workflows/syntax-auto-release.yml`. It runs JVM tests before signing, validates the existing Android signing certificate, builds the release APK, verifies package/version/alignment/signature/checksum, signs the update manifest with the private key matching the public key pinned in the app, publishes the APK + signed manifest + evidence together, then downloads the published assets and verifies their checksums. A source change without a higher version code runs tests but does not publish a duplicate release.
+
+Do not manually dispatch the automatic release workflow for ordinary releases. The separate manual bundle/publication workflows are not the normal release route.
+
+The installed app schedules an immediate update check at startup and a network-constrained periodic check every 12 hours. The worker validates the signed manifest, downloads the APK, verifies its digest, package identity and signer continuity, and requires a strict version upgrade before saving it as pending. It then notifies the user that a verified update is ready. Opening the notification enters SYNTAX's installer screen, which revalidates the retained APK before handing it to Android's package installer. The existing in-app **Check for updates** control remains available as a fallback.
+
+**Android security boundary:** an ordinary Android app cannot silently replace its own installed APK. Android requires the system package installer and user confirmation unless the device has privileged device-owner/system installation authority. SYNTAX automates release creation, discovery, verification, download and installer hand-off; the final system installation confirmation remains an Android requirement. Do not claim silent installation.
+
+Never rotate or regenerate either signing key. Keep the pinned public key and CI private key paired. Fail closed on missing credentials, failed tests, invalid signatures, signer mismatches, stale versions or failed release read-back verification. Keep the publisher restricted to `main`; feature branches and pull requests may validate and produce debug artifacts only.
