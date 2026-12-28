@@ -189,12 +189,12 @@ public final class PluginPackageUpdateCoordinator {
             for (PluginPackageUpdateJournal.Transaction tx : journal.list()) {
                 if (tx.state == PluginPackageUpdateJournal.State.COMPLETED) continue;
                 if (tx.state == PluginPackageUpdateJournal.State.ROLLED_BACK) {
-                    cleanupRolledBackCandidate(tx);
+                    cleanupRolledBackCandidate(tx, consentStore);
                     cancelPendingReviewIfNeeded(tx.reviewTransactionId, stagingStore, consentStore);
                     continue;
                 }
                 rollbackTransaction(tx, trustStore, permissionStore, supportedCapabilities,
-                        hostApiVersion, false);
+                        hostApiVersion, false, consentStore);
                 cancelPendingReviewIfNeeded(tx.reviewTransactionId, stagingStore, consentStore);
                 recovered++;
             }
@@ -221,6 +221,15 @@ public final class PluginPackageUpdateCoordinator {
     public void rollbackCompletedUpdate(String updateId, boolean explicitHostConfirmation,
             PluginPublisherTrustStore trustStore, PluginPermissionStore permissionStore,
             Map<String, Integer> supportedCapabilities, String hostApiVersion) throws IOException {
+        rollbackCompletedUpdate(updateId, explicitHostConfirmation, trustStore, permissionStore,
+                null, supportedCapabilities, hostApiVersion);
+    }
+
+    /** Rollback overload that also withdraws the superseded candidate's exact package consent. */
+    public void rollbackCompletedUpdate(String updateId, boolean explicitHostConfirmation,
+            PluginPublisherTrustStore trustStore, PluginPermissionStore permissionStore,
+            LocalPluginInstallConsentStore consentStore,
+            Map<String, Integer> supportedCapabilities, String hostApiVersion) throws IOException {
         if (!explicitHostConfirmation)
             throw new IOException("A separate explicit host rollback confirmation is required");
         if (trustStore == null || permissionStore == null || supportedCapabilities == null)
@@ -234,7 +243,7 @@ public final class PluginPackageUpdateCoordinator {
             if (!tx.candidateRecord.equals(current))
                 throw new IOException("Installed metadata changed since this update; rollback refused");
             rollbackTransaction(tx, trustStore, permissionStore, supportedCapabilities,
-                    hostApiVersion, true);
+                    hostApiVersion, true, consentStore);
         }
     }
 
@@ -246,7 +255,7 @@ public final class PluginPackageUpdateCoordinator {
         PluginPackageUpdateJournal.Transaction tx = original;
         PluginPackageUpdateJournal.State originalState = tx.state;
         if (tx.state == PluginPackageUpdateJournal.State.ROLLED_BACK) {
-            cleanupRolledBackCandidate(tx);
+            cleanupRolledBackCandidate(tx, consentStore);
             return;
         }
         if (tx.state == PluginPackageUpdateJournal.State.COMPLETED && !explicitRollback)
@@ -301,16 +310,26 @@ public final class PluginPackageUpdateCoordinator {
             throw new IOException("Previous disabled metadata could not be verified after rollback");
         journal.advance(tx.id, PluginPackageUpdateJournal.State.ROLLBACK_PENDING,
                 PluginPackageUpdateJournal.State.ROLLED_BACK);
-        cleanupRolledBackCandidate(tx);
+        cleanupRolledBackCandidate(tx, consentStore);
     }
 
-    private void cleanupRolledBackCandidate(PluginPackageUpdateJournal.Transaction tx)
-            throws IOException {
+    private void cleanupRolledBackCandidate(PluginPackageUpdateJournal.Transaction tx,
+            LocalPluginInstallConsentStore consentStore) throws IOException {
         PluginRecord current = repository.get(tx.previousRecord.id);
         if (!tx.previousRecord.equals(current))
             throw new IOException("Refusing candidate cleanup while previous metadata is not authoritative");
         if (packages.verifyInstalled(tx.candidateRecord, tx.candidatePackage))
             packages.removeInstalled(tx.candidateRecord, tx.candidatePackage);
+        if (consentStore != null) {
+            PluginInstallTransactionJournal.Transaction review =
+                    new PluginInstallTransactionJournal(transactionDirectory).get(tx.reviewTransactionId);
+            consentStore.revoke(tx.candidateRecord.id, review.binding.publisherId,
+                    tx.candidatePackage.version, tx.candidatePackage.sha256);
+            if (consentStore.hasConsent(tx.candidateRecord.id, review.binding.publisherId,
+                    tx.candidatePackage.version, tx.candidatePackage.sha256)) {
+                throw new IOException("Superseded update package consent could not be withdrawn");
+            }
+        }
     }
 
     private static boolean isStrictlyNewer(String candidate, String installed) {

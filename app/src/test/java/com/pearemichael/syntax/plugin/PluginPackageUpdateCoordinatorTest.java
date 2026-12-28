@@ -201,7 +201,7 @@ public final class PluginPackageUpdateCoordinatorTest {
         PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
         PluginPackageUpdateJournal.Transaction completed = journal.list().get(0);
         assertEquals(PluginPackageUpdateJournal.State.COMPLETED, completed.state);
-        coordinator.rollbackCompletedUpdate(completed.id, true, trust, permissions,
+        coordinator.rollbackCompletedUpdate(completed.id, true, trust, permissions, consent,
                 Collections.singletonMap("storage.private", 1), "1.0.0");
 
         assertEquals("Rollback restores the prior record as disabled", previous,
@@ -215,6 +215,9 @@ public final class PluginPackageUpdateCoordinatorTest {
         assertNull("Rollback does not resurrect old capability grants",
                 permissions.get(previous.id, "storage.private"));
         assertEquals(PluginPackageUpdateJournal.State.ROLLED_BACK, journal.get(completed.id).state);
+        assertFalse("Explicit rollback withdraws the superseded candidate's exact install consent",
+                consent.hasConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                        candidateDescriptor.sha256));
     }
 
 

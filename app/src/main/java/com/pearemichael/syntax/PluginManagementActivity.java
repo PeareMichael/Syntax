@@ -1182,6 +1182,7 @@ public final class PluginManagementActivity extends Activity {
                             .rollbackCompletedUpdate(updateId, true,
                                 new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
                                 new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                                new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir()),
                                 com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
                                 "1.0.0");
                         showImportStatus("Plugin restored to " + previousVersion
