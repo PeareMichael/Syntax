@@ -80,6 +80,23 @@ public final class PluginRepositoryTest {
         assertEquals(1, repository.list().size());
     }
 
+    @Test public void legacyMetadataWithoutInvalidationFieldLoadsAndRoundTrips() throws Exception {
+        File store = new File(directory, "syntax_plugins.json");
+        String legacy = "[{\"id\":\"legacy.reader\",\"packageName\":\"com.example.legacy\","
+            + "\"displayName\":\"Legacy Reader\",\"version\":\"1.0.0\","
+            + "\"description\":\"\",\"compatibility\":\"\","
+            + "\"declaredCapabilities\":[\"tabs.read\"],\"state\":\"INSTALLED_DISABLED\"}]";
+        Files.write(store.toPath(), legacy.getBytes(StandardCharsets.UTF_8));
+        PluginRecord loaded = repository.get("legacy.reader");
+        assertNotNull(loaded);
+        assertTrue(loaded.invalidatedCapabilities.isEmpty());
+        repository.put(loaded.withInvalidatedCapability("tabs.read"));
+        PluginRecord reloaded = new LocalPluginRepository(directory).get("legacy.reader");
+        assertEquals(Collections.singletonList("tabs.read"), reloaded.invalidatedCapabilities);
+        assertFalse(reloaded.withoutInvalidatedCapability("tabs.read")
+            .isCapabilityInvalidated("tabs.read"));
+    }
+
     @Test public void putIfAbsentNeverReplacesAnExistingPluginId() throws Exception {
         PluginRecord first = record("example.reader", PluginRecord.State.AVAILABLE);
         PluginRecord second = new PluginRecord(first.id, first.packageName, "Replacement",

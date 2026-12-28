@@ -77,7 +77,10 @@ public final class PluginRuntimeLifecycleControllerTest {
         PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
                 repo, permissions, (id, reason) -> events.add("stop:" + reason));
         controller.recordExplicitDecision(ID, CAP, false);
-        assertEquals(Arrays.asList("metadata:INSTALLED_DISABLED", "permission:false", "stop:permission_revoked"), events);
+        assertEquals(Arrays.asList("metadata:INSTALLED_DISABLED", "permission:false",
+                "metadata:INSTALLED_DISABLED", "stop:permission_revoked"), events);
+        assertFalse(repo.record.isCapabilityInvalidated(CAP));
+        assertFalse(permissions.decision.granted);
     }
 
     @Test public void removeStopsRuntimeBeforeRemovingPermissionsAndMetadata() throws Exception {
@@ -154,6 +157,7 @@ public final class PluginRuntimeLifecycleControllerTest {
         List<String> events = new ArrayList<>();
         Repo repo = new Repo(events); repo.record = enabled();
         Permissions permissions = new Permissions(events);
+        permissions.decision = new PluginPermissionStore.Decision(ID, CAP, true, 1L);
         permissions.failPut = true;
         PluginRuntimeLifecycleController.RuntimeStopper stopper =
                 new PluginRuntimeLifecycleController.RuntimeStopper() {
@@ -168,6 +172,18 @@ public final class PluginRuntimeLifecycleControllerTest {
                 () -> controller.recordExplicitDecision(ID, CAP, false));
         assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
                 "stop:permission_revoked", "transition:end"), events);
+        assertTrue(permissions.decision.granted);
+        assertTrue(repo.record.isCapabilityInvalidated(CAP));
+        PluginPermissionManager manager = new PluginPermissionManager(repo, permissions);
+        assertFalse("Old durable Allow cannot override the tombstone", manager.isGranted(ID, CAP));
+        assertFalse("The plugin cannot be re-enabled with the stale Allow",
+                new PluginLifecycle(repo, permissions).enable(ID));
+
+        permissions.failPut = false;
+        manager.recordExplicitDecision(ID, CAP, true);
+        assertFalse(repo.record.isCapabilityInvalidated(CAP));
+        assertTrue(manager.isGranted(ID, CAP));
+        assertTrue(new PluginLifecycle(repo, permissions).enable(ID));
     }
 
     @Test public void grantingCapabilityDoesNotStopOrExecutePlugin() throws Exception {

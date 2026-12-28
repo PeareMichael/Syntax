@@ -170,6 +170,7 @@ public final class LocalPluginRepository implements PluginRepository {
             item.put("description", record.description);
             item.put("compatibility", record.compatibility);
             item.put("declaredCapabilities", new JSONArray(record.declaredCapabilities));
+            item.put("invalidatedCapabilities", new JSONArray(record.invalidatedCapabilities));
             item.put("state", record.state.name());
             return item;
         } catch (JSONException impossible) {
@@ -186,11 +187,22 @@ public final class LocalPluginRepository implements PluginRepository {
             if (!(value instanceof String)) throw new IllegalArgumentException("Invalid capability");
             capabilities.add((String) value);
         }
+        List<String> invalidated = new ArrayList<>();
+        JSONArray invalidatedJson = item.optJSONArray("invalidatedCapabilities");
+        if (invalidatedJson != null) {
+            for (int i = 0; i < invalidatedJson.length(); i++) {
+                Object value = invalidatedJson.get(i);
+                if (!(value instanceof String)) {
+                    throw new IllegalArgumentException("Invalid invalidated capability");
+                }
+                invalidated.add((String) value);
+            }
+        }
         PluginRecord.State state = PluginRecord.State.valueOf(item.getString("state"));
         return new PluginRecord(item.getString("id"), item.getString("packageName"),
             item.getString("displayName"), item.getString("version"),
             item.optString("description", ""), item.optString("compatibility", ""),
-            capabilities, state);
+            capabilities, invalidated, state);
     }
 
     private static void validateId(String id) {

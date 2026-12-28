@@ -17,7 +17,8 @@ public final class PluginPermissionManager {
     public boolean isGranted(String pluginId, String capability) throws IOException {
         synchronized (PluginPermissionGate.LOCK) {
             PluginRecord plugin = plugins.get(pluginId);
-            if (plugin == null || !plugin.declaredCapabilities.contains(capability)) return false;
+            if (plugin == null || !plugin.declaredCapabilities.contains(capability)
+                    || plugin.isCapabilityInvalidated(capability)) return false;
             PluginPermissionStore.Decision decision = decisions.get(pluginId, capability);
             return decision != null && decision.granted;
         }
@@ -31,13 +32,26 @@ public final class PluginPermissionManager {
             if (plugin == null || !plugin.declaredCapabilities.contains(capability)) {
                 throw new IllegalArgumentException("Capability is not declared by this plugin");
             }
-            // An explicit Deny must immediately disable an enabled plugin. Disable first:
-            // if persisting the denial fails, the plugin still cannot run with the revoked grant.
-            if (!granted && plugin.state == PluginRecord.State.ENABLED) {
-                plugins.put(plugin.withState(PluginRecord.State.INSTALLED_DISABLED));
+            if (!granted) {
+                // The metadata tombstone is durable before touching the permission store.
+                // If writing the Deny fails, a stale Allow remains unusable after restart.
+                PluginRecord invalidated = plugin.withInvalidatedCapability(capability);
+                if (plugin.state == PluginRecord.State.ENABLED) {
+                    invalidated = invalidated.withState(PluginRecord.State.INSTALLED_DISABLED);
+                }
+                plugins.put(invalidated);
+                decisions.put(new PluginPermissionStore.Decision(pluginId, capability, false,
+                    System.currentTimeMillis()));
+                // A persisted Deny now supersedes the old Allow, so the marker can be cleared.
+                plugins.put(invalidated.withoutInvalidatedCapability(capability));
+            } else {
+                // Write a fresh explicit Allow before clearing any prior invalidation marker.
+                decisions.put(new PluginPermissionStore.Decision(pluginId, capability, true,
+                    System.currentTimeMillis()));
+                if (plugin.isCapabilityInvalidated(capability)) {
+                    plugins.put(plugin.withoutInvalidatedCapability(capability));
+                }
             }
-            decisions.put(new PluginPermissionStore.Decision(pluginId, capability, granted,
-                System.currentTimeMillis()));
         }
     }
 

@@ -23,6 +23,7 @@ public final class PluginLifecycle {
             // The shared gate makes the complete grant-check and state-write atomic relative
             // to explicit grant, denial, revocation and record removal operations.
             for (String capability : current.declaredCapabilities) {
+                if (current.isCapabilityInvalidated(capability)) return false;
                 PluginPermissionStore.Decision decision = permissions.get(id, capability);
                 if (decision == null || !decision.granted) return false;
             }

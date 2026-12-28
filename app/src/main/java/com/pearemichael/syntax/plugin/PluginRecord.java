@@ -31,11 +31,20 @@ public final class PluginRecord {
     public final String description;
     public final String compatibility;
     public final List<String> declaredCapabilities;
+    /** Durable deny marker; an older permission-store Allow cannot override it. */
+    public final List<String> invalidatedCapabilities;
     public final State state;
 
     public PluginRecord(String id, String packageName, String displayName, String version,
             String description, String compatibility, List<String> declaredCapabilities,
             State state) {
+        this(id, packageName, displayName, version, description, compatibility,
+            declaredCapabilities, Collections.emptyList(), state);
+    }
+
+    public PluginRecord(String id, String packageName, String displayName, String version,
+            String description, String compatibility, List<String> declaredCapabilities,
+            List<String> invalidatedCapabilities, State state) {
         this.id = requireMatch(id, ID, "id", 128);
         this.packageName = requireMatch(packageName, PACKAGE, "packageName", 255);
         this.displayName = requireText(displayName, "displayName", 80);
@@ -44,12 +53,37 @@ public final class PluginRecord {
         this.description = optionalText(description, "description", 500);
         this.compatibility = optionalText(compatibility, "compatibility", 64);
         this.declaredCapabilities = immutableCapabilities(declaredCapabilities);
+        this.invalidatedCapabilities = immutableInvalidatedCapabilities(
+            invalidatedCapabilities, this.declaredCapabilities);
         this.state = Objects.requireNonNull(state, "state");
     }
 
     public PluginRecord withState(State next) {
         return new PluginRecord(id, packageName, displayName, version, description,
-            compatibility, declaredCapabilities, next);
+            compatibility, declaredCapabilities, invalidatedCapabilities, next);
+    }
+
+    public boolean isCapabilityInvalidated(String capability) {
+        return invalidatedCapabilities.contains(capability);
+    }
+
+    public PluginRecord withInvalidatedCapability(String capability) {
+        if (!declaredCapabilities.contains(capability)) {
+            throw new IllegalArgumentException("Capability is not declared by this plugin");
+        }
+        if (invalidatedCapabilities.contains(capability)) return this;
+        List<String> next = new ArrayList<>(invalidatedCapabilities);
+        next.add(capability);
+        return new PluginRecord(id, packageName, displayName, version, description,
+            compatibility, declaredCapabilities, next, state);
+    }
+
+    public PluginRecord withoutInvalidatedCapability(String capability) {
+        if (!invalidatedCapabilities.contains(capability)) return this;
+        List<String> next = new ArrayList<>(invalidatedCapabilities);
+        next.remove(capability);
+        return new PluginRecord(id, packageName, displayName, version, description,
+            compatibility, declaredCapabilities, next, state);
     }
 
     private static String requireMatch(String value, Pattern pattern, String field, int max) {
@@ -76,6 +110,20 @@ public final class PluginRecord {
         return trimmed;
     }
 
+    private static List<String> immutableInvalidatedCapabilities(List<String> values,
+            List<String> declared) {
+        if (values == null || values.size() > 32) {
+            throw new IllegalArgumentException("Invalid invalidatedCapabilities");
+        }
+        Set<String> unique = new LinkedHashSet<>();
+        for (String value : values) {
+            if (value == null || !declared.contains(value) || !unique.add(value)) {
+                throw new IllegalArgumentException("Invalid invalidated capability");
+            }
+        }
+        return Collections.unmodifiableList(new ArrayList<>(unique));
+    }
+
     private static List<String> immutableCapabilities(List<String> values) {
         if (values == null) throw new IllegalArgumentException("Invalid declaredCapabilities");
         if (values.size() > 32) throw new IllegalArgumentException("Too many capabilities");
@@ -96,11 +144,12 @@ public final class PluginRecord {
         return id.equals(that.id) && packageName.equals(that.packageName)
             && displayName.equals(that.displayName) && version.equals(that.version)
             && description.equals(that.description) && compatibility.equals(that.compatibility)
-            && declaredCapabilities.equals(that.declaredCapabilities) && state == that.state;
+            && declaredCapabilities.equals(that.declaredCapabilities)
+            && invalidatedCapabilities.equals(that.invalidatedCapabilities) && state == that.state;
     }
 
     @Override public int hashCode() {
         return Objects.hash(id, packageName, displayName, version, description,
-            compatibility, declaredCapabilities, state);
+            compatibility, declaredCapabilities, invalidatedCapabilities, state);
     }
 }

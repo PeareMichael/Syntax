@@ -68,6 +68,18 @@ public class PluginCapabilityEnforcerTest {
         assertEquals(PluginCapabilityEnforcer.Denial.PERMISSION_NOT_GRANTED, result.denial);
     }
 
+    @Test public void invalidationTombstoneOverridesAnOlderDurableAllow() throws Exception {
+        grant();
+        plugins.record = new PluginRecord(ID, "com.example.plugin", "Example", "1.0.0",
+            "", "", Arrays.asList(CAP), Arrays.asList(CAP), PluginRecord.State.ENABLED);
+        PluginCapabilityEnforcer.Session session = session();
+        PluginCapabilityEnforcer.Decision result = enforcer.authorize(session, CAP, 1);
+        assertFalse(result.allowed);
+        assertEquals(PluginCapabilityEnforcer.Denial.PERMISSION_NOT_GRANTED, result.denial);
+        assertFalse(enforcer.grantedCapabilities(session).containsKey(CAP));
+        assertFalse(enforcer.getGrantedCapabilities(session).containsKey(CAP));
+    }
+
     @Test public void explicitGrantAllowsSupportedDeclaredCapability() throws Exception {
         grant();
         PluginCapabilityEnforcer.Decision result = enforcer.authorize(session(), CAP, 1);
