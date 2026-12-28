@@ -378,7 +378,7 @@ public final class PluginManagementActivity extends Activity {
                             new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
                             com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
                             "1.0.0").inspectInstalledPackageForManagement(record);
-                    boolean exactConsent = verified.publisherTrusted && verified.publisherId != null
+                    boolean exactConsent = verified.publisherId != null
                         && new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir())
                             .hasConsent(record.id, verified.publisherId, record.version, verified.sha256);
                     verificationSummary = "\\n\\nPackage bytes: "
