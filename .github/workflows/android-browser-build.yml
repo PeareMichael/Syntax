@@ -128,7 +128,7 @@ jobs:
        cat /tmp/syntax-emulator.log
        exit 1
       fi
-      for attempt in $(seq 1 180); do
+      for _ in $(seq 1 180); do
        booted=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
        if [ "$booted" = "1" ]; then break; fi
        sleep 5
