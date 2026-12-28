@@ -269,3 +269,47 @@ The owner has explicitly selected the **Fully Automatic Update System** as the n
 ### Device acceptance boundary (28 December 2026)
 
 Automated CI must not provision or run Android emulators for browser-engine or updater acceptance. It continues to run JVM regression tests and compile Android instrumentation test sources so source-level regressions are caught. Final browser, download, signer-continuity, Android installer hand-off and post-install version checks are deferred to the owner's physical phone after a separately approved compatible update is available. No emulator result is required or may be represented as phone acceptance evidence. Until that phone test is completed, device acceptance remains pending.
+
+
+## 14. Physical-phone acceptance runbook (owner execution required)
+
+This runbook is the final device acceptance record for Milestone 1. It must be executed on the owner's normal Galaxy A14 installation, not an emulator and not a CI debug artifact. Do not start it until a separately approved, compatible official update is available and its release tag, manifest signature, APK digest, package ID, version and permanent signer continuity have passed automated checks.
+
+### Before installing
+
+- [ ] Confirm the installed SYNTAX app is the expected baseline and record its displayed version name and version code.
+- [ ] Confirm the candidate came from the official SYNTAX in-app update flow / official GitHub release, not a CI artifact or third-party mirror.
+- [ ] Open Installer & Updates → Security and confirm publisher trust and APK integrity are reported as verified.
+- [ ] Confirm the candidate version code is strictly higher than the installed version.
+- [ ] Confirm Android's "install unknown apps" permission for SYNTAX is enabled only if Android asks for it; keep the system confirmation visible and user-controlled.
+
+### Browser acceptance after the compatible update
+
+- [ ] Launch SYNTAX and confirm the browser opens without a crash or blank screen.
+- [ ] Load a normal HTTPS website and confirm page rendering and navigation.
+- [ ] Exercise address/search, reload, new tab, tab switching and back/forward navigation.
+- [ ] Confirm downloads use the browser download UI and a normal file can be opened/saved through Android's supported flow.
+- [ ] Background and resume the app; confirm the current page and tab session remain usable.
+- [ ] Confirm browser controls remain responsive and the black/green interface renders correctly.
+
+### Updater acceptance
+
+- [ ] Open Installer & Updates and run Check for updates. Confirm the app reports the installed version as current when no higher stable release exists.
+- [ ] When a newer approved stable release exists, confirm the displayed version and release notes match that release.
+- [ ] Start Download and verify update. Confirm progress/completion and that the dashboard reports the package as verified and retained.
+- [ ] Open Security and confirm publisher signature, APK digest, package identity and installed-signer continuity are described as verified.
+- [ ] Select Install verified update. Confirm Android's own installer appears and displays SYNTAX; review and explicitly approve or cancel in Android.
+- [ ] If approved, allow Android to finish and reopen SYNTAX. Confirm the installed version name and version code equal the approved candidate (or are newer).
+- [ ] Reopen Installer & Updates and confirm the pending update is cleared after successful installed-version verification.
+- [ ] If cancelled, confirm the current app remains installed and the verified candidate remains available for retry.
+- [ ] Confirm the next app resume and later periodic network-connected check do not repeatedly offer the already-installed version.
+
+### Stop conditions
+
+Stop and do not approve installation if Android reports an app conflict, package parse/signature problem, unexpected app identity, downgrade, unexpected version, or any mismatch between the release and dashboard. Do not uninstall the existing app to work around a signer or package failure. Preserve the currently installed app and report the exact displayed error.
+
+### Evidence to record
+
+Record the phone model and Android version, installed version before and after, official release tag, whether browser checks passed, whether the update download and verification passed, whether Android installer hand-off occurred, whether installation was approved or cancelled, and the final installed version. Do not capture or share signing credentials, private keys, tokens or other secrets. A cancelled installation is a valid hand-off test but does not complete installed-version acceptance.
+
+**Acceptance state:** pending owner execution on the physical phone. CI source compilation, JVM tests, static checks and debug APK creation are supporting evidence only; none of them marks these device checks complete.
