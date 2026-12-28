@@ -318,7 +318,7 @@ public final class PluginRuntimeLifecycleControllerTest {
                 new PluginRuntimeLifecycleController(repo, permissions, stopper);
 
         assertTrue(controller.remove(ID));
-        assertEquals(Arrays.asList("transition:begin", "stop:uninstall",
+        assertEquals(Arrays.asList("transition:begin", "stop:uninstall", "start:blocked",
                 "metadata:INSTALLED_DISABLED", "permission:removeAll", "metadata:removed",
                 "transition:end"), events);
         assertNull(repo.get(ID));
