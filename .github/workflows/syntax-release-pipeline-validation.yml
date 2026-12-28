@@ -5,8 +5,10 @@ on:
       - 'device-2/**'
     paths:
       - '.github/workflows/android-browser-personal-release.yml'
+      - '.github/workflows/android-browser-release-publish.yml'
       - '.github/workflows/syntax-release-pipeline-validation.yml'
       - 'tools/validate_syntax_release_pipeline.py'
+      - 'tools/validate_syntax_release_publish.py'
       - 'app/build.gradle'
       - 'app/src/main/res/values/strings.xml'
   pull_request:
@@ -32,5 +34,7 @@ jobs:
           python-version: '3.12'
       - name: Validate release workflow without secrets or signing
         run: python tools/validate_syntax_release_pipeline.py
-      - name: Compile validator
-        run: python -m py_compile tools/validate_syntax_release_pipeline.py
+      - name: Validate publication workflow without secrets or release writes
+        run: python tools/validate_syntax_release_publish.py
+      - name: Compile validators
+        run: python -m py_compile tools/validate_syntax_release_pipeline.py tools/validate_syntax_release_publish.py
