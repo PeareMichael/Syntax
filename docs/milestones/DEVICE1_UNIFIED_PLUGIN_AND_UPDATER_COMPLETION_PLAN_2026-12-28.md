@@ -51,13 +51,13 @@ Prepared on this same Device 1 branch:
 
 ### Exact source/CI evidence
 
-Latest source checkpoint before this plan-only update: `f86c9a0d93701d667141893011e2d75064675beb`.
+Latest verified source checkpoint: `cf58d56980f6bd1039a0045e7d2d02c5ae0d9f36`.
 
-- Android/JVM workflow [52216794628](https://github.com/PeareMichael/Syntax/actions/runs/52216794628): SUCCESS. Inspected JUnit artifact [18016984540](https://github.com/PeareMichael/Syntax/actions/runs/52216794628): **350 tests, 29 suites, 0 failures, 0 errors, 0 skipped**.
-- Android instrumentation test-source compilation: SUCCESS. The workflow does not execute instrumentation tests, assemble an APK or run an emulator.
-- Plugin contract validation [52216794626](https://github.com/PeareMichael/Syntax/actions/runs/52216794626): SUCCESS.
-- Release-pipeline source validation [52216797291](https://github.com/PeareMichael/Syntax/actions/runs/52216797291): SUCCESS.
-- The Android/JVM workflow is a no-emulator source test; no APK build/signing, emulator run, physical-device test, plugin execution, merge or release is established by these results.
+- Android/JVM workflow [52249624225](https://github.com/PeareMichael/Syntax/actions/runs/52249624225): **SUCCESS**. Downloaded and inspected JUnit artifact [18030444901](https://github.com/PeareMichael/Syntax/actions/runs/52249624225/artifacts/18030444901): **402 tests / 36 suites / 0 failures / 0 errors / 0 skipped**.
+- Android instrumentation test-source compilation: **SUCCESS**; no instrumentation tests were executed.
+- Plugin contract validation [52249624251](https://github.com/PeareMichael/Syntax/actions/runs/52249624251): **SUCCESS**.
+- Release-pipeline source validation [52249630401](https://github.com/PeareMichael/Syntax/actions/runs/52249630401): **SUCCESS**.
+- No APK was assembled, signed or installed; no emulator or physical-device test or plugin execution occurred. PR #27 remains draft, open and unmerged; no merge, release, publication or deployment occurred.
 
 ## 4. Remaining work — plugin/PMS completion
 
@@ -74,8 +74,12 @@ Latest source checkpoint before this plan-only update: `f86c9a0d93701d6671418930
 - [ ] Android filesystem/process-kill behaviour, live runtime stop/start behaviour and physical-device acceptance remain separate gates. **Do not claim PMS update/rollback device acceptance yet.**
 - [x] Added per-plugin runtime status derived from the actual active runtime identity, plus a separate **Stop runtime** action. Stopping leaves enablement metadata unchanged and a fresh explicit Run once approval is required to restart. Metadata `ENABLED` is no longer conflated with a running isolate.
 - [x] Closed the pre-install capability-grant gap: PMS hides permission controls until installation; PluginPermissionManager refuses capability decisions for AVAILABLE/INSTALL_FAILED records and does not treat stale grants as effective; initial install clears stale grants before package admission while idempotent recovery preserves legitimate decisions.
-- [ ] Complete the remaining trust/admission-state UI audit and validate live runtime start/stop behaviour on a physical Android device.
-- [ ] Close remaining lifecycle/recovery edge cases and add focused regression tests where source review identifies gaps.
+- [x] Added a read-only per-installed-package PMS trust summary: exact package bytes/digest, publisher signature/current trust, publisher ID/key ID and original exact install-consent state are shown asynchronously in plugin details. Missing package storage is reported without recreating directories.
+- [x] Added publisher trust inventory and explicit trust management: out-of-band fingerprint-verified Ed25519 key enrollment; no raw key material in the inventory; irreversible key-ID revocation; exact publisher+key-ID matching so revoking one key does not invalidate another key from the same publisher.
+- [x] Publisher-key revocation fences installed plugin starts, serializes against update/permission transactions, stops affected runtimes, persists the trust revocation before best-effort metadata/grant cleanup, and clears affected one-shot approvals. Failure/partial-cleanup states are reported accurately.
+- [x] Added regression coverage for exact-key isolation, trust inventory, revoked-key behaviour, read-only management inspection, and shared transaction-lock serialization.
+- [ ] Validate the trust-enrollment/revocation UI, live runtime stop/start behaviour and package trust summary on a physical Android device.
+- [ ] Complete the remaining live PMS journey and device crash/recovery acceptance; source-level lifecycle/recovery guards and signed-fixture phase tests are in place.
 - [x] Source-level package-update failure and recovery guards preserve the previous metadata/package when the prior package is missing or tampered; the durable journal records the interrupted phase and fails closed. Signed-fixture end-to-end recovery and device proof remain open.
 - [x] Browser/updater JVM regression tests passed on the exact source head. No browser toolbar/layout source was changed in this PMS rollback increment; visual device baseline verification remains in P2.
 - [x] Exact-head JVM, instrumentation-source compilation, plugin contract and release-pipeline source validation completed; the JUnit artifact was downloaded and inspected before recording counts.
@@ -300,3 +304,14 @@ PR #27 remains draft, open and unmerged. No merge, signing, APK build, device te
 - Android/JVM workflow [52247983651](https://github.com/PeareMichael/Syntax/actions/runs/52247983651): SUCCESS on exact head. Downloaded and inspected artifact [18030567665](https://github.com/PeareMichael/Syntax/actions/runs/52247983651/artifacts/18030567665): 398 tests / 35 suites / 0 failures / 0 errors / 0 skipped. PluginPermissionManagerTest passed 2/2; PluginPackageInstallCoordinatorTest passed 5/5; PluginPackageUpdateCoordinatorTest passed 13/13.
 - Android instrumentation test-source compilation: SUCCESS; instrumentation tests were not executed. Plugin contract validation [52247983606](https://github.com/PeareMichael/Syntax/actions/runs/52247983606): SUCCESS. Release-pipeline source validation [52247990695](https://github.com/PeareMichael/Syntax/actions/runs/52247990695): SUCCESS.
 - Live device trust/admission UI and runtime stop/start validation remain open. No APK was assembled, signed or installed; no merge, release, publication or deployment occurred.
+
+
+## Publisher trust management, exact-key revocation and transaction serialization checkpoint — 28 December 2026
+
+- Exact source head: cf58d56980f6bd1039a0045e7d2d02c5ae0d9f36 on device-1/personal-pms-browser-updater-followup-2026-12-27.
+- PMS details now report verified package bytes, publisher signature/current trust, publisher identity + exact signing-key ID, and the original exact install-consent record. Inspection is read-only with respect to package metadata, grants and runtime; missing package storage is not recreated.
+- Publisher trust UI supports out-of-band fingerprint verification before explicit Ed25519 enrollment, and lists stable fingerprints without exposing raw public-key material. Revocation is irreversible for that key ID and scoped to exact publisher + key ID, not every key owned by the same publisher.
+- Revocation holds the shared PMS update/permission transaction lock, fences installed plugin starts, stops affected runtimes, revokes the persistent trust anchor before metadata/grant cleanup, clears affected one-shot approvals, and releases lifecycle fences in a finally path. Partial cleanup is surfaced for owner review.
+- Android/JVM workflow [52249624225](https://github.com/PeareMichael/Syntax/actions/runs/52249624225): SUCCESS; inspected artifact [18030444901](https://github.com/PeareMichael/Syntax/actions/runs/52249624225/artifacts/18030444901): 402 tests / 36 suites / 0 failures / 0 errors / 0 skipped. LocalInstalledPluginPackageVerifierTest passed 13 tests; LocalPluginPublisherTrustStoreTest passed 9; PluginPermissionGateTest passed its transaction-lock regression; PluginPermissionManagerTest passed both fail-closed grant tests.
+- Instrumentation test-source compilation, plugin contract validation [52249624251](https://github.com/PeareMichael/Syntax/actions/runs/52249624251), and release-pipeline source validation [52249630401](https://github.com/PeareMichael/Syntax/actions/runs/52249630401): SUCCESS.
+- No instrumentation test was executed; no APK assembly/signing/installation, emulator, physical-device test, plugin execution, merge or release occurred. PR #27 remains draft, open and unmerged.
