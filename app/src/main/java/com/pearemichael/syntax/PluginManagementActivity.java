@@ -329,6 +329,9 @@ public final class PluginManagementActivity extends Activity {
             if (hasCompletedRollback(record)) actions.add("Rollback to previous version");
         }
         if (!record.declaredCapabilities.isEmpty()) actions.add("Manage permissions");
+        if (com.pearemichael.syntax.plugin.AndroidXPluginRuntime.isRuntimeActive(record.id)) {
+            actions.add("Stop runtime");
+        }
         if (record.state == PluginRecord.State.INSTALLED_DISABLED) actions.add("Mark enabled");
         else if (record.state == PluginRecord.State.ENABLED) {
             actions.add("Mark disabled");
@@ -340,6 +343,8 @@ public final class PluginManagementActivity extends Activity {
         String message = "Package: " + record.packageName
             + "\nVersion: " + record.version
             + "\nState: " + record.state.name()
+            + "\nRuntime: " + (com.pearemichael.syntax.plugin.AndroidXPluginRuntime
+                .isRuntimeActive(record.id) ? "Active" : "Not active")
             + "\nCompatibility: " + (record.compatibility.isEmpty() ? "Not specified" : record.compatibility)
             + "\nDescription: " + (record.description.isEmpty() ? "Not specified" : record.description)
             + "\nDeclared capabilities: " + (record.declaredCapabilities.isEmpty()
@@ -354,6 +359,7 @@ public final class PluginManagementActivity extends Activity {
                 else if ("Manage permissions".equals(action)) showPermissionManager(record);
                 else if ("Mark enabled".equals(action)) updateLifecycle(record, true);
                 else if ("Mark disabled".equals(action)) updateLifecycle(record, false);
+                else if ("Stop runtime".equals(action)) stopPluginRuntime(record);
                 else if ("Run once (explicit approval)".equals(action)) confirmRunOnce(record);
                 else if ("Remove record".equals(action)) confirmRemoveRecord(record);
             }).setNegativeButton("Close", null).show();
@@ -1087,6 +1093,19 @@ public final class PluginManagementActivity extends Activity {
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Remove record", (confirm, choice) -> removeRecord(record))
             .show();
+    }
+
+    private void stopPluginRuntime(PluginRecord record) {
+        try {
+            if (runtimeRoot != null) runtimeRoot.stop(record.id, "user_stopped");
+            else com.pearemichael.syntax.plugin.AndroidXPluginRuntime.stopPlugin(
+                    record.id, "user_stopped");
+            status.setText("Plugin runtime stopped. The plugin remains enabled; a fresh Run once "
+                    + "confirmation is required to start it again.");
+            refresh();
+        } catch (RuntimeException failure) {
+            status.setText("Plugin runtime could not be stopped safely; plugin metadata was not changed.");
+        }
     }
 
     private void updateLifecycle(PluginRecord record, boolean enable) {
