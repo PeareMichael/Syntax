@@ -44,6 +44,28 @@ jobs:
      shell: bash
      run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
+   - name: Independently verify current official SYNTAX baseline signer
+     shell: bash
+     env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_CERT_SHA256: "03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC"
+     run: |
+      set -euo pipefail
+      latest="$(gh api repos/PeareMichael/Syntax/releases/latest)"
+      tag="$(jq -er '.tag_name' <<<"$latest")"
+      apk_url="$(jq -er '[.assets[] | select(.name=="syntax.apk") | .browser_download_url] | if length == 1 then .[0] else error("latest release must contain exactly one SYNTAX APK") end' <<<"$latest")"
+      expected_url="https://github.com/PeareMichael/Syntax/releases/download/$tag/syntax.apk"
+      test "$apk_url" = "$expected_url"
+      curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --max-time 120 "$expected_url" -o "$RUNNER_TEMP/syntax-installed-baseline.apk"
+      "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$RUNNER_TEMP/syntax-installed-baseline.apk" | grep -F "package: name='com.pearemichael.syntax'"
+      "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/syntax-installed-baseline.apk" > "$RUNNER_TEMP/baseline-signature.txt"
+      grep -Fq "Verifies" "$RUNNER_TEMP/baseline-signature.txt"
+      test "$(grep -Ec '^[[:space:]]*Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/baseline-signature.txt")" -eq 1
+      actual="$(sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/baseline-signature.txt" | head -n 1 | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+      expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+      test -n "$actual"
+      test "$actual" = "$expected"
+      echo "Current official baseline release $tag matches the pinned SYNTAX Android signing identity."
    - name: Run unit tests and assemble debug APK through the verified Wrapper
      shell: bash
      run: |
