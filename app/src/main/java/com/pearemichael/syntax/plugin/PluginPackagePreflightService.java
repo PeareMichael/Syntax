@@ -20,12 +20,17 @@ public final class PluginPackagePreflightService {
         public final boolean admitted;
         public final String reason;
         public final String publisherId;
-        private Result(boolean valid, String reason) { this(valid, reason, null); }
+        public final String publisherKeyId;
+        private Result(boolean valid, String reason) { this(valid, reason, null, null); }
         private Result(boolean valid, String reason, String publisherId) {
+            this(valid, reason, publisherId, null);
+        }
+        private Result(boolean valid, String reason, String publisherId, String publisherKeyId) {
             this.structurallyValid = valid;
             this.admitted = false;
             this.reason = reason;
             this.publisherId = publisherId;
+            this.publisherKeyId = publisherKeyId;
         }
     }
 
@@ -68,7 +73,8 @@ public final class PluginPackagePreflightService {
                 PluginPublisherSignatureVerifier.Result signature =
                         PluginPublisherSignatureVerifier.verifyWithTrustStore(publisherBytes,
                                 signatureBytes, manifest.publisherId, trustStore);
-                if (!signature.valid) return new Result(false, signature.reason);
+                if (!signature.valid) return new Result(false, signature.reason,
+                        manifest.publisherId, publisher.keyId);
                 signatureTrusted = true;
             }
             PluginStrictZipArchiveInspector.Result zip =
@@ -77,7 +83,7 @@ public final class PluginPackagePreflightService {
             return new Result(true, signatureTrusted
                     ? "publisher-signature-valid-user-consent-required"
                     : "manifest-and-publisher-statement-bound-pending-signature-verification-and-trust",
-                    manifest.publisherId);
+                    manifest.publisherId, publisher.keyId);
         } catch (IOException invalid) {
             return new Result(false, "package-read-failed");
         }

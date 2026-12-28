@@ -492,30 +492,45 @@ public final class PluginManagementActivity extends Activity {
                     verifier.inspectInstalledPackageStatus(record);
                 if (result.verified) {
                     summary = "Publisher identity: " + result.publisherId
+                        + "\\nPublisher key ID: " + result.publisherKeyId
                         + "\\nPublisher signature: verified against a current host-enrolled key"
                         + "\\nHost API/capability compatibility: valid"
                         + "\\nThis read-only check did not grant permissions or start plugin code.";
                 } else {
+                    boolean disabled = false;
                     if (record.state == PluginRecord.State.ENABLED) {
-                        new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
-                            new LocalPluginRepository(this),
-                            new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
-                            lifecycleRuntimeStopper()).disable(record.id);
+                        try {
+                            disabled = new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
+                                new LocalPluginRepository(this),
+                                new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                                lifecycleRuntimeStopper()).disable(record.id);
+                        } catch (Exception ignored) { }
+                        if (!disabled) closeRuntimeHost();
                     }
-                    summary = "Publisher identity/trust/compatibility verification failed closed: "
-                        + result.reason + ". No code was started; any enabled runtime was stopped and disabled.";
+                    summary = "Publisher identity: " + (result.publisherId == null ? "unavailable" : result.publisherId)
+                        + "\\nPublisher key ID: " + (result.publisherKeyId == null ? "unavailable" : result.publisherKeyId)
+                        + "\\nVerification failed closed: " + result.reason
+                        + (record.state == PluginRecord.State.ENABLED
+                            ? (disabled ? "\\nThe enabled plugin was stopped and disabled."
+                                : "\\nThe runtime host was closed; disabled metadata could not be confirmed.")
+                            : "\\nNo plugin code was started.");
                 }
             } catch (Exception failure) {
+                boolean disabled = false;
                 if (record.state == PluginRecord.State.ENABLED) {
                     try {
-                        new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
+                        disabled = new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
                             new LocalPluginRepository(this),
                             new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
                             lifecycleRuntimeStopper()).disable(record.id);
                     } catch (Exception ignored) { }
+                    if (!disabled) closeRuntimeHost();
                 }
                 summary = "Publisher verification failed closed: "
-                    + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage());
+                    + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage())
+                    + (record.state == PluginRecord.State.ENABLED
+                        ? (disabled ? ". Plugin stopped and disabled." : ". Runtime host closed; metadata disable not confirmed.")
+                        : ". No plugin code was started.");
             }
             final String message = summary;
             runOnUiThreadIfAlive(() -> showImportStatus(message));

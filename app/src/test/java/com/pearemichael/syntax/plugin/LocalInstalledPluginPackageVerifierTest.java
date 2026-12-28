@@ -202,6 +202,7 @@ public final class LocalInstalledPluginPackageVerifierTest {
                 fixture.verifier.inspectInstalledPackageStatus(fixture.record);
         assertTrue(enabled.verified);
         assertEquals(PUBLISHER, enabled.publisherId);
+        assertEquals(KEY_ID, enabled.publisherKeyId);
         assertEquals("publisher-signature-valid-user-consent-required", enabled.reason);
 
         PluginRecord disabled = fixture.record.withState(PluginRecord.State.INSTALLED_DISABLED);
@@ -215,6 +216,8 @@ public final class LocalInstalledPluginPackageVerifierTest {
         LocalInstalledPluginPackageVerifier.InstalledPackageStatus revoked =
                 fixture.verifier.inspectInstalledPackageStatus(disabled);
         assertFalse(revoked.verified);
+        assertEquals(PUBLISHER, revoked.publisherId);
+        assertEquals(KEY_ID, revoked.publisherKeyId);
     }
 
 }
