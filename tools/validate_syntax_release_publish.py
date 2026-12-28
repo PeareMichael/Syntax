@@ -68,6 +68,9 @@ def main():
     check("gh release create" in text and "gh release upload" in text
           and 'gh api "repos/PeareMichael/Syntax/releases/tags/$TAG"' in text,
           "release is created/uploaded and then read back through the API")
+    check("--proto '=https' --max-time 30" in text
+          and 'https://api.github.com/repos/PeareMichael/Syntax/releases/tags/$TAG' in text,
+          "release-existence lookup is HTTPS-only and bounded by a 30-second timeout")
     check("--clobber" not in text,
           "publisher never overwrites existing release assets")
     check("FINAL_NAMES" in text and 'test "$REMOTE_HASH" = "$LOCAL_HASH"' in text,
