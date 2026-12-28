@@ -5,12 +5,12 @@
 ## Current personal-use candidate
 
 - Package: `com.pearemichael.syntax`
-- Candidate version: `0.2.4`
+- Candidate version: `0.2.6`
 - Candidate version code: `6`
-- Planned release tag: `v0.2.4`
-- APK asset: `syntax-0.2.4.apk`
+- Planned release tag: `v0.2.6`
+- APK asset: `syntax-0.2.6.apk`
 - Manifest asset: `syntax-update.json`
-- Planned APK URL: `https://github.com/PeareMichael/Syntax/releases/download/v0.2.4/syntax-0.2.4.apk`
+- Planned APK URL: `https://github.com/PeareMichael/Syntax/releases/download/v0.2.6/syntax-0.2.6.apk`
 
 The candidate version must be strictly newer than the version installed on the receiving device. These values describe the current manually dispatched validation workflow; they do not establish that an APK has been built, signed, installed or published.
 
@@ -27,9 +27,9 @@ The release must contain an asset named `syntax-update.json`. The manifest asset
 ```json
 {
   "packageName": "com.pearemichael.syntax",
-  "versionCode": 6,
-  "versionName": "0.2.4",
-  "apkUrl": "https://github.com/PeareMichael/Syntax/releases/download/v0.2.4/syntax-0.2.4.apk",
+  "versionCode": 8,
+  "versionName": "0.2.6",
+  "apkUrl": "https://github.com/PeareMichael/Syntax/releases/download/v0.2.6/syntax-0.2.6.apk",
   "sha256": "<64 lowercase hexadecimal characters>",
   "signature": "<base64 RSA signature>"
 }
@@ -74,7 +74,7 @@ The app may need the user to enable its Android “Install unknown apps” permi
 
 - The configured updater private-key secret has not been verified against the pinned public key. Do not change, expose or rotate existing signing material.
 - No signed update manifest and APK have been published together in a GitHub release; the repository Releases API was empty at the last read-back.
-- The current manual validation workflow targets version code `6` / version name `0.2.4`, tag `v0.2.4` and asset `syntax-0.2.4.apk`. This supersedes the obsolete `0.2.0` / version-code `2` candidate text in earlier revisions of this document.
+- The current manual validation workflow targets version code `8` / version name `0.2.6`, tag `v0.2.6` and asset `syntax-0.2.6.apk`. This supersedes the obsolete `0.2.0` / version-code `2` candidate text in earlier revisions of this document.
 - The current workflow is a manual validation workflow. It creates a short-lived CI artifact and does not create or publish a GitHub release. It must not be treated as permission to publish a release.
 - Download/cancel lifecycle, process-death recovery and real Android installer behaviour still require physical-device validation. Unit tests are not a substitute.
 - The latest no-emulator CI workflow did not assemble an APK, run an emulator/device, or execute the manual signed validation workflow.
@@ -84,8 +84,8 @@ The app may need the user to enable its Android “Install unknown apps” permi
 1. Preserve all existing Android and updater signing material.
 2. Review and test source changes without running a build or release workflow unless separately approved.
 3. At an explicitly approved release-validation point, have the authorized owner confirm the canonical Actions secret is provisioned, then verify it against the already-pinned public key without modifying either.
-4. Only after that separate authorization, run the manual workflow to build the version `0.2.4` / version-code `6` candidate, verify the existing Android signing identity, APK metadata/alignment/signature/digest, and generate/verify the signed manifest.
+4. Only after that separate authorization, run the manual workflow to build the version `0.2.6` / version-code `8` candidate, verify the existing Android signing identity, APK metadata/alignment/signature/digest, and generate/verify the signed manifest.
 5. Inspect the resulting short-lived artifact and evidence. This workflow does not publish a GitHub release.
-6. After separate release-publication authorization, publish the matching APK and `syntax-update.json` under tag `v0.2.4`.
+6. After separate release-publication authorization, publish the matching APK and `syntax-update.json` under tag `v0.2.6`.
 7. Validate discovery, signature, digest, package, version and signer checks on the physical phone; confirm Android's installation prompt and verify the installed version after the user accepts.
 8. Keep publication, merge and deployment behind their separate approval boundaries.
