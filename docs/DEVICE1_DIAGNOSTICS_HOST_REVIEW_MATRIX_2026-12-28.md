@@ -262,3 +262,8 @@ This review does not change the production contract, capability catalogue, runti
 - For exact new source/test head 980de7a0279ba73973a396d7124448c8d450eb2f, Android/JVM workflow 52204257973 is reported pending and has not exposed jobs or artifacts. Do not count either new regression as CI-passed until a real run produces JUnit XML and the artifact is inspected.
 - Plugin contract validation workflow 52204258136 was started on this exact head; its result is not yet recorded here.
 - No production contract, capability catalogue, package-acceptance profile, Diagnostics implementation, Device 2 workstream, APK build/signing, physical-device execution, merge, release or publication was changed or authorized.
+
+- Added a broker-level regression, failingEarlierCloseListenerCannotLeakBrokerSessionAdmissionSlot, which registers a throwing session listener before the broker registers its cleanup callback. It closes the session and then proves all 128 broker admission slots can be reused; without callback isolation the broker's callback would be skipped and one slot would leak.
+- Broker regression test commit: 980de7a0279ba73973a396d7124448c8d450eb2f; broker test blob: 99d2ae53c01daca9a4e1d95a1a1eb7eeefd0010d.
+- Follow-up Android/JVM workflow [52204257973](https://github.com/PeareMichael/Syntax/actions/runs/52204257973) also remains pending with zero jobs and zero artifacts. The same repository-level dispatch/queue anomaly persists; the test is present in the exact branch but remains NOT CI-VERIFIED.
+- The contract validation workflow [52204258136](https://github.com/PeareMichael/Syntax/actions/runs/52204258136) is running independently. Its result does not substitute for JVM regression execution.
