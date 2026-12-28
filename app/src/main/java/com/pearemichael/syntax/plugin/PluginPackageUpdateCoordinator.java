@@ -217,14 +217,6 @@ public final class PluginPackageUpdateCoordinator {
         reviews.cancelReviewByTransactionId(reviewId, stagingStore, consentStore);
     }
 
-    /** Explicitly restores a completed update to its previously verified disabled package. */
-    public void rollbackCompletedUpdate(String updateId, boolean explicitHostConfirmation,
-            PluginPublisherTrustStore trustStore, PluginPermissionStore permissionStore,
-            Map<String, Integer> supportedCapabilities, String hostApiVersion) throws IOException {
-        rollbackCompletedUpdate(updateId, explicitHostConfirmation, trustStore, permissionStore,
-                null, supportedCapabilities, hostApiVersion);
-    }
-
     /** Rollback overload that also withdraws the superseded candidate's exact package consent. */
     public void rollbackCompletedUpdate(String updateId, boolean explicitHostConfirmation,
             PluginPublisherTrustStore trustStore, PluginPermissionStore permissionStore,
@@ -315,12 +307,15 @@ public final class PluginPackageUpdateCoordinator {
 
     private void cleanupRolledBackCandidate(PluginPackageUpdateJournal.Transaction tx,
             LocalPluginInstallConsentStore consentStore) throws IOException {
+        if (consentStore == null) {
+            throw new IOException("Rollback cleanup requires the host install-consent store");
+        }
         PluginRecord current = repository.get(tx.previousRecord.id);
         if (!tx.previousRecord.equals(current))
             throw new IOException("Refusing candidate cleanup while previous metadata is not authoritative");
         if (packages.verifyInstalled(tx.candidateRecord, tx.candidatePackage))
             packages.removeInstalled(tx.candidateRecord, tx.candidatePackage);
-        if (consentStore != null) {
+        {
             PluginInstallTransactionJournal.Transaction review =
                     new PluginInstallTransactionJournal(transactionDirectory).get(tx.reviewTransactionId);
             consentStore.revoke(tx.candidateRecord.id, review.binding.publisherId,
