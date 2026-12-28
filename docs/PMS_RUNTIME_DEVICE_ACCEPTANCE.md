@@ -138,3 +138,8 @@ For every physical-device test, record:
 ## Current acceptance boundary
 
 The repository's JVM tests and instrumentation-source compilation are CI evidence only. They do not prove that the sandbox starts or enforces these limits on a physical device. Physical-device acceptance remains **pending** until an approved candidate is installed through the separately authorised process and the user separately authorises any individual test-plugin execution.
+
+
+## Owner-effort boundary and remote-access status — 28 December 2026
+
+The owner has explicitly requested that this continuation proceed without asking them to use ADB, a computer, or technical commands. The read-only inventory commands above are retained as operator reference only; they are not an instruction or request for the owner to execute them. Do not pause repository/CI work waiting for owner-run commands. If an authorised device-access bridge is not available to the development operator, leave live inventory and all device-only checks marked **pending / not run**. Do not infer live device values from prior context or CI. No physical-device acceptance may be claimed until direct device evidence is obtained through an authorised route.
