@@ -29,7 +29,6 @@ public final class SyntaxAutoUpdateWorker extends Worker {
     static final String UNIQUE_INITIAL_WORK = "syntax-automatic-update-first-check";
     static final String CHANNEL_ID = "syntax_app_updates";
     static final int NOTIFICATION_ID = 8201;
-    static final String EXTRA_INSTALL_FROM_UPDATE = "com.pearemichael.syntax.INSTALL_VERIFIED_UPDATE";
 
     public SyntaxAutoUpdateWorker(Context context, WorkerParameters parameters) {
         super(context, parameters);
@@ -105,16 +104,15 @@ public final class SyntaxAutoUpdateWorker extends Worker {
             manager.createNotificationChannel(channel);
         }
         Intent open = new Intent(context, InstallerActivity.class)
-            .putExtra(EXTRA_INSTALL_FROM_UPDATE, true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pendingIntent = PendingIntent.getActivity(context, NOTIFICATION_ID, open,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle("SYNTAX update ready")
-            .setContentText("Version " + update.versionName + " is verified and ready to install.")
+            .setContentText("Version " + update.versionName + " is ready. Review changes in SYNTAX.")
             .setStyle(new NotificationCompat.BigTextStyle().bigText(
-                "SYNTAX " + update.versionName + " has been downloaded and verified. Tap to open Android's installer."))
+                "SYNTAX " + update.versionName + " has been downloaded and verified. Open SYNTAX to review the release notes and choose Install verified update."))
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH);
