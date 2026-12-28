@@ -131,6 +131,8 @@ public final class LocalInstalledPluginPackageVerifierTest {
 
         assertTrue("The immutable package bytes still match their digest", status.packageBytesVerified);
         assertFalse("A revoked key must not be shown as currently trusted", status.publisherTrusted);
+        assertEquals("The publisher identity remains available for a separate consent display",
+                PUBLISHER, status.publisherId);
         assertNotEquals("publisher-signature-valid-user-consent-required", status.reason);
     }
 
