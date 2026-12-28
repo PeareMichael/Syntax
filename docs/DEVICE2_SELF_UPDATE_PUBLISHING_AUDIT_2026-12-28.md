@@ -172,18 +172,10 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 
 ## 17. Shell linting and serialized publication dispatch
 
-- Added ShellCheck to the secret-free CI pipeline for every extracted Bash `run:` script. CI uses ShellCheck 0.9.0 in Bash mode with error-severity findings; the current workflow scripts pass.
-- Serialized U2 publication dispatches with a dedicated concurrency group and `cancel-in-progress: false`, preventing two authorized release attempts from racing one another.
+- Added ShellCheck to the secret-free CI pipeline for every extracted Bash `run:` script. CI uses the runner's ShellCheck 0.9.0 in Bash mode with error-severity findings.
+- Serialized U2 publication dispatches with a dedicated concurrency group and `cancel-in-progress: false`, preventing two authorized release attempts on the same ref from executing concurrently.
 - The U2 validator asserts that the publication concurrency guard remains configured.
-- Exact-head push CI: [52204821261](https://github.com/PeareMichael/Syntax/actions/runs/52204821261), SUCCESS on `ae454cd86e992a78c3c6e4eb622ca091bf56c747`; 57 checks passed, 21 embedded Bash scripts syntax-checked, ShellCheck 0.9.0 passed, all workflow YAML parsed and both validators compiled.
-- Exact-head PR CI: [52204831765](https://github.com/PeareMichael/Syntax/actions/runs/52204831765), SUCCESS on the same code commit with the same 57 checks and shell-analysis results.
+- Initial actionlint integration exposed ShellCheck style finding SC2129 in the U1/U2 workflow-output writes. These writes were grouped into single redirections and the full pipeline then passed. The earlier actionlint attempts are retained in CI history as detected-and-corrected failures.
+- Exact-head push CI: [52204999124](https://github.com/PeareMichael/Syntax/actions/runs/52204999124), SUCCESS on `0e98c8ca71947ccc2aa6ef2212bba4d6e818a3fc`; 58 checks passed, 22 embedded Bash scripts syntax-checked, ShellCheck and actionlint passed, all workflow YAML parsed and both validators compiled.
+- Exact-head PR CI: [52205001447](https://github.com/PeareMichael/Syntax/actions/runs/52205001447), SUCCESS on the same commit with the same 58 checks and shell-analysis results.
 - These are static/secret-free checks. No U1 signing run, U2 publication dispatch, release mutation, merge or deployment was performed.
-
-
-## 18. GitHub Actions semantic validation and ShellCheck corrections
-
-- Added pinned actionlint v1.7.7 to CI for semantic validation of all three workflow definitions, complementing YAML parsing, embedded Bash syntax checks and Python compilation.
-- actionlint also invokes ShellCheck on embedded Bash. Its first run exposed SC2129 repeated-output redirections in U1 and U2; both workflows were corrected to group related `GITHUB_OUTPUT` writes into one redirection. The dedicated ShellCheck step remains as an explicit independent lint gate.
-- Exact-head push CI: [52204999124](https://github.com/PeareMichael/Syntax/actions/runs/52204999124), SUCCESS on `0e98c8ca71947ccc2aa6ef2212bba4d6e818a3fc`; 58 checks passed, actionlint v1.7.7 passed, 22 embedded Bash scripts passed `bash -n` and ShellCheck 0.9.0, all workflow YAML parsed and both validators compiled.
-- Exact-head PR CI: [52205001447](https://github.com/PeareMichael/Syntax/actions/runs/52205001447), SUCCESS on the same commit with the same 58 checks.
-- No signed build, release publication, merge or deployment was performed. The actionlint failure and subsequent ShellCheck corrections were confined to static validation and workflow output-file handling.
