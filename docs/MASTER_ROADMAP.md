@@ -887,3 +887,57 @@ Completion requires:
 - PR #27 remains open, draft and unmerged. The accepted Option A contract remains unchanged: plugin host `0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft`, and the existing package-acceptance profile. Diagnostics-specific production functionality remains deferred.
 - Physical-device acceptance, per-test explicit synthetic-plugin execution approval, signed U1 candidate generation, U2 publication, phone-side update delivery and approved integration to `main` remain outstanding. No protected secret was accessed; no plugin was executed; no APK was assembled, signed or installed; no merge, release, publication or deployment occurred.
 - **Matched source/JVM status:** Android/JVM and release-pipeline validation are green on the exact head. Plugin contract validation is pending. This is not physical-device, signed-bundle or published-update acceptance.
+
+---
+
+## Ownership and completion-plan update — 28 December 2026
+
+**This section supersedes earlier split Device 1 / Device 2 ownership notes wherever they conflict.**
+
+### Single-owner decision
+Device 1 is the sole development and production owner for both:
+- Plugin/PMS host integration, secure package admission, trust, permissions, isolated runtime, broker, lifecycle, app UI and acceptance.
+- Automated SYNTAX self-update delivery, including U1 signed validation bundles, U2 approval-gated release publication and phone-side update acceptance.
+
+There is no separate Device 2 workstream. Former Device 2 U1/U2 responsibilities are consolidated into Device 1. Do not merge divergent Device 2 implementation history or treat it as an independent production dependency.
+
+### Current tested source checkpoint
+- Device 1 branch: `device-1/personal-pms-browser-updater-followup-2026-12-27`
+- Latest source checkpoint before this plan update: `f86c9a0d93701d667141893011e2d75064675beb`.
+- Android/JVM workflow [52216794628](https://github.com/PeareMichael/Syntax/actions/runs/52216794628): SUCCESS; inspected artifact [18016984540](https://github.com/PeareMichael/Syntax/actions/runs/52216794628) reports **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**.
+- Instrumentation test-source compilation passed; this does not execute instrumentation tests, build an APK or run an emulator/device.
+- Plugin contract validation [52216794626](https://github.com/PeareMichael/Syntax/actions/runs/52216794626): SUCCESS.
+- U1/U2 release-pipeline source validation [52216797291](https://github.com/PeareMichael/Syntax/actions/runs/52216797291): SUCCESS.
+- Source/CI success is not physical-device acceptance, signing, publication or delivery.
+
+### Remaining plugin/PMS gates
+- [ ] Finish source-level review of every real PMS user action and confirm UI states are backed by package/trust/runtime state, not metadata flags.
+- [ ] Close any remaining evidence-backed lifecycle, recovery and atomic update/rollback gaps; add and pass regression tests.
+- [ ] Integrate the reviewed Device 1 chain to `main` only through the separately approved PR chain. PR #27 is draft/open/unmerged and currently targets `device-1/package-inventory-preflight-2026-12-26`, not `main`.
+- [ ] Obtain separate approval for a validation APK build/signing run; verify existing secrets are configured without reading/exposing values. No signing key generation, rotation or custody change.
+- [ ] On the designated Samsung Galaxy A14, capture live device/API/WebView identity and probe all required JavaScriptSandbox capabilities; missing capabilities must block runtime admission.
+- [ ] Execute hostile package/protocol, heap/resource, timeout, cancellation, callback-saturation and cleanup cases on the real device.
+- [ ] With a synthetic non-production plugin, verify install/trust/grants/denials/revocation/enable/disable/Run-once/stop/update/rollback/remove/persistence/recovery. Each execution case needs its own fresh explicit Run approval.
+- [ ] Record actual device evidence and final regression against the exact candidate.
+- [ ] Close PMS only when functional, security, lifecycle and physical-device gates pass.
+
+### Remaining automated app-update gates
+- [ ] Integrate the Device 1 source and U1/U2 workflows onto `main` through the approved integration chain; the current branch workflows are not yet on `main`.
+- [ ] Re-read integrated version/versionCode against the latest published signed manifest; branch candidate `0.2.6` / code `8` is not a guarantee of the next release version.
+- [ ] Confirm existing Android signing and updater manifest private-key secrets are provisioned without exposing them; confirm signer and pinned updater public key.
+- [ ] Obtain explicit approval, then run [U1 signed validation bundle](https://github.com/PeareMichael/Syntax/actions/workflows/android-browser-personal-release.yml) from `main` with `authorize_signed_build=true`.
+- [ ] Verify exact bundle contents (`syntax.apk`, `syntax-update.json`, `release-evidence.txt`), source commit, package/version, APK signer, manifest signature, sizes and digests. U1 is not public publication.
+- [ ] Obtain separate explicit publication approval, then run [U2 approved release publication](https://github.com/PeareMichael/Syntax/actions/workflows/android-browser-release-publish.yml) from `main` using the exact successful U1 run ID and `authorize_publication=true`.
+- [ ] Verify tag/source commit/three release assets and their digests.
+- [ ] Verify on the phone that the installed updater discovers the signed release, downloads and verifies it, hands off to Android's installer, and that the resulting app starts and passes browser/PMS regression.
+- [ ] Record phone-side evidence and close the update milestone.
+
+### Unchanged contract and approval boundaries
+- Retain `syntax.plugin-host 0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft` and the existing package-acceptance profile.
+- Device 2 Diagnostics API 1.1.0 additions, report provider/persistence/UI and stricter package rules remain deferred. A compatible Diagnostics plugin is not a prerequisite for general PMS completion under the current accepted contract.
+- Preserve the approved compact neon-green browser toolbar.
+- No merge, APK build/signing, key operation, public release, publication, deployment or destructive/external action without the applicable explicit approval. No plugin execution without fresh exact-plugin Run approval.
+- Continue routine repository/CI work autonomously. If authorised device access is unavailable, keep device checks pending; do not fabricate results or ask the owner to run ADB as a routine workaround.
+
+### Unified definition of done
+The combined Device 1 delivery is complete only after PMS/plugin host passes source, security, lifecycle and physical-device acceptance; U1 produces a verified signed bundle; separately approved U2 publication is verified; the phone discovers/verifies/installs the update through Android's installer handoff; post-update browser/PMS regression passes; and exact commits, runs, artifacts, signer/digest checks and device evidence are read back and recorded.
