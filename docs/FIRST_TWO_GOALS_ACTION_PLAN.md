@@ -322,7 +322,7 @@ Required pipeline behaviour:
 **One-time authorisation boundary:** the owner may pre-authorise this exact automated build/sign/verify/publish policy once. That authorisation does not permit changing or replacing signing keys, changing release identity, broadening triggers, publishing outside the personal-use channel, spending money, or bypassing failed checks. Those changes remain separately approval-gated. Routine qualifying releases must not require a fresh manual workflow dispatch or a separate per-release approval once the one-time policy is active.
 
 **Acceptance evidence:**
-- [ ] One-time authorisation and the exact trigger/release scope are recorded.
+- [x] Owner authorised this narrowly scoped one-time automation on 28 December 2026; the exact trigger is application/build-source changes pushed to `main`, with publication only when `versionCode` advances and all verification gates pass.
 - [ ] One qualifying version bump triggers the complete build → sign → verify → publish chain automatically.
 - [ ] No separate manual publisher workflow is required.
 - [ ] A non-release commit does not publish an APK.
