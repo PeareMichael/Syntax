@@ -113,7 +113,8 @@ public final class BrowserEngineSmokeTest {
 
     private static View findViewByDescription(View view, String expected) {
         if (view == null) return null;
-        if (expected.contentEquals(view.getContentDescription())) return view;
+        CharSequence description = view.getContentDescription();
+        if (description != null && expected.contentEquals(description)) return view;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
