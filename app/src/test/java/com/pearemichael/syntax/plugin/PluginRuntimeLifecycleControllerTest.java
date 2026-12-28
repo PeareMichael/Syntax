@@ -67,7 +67,7 @@ public final class PluginRuntimeLifecycleControllerTest {
         PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
                 repo, permissions, (id, reason) -> events.add("stop:" + reason));
         assertTrue(controller.revoke(ID, CAP));
-        assertEquals(Arrays.asList("permission:revoked", "stop:permission_revoked"), events);
+        assertEquals(Arrays.asList("metadata:INSTALLED_DISABLED", "permission:revoked", "stop:permission_revoked"), events);
     }
 
     @Test public void explicitDenialPersistsBeforeStoppingRuntime() throws Exception {
@@ -77,7 +77,7 @@ public final class PluginRuntimeLifecycleControllerTest {
         PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
                 repo, permissions, (id, reason) -> events.add("stop:" + reason));
         controller.recordExplicitDecision(ID, CAP, false);
-        assertEquals(Arrays.asList("permission:false", "stop:permission_revoked"), events);
+        assertEquals(Arrays.asList("metadata:INSTALLED_DISABLED", "permission:false", "stop:permission_revoked"), events);
     }
 
     @Test public void removeStopsRuntimeBeforeRemovingPermissionsAndMetadata() throws Exception {
@@ -88,7 +88,7 @@ public final class PluginRuntimeLifecycleControllerTest {
         PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
                 repo, permissions, (id, reason) -> events.add("stop:" + reason));
         assertTrue(controller.remove(ID));
-        assertEquals(Arrays.asList("stop:uninstall", "permission:removeAll", "metadata:removed"), events);
+        assertEquals(Arrays.asList("stop:uninstall", "metadata:INSTALLED_DISABLED", "permission:removeAll", "metadata:removed"), events);
     }
 
 
@@ -125,8 +125,8 @@ public final class PluginRuntimeLifecycleControllerTest {
                 new PluginRuntimeLifecycleController(repo, permissions, stopper);
 
         assertTrue(controller.revoke(ID, CAP));
-        assertEquals(Arrays.asList("transition:begin", "permission:revoked",
-                "stop:permission_revoked", "transition:end"), events);
+        assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                "permission:revoked", "stop:permission_revoked", "transition:end"), events);
     }
 
     @Test public void revokeStopsRuntimeAndReleasesStartFenceWhenPermissionRemovalFails() throws Exception {
@@ -145,8 +145,8 @@ public final class PluginRuntimeLifecycleControllerTest {
                 new PluginRuntimeLifecycleController(repo, permissions, stopper);
 
         assertThrows(java.io.IOException.class, () -> controller.revoke(ID, CAP));
-        assertEquals(Arrays.asList("transition:begin", "stop:permission_revoked",
-                "transition:end"), events);
+        assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                "stop:permission_revoked", "transition:end"), events);
     }
 
     @Test public void explicitDenialStopsRuntimeAndReleasesStartFenceWhenPersistenceFails()
