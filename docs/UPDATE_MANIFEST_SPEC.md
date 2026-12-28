@@ -74,7 +74,7 @@ The app may need the user to enable its Android “Install unknown apps” permi
 
 - The configured updater private-key secret has not been verified against the pinned public key. Do not change, expose or rotate existing signing material.
 - No signed update manifest and APK have been published together in a GitHub release; the repository Releases API was empty at the last read-back.
-- The current manual validation workflow targets version code `8` / version name `0.2.6`, tag `v0.2.6` and asset `syntax-0.2.6.apk`. This supersedes the obsolete `0.2.0` / version-code `2` candidate text in earlier revisions of this document.
+- The current U1 source-derived signed review-bundle workflow reads version code `8` / version name `0.2.6` from `app/build.gradle`, targets tag `v0.2.6` and emits the updater-compatible asset `syntax.apk`. This supersedes obsolete versioned APK asset naming in earlier revisions of this document.
 - The current workflow is a manual validation workflow. It creates a short-lived CI artifact and does not create or publish a GitHub release. It must not be treated as permission to publish a release.
 - Download/cancel lifecycle, process-death recovery and real Android installer behaviour still require physical-device validation. Unit tests are not a substitute.
 - The latest no-emulator CI workflow did not assemble an APK, run an emulator/device, or execute the manual signed validation workflow.
