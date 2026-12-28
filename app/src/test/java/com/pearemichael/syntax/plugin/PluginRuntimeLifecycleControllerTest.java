@@ -166,8 +166,8 @@ public final class PluginRuntimeLifecycleControllerTest {
 
         assertThrows(java.io.IOException.class,
                 () -> controller.recordExplicitDecision(ID, CAP, false));
-        assertEquals(Arrays.asList("transition:begin", "stop:permission_revoked",
-                "transition:end"), events);
+        assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                "stop:permission_revoked", "transition:end"), events);
     }
 
     @Test public void grantingCapabilityDoesNotStopOrExecutePlugin() throws Exception {
