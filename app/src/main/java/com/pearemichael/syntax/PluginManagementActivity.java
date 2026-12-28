@@ -291,41 +291,94 @@ public final class PluginManagementActivity extends Activity {
 
     private void refresh() {
         content.removeAllViews();
-        Button addPackage = button("Add plugin package");
+        addSectionHeading("QUICK ACTIONS");
+        Button addPackage = button("＋  Add a plugin package");
         addPackage.setOnClickListener(view -> chooseNewPackageFile());
-        content.addView(addPackage, new LinearLayout.LayoutParams(-1, dp(48)));
-        Button publisherTrust = button("Manage publisher trust");
+        content.addView(addPackage, new LinearLayout.LayoutParams(-1, dp(50)));
+        Button publisherTrust = button("Publisher trust and keys");
         publisherTrust.setOnClickListener(view -> showPublisherTrustManager());
-        content.addView(publisherTrust, new LinearLayout.LayoutParams(-1, dp(48)));
+        content.addView(publisherTrust, new LinearLayout.LayoutParams(-1, dp(46)));
+
+        TextView safetyHint = text(
+            "Plugins never start automatically. Review packages, permissions and publisher trust here; Run is always a separate action.",
+            12, MUTED_GREEN);
+        safetyHint.setPadding(dp(4), dp(8), dp(4), dp(12));
+        content.addView(safetyHint);
+
         try {
             List<PluginRecord> records = new LocalPluginRepository(this).list();
-            if (!statusMessageActive) status.setText(records.size() + " plugin record(s)");
+            int enabled = 0;
+            int installed = 0;
+            int needsReview = 0;
+            for (PluginRecord record : records) {
+                if (record.state == PluginRecord.State.ENABLED) enabled++;
+                if (record.state == PluginRecord.State.INSTALLED_DISABLED
+                        || record.state == PluginRecord.State.ENABLED) installed++;
+                if (record.state == PluginRecord.State.AVAILABLE
+                        || record.state == PluginRecord.State.INSTALL_FAILED) needsReview++;
+            }
+            if (!statusMessageActive) {
+                status.setText(records.size() + " plugin(s)  ·  " + enabled + " enabled  ·  "
+                    + installed + " installed  ·  " + needsReview + " need review");
+            }
+            addSectionHeading("YOUR PLUGINS");
             if (records.isEmpty()) {
-                TextView empty = text("No plugins yet", 18, GREEN);
+                TextView empty = text("Your plugin library is empty", 18, GREEN);
                 empty.setGravity(Gravity.CENTER);
-                content.addView(empty, new LinearLayout.LayoutParams(-1, dp(160)));
+                content.addView(empty, new LinearLayout.LayoutParams(-1, dp(112)));
                 TextView guidance = text(
-                    "Plugin records will appear here when added through the SYNTAX plugin manager.",
+                    "Add a plugin package to begin. SYNTAX will check the package first; it will not be trusted, installed or run automatically.",
                     14, MUTED_GREEN);
                 guidance.setGravity(Gravity.CENTER);
-                content.addView(guidance, new LinearLayout.LayoutParams(-1, dp(72)));
+                guidance.setPadding(dp(12), 0, dp(12), dp(20));
+                content.addView(guidance, new LinearLayout.LayoutParams(-1, dp(84)));
                 return;
             }
             for (PluginRecord record : records) {
-                Button item = button(record.displayName + "  ·  " + record.version
-                    + "\n" + record.state.name().replace('_', ' '));
-                item.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-                item.setOnClickListener(view -> showDetails(record));
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(68));
-                params.bottomMargin = dp(8);
-                content.addView(item, params);
+                LinearLayout card = new LinearLayout(this);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setPadding(dp(10), dp(8), dp(10), dp(8));
+                card.setBackgroundColor(Color.rgb(10, 18, 12));
+
+                TextView name = text(record.displayName, 16, GREEN);
+                name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                card.addView(name, new LinearLayout.LayoutParams(-1, dp(28)));
+
+                TextView details = text("Version " + record.version + "  ·  "
+                    + friendlyPluginState(record.state), 13, MUTED_GREEN);
+                card.addView(details, new LinearLayout.LayoutParams(-1, dp(26)));
+
+                Button manage = button("Manage plugin  ›");
+                manage.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+                manage.setOnClickListener(view -> showDetails(record));
+                card.addView(manage, new LinearLayout.LayoutParams(-1, dp(42)));
+
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+                params.bottomMargin = dp(10);
+                content.addView(card, params);
             }
         } catch (IOException error) {
-            status.setText("Plugin records could not be read");
-            TextView failure = text("The local metadata store is invalid or unavailable. "
-                + "No records were changed.", 14, MUTED_GREEN);
+            status.setText("Plugin library unavailable");
+            TextView failure = text("SYNTAX could not read the local plugin records. No records were changed. Use recovery if this continues.",
+                14, MUTED_GREEN);
             content.addView(failure);
         }
+    }
+
+    private void addSectionHeading(String value) {
+        TextView heading = text(value, 11, MUTED_GREEN);
+        heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        heading.setPadding(dp(2), dp(10), dp(2), dp(6));
+        content.addView(heading, new LinearLayout.LayoutParams(-1, dp(32)));
+    }
+
+    private static String friendlyPluginState(PluginRecord.State state) {
+        if (state == PluginRecord.State.AVAILABLE) return "Needs review";
+        if (state == PluginRecord.State.INSTALL_PENDING) return "Installation pending";
+        if (state == PluginRecord.State.INSTALL_FAILED) return "Needs attention";
+        if (state == PluginRecord.State.INSTALLED_DISABLED) return "Installed · Off";
+        if (state == PluginRecord.State.ENABLED) return "Enabled";
+        return state.name().replace('_', ' ');
     }
 
     private void showPublisherTrustManager() {
