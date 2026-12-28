@@ -40,10 +40,10 @@ public final class PluginPackageUpdateCoordinatorTest {
     }
 
 
-    private static final String TEST_PUBLISHER = "org.example.publisher";
-    private static final String TEST_KEY_ID = "test-key-1";
+    static final String TEST_PUBLISHER = "org.example.publisher";
+    static final String TEST_KEY_ID = "test-key-1";
 
-    private static File signedPackage(File root, PluginRecord record, KeyPair keyPair,
+    static File signedPackage(File root, PluginRecord record, KeyPair keyPair,
             String payloadText) throws Exception {
         byte[] payload = payloadText.getBytes(StandardCharsets.UTF_8);
         String payloadDigest = sha256(payload);
@@ -108,7 +108,7 @@ public final class PluginPackageUpdateCoordinatorTest {
         zip.closeEntry();
     }
 
-    private static PluginPackageDescriptor descriptor(File archive, PluginRecord record)
+    static PluginPackageDescriptor descriptor(File archive, PluginRecord record)
             throws Exception {
         byte[] bytes = java.nio.file.Files.readAllBytes(archive.toPath());
         return new PluginPackageDescriptor(record.id, record.packageName, record.version,
