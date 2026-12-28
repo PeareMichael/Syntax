@@ -53,7 +53,7 @@ def main() -> None:
     check("keytool -genkey" not in workflow and "openssl genpkey" not in workflow
           and "keytool -genseckey" not in workflow,
           "workflow never generates or rotates signing keys")
-    check('test "$VERSION_CODE" -le "$LATEST_CODE"' in workflow
+    check('if [ "$VERSION_CODE" -le "$LATEST_CODE" ]; then' in workflow
           and "publish=false" in workflow,
           "same or lower version code cannot publish")
     check("gh release create" in workflow and "--target \"$SOURCE_SHA\"" in workflow
