@@ -48,8 +48,8 @@ public final class SyntaxAutoUpdateWorker extends Worker {
             String pendingUri = pending.getString(BrowserUpdateInstaller.PENDING_URI_KEY, null);
             boolean retainedValid = false;
 
-            if (pendingCode == update.versionCode && pendingName != null
-                    && pendingDigest != null && pendingUri != null && !pendingUri.isEmpty()) {
+            if (matchesPendingUpdate(pendingCode, pendingName, pendingDigest, update)
+                    && pendingUri != null && !pendingUri.isEmpty()) {
                 try {
                     BrowserUpdateInstaller.verifyRetainedUpdate(context, Uri.parse(pendingUri),
                         pendingCode, pendingName, pendingDigest);
@@ -63,6 +63,17 @@ public final class SyntaxAutoUpdateWorker extends Worker {
                         .remove("pending.sha256")
                         .commit();
                 }
+            } else if (pendingUri != null && !pendingUri.isEmpty()) {
+                // A version-code match alone is insufficient: a republished signed manifest
+                // must not cause an older retained APK/digest to be presented as the new build.
+                BrowserUpdateInstaller.discardRetainedUpdate(context, Uri.parse(pendingUri));
+                pending.edit()
+                    .remove(BrowserUpdateInstaller.PENDING_URI_KEY)
+                    .remove("pending.versionCode")
+                    .remove("pending.versionName")
+                    .remove("pending.sha256")
+                    .remove("pending.releaseNotes")
+                    .commit();
             }
 
             if (!retainedValid) {
@@ -91,6 +102,13 @@ public final class SyntaxAutoUpdateWorker extends Worker {
             // Invalid signatures, package metadata or trust configuration must never be bypassed.
             return Result.failure();
         }
+    }
+
+    static boolean matchesPendingUpdate(long pendingCode, String pendingName,
+                                        String pendingDigest, BrowserUpdateManifest update) {
+        return update != null && pendingCode == update.versionCode
+            && update.versionName.equals(pendingName)
+            && update.sha256.equalsIgnoreCase(pendingDigest == null ? "" : pendingDigest);
     }
 
     private static void showReadyNotification(Context context, BrowserUpdateManifest update) {
