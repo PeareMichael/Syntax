@@ -148,6 +148,16 @@ public final class LocalPluginPublisherTrustStore implements PluginPublisherTrus
                     }
                     return;
                 }
+                if (entry.encodedKey.equals(encoded)) {
+                    if (entry.publisherId.equals(publisherId)
+                            && "REVOKED".equals(entry.state)) {
+                        throw new IOException("Revoked public keys cannot be re-enrolled under another key ID");
+                    }
+                    if (entry.publisherId.equals(publisherId)) {
+                        throw new IOException("Public key material is already bound to another key ID");
+                    }
+                    throw new IOException("Publisher public keys cannot be shared across publisher identities");
+                }
             }
             if (entries.size() >= MAX_KEYS) throw new IOException("Publisher trust key limit reached");
             entries.add(new Entry(publisherId, keyId, encoded, "ACTIVE"));
