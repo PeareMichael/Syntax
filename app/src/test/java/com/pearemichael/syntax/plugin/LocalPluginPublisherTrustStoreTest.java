@@ -87,6 +87,26 @@ public final class LocalPluginPublisherTrustStoreTest {
         }
     }
 
+    @Test public void orphanedRegularTemporaryFileIsRecoveredBeforeNextTrustWrite() throws Exception {
+        File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
+        try {
+            File temporary = new File(directory, "syntax_publisher_trust.json.tmp");
+            Files.write(temporary.toPath(),
+                    "{ interrupted partial write".getBytes(StandardCharsets.UTF_8));
+
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+            KeyPair pair = generator.generateKeyPair();
+            LocalPluginPublisherTrustStore store = new LocalPluginPublisherTrustStore(directory);
+            store.recordExplicitEnrollment(PUBLISHER, KEY_ID, pair.getPublic().getEncoded(), true);
+
+            assertFalse("Interrupted regular temp file should be reclaimed", temporary.exists());
+            assertNotNull("Trust enrollment should succeed after recovery",
+                    store.findTrustedKey(PUBLISHER, KEY_ID));
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
     @Test public void malformedUtf8TrustStoreFailsClosed() throws Exception {
         File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
         try {
