@@ -24,8 +24,8 @@ def main():
     check("authorize_signed_build:" in triggers and "type: boolean" in triggers
           and "required: true" in triggers and "default: false" in triggers,
           "signed-build authorization is required and false by default")
-    check("if: ${{ inputs.authorize_signed_build }}" in workflow,
-          "signed job requires explicit authorization")
+    check("if: ${{ inputs.authorize_signed_build && github.ref == 'refs/heads/main' }}" in workflow,
+          "signed job requires explicit approval and the reviewed main branch")
     check(re.search(r"^\s{2}(push|pull_request|schedule|workflow_call):", triggers, re.M) is None,
           "no automatic or reusable signed-build trigger")
     check(re.search(r"permissions:\s*\n\s+contents:\s*read\b", workflow) is not None
