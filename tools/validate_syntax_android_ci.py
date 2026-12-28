@@ -25,6 +25,8 @@ def main() -> None:
           "debug CI waits for Settings and Package Manager after the boot-completed property")
     check('Android boot property completed but Settings/Package Manager services did not become ready.' in DEBUG,
           "debug CI fails closed with diagnostics when Android system services never become ready")
+    check("-memory 1536 -cores 2" in DEBUG and "-memory 1536 -cores 2" in RELEASE,
+          "debug and production API 35 emulators bound guest RAM and CPU on TCG runners")
     print("All secret-free Android CI structure checks passed.")
 if __name__ == "__main__":
     main()
