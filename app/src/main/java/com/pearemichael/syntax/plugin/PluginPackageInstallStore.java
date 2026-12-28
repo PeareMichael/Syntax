@@ -74,6 +74,40 @@ final class PluginPackageInstallStore {
         }
     }
 
+    /**
+     * Resolves the unique immutable package for a specific metadata version. The digest is
+     * taken from the host-generated filename and then recomputed from the bytes; callers must
+     * still re-run manifest, publisher-signature and current-trust verification before rollback.
+     */
+    PluginPackageDescriptor findInstalledDescriptor(PluginRecord record) throws IOException {
+        if (record == null) throw new IllegalArgumentException("plugin record required");
+        ensureDirectory();
+        File root = directory.getCanonicalFile();
+        File[] entries = root.listFiles();
+        if (entries == null || entries.length > 512)
+            throw new IOException("Installed package directory unavailable or over entry limit");
+        String prefix = record.id + "-" + record.version + "-";
+        File match = null;
+        String digest = null;
+        for (File entry : entries) {
+            String name = entry.getName();
+            if (!name.startsWith(prefix) || !name.endsWith(".zip")) continue;
+            String candidateDigest = name.substring(prefix.length(), name.length() - 4);
+            if (!candidateDigest.matches("[a-f0-9]{64}")) continue;
+            if (match != null) throw new IOException("Multiple installed packages match the requested version");
+            match = entry;
+            digest = candidateDigest;
+        }
+        if (match == null || Files.isSymbolicLink(match.toPath())
+                || !Files.isRegularFile(match.toPath(), LinkOption.NOFOLLOW_LINKS)
+                || !root.equals(match.getCanonicalFile().getParentFile()))
+            throw new IOException("Installed package for requested version is unavailable");
+        PluginPackageDescriptor descriptor = new PluginPackageDescriptor(record.id,
+                record.packageName, record.version, digest, Files.size(match.toPath()));
+        verify(match, descriptor);
+        return descriptor;
+    }
+
     boolean verifyInstalled(PluginRecord record, PluginPackageDescriptor descriptor) throws IOException {
         if (record == null || descriptor == null || !record.id.equals(descriptor.pluginId)
                 || !record.packageName.equals(descriptor.packageName)
