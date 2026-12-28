@@ -328,7 +328,9 @@ public final class PluginManagementActivity extends Activity {
             actions.add("Review update package");
             if (hasCompletedRollback(record)) actions.add("Rollback to previous version");
         }
-        if (!record.declaredCapabilities.isEmpty()) actions.add("Manage permissions");
+        if ((record.state == PluginRecord.State.INSTALLED_DISABLED
+                || record.state == PluginRecord.State.ENABLED)
+                && !record.declaredCapabilities.isEmpty()) actions.add("Manage permissions");
         if (com.pearemichael.syntax.plugin.AndroidXPluginRuntime.isRuntimeActive(record.id)) {
             actions.add("Stop runtime");
         }
