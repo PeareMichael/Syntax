@@ -130,3 +130,12 @@ The combined Device 1 delivery is complete only when:
 - **Device-only evidence:** must be obtained from the real designated phone. If no authorised remote device bridge is available, mark device checks pending; do not ask the owner to run ADB or technical commands as a routine workaround.
 - **Diagnostics candidate:** blocked/deferred by the accepted API 1.0.0 contract boundary; do not import the incompatible API 1.1.0 proposal into production.
 - **No claim of completion:** source and CI are advanced, but neither the plugin host nor the first fully delivered app update is yet accepted as finished.
+
+## Latest exact-head CI confirmation — 28 December 2026
+
+- Current Device 1 branch/PR #27 head at this record: `7e908e084a88530af7ff8e79c4ae310a0cdce078`. This is a documentation/ownership-plan update after the source checkpoint `f86c9a0d93701d667141893011e2d75064675beb`; no production or test source changed in the documentation-only commits.
+- Android/JVM workflow [52217306645](https://github.com/PeareMichael/Syntax/actions/runs/52217306645): **SUCCESS** on exact head. Downloaded and inspected artifact [18017644393](https://github.com/PeareMichael/Syntax/actions/runs/52217306645): **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**.
+- Plugin contract validation [52217306603](https://github.com/PeareMichael/Syntax/actions/runs/52217306603): **SUCCESS** on exact head.
+- U1/U2 release-pipeline source validation [52217312878](https://github.com/PeareMichael/Syntax/actions/runs/52217312878): **SUCCESS** on exact head.
+- Instrumentation test sources compiled in the Android/JVM workflow; instrumentation was not executed. No APK was assembled, signed or installed; no emulator/physical-device test, plugin execution, secret access, merge or publication occurred.
+- **Matched source-level CI gate is green on the exact current branch head.** Physical-device PMS acceptance, integration to `main`, approved signed U1 bundle, approved U2 publication and phone-side update verification remain open.
