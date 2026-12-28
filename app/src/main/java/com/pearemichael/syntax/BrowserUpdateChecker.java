@@ -33,17 +33,31 @@ public final class BrowserUpdateChecker {
             throw new IllegalArgumentException("Application context is required to check for updates.");
         }
         JSONObject release = new JSONObject(readUrl(RELEASE_API, MAX_RELEASE_BYTES, true));
+        if (release.optBoolean("draft", true) || release.optBoolean("prerelease", true)) {
+            throw new IOException("Latest SYNTAX release is not a published stable release.");
+        }
+        String releaseTag = release.optString("tag_name", "");
+        if (!releaseTag.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,127}")) {
+            throw new IOException("Latest SYNTAX release tag is invalid.");
+        }
         JSONArray assets = release.getJSONArray("assets");
         String manifestUrl = null;
+        int manifestAssetCount = 0;
         for (int i = 0; i < assets.length(); i++) {
             JSONObject asset = assets.getJSONObject(i);
             if (MANIFEST_ASSET.equals(asset.optString("name"))) {
+                manifestAssetCount++;
                 manifestUrl = asset.getString("browser_download_url");
-                break;
+                long assetSize = asset.optLong("size", -1L);
+                if (assetSize <= 0L || assetSize > MAX_MANIFEST_BYTES) {
+                    throw new IOException("Latest SYNTAX update manifest asset size is invalid.");
+                }
             }
         }
-        if (manifestUrl == null) throw new IOException("Latest SYNTAX release does not contain a signed update manifest.");
-        validateManifestAssetUrl(manifestUrl);
+        if (manifestAssetCount != 1 || manifestUrl == null) {
+            throw new IOException("Latest SYNTAX release must contain exactly one signed update manifest.");
+        }
+        validateManifestAssetUrl(manifestUrl, releaseTag);
 
         String json = readUrl(manifestUrl, MAX_MANIFEST_BYTES, false);
         String pinnedKey = context.getString(R.string.browser_update_public_key);
@@ -108,6 +122,22 @@ public final class BrowserUpdateChecker {
                 || !path.matches("/PeareMichael/Syntax/releases/download/[A-Za-z0-9][A-Za-z0-9._-]*/syntax-update\\.json")) {
                 throw new GeneralSecurityException(
                     "Update manifest is not an official SYNTAX release asset.");
+            }
+        } catch (java.net.URISyntaxException error) {
+            throw new GeneralSecurityException("Update manifest URL is malformed.", error);
+        }
+    }
+
+    static void validateManifestAssetUrl(String input, String expectedTag)
+            throws GeneralSecurityException {
+        validateManifestAssetUrl(input);
+        try {
+            String expectedPath = "/PeareMichael/Syntax/releases/download/"
+                + expectedTag + "/syntax-update.json";
+            if (expectedTag == null || !expectedTag.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+                    || !expectedPath.equals(new java.net.URI(input).getRawPath())) {
+                throw new GeneralSecurityException(
+                    "Update manifest asset does not belong to the latest SYNTAX release.");
             }
         } catch (java.net.URISyntaxException error) {
             throw new GeneralSecurityException("Update manifest URL is malformed.", error);
