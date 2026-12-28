@@ -259,6 +259,7 @@ public final class InstallerActivity extends Activity {
                 pendingVersionCode = update.versionCode;
                 pendingVersionName = update.versionName;
                 pendingDigest = update.sha256;
+                pendingReleaseNotes = update.releaseNotes;
                 lastStatus = "Update " + update.versionName + " verified and retained. Ready for Android installation.";
             }
             activePanel = "Overview";
