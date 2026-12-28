@@ -145,4 +145,11 @@ public final class BrowserUpdateInstallerPolicyTest {
                 () -> BrowserUpdateInstaller.validateDownloadManifest(candidate));
         }
     }
+    @Test
+    public void operationDeadlineExpiresAtTheExactBoundary() {
+        assertFalse(BrowserUpdateInstaller.isDeadlineExceeded(100L, 99L));
+        assertTrue(BrowserUpdateInstaller.isDeadlineExceeded(100L, 100L));
+        assertTrue(BrowserUpdateInstaller.isDeadlineExceeded(100L, 101L));
+    }
+
 }
