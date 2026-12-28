@@ -207,3 +207,12 @@ PR #27 remains draft, open and unmerged. No merge, signing, APK build, device te
 - Android/JVM workflow [52244208339](https://github.com/PeareMichael/Syntax/actions/runs/52244208339): **SUCCESS** on the exact source commit. Downloaded and inspected artifact [18029741636](https://github.com/PeareMichael/Syntax/actions/runs/52244208339/artifacts/18029741636): **377 tests / 33 suites / 0 failures / 0 errors / 0 skipped**. `PluginPackageUpdateCoordinatorTest` passed all 4 tests, including the shared-gate concurrency regression; `PluginPackageInstallCoordinatorTest` passed all 4 tests.
 - Android instrumentation test-source compilation: **SUCCESS**. Plugin contract validation [52244208430](https://github.com/PeareMichael/Syntax/actions/runs/52244208430): **SUCCESS**.
 - This is source/JVM/contract verification only. No instrumentation tests were executed, APK was assembled/signed/installed, plugin was executed, or physical-device acceptance claimed. No merge, release, publication or deployment occurred. PR #27 remains draft and unmerged.
+
+
+## Previous-package integrity regression checkpoint — 28 December 2026
+
+- Added a focused update-coordinator regression proving that a digest-tampered previous installed package blocks an update before metadata or explicit capability grants change; the candidate remains staged and is not promoted into installed storage.
+- Exact source/test commit: `b2c79b2660642bc063e0697b6d32d7d04fe66472`; test blob `15df2bf5bd603425191fdcff3f9e2fed912efdfb` read back from that commit.
+- Android/JVM workflow [52244454913](https://github.com/PeareMichael/Syntax/actions/runs/52244454913): **SUCCESS** on exact head. Downloaded and inspected artifact [18028629395](https://github.com/PeareMichael/Syntax/actions/runs/52244454913/artifacts/18028629395): **378 tests / 33 suites / 0 failures / 0 errors / 0 skipped**. `PluginPackageUpdateCoordinatorTest` passed all 5 tests, including lifecycle-gate serialization and tampered-previous-package rejection.
+- Instrumentation test-source compilation: **SUCCESS**; plugin contract validation [52244454789](https://github.com/PeareMichael/Syntax/actions/runs/52244454789): **SUCCESS**.
+- No APK assembly/signing/installation, emulator or physical-device testing, plugin execution, merge, release, publication or deployment occurred. PR #27 remains draft and unmerged. Rollback and device acceptance remain open.
