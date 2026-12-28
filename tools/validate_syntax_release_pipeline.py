@@ -56,6 +56,10 @@ def main():
           "latest published manifest signature, integer version and digest are verified before monotonicity is trusted")
     check('keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' in workflow,
           "latest manifest schema is exact before version comparison")
+    check('EXPECTED_MANIFEST_URL="https://github.com/PeareMichael/Syntax/releases/download/$LATEST_TAG/syntax-update.json"' in workflow
+          and 'test "$MANIFEST_URL" = "$EXPECTED_MANIFEST_URL"' in workflow
+          and 'curl --fail --silent --show-error --location --proto \'=https\' --proto-redir \'=https\'' in workflow,
+          "signed-bundle manifest download is pinned to the canonical HTTPS release asset URL")
     check(re.search(r"^\s{4}env:\s*$", workflow, re.M) is None,
           "no job-level environment leaks secrets across steps")
     tests = workflow.split("      - name: Run JVM tests without signing credentials", 1)[1].split(
