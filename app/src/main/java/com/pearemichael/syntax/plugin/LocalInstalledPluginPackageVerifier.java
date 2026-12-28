@@ -49,6 +49,52 @@ public final class LocalInstalledPluginPackageVerifier
         this.hostApiVersion = hostApiVersion;
     }
 
+    /** Read-only trust/integrity summary for the PMS details screen; never executes code. */
+    public static final class ManagementStatus {
+        public final boolean packageBytesVerified;
+        public final boolean publisherTrusted;
+        public final String publisherId;
+        public final String sha256;
+        public final String reason;
+
+        private ManagementStatus(boolean bytesVerified, boolean trusted, String publisherId,
+                String sha256, String reason) {
+            this.packageBytesVerified = bytesVerified;
+            this.publisherTrusted = trusted;
+            this.publisherId = publisherId;
+            this.sha256 = sha256;
+            this.reason = reason;
+        }
+    }
+
+    /**
+     * Verifies an installed disabled or enabled package for display in PMS. It checks the exact
+     * immutable package bytes, manifest/inventory, publisher signature and current host trust.
+     * It does not inspect or change capability grants, consent, lifecycle metadata or runtime state.
+     */
+    public ManagementStatus inspectInstalledPackageForManagement(PluginRecord requested)
+            throws IOException {
+        if (requested == null
+                || (requested.state != PluginRecord.State.INSTALLED_DISABLED
+                    && requested.state != PluginRecord.State.ENABLED)) {
+            return new ManagementStatus(false, false, null, null, "record-not-installed");
+        }
+        PluginRecord current = plugins.get(requested.id);
+        if (current == null || !current.equals(requested)) {
+            return new ManagementStatus(false, false, null, null, "installed-metadata-mismatch");
+        }
+        PluginPackageInstallStore installed = new PluginPackageInstallStore(packageDirectory);
+        PluginPackageDescriptor descriptor = installed.findInstalledDescriptor(current);
+        File archive = installed.installedFile(current, descriptor);
+        PluginPackagePreflightService.Result review =
+                new PluginPackagePreflightService().inspectInstalledPackage(archive, descriptor,
+                        current, supportedCapabilities, hostApiVersion, trustStore);
+        boolean trusted = review.structurallyValid && review.publisherId != null
+                && "publisher-signature-valid-user-consent-required".equals(review.reason);
+        return new ManagementStatus(true, trusted, review.publisherId,
+                descriptor.sha256, review.reason);
+    }
+
     /**
      * Returns executable source only after rechecking current host metadata, package bytes,
      * manifest inventory and current publisher trust. The token cannot be constructed by callers
