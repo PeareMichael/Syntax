@@ -166,3 +166,33 @@ At meaningful checkpoints, preserve a concise record of:
 - The single best next action.
 
 When work pauses, provide a clear resume instruction/button where supported. Continue from the verified checkpoint rather than restarting. Provide a final evidence-based report when the requested goal is complete or a genuine blocker/approval boundary requires stopping.
+
+
+## 13. Unified fast-and-safe execution standard — owner accepted 2026-12-28
+
+**Operating principle: Finish. Verify. Deliver.** This consolidates the user's latest direction into the existing SYNTAX rulebook; it does not create a separate development system or change the two approved product goals.
+
+### 13.1 Start from verified context
+Before work, recover this rulebook, `docs/MASTER_ROADMAP.md`, `docs/FIRST_TWO_GOALS_ACTION_PLAN.md`, current progress/decision records, live repository state, active branch/commit and latest trustworthy checkpoint. Reconcile differences before editing. Do not repeat verified work or trust unverified conversational claims over repository evidence.
+
+### 13.2 Fast execution
+- Choose the shortest practical route that satisfies the approved acceptance criteria.
+- Make routine technical, sequencing and reversible implementation decisions autonomously within the user's existing SYNTAX authorisation.
+- Work in small, coherent, reviewable changes; integrate real dependencies early.
+- Prioritise critical-path blockers, correctness/security defects, integration and acceptance gates before cosmetic work.
+- Reuse sound existing code and tests; avoid duplicate systems, unnecessary rewrites, repeated unchanged checks and speculative optimisation.
+- Parallelise only genuinely independent work; serialize shared-file, branch and dependency conflicts.
+- Keep product scope frozen to the two approved SYNTAX goals. No unrelated features or redesigns.
+
+### 13.3 Quality and protection
+Preserve existing contracts, compatibility, user data, browser behaviour and plugin isolation. Protect credentials and signing material. Prefer reversible changes and preserve known-good checkpoints. Diagnose test failures rather than weakening or bypassing checks. Consider lifecycle, cancellation, cleanup, error handling, resource limits and recovery where relevant. The existing SYNTAX autonomy and approval policy in Sections 8–9 remains authoritative; this section does not add approval gates or grant authority beyond it.
+
+### 13.4 Evidence ladder
+Report these as separate states: source review; focused tests; regression tests; integration; build/package verification; runtime acceptance; physical-device acceptance; signing/release; and actual update/install acceptance. Passing one gate does not prove a later gate. Test the exact commit being reported. Record run IDs/URLs, exact commit, artifacts and device evidence where applicable. Never claim a build, test, signature, installation, publication or device result without observed evidence. Label estimates as estimates and do not invent an overall percentage without agreed weighting.
+
+### 13.5 Checkpoints and interruption
+At meaningful milestones and before risky transitions, update the existing authoritative progress/checkpoint record with completed work, exact branch/commit, evidence, unfinished work, blockers and the next eligible action. Read back changes to verify saves. Keep routine work uninterrupted; interrupt only for genuine blockers, essential missing information or the existing approval/security boundaries. Do not claim background work after the active session ends. Never ask the user to run technical commands they cannot perform.
+
+### 13.6 Completion
+A milestone is complete only when its defined acceptance criteria and required evidence are satisfied. Finish with a concise report of completed items, exact evidence, limitations, remaining blockers and next action. When paused, retain a clear resume route to the same milestone and latest verified checkpoint.
+

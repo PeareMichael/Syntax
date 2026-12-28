@@ -8,6 +8,12 @@ import org.junit.Test;
 
 public class BrowserUpdateCheckerTest {
     @Test
+    public void missingContextIsRejectedBeforeStartingUpdateCheck() {
+        assertThrows(IllegalArgumentException.class,
+            () -> BrowserUpdateChecker.checkForUpdate(null));
+    }
+
+    @Test
     public void officialHttpsApiEndpointIsTrusted() {
         assertTrue(BrowserUpdateChecker.isTrustedFinalUrl(
             "https://api.github.com/repos/PeareMichael/Syntax/releases/latest", true));
@@ -29,6 +35,40 @@ public class BrowserUpdateCheckerTest {
             "http://api.github.com/repos/PeareMichael/Syntax/releases/latest", true));
         assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
             "http://release-assets.githubusercontent.com/asset", false));
+    }
+
+    @Test
+    public void apiRedirectsMustRemainOnTheExactLatestReleaseEndpoint() {
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://api.github.com/repos/attacker/Syntax/releases/latest", true));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://api.github.com/repos/PeareMichael/Syntax/releases/tags/v1", true));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://api.github.com/repos/PeareMichael/Syntax/releases/latest?per_page=1", true));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://api.github.com/repos/PeareMichael/Syntax/releases/latest#fragment", true));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://api.github.com/redirect", true));
+    }
+
+    @Test
+    public void githubRedirectsMustRemainOnLiteralSyntaxReleaseAssetPaths() {
+        assertTrue(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v2/syntax-update.json", false));
+        assertTrue(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v2/syntax.apk", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/latest", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/attacker/Syntax/releases/download/v2/syntax.apk", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v2/other.apk", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v2/syntax.apk?download=1", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v2/syntax.apk#fragment", false));
+        assertFalse(BrowserUpdateChecker.isTrustedFinalUrl(
+            "https://github.com/PeareMichael/Syntax/releases/download/v2%2Fextra/syntax.apk", false));
     }
 
     @Test
@@ -86,6 +126,44 @@ public class BrowserUpdateCheckerTest {
         assertThrows(java.security.GeneralSecurityException.class,
             () -> BrowserUpdateManifest.validateReleaseUrl(
                 "https://github.com/PeareMichael/Syntax/releases/download/v1%2Fextra/syntax.apk"));
+    }
+
+    @Test
+    public void manifestAndApkAssetsRejectAuthorityAndSuffixConfusion() throws Exception {
+        String[] invalidManifestUrls = {
+            "https://user@github.com/PeareMichael/Syntax/releases/download/v1/syntax-update.json",
+            "https://github.com.evil.example/PeareMichael/Syntax/releases/download/v1/syntax-update.json",
+            "https://github.com./PeareMichael/Syntax/releases/download/v1/syntax-update.json",
+            "https://github.com:444/PeareMichael/Syntax/releases/download/v1/syntax-update.json",
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax-update.json?download=1",
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax-update.json#fragment",
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/%2e%2e/syntax-update.json"
+        };
+        String[] invalidApkUrls = {
+            "https://user@github.com/PeareMichael/Syntax/releases/download/v1/syntax.apk",
+            "https://github.com.evil.example/PeareMichael/Syntax/releases/download/v1/syntax.apk",
+            "https://github.com./PeareMichael/Syntax/releases/download/v1/syntax.apk",
+            "https://github.com:444/PeareMichael/Syntax/releases/download/v1/syntax.apk",
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax.apk?download=1",
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/syntax.apk#fragment",
+            "https://github.com/PeareMichael/Syntax/releases/download/v1/%2e%2e/syntax.apk"
+        };
+
+        for (String url : invalidManifestUrls) {
+            assertThrows("Manifest URL must reject " + url,
+                    java.security.GeneralSecurityException.class,
+                    () -> BrowserUpdateChecker.validateManifestAssetUrl(url));
+        }
+        for (String url : invalidApkUrls) {
+            assertThrows("APK URL must reject " + url,
+                    java.security.GeneralSecurityException.class,
+                    () -> BrowserUpdateManifest.validateReleaseUrl(url));
+        }
+
+        BrowserUpdateChecker.validateManifestAssetUrl(
+                "https://github.com:443/PeareMichael/Syntax/releases/download/v1/syntax-update.json");
+        BrowserUpdateManifest.validateReleaseUrl(
+                "https://github.com:443/PeareMichael/Syntax/releases/download/v1/syntax.apk");
     }
 
     @Test

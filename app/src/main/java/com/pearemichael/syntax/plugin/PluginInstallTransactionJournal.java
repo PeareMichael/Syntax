@@ -10,9 +10,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 
-/** Durable review journal only. No method admits, installs, enables, or executes a package. */
+/** Durable review/install journal. Installed packages remain disabled; no method executes plugin code or grants capabilities. */
 public final class PluginInstallTransactionJournal {
- public enum State { STAGED, PREFLIGHTED, CONSENTED, ADMISSION_REVIEW_PENDING, ROLLBACK_PENDING, ROLLED_BACK }
+ public enum State { STAGED, PREFLIGHTED, CONSENTED, ADMISSION_REVIEW_PENDING, INSTALLED_DISABLED, ROLLBACK_PENDING, ROLLED_BACK }
  public static final class Binding {
   public final String stagingId,sha256,pluginId,publisherId,version,hostApiVersion,catalogueVersion;
   public final long sizeBytes; public final List<String> requestedCapabilities;
@@ -125,6 +125,8 @@ public final class PluginInstallTransactionJournal {
    Transaction n=new Transaction(id,b,State.CONSENTED,System.currentTimeMillis());write(n);return n;});}
  }
  public Transaction requestAdmissionReview(String id)throws IOException{return change(id,State.CONSENTED,State.ADMISSION_REVIEW_PENDING);}
+ /** Records completion only after the verified package and INSTALLED_DISABLED metadata are durable. */
+ public Transaction markInstalledDisabled(String id)throws IOException{return change(id,State.ADMISSION_REVIEW_PENDING,State.INSTALLED_DISABLED);}
  public Transaction requestRollback(String id)throws IOException{
   validId(id);synchronized(JVM_LOCK){return locked(()->{Transaction t=read(id);if(t.state==State.ROLLED_BACK||t.state==State.ROLLBACK_PENDING)return t;
    if(t.state!=State.STAGED&&t.state!=State.PREFLIGHTED&&t.state!=State.CONSENTED&&t.state!=State.ADMISSION_REVIEW_PENDING)throw transition(t.state,State.ROLLBACK_PENDING);

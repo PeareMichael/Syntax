@@ -29,6 +29,9 @@ public final class BrowserUpdateChecker {
     /** Returns a verified newer update, or null when no newer official release exists. */
     public static BrowserUpdateManifest checkForUpdate(Context context)
             throws IOException, GeneralSecurityException, org.json.JSONException {
+        if (context == null) {
+            throw new IllegalArgumentException("Application context is required to check for updates.");
+        }
         JSONObject release = new JSONObject(readUrl(RELEASE_API, MAX_RELEASE_BYTES, true));
         JSONArray assets = release.getJSONArray("assets");
         String manifestUrl = null;
@@ -61,9 +64,17 @@ public final class BrowserUpdateChecker {
                 || uri.getUserInfo() != null || (port != -1 && port != 443)) {
                 return false;
             }
-            if (apiRequest) return "api.github.com".equalsIgnoreCase(host);
-            return "github.com".equalsIgnoreCase(host)
-                || "release-assets.githubusercontent.com".equalsIgnoreCase(host)
+            if (apiRequest) return "api.github.com".equalsIgnoreCase(host)
+                && "/repos/PeareMichael/Syntax/releases/latest".equals(uri.getRawPath())
+                && uri.getQuery() == null && uri.getFragment() == null;
+            if ("github.com".equalsIgnoreCase(host)) {
+                String releaseAssetPath = uri.getRawPath();
+                return uri.getQuery() == null && uri.getFragment() == null
+                    && releaseAssetPath != null
+                    && releaseAssetPath.matches(
+                        "/PeareMichael/Syntax/releases/download/[A-Za-z0-9][A-Za-z0-9._-]*/(syntax-update\\.json|syntax\\.apk)");
+            }
+            return "release-assets.githubusercontent.com".equalsIgnoreCase(host)
                 || "objects.githubusercontent.com".equalsIgnoreCase(host);
         } catch (java.net.URISyntaxException ignored) {
             return false;

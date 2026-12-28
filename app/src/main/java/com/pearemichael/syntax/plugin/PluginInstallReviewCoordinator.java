@@ -114,6 +114,8 @@ public final class PluginInstallReviewCoordinator {
             if (candidate.id.equals(transactionId)) current = candidate;
         }
         if (current == null) throw new IOException("No persisted review transaction exists");
+        if (current.state == PluginInstallTransactionJournal.State.INSTALLED_DISABLED)
+            throw new IOException("An installed-disabled package requires the separate uninstall path, not review cancellation");
         if (current.state != PluginInstallTransactionJournal.State.ROLLED_BACK) {
             consentStore.revoke(current.binding.pluginId, current.binding.publisherId,
                     current.binding.version, current.binding.sha256);
@@ -145,6 +147,19 @@ public final class PluginInstallReviewCoordinator {
         if (transaction == null) return stagingStore.delete(staged);
         cancelReview(transaction.id, staged);
         return cleanupRolledBackReview(staged.stagingId, stagingStore);
+    }
+
+    /** Completes the journal only after package bytes and INSTALLED_DISABLED metadata are durable. */
+    public PluginInstallTransactionJournal.Transaction markInstalledDisabled(
+            String transactionId, PluginPackageStagingStore.StagedPackage staged) throws IOException {
+        if (staged == null) throw new IllegalArgumentException("staged package required");
+        PluginInstallTransactionJournal.Transaction current = journal.get(transactionId);
+        verifyStagedBinding(current, staged);
+        if (!staged.isIntact()) throw new IOException("Staged package integrity check failed");
+        if (current.state == PluginInstallTransactionJournal.State.INSTALLED_DISABLED) return current;
+        if (current.state != PluginInstallTransactionJournal.State.ADMISSION_REVIEW_PENDING)
+            throw new IOException("Transaction is not awaiting the final host installation decision");
+        return journal.markInstalledDisabled(transactionId);
     }
 
     /** Reopens durable records without changing state; retained for read-only inspection. */
@@ -258,7 +273,8 @@ public final class PluginInstallReviewCoordinator {
         int recoveryFailures = 0;
         for (PluginInstallTransactionJournal.Transaction tx : transactions) {
             if (tx.state == PluginInstallTransactionJournal.State.ROLLBACK_PENDING
-                    || tx.state == PluginInstallTransactionJournal.State.ROLLED_BACK) continue;
+                    || tx.state == PluginInstallTransactionJournal.State.ROLLED_BACK
+                    || tx.state == PluginInstallTransactionJournal.State.INSTALLED_DISABLED) continue;
             PluginInstallTransactionJournal.Transaction recovered;
             try {
                 recovered = reconcileInterruptedReview(tx.binding.stagingId, stagingStore, consentStore);

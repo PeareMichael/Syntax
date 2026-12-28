@@ -165,6 +165,70 @@ public final class LocalPluginPublisherTrustStoreTest {
         }
     }
 
+    @Test public void trustInventoryExposesStableFingerprintsWithoutPublicKeyMaterial() throws Exception {
+        File directory = Files.createTempDirectory("syntax-publisher-trust-inventory-").toFile();
+        try {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+            KeyPair pair = generator.generateKeyPair();
+            LocalPluginPublisherTrustStore store = new LocalPluginPublisherTrustStore(directory);
+            store.recordExplicitEnrollment(PUBLISHER, KEY_ID, pair.getPublic().getEncoded(), true);
+
+            java.util.List<LocalPluginPublisherTrustStore.TrustEntrySummary> entries = store.listEntries();
+            assertEquals(1, entries.size());
+            LocalPluginPublisherTrustStore.TrustEntrySummary entry = entries.get(0);
+            assertEquals(PUBLISHER, entry.publisherId);
+            assertEquals(KEY_ID, entry.keyId);
+            assertTrue(entry.active);
+            assertEquals(LocalPluginPublisherTrustStore.fingerprint(pair.getPublic().getEncoded()),
+                    entry.fingerprint);
+            assertEquals(95, entry.fingerprint.length());
+            assertFalse("The management summary must not expose raw public-key material",
+                    entry.getClass().getFields().length > 4);
+
+            assertTrue(store.revoke(PUBLISHER, KEY_ID));
+            LocalPluginPublisherTrustStore.TrustEntrySummary revoked = store.listEntries().get(0);
+            assertFalse(revoked.active);
+            assertEquals(entry.fingerprint, revoked.fingerprint);
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
+    @Test public void revokedPublicKeyCannotBeReenrolledUnderAnAliasOrAnotherPublisher()
+            throws Exception {
+        File directory = Files.createTempDirectory("syntax-publisher-trust-revoked-alias-").toFile();
+        try {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+            KeyPair revokedPair = generator.generateKeyPair();
+            LocalPluginPublisherTrustStore store = new LocalPluginPublisherTrustStore(directory);
+            store.recordExplicitEnrollment(PUBLISHER, KEY_ID, revokedPair.getPublic().getEncoded(), true);
+            assertTrue(store.revoke(PUBLISHER, KEY_ID));
+
+            try {
+                store.recordExplicitEnrollment(PUBLISHER, "new-alias-key-id",
+                        revokedPair.getPublic().getEncoded(), true);
+                fail("A revoked public key must not be trusted again under a different key ID");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("Revoked public keys"));
+            }
+            try {
+                store.recordExplicitEnrollment("org.other.publisher", "other-publisher-key",
+                        revokedPair.getPublic().getEncoded(), true);
+                fail("A signing key must not be shared across publisher identities");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("shared across publisher identities"));
+            }
+
+            KeyPair rotatedPair = generator.generateKeyPair();
+            store.recordExplicitEnrollment(PUBLISHER, "rotated-key-id",
+                    rotatedPair.getPublic().getEncoded(), true);
+            assertNotNull("A genuinely new key pair may be enrolled for the same publisher",
+                    store.findTrustedKey(PUBLISHER, "rotated-key-id"));
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
     private static void deleteTree(File file) throws IOException {
         if (file == null || !file.exists()) return;
         File[] children = file.listFiles();

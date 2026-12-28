@@ -636,3 +636,308 @@ The manual development-secret verification workflow completed successfully on 24
 - The workflow did not build an APK, sign an APK/plugin, upload artifacts or publish a release.
 
 This closes the development-secret presence/format verification priority only. It does not authorise any build or signing operation. The development Android certificate is not the production release identity, and the Ed25519 plugin key is not the RSA public key required by the browser update-manifest verifier. Production signing, browser update-manifest trust-anchor provisioning, APK builds/signing, publication, physical installation and merge approvals remain separate gates.
+
+
+---
+
+## 18. Consolidated execution plan — 28 December 2026
+
+**Execution owner:** Device 1 only.  
+**Device 2:** stopped; its branch and draft PR are preserved as review/evidence sources and must receive no further implementation commits.  
+**Working base:** `device-1/personal-pms-browser-updater-followup-2026-12-27` (reviewed head `3a4cb72f77aacf62f4a851a43b54f21f250272fd`).  
+**Default branch:** `main` remains untouched pending the explicit integration/release approvals below.
+
+### 18.1 Consolidation decision and branch evidence
+
+- Device 1 PR #27 remains draft/open/unmerged; head `3a4cb72f77aacf62f4a851a43b54f21f250272fd`. Its current base is `device-1/package-inventory-preflight-2026-12-26`, not `main`. Preserve that PR and its branch; do not assume it is a main-branch integration.
+- Device 2 PR #30 remains draft/open/unmerged; latest API read-back head `a9258e96be03975d8d9c640e24b74775a3abbaae`. Its base is the Device 1 branch at the common ancestor checkpoint `7f8829b195a70118e632b445119d135b4aa9c6b8`.
+- Live branch comparison: Device 2 is 93 commits ahead and 45 commits behind Device 1; common ancestor is `7f8829b195a70118e632b445119d135b4aa9c6b8`. This is a divergent history, not a fast-forward. Do not merge the complete Device 2 branch or rebase/force-push either preserved branch.
+- The comparison identifies the Device 2 deliverable surface: source-derived U1 workflow (`.github/workflows/android-browser-personal-release.yml`), approval-gated U2 publisher (`.github/workflows/android-browser-release-publish.yml`), secret-free validation workflow, two Python validators, operator guide, and app version metadata.
+- Both working branches were previously read back with package `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`. The documented latest published release is v0.2.5 / code 7. Reconfirm source metadata and latest release before any signing or publication attempt.
+- Device 2's documented static checks include U1/U2 structural validators, workflow YAML parsing, pinned actionlint, embedded Bash syntax, ShellCheck and Python compilation. These are static/secret-free checks, not a signed APK, device acceptance, or release rehearsal. Preserve their exact-head CI evidence; rerun on the consolidated Device 1 head before acceptance.
+- Device 1's last documented Android/browser CI checkpoint passed 348 tests across 29 suites. Two later strict ZIP end-record regression tests were added after that run and require exact-head execution before claiming the current Device 1 source is fully green.
+
+### 18.2 Contract and design boundaries retained
+
+- Retain the owner-approved Option A production contract: plugin host `0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft`, and the existing package-acceptance profile.
+- Do not import Device 2 Diagnostics API 1.1.0, the `diagnostics.report.present` method/capability, its report provider/persistence/UI, or its stricter package profile as production functionality. Diagnostics-specific production integration remains deferred pending a separate explicit contract decision.
+- Continue only contract-independent Device 1 host hardening and acceptance work. Keep unknown methods/capabilities fail-closed.
+- Preserve the approved compact neon-green browser toolbar without redesign.
+
+### 18.3 Two deliverables — one Device 1 execution stream
+
+**Deliverable A — Device 1 browser, plugin-host and updater candidate**
+1. Continue from the preserved Device 1 branch and its reviewed Option A host boundary.
+2. Finish source review and contract-independent host hardening; resolve only findings that fit the accepted API 1.0.0 contract.
+3. Run exact-head JVM/unit and instrumentation-compilation CI, including the two pending strict ZIP tests; inspect failures and correct source/test defects.
+4. Complete the existing physical-device acceptance checklist using actual device evidence. Do not claim sandbox/runtime acceptance without observed device capability and execution evidence. Plugin execution still requires separate explicit approval for the named synthetic test plugin.
+5. Verify browser toolbar, PMS lifecycle, permission revocation, package integrity and updater behaviour against the current approved checklist.
+6. Keep PR #27 draft until its acceptance evidence and integration target are correct.
+
+**Deliverable B — automated signed-update bundle and approval-gated publisher**
+1. Treat Device 2 PR #30 as a reviewed implementation/evidence source only; Device 1 owns the port and final acceptance.
+2. Port the U1/U2 workflow and validator changes selectively onto the Device 1 branch. Do not merge the divergent Device 2 history wholesale. Reconcile the shared U1 workflow against the Device 1 source and preserve the accepted host/package contract.
+3. Preserve U1's explicit false-by-default approval, main-ref execution guard, read-only default permissions, minimum signing-secret scope, exact source/version derivation, manifest signature verification, signer identity checks, artifact provenance and short-lived review artifact. U1 must not publish a Release.
+4. Preserve U2's separate explicit approval, successful-main-U1-run provenance check, least-privilege write permission, exact source/tag binding, no-overwrite policy, digest-verified retry/recovery, prerelease rejection and final release asset read-back.
+5. Preserve immutable action pins, actionlint, YAML parsing, embedded Bash syntax, ShellCheck and both secret-free structural validators. Rerun all checks against the consolidated exact commit.
+6. Produce a verified, unsigned review candidate first. Any actual signing or publisher dispatch remains blocked until its dedicated approval and main-branch prerequisites are satisfied.
+
+### 18.4 Matched acceptance and completion definition
+
+Both deliverables must be tested against one consolidated source SHA. The final evidence record must identify the exact branch, commit SHA, workflow run URLs, test totals, failures/skips, artifact identity and device evidence. A successful static validator must not be described as a signed bundle or published update.
+
+Completion requires:
+- [ ] Device 1 host/browser/updater source and tests pass on the consolidated exact head.
+- [ ] Device 2 U1/U2 implementation has been selectively ported and all secret-free validators/lint/syntax checks pass on that same head.
+- [ ] Physical-device acceptance evidence is recorded, or each unexecuted item is explicitly marked blocked/not run.
+- [ ] Both deliverables have separate operator instructions and rollback/recovery notes.
+- [ ] A final matched Gate B report records exact evidence and outstanding limitations.
+
+### 18.5 Approval and safety gates
+
+- Device 2 remains stopped; preserve its branch and PR #30 as immutable review history.
+- No merge, rebase, force-push, branch deletion, PR closure, or retarget is implied by this consolidation.
+- Do not modify `main`, replace/disable the legacy main-branch release workflow, or dispatch U1/U2 until the consolidated source and workflows have passed review and the owner explicitly approves the main integration.
+- Do not access signing secret values, create/replace signing keys, run a signed build, dispatch U1, dispatch U2, create/move tags, create or mutate GitHub Releases/assets, or deploy without the separate explicit approval required for that action.
+- The existing main-branch legacy workflow is not a substitute for the new U1 pipeline and must not be dispatched.
+- If a GitHub Actions workflow requires manual dispatch, provide the exact workflow URL, exact branch and all inputs with copy/paste-ready values and steps. Prefer verified automatic CI when available; never claim a run occurred unless its exact commit and result are read back.
+
+**Immediate next action:** continue source-only review, then perform the read-only physical-device inventory on the designated Samsung Galaxy A14 (Android 15 previously identified; reverify live model/build, exact API and WebView). Do not infer installed-device facts. Keep signed-build and publication steps separately approval-gated.
+
+
+### 18.6 Consolidation execution checkpoint — selectively ported and verified
+
+- Selective port completed on Device 1; no Device 2 commits were merged or cherry-picked wholesale.
+- Ported U1 source-derived signed review-bundle workflow, U2 separate approval-gated publisher, both secret-free Python validators, the YAML/actionlint/Bash/ShellCheck validation workflow, and the operator guide. The shared app metadata file was already identical on both branches: package `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`.
+- The Device 1 U1 workflow replacement removes the previous job-wide signing-secret exposure and uses the reviewed false-by-default explicit approval, `refs/heads/main` guard, read-only workflow permissions and step-scoped signing secrets. U2 keeps `contents: write` only in its approval-gated publish job.
+- Each of the six ported files was read back from the Device 1 branch and its content exactly matched the reviewed Device 2 source blob. Device 2 branch/PR remain preserved and unchanged.
+- Updated the release-pipeline validation workflow's push branch filter to the active Device 1 branch. This allowed the complete validator job to execute without merging anything into `main`.
+- Exact consolidated source/test checkpoint: `337a4ad82f42a93fd2e9fb68b8ef6c299d993437`.
+- Release-pipeline validation [52207788547](https://github.com/PeareMichael/Syntax/actions/runs/52207788547): **SUCCESS** on that exact checkpoint. Both validators, all three YAML parses, pinned actionlint v1.7.7, embedded Bash syntax checks, ShellCheck 0.9.0 and Python compilation passed.
+- Android/JVM unit test workflow [52207788593](https://github.com/PeareMichael/Syntax/actions/runs/52207788593): **SUCCESS** on that exact checkpoint. Inspected artifact `18015137289` contains **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**. Both newly added strict ZIP EOCD cases (`strictInspectorRejectsBytesAfterEndRecord` and `strictInspectorRejectsTruncatedEndRecord`) are present in the JUnit XML. Instrumentation test sources compiled successfully.
+- Plugin contract validation [52207788591](https://github.com/PeareMichael/Syntax/actions/runs/52207788591) was superseded/cancelled by the subsequent documentation-only branch-head update. The replacement exact-head run is tracked in section 18.7; do not count a queued run as passed.
+- These CI checks did not assemble an APK, run an emulator or physical device, execute a plugin, access signing secrets, sign an APK, dispatch U1/U2, create a tag/release/asset, merge or deploy.
+- Physical-device runtime/PMS acceptance remains outstanding and must be based on real device evidence. The prior signed v0.2.4 artifact is historical only; candidate source is now v0.2.6 / code 8.
+
+
+### 18.7 Latest consolidated branch verification — 28 December 2026
+
+- Current Device 1 branch/PR #27 head at this checkpoint: `4ee6f85e3b288a48f6970dcc50a150b2cdd96829`. The commit after the tested source checkpoint `337a4ad82f42a93fd2e9fb68b8ef6c299d993437` changes only this roadmap document; no production source or workflow code changed after the exact-head test run.
+- Release-pipeline validation [52208043575](https://github.com/PeareMichael/Syntax/actions/runs/52208043575): **SUCCESS** on `4ee6f85e3b288a48f6970dcc50a150b2cdd96829`.
+- Android/JVM unit tests [52208037779](https://github.com/PeareMichael/Syntax/actions/runs/52208037779): **SUCCESS** on the same branch head. Inspected artifact `18014627362` again confirms **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**, including both strict ZIP EOCD regressions. Instrumentation test sources compiled successfully; no APK was assembled.
+- Plugin contract validation [52208037726](https://github.com/PeareMichael/Syntax/actions/runs/52208037726) remains queued with no job assigned as of this update. Previous successful Device 1 contract validation [52206496272](https://github.com/PeareMichael/Syntax/actions/runs/52206496272) is historical evidence on the earlier `3a4cb72f77aacf62f4a851a43b54f21f250272fd` head; it is not relabelled as an exact-current-head result.
+- PR #27 remains draft/open/unmerged and still targets `device-1/package-inventory-preflight-2026-12-26`, not `main`. PR #30 remains draft/open/unmerged at `a9258e96be03975d8d9c640e24b74775a3abbaae`, explicitly marked stopped and retained for review history only.
+- The default branch remains `main`; no main-branch file, branch ref, release, tag or asset was modified.
+- Remaining hard blockers: real physical-device acceptance evidence; owner-approved main integration; separate explicit authorization for any signed U1 run; separate explicit authorization for U2 publication. No signing, secret access, release dispatch, merge, deployment or plugin execution has occurred.
+
+
+### 18.8 Matched Gate B source/CI result — 28 December 2026
+
+**Matched source revision:** `c53658fd861d6a0455c8296866fbea3b740c7088` (Device 1 branch and PR #27 head at this verification).
+
+- [x] Device 1 Android/JVM unit tests: [52208256604](https://github.com/PeareMichael/Syntax/actions/runs/52208256604) **SUCCESS** on the matched revision. Inspected JUnit artifact `18015600894`: **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**. Both strict ZIP end-record regressions are present and passing.
+- [x] Android instrumentation test sources compile on the matched revision. No emulator or physical device was used; no APK was assembled by this workflow.
+- [x] Plugin contract validation: [52208256583](https://github.com/PeareMichael/Syntax/actions/runs/52208256583) **SUCCESS** on the matched revision, including Draft 2020-12 schema/fixture/semantic validation and independent Ajv cross-check.
+- [x] U1/U2 release-pipeline validation: [52208261483](https://github.com/PeareMichael/Syntax/actions/runs/52208261483) **SUCCESS** on the matched revision, including both secret-free validators, YAML parsing, pinned actionlint, embedded Bash syntax, ShellCheck and Python compilation.
+- [x] All selectively ported U1/U2 workflow, validator and operator-guide files were previously read back with exact content equality against the reviewed Device 2 branch source. The app version metadata is identical across both branches.
+- [ ] Physical-device acceptance: not executed; requires actual designated-device evidence.
+- [ ] Main-branch integration: not performed; PR #27 still targets the Device 1 package-inventory branch. `main` is untouched.
+- [ ] Signed U1 review bundle: not built or dispatched; requires separate explicit approval and the reviewed pipeline/source to be integrated into `main`.
+- [ ] U2 publication: not dispatched; requires separate explicit publication approval after a successful eligible U1 run from `main`.
+
+**Gate B interpretation:** both code deliverables now share one reviewed Device 1 source revision and all available source-level CI/contract checks pass. This is a matched source/CI acceptance checkpoint, not final physical-device, signed-bundle or published-release acceptance. Keep those remaining gates open and explicit.
+
+
+### 18.9 Acceptance documentation and release-asset reconciliation — 28 December 2026
+
+- Read back the actual consolidated source metadata: package `com.pearemichael.syntax`, versionName `0.2.6`, versionCode `8`; latest published release remains v0.2.5 / code 7 per the reviewed release-pipeline baseline.
+- Corrected `docs/PMS_RUNTIME_DEVICE_ACCEPTANCE.md` to identify 0.2.6 / code 8 as the expected source candidate while explicitly requiring installed package/version/signer details to be read from the actual designated device. No device identity or installed version is inferred.
+- Corrected the superseded Goal 0 checklist's pointer to the current candidate metadata.
+- Reconciled `docs/UPDATE_MANIFEST_SPEC.md` with the actual U1/U2 contract: release tag `v0.2.6`, manifest `syntax-update.json`, APK asset `syntax.apk`, and URL `https://github.com/PeareMichael/Syntax/releases/download/v0.2.6/syntax.apk`. Removed the stale version-specific APK filename from the manifest example and current-candidate note.
+- Each changed document was read back from the Device 1 branch and checked against the exact intended content.
+- This is documentation/contract reconciliation only. No production source, signing configuration, workflow permissions, secret values, release assets, tags or `main` were changed.
+- Next safe work remains source-only review and exact-head validation. Physical-device inventory/runtime tests require the actual designated device and real evidence; plugin execution still requires a separate fresh explicit Run approval for each named synthetic test.
+
+
+### 18.10 Live release baseline and operator-contract verification — 28 December 2026
+
+- Read-only GitHub Releases API read-back confirms latest stable published release is `v0.2.5` (published 28 December 2026), with exactly three assets: `syntax.apk`, `syntax-update.json`, and `release-evidence.txt`. This corrects the earlier stale note that the Releases API was empty.
+- The new consolidated source candidate remains `0.2.6` / versionCode `8`, strictly above the published release baseline. The actual U1 workflow emits the same generic APK filename `syntax.apk`; the manifest spec now matches it.
+- Re-read the U1 and U2 workflows, both structural validators, app version metadata, updater manifest parser/checker/installer, and current release operator instructions. The existing approval guards remain intact: U1 is manual-dispatch only, false-by-default, main-only, read-only at token level, with signing secrets scoped to the specific steps that require them; U2 remains separately authorized, main-only and write-enabled only in its publish job.
+- Latest documentation/source branch checkpoint before this record: `6ab9c424acd4081bdf820cf5da0c1d4e284c040c`. Release-pipeline validation [52209350394](https://github.com/PeareMichael/Syntax/actions/runs/52209350394) and plugin-contract validation [52209342219](https://github.com/PeareMichael/Syntax/actions/runs/52209342219) both **SUCCESS** on that exact checkpoint. Android/JVM workflow [52209342239](https://github.com/PeareMichael/Syntax/actions/runs/52209342239) remained pending with no job assigned because an older branch run was still occupying the workflow queue. The latest successful Android/JVM result remains [52208256604](https://github.com/PeareMichael/Syntax/actions/runs/52208256604): 350 tests / 29 suites / 0 failures / 0 errors / 0 skipped, including both strict ZIP EOCD regressions. A commit comparison from that tested source checkpoint `c53658fd861d6a0455c8296866fbea3b740c7088` to `6ab9c424acd4081bdf820cf5da0c1d4e284c040c` confirms only documentation files changed; no production source, test source, workflow or dependency changed. Therefore the 350-test result remains valid for the current code, while the exact-head workflow status is still reported as pending.
+- No signing secrets were read, no APK was assembled/signed, no release/tag/asset was created or changed, and `main` remains untouched.
+
+
+### 18.11 Designated physical acceptance target reconfirmed — 28 December 2026
+
+- Current SYNTAX project context identifies Device 1 as the user's Samsung Galaxy A14, previously identified as running Android 15.
+- The current acceptance plan now records this as the designated target, not as fresh live device evidence. Exact API level, current build fingerprint, WebView provider/version, installed SYNTAX package/version, signer fingerprint and AndroidX JavaScriptEngine feature support must still be captured from the device before any pass is recorded.
+- The plan remains read-only for inventory and does not authorize building, signing, installing or running a plugin. Every synthetic plugin execution test still requires its own fresh, direct Run once approval.
+
+
+### 18.12 Latest consolidated branch verification — 28 December 2026
+
+- Device 1 branch and PR #27 head immediately before this record: `6ab9c424acd4081bdf820cf5da0c1d4e284c040c`.
+- [x] Release-pipeline source validation [52209350394](https://github.com/PeareMichael/Syntax/actions/runs/52209350394): **SUCCESS** on that exact head. Both secret-free validators, YAML parsing, pinned actionlint, embedded Bash syntax, ShellCheck and Python compilation passed.
+- [x] Plugin contract validation [52209342219](https://github.com/PeareMichael/Syntax/actions/runs/52209342219): **SUCCESS** on that exact head, including Draft 2020-12 schema/fixture/semantic validation and independent Ajv cross-check.
+- [ ] Android/JVM exact-head workflow [52209342239](https://github.com/PeareMichael/Syntax/actions/runs/52209342239): queued/pending without a job assigned. The workflow queue still showed an older Device 1 run awaiting a runner. Do not describe this pending run as a pass.
+- [x] Current code-source regression evidence remains [52208256604](https://github.com/PeareMichael/Syntax/actions/runs/52208256604) on `c53658fd861d6a0455c8296866fbea3b740c7088`: **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**, including both strict ZIP end-record cases; instrumentation test sources compiled. Compare confirms all later commits through `6ab9c424acd4081bdf820cf5da0c1d4e284c040c` were documentation-only, with no production/test/workflow/dependency changes.
+- Latest master-plan and PMS acceptance docs are read back and aligned to source candidate 0.2.6 / code 8, the live latest published release v0.2.5 / code 7, the U1 `syntax.apk` asset name, and the designated Galaxy A14 / Android 15 target (live device details still unverified).
+- Remaining work requiring physical device: read-only ADB inventory, sandbox feature probe, browser/PMS visual and lifecycle checks, and the per-test explicitly authorized synthetic-plugin execution matrix.
+- Remaining approval gates: main integration; signed U1 run; U2 publication. None has been performed or authorized by this continuation.
+
+
+### 18.13 Autonomous Device 1 continuation — exact-head matched CI complete — 28 December 2026
+
+- Owner direction for this continuation: proceed autonomously through repository and GitHub CI work; do not ask the owner to use ADB, a computer, or technical commands. Physical-device checks remain pending until an authorised device-access path is available. Do not infer live device state or mark device-only tests passed.
+- Exact current Device 1 branch and PR #27 head: `b07a848e93a64d7067fdbf7e5e4a3f0a3cbaf767`. PR #27 remains open, draft and unmerged, with base `device-1/package-inventory-preflight-2026-12-26`. Device 2 remains stopped.
+- [x] Android/browser JVM unit tests [52209465115](https://github.com/PeareMichael/Syntax/actions/runs/52209465115): **SUCCESS** on the exact current head. Downloaded and inspected artifact `18015621766`: **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**. The report includes 29 suites, including browser updater, plugin capability/broker/lifecycle and strict ZIP inventory tests. Android instrumentation test sources compiled successfully. This workflow explicitly did not assemble an APK or use an emulator/device.
+- [x] Plugin contract validation [52209465088](https://github.com/PeareMichael/Syntax/actions/runs/52209465088): **SUCCESS** on the exact current head.
+- [x] U1/U2 release-pipeline source validation [52209473897](https://github.com/PeareMichael/Syntax/actions/runs/52209473897): **SUCCESS** on the exact current head.
+- [x] All three current-head workflow run records were read back from GitHub and their `head_sha` matches the branch head above. Android/JVM job steps completed successfully, including wrapper checksum verification, JVM tests, instrumentation-source compilation and JUnit report upload.
+- [ ] Physical-device acceptance remains pending/not run: live inventory, sandbox feature probe, browser/PMS visual and lifecycle checks, and any explicitly approved synthetic-plugin execution. No ADB/device commands are assigned to the owner as a manual task in this continuation. If no authorised remote/device bridge exists, keep these items blocked and continue all source/CI work that does not depend on them.
+- [ ] Main integration remains unperformed and requires explicit owner approval. Signed U1 review-bundle dispatch/build remains separately approval-gated. U2 publication remains separately approval-gated and dependent on an eligible successful U1 run from `main`.
+- No APK was assembled, signed or installed; no plugin was executed; no signing secret was accessed; no tag, release or asset was created or changed; `main` was not modified; no merge, deployment or publication occurred.
+- **Matched Gate B source/CI status:** both deliverables' secret-free/source-level validation is green on one exact Device 1 head. This is not physical-device, signed-bundle, or published-release acceptance.
+
+
+### 18.14 Exact latest-head CI report verified — 28 December 2026
+
+- Current Device 1 branch/PR #27 head for this report: `84f928724244a31a6867bde5d7d5b1d1b5661c3b`.
+- [x] Android/browser JVM unit tests [52209887015](https://github.com/PeareMichael/Syntax/actions/runs/52209887015): **SUCCESS** on the exact head. Inspected uploaded JUnit artifact `18015687075`: **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**. All 29 suite XML files were present. Instrumentation test sources compiled successfully. The workflow did not assemble an APK or use an emulator/physical device.
+- [x] Plugin contract validation [52209887092](https://github.com/PeareMichael/Syntax/actions/runs/52209887092): **SUCCESS** on the exact head, including Draft 2020-12 schema/fixture/semantic validation and independent Ajv cross-check.
+- [x] U1/U2 release-pipeline source validation [52209893328](https://github.com/PeareMichael/Syntax/actions/runs/52209893328): **SUCCESS** on the exact head, including secret-free validators, YAML parsing, pinned actionlint, embedded Bash syntax, ShellCheck and Python compilation.
+- [x] The three workflow run records were read back and each reports the exact same head SHA above. Android/JVM artifact was downloaded and inspected rather than relying on the workflow summary alone.
+- [ ] Physical-device acceptance remains pending/not run. No authorised device bridge was used; no live device inventory, installed package/signer verification, browser/PMS visual or lifecycle check, or plugin execution is claimed.
+- [ ] Main integration, signed U1 build/dispatch and U2 publication remain separate approval gates. None was performed. No signing secrets were accessed, APK assembled/signed/installed, tag/release/asset changed, merge or deployment performed.
+- **Matched Gate B source/CI status:** all three source-level workflows are green on the exact current Device 1 head; physical-device and approval-gated release stages remain open.
+
+
+### 18.15 Exact-head matched Gate B verification — 28 December 2026
+
+- Device 1 branch head tested: `31ba958fa41519154a394060017e1b895c655c08`.
+- [x] Android/browser JVM unit tests [52210390513](https://github.com/PeareMichael/Syntax/actions/runs/52210390513): **SUCCESS**. Downloaded and inspected JUnit artifact `18014449623` (29 XML files): **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**. The focused suites include updater checks/manifest/installer policy, plugin capability enforcement, host-operation broker, lifecycle controller, package installation and strict ZIP inventory. Android instrumentation test sources compiled successfully. No APK was assembled; no emulator or physical device was used.
+- [x] Plugin contract validation [52210390468](https://github.com/PeareMichael/Syntax/actions/runs/52210390468): **SUCCESS**. Draft 2020-12 schemas/fixtures/semantic rules and independent Ajv cross-check passed.
+- [x] U1/U2 release-pipeline source validation [52210398166](https://github.com/PeareMichael/Syntax/actions/runs/52210398166): **SUCCESS**. Secret-free workflow validators, YAML parsing, pinned actionlint, embedded Bash syntax, ShellCheck and Python compilation passed.
+- [x] All three run records report the same exact head SHA above. Android job step read-back confirms wrapper checksum, JVM tests, instrumentation-source compilation and JUnit report upload all succeeded.
+- [x] Source-only review of the host operation broker, capability enforcer, AndroidX runtime adapter, browser updater/installer and current device-acceptance boundary was performed. No additional source edit was justified by this pass; retain the existing fail-closed contract and keep Diagnostics report/publisher functionality deferred and non-operational.
+- [ ] Physical-device acceptance remains pending/not run. No live inventory, installed signer/version verification, sandbox feature probe, browser/PMS visual/lifecycle test or plugin execution is claimed.
+- [ ] Main integration, signed U1 build/dispatch and U2 publication remain separate approval gates. None was performed. No signing secrets were accessed, APK assembled/signed/installed, plugin executed, tag/release/asset changed, merge or deployment performed.
+- **Matched Gate B source/CI status:** all three source-level validation workflows pass on this exact Device 1 head. Device-only acceptance and separately approved integration/release stages remain open.
+
+
+### 18.16 Exact documentation-head rerun and source-only review — 28 December 2026
+
+- Exact Device 1 branch/PR #27 head: `c562e0662654c3d7823bb6b65a4ee1de36c0344f`. Compared with the preceding fully green source/test head `31ba958fa41519154a394060017e1b895c655c08`, this head changes only `docs/MASTER_ROADMAP.md` (one file, 13 additions, zero deletions); no production or test source changed.
+- [x] Android/browser JVM tests [52210724397](https://github.com/PeareMichael/Syntax/actions/runs/52210724397): **SUCCESS**. Downloaded and inspected artifact `18015683618`: **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**. All 29 JUnit XML suites were present. Instrumentation test sources compiled. No APK assembly, emulator or device execution.
+- [x] Plugin contract validation [52210724396](https://github.com/PeareMichael/Syntax/actions/runs/52210724396): **SUCCESS** on the exact head.
+- [x] U1/U2 release-pipeline source validation [52210729935](https://github.com/PeareMichael/Syntax/actions/runs/52210729935): **SUCCESS** on the exact head.
+- [x] Source-only review re-read the capability enforcer, host operation broker, AndroidX isolated runtime adapter/composition root, browser update checker, signed manifest verifier, APK digest/package/signer verifier, and lifecycle controls. Existing fail-closed boundaries, explicit one-shot plugin Run approval, session closure/cancellation, bounded isolate features/timeouts, strict trusted update endpoints, signed manifest verification, APK digest checks and installed-signer equality remain in place. No evidence-backed production/test source change was justified.
+- [ ] Physical-device acceptance remains pending/not run: no live inventory, installed version/signer check, sandbox feature probe, browser/PMS visual/lifecycle check or device-side plugin test is claimed.
+- [ ] Main integration, signed U1 dispatch/build and U2 publication remain separately approval-gated. None was performed. No protected secret was accessed, plugin executed, APK assembled/signed/installed, tag/release/asset changed, merge or deployment performed. Diagnostics report/publisher functionality remains deferred and non-operational.
+- **Matched Gate B source/CI status:** all three source-level validation workflows pass on the exact current head; physical-device acceptance and separately approved integration/release stages remain open.
+
+
+### 18.17 Exact-head autonomous continuation and live release baseline — 28 December 2026
+
+- Device 1 branch and PR #27 head at the start of this continuation: `d23877be898d646e01fd4678d97aaadddfc9947f`. PR #27 remains open, draft and unmerged. No source or test changes were justified by the additional source-only audit.
+- [x] Android/browser JVM workflow [52211289896](https://github.com/PeareMichael/Syntax/actions/runs/52211289896): **SUCCESS** on exact head `d23877be898d646e01fd4678d97aaadddfc9947f`. Inspected JUnit artifact `18015009075`: **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**; all 29 XML reports were present. Android instrumentation test sources compiled. No APK assembly, emulator or physical-device execution.
+- [x] Plugin contract workflow [52211289928](https://github.com/PeareMichael/Syntax/actions/runs/52211289928): **SUCCESS** on the exact head, including Draft 2020-12 schema/fixture/semantic validation and independent Ajv cross-check.
+- [x] U1/U2 release-pipeline validation [52211294695](https://github.com/PeareMichael/Syntax/actions/runs/52211294695): **SUCCESS** on the exact head; both secret-free validators, YAML parsing, pinned actionlint, embedded Bash syntax, ShellCheck and Python compilation passed.
+- [x] Re-read the exact-head PR description, master roadmap, PMS device acceptance matrix, U1 signed-bundle workflow, U2 publisher workflow and both secret-free validators. Workflow authorization remains manual and explicit: U1 is restricted to the reviewed `main` workflow definition and requires `authorize_signed_build=true`; U2 is a separate `main`-only dispatch requiring a successful U1 run ID and `authorize_publication=true`. No dispatch was performed.
+- [x] Read back the live latest stable GitHub Release: `v0.2.5`, published 28 December 2026, stable/non-draft, with exactly `syntax.apk`, `syntax-update.json` and `release-evidence.txt`. Its published updater candidate is versionCode 7; current Device 1 source metadata remains `0.2.6` / versionCode 8. The U1 workflow's canonical asset names and monotonic-version precondition are aligned with this baseline.
+- [ ] Physical-device acceptance remains pending/not run. No authorised remote Android/ADB bridge is available in this development session; the designated Galaxy A14's current API/build, WebView, installed app/signer and sandbox feature support remain unverified. Device runtime and visual/lifecycle matrices remain unexecuted.
+- [ ] Per-test synthetic plugin execution remains subject to fresh, direct approval for the exact test plugin. No plugin was executed.
+- [ ] Signed U1 validation bundle for candidate 0.2.6 remains unbuilt. It requires a separate owner authorisation, the existing protected Android keystore and updater signing secrets; no secret values were accessed.
+- [ ] U2 release publication and phone-side updater discovery/delivery remain unperformed and require a separate explicit publication authorisation after an eligible successful U1 run from `main`.
+- No APK was assembled, signed or installed; no tag/release/asset was created or changed; `main` was not modified; no merge, deployment or publication occurred. Host API 1.0.0, capability catalogue 1.0.0-draft, plugin host 0.1.0-draft, existing package-acceptance profile and approved browser toolbar remain unchanged. Diagnostics report/publisher features remain deferred and non-operational.
+- **Matched Gate B status:** source and CI acceptance is green on the exact current Device 1 head. This is not physical-device, signed-bundle, or published-update acceptance.
+
+
+### 18.18 Release operator guide reconciliation and matched Gate B rerun — 28 December 2026
+
+- Device 1 branch head tested: `52148cdfbebb0fa2337f910db77e958168445c60`. The only change since the prior recorded head was documentation: `docs/SYNTAX_AUTOMATED_RELEASE_OPERATOR_GUIDE.md` now accurately records that Device 2 is stopped, PR #27 targets the Device 1 package-inventory branch rather than `main`, and the complete approved Device 1 integration chain must reach `main` before the new U1/U2 workflows can be dispatched there. The stale dependency on Device 2 PR #30 was removed.
+- [x] Android/browser JVM workflow [52212676891](https://github.com/PeareMichael/Syntax/actions/runs/52212676891): **SUCCESS** on exact head `52148cdfbebb0fa2337f910db77e958168445c60`. Downloaded and inspected artifact `18017206318`: **350 tests / 29 JUnit suites / 0 failures / 0 errors / 0 skipped**; all 29 XML files were present. Instrumentation test sources compiled successfully. No APK assembly, emulator or physical-device execution.
+- [x] Plugin contract workflow [52212676850](https://github.com/PeareMichael/Syntax/actions/runs/52212676850): **SUCCESS** on the exact head, including independent Ajv validation.
+- [x] U1/U2 release-pipeline source validation [52212682232](https://github.com/PeareMichael/Syntax/actions/runs/52212682232): **SUCCESS** on the exact head; both secret-free validators, YAML/actionlint, embedded Bash syntax, ShellCheck and Python compilation passed.
+- [x] Confirmed `main` still contains only the legacy Goal 0 personal-release workflow; the new U1/U2 workflows are present on Device 1 PR #27 and are not yet available on `main`. The latest published stable release remains `v0.2.5` / versionCode 7; Device 1 candidate remains `0.2.6` / versionCode 8.
+- [ ] Physical-device acceptance, per-test authorised synthetic-plugin execution, signed U1 bundle generation, U2 release publication and phone-side update delivery remain outstanding. These cannot be inferred from repository/CI evidence and retain their separate access/approval gates.
+- PR #27 remains open, draft and unmerged. No production/test source changed. No protected secret was accessed, APK assembled/signed/installed, plugin executed, tag/release/asset changed, merge or deployment performed. Main remains untouched.
+- **Matched Gate B status:** all three source-level workflows pass on this exact Device 1 head; documentation and operator prerequisites are reconciled, while physical-device and approval-gated release acceptance remain open.
+
+
+### 18.19 Updater release-baseline documentation correction and exact-head Gate B rerun — 28 December 2026
+
+- Exact Device 1 head: `cfd69fbbaa5d92031cc5346fccf77ba70f78c8b4`. Compared with `8f774e9fb10c20b4721ef95de560da26cf7aa0a4`, the only change is documentation: `docs/UPDATE_MANIFEST_SPEC.md` (one file, one status-paragraph correction). No production, test, workflow or validator source changed.
+- Corrected the updater specification's stale opening status. Live GitHub Releases read-back confirms latest stable release `v0.2.5`, published 28 December 2026, non-draft/non-prerelease, with exactly `syntax.apk`, `syntax-update.json` and `release-evidence.txt`. GitHub reports SHA-256 asset digests for all three. The current Device 1 source candidate remains `0.2.6` / versionCode `8`; it is not signed or published.
+- [x] Android/browser JVM workflow [52213120975](https://github.com/PeareMichael/Syntax/actions/runs/52213120975): **SUCCESS** on exact head. Downloaded and parsed artifact `18015644377`: **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**; all 29 JUnit XML reports were present. Android instrumentation test sources compiled. No APK assembly or emulator/device execution.
+- [x] Plugin contract workflow [52213121061](https://github.com/PeareMichael/Syntax/actions/runs/52213121061): **SUCCESS** on exact head, including independent Ajv cross-check.
+- [x] U1/U2 release-pipeline source validation [52213126290](https://github.com/PeareMichael/Syntax/actions/runs/52213126290): **SUCCESS** on exact head; secret-free U1/U2 validators, workflow YAML, pinned actionlint, embedded Bash syntax, ShellCheck and validator compilation passed. No signing or publication action was run.
+- PR #27 remains open, draft and unmerged. Physical-device readiness/runtime acceptance, per-test explicit synthetic-plugin execution approvals, approved integration to `main`, signed U1 bundle generation, U2 publication and phone-side update verification remain open. No protected secret was accessed, plugin executed, APK assembled/signed/installed, tag/release/asset changed, merge or deployment performed.
+- **Matched Gate B status:** all three source-level workflows are green on the exact current head; current release baseline and updater candidate are accurately documented. This is not physical-device, signed-candidate or published-update acceptance.
+
+
+### 18.20 Unified development policy checkpoint and exact-head validation — 28 December 2026
+
+- Current Device 1 branch/PR #27 head: `357605658522024a57f46b5f429c31a588d0d02c`. The two commits after the preceding implementation/documentation checkpoint `e53a96bba60399f3fbf6ee385a22d20f9d962fb4` change only `docs/DEVELOPMENT_RULES.md` and `docs/DEVELOPMENT_BUTTONS_AND_CODE_QUALITY.md`; comparison confirms no production or test source changed in those two commits.
+- [x] Android/browser JVM workflow [52215100137](https://github.com/PeareMichael/Syntax/actions/runs/52215100137): **SUCCESS** on exact head `357605658522024a57f46b5f429c31a588d0d02c`. Downloaded and inspected artifact `18017457377`: **350 tests / 29 JUnit suites / 0 failures / 0 errors / 0 skipped**; all 29 XML reports were present. The workflow also passed the official Gradle Wrapper checksum and compiled Android instrumentation test sources. It ran JVM tests only: no APK assembly, emulator or physical-device execution.
+- [x] Release-pipeline source validation [52215102733](https://github.com/PeareMichael/Syntax/actions/runs/52215102733): **SUCCESS** on the exact head.
+- [ ] Plugin contract validation [52215100114](https://github.com/PeareMichael/Syntax/actions/runs/52215100114): pending at the latest status read; no jobs or artifacts were exposed. Do not count it as passed until completion is inspected.
+- [x] Source-only review re-read the capability enforcer/session-close path, host operation broker/admission and cancellation path, permission transition gate, runtime lifecycle/start gate, AndroidX isolated runtime adapter and ZIP inventory preflight. No additional production or test change was justified by this review; preserve the current fail-closed boundaries rather than make speculative edits.
+- PR #27 remains open, draft and unmerged. The accepted Option A contract remains unchanged: plugin host `0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft`, and the existing package-acceptance profile. Diagnostics-specific production functionality remains deferred.
+- Physical-device acceptance, per-test explicit synthetic-plugin execution approval, signed U1 candidate generation, U2 publication, phone-side update delivery and approved integration to `main` remain outstanding. No protected secret was accessed; no plugin was executed; no APK was assembled, signed or installed; no merge, release, publication or deployment occurred.
+- **Matched source/JVM status:** Android/JVM and release-pipeline validation are green on the exact head. Plugin contract validation is pending. This is not physical-device, signed-bundle or published-update acceptance.
+
+---
+
+## Ownership and completion-plan update — 28 December 2026
+
+**This section supersedes earlier split Device 1 / Device 2 ownership notes wherever they conflict.**
+
+### Single-owner decision
+Device 1 is the sole development and production owner for both:
+- Plugin/PMS host integration, secure package admission, trust, permissions, isolated runtime, broker, lifecycle, app UI and acceptance.
+- Automated SYNTAX self-update delivery, including U1 signed validation bundles, U2 approval-gated release publication and phone-side update acceptance.
+
+There is no separate Device 2 workstream. Former Device 2 U1/U2 responsibilities are consolidated into Device 1. Do not merge divergent Device 2 implementation history or treat it as an independent production dependency.
+
+### Current tested source checkpoint
+- Device 1 branch: `device-1/personal-pms-browser-updater-followup-2026-12-27`
+- Latest source checkpoint before this plan update: `f86c9a0d93701d667141893011e2d75064675beb`.
+- Android/JVM workflow [52216794628](https://github.com/PeareMichael/Syntax/actions/runs/52216794628): SUCCESS; inspected artifact [18016984540](https://github.com/PeareMichael/Syntax/actions/runs/52216794628) reports **350 tests / 29 suites / 0 failures / 0 errors / 0 skipped**.
+- Instrumentation test-source compilation passed; this does not execute instrumentation tests, build an APK or run an emulator/device.
+- Plugin contract validation [52216794626](https://github.com/PeareMichael/Syntax/actions/runs/52216794626): SUCCESS.
+- U1/U2 release-pipeline source validation [52216797291](https://github.com/PeareMichael/Syntax/actions/runs/52216797291): SUCCESS.
+- Source/CI success is not physical-device acceptance, signing, publication or delivery.
+
+### Remaining plugin/PMS gates
+- [ ] Finish source-level review of every real PMS user action and confirm UI states are backed by package/trust/runtime state, not metadata flags.
+- [ ] Close any remaining evidence-backed lifecycle, recovery and atomic update/rollback gaps; add and pass regression tests.
+- [ ] Integrate the reviewed Device 1 chain to `main` only through the separately approved PR chain. PR #27 is draft/open/unmerged and currently targets `device-1/package-inventory-preflight-2026-12-26`, not `main`.
+- [ ] Obtain separate approval for a validation APK build/signing run; verify existing secrets are configured without reading/exposing values. No signing key generation, rotation or custody change.
+- [ ] On the designated Samsung Galaxy A14, capture live device/API/WebView identity and probe all required JavaScriptSandbox capabilities; missing capabilities must block runtime admission.
+- [ ] Execute hostile package/protocol, heap/resource, timeout, cancellation, callback-saturation and cleanup cases on the real device.
+- [ ] With a synthetic non-production plugin, verify install/trust/grants/denials/revocation/enable/disable/Run-once/stop/update/rollback/remove/persistence/recovery. Each execution case needs its own fresh explicit Run approval.
+- [ ] Record actual device evidence and final regression against the exact candidate.
+- [ ] Close PMS only when functional, security, lifecycle and physical-device gates pass.
+
+### Remaining automated app-update gates
+- [ ] Integrate the Device 1 source and U1/U2 workflows onto `main` through the approved integration chain; the current branch workflows are not yet on `main`.
+- [ ] Re-read integrated version/versionCode against the latest published signed manifest; branch candidate `0.2.6` / code `8` is not a guarantee of the next release version.
+- [ ] Confirm existing Android signing and updater manifest private-key secrets are provisioned without exposing them; confirm signer and pinned updater public key.
+- [ ] Obtain explicit approval, then run [U1 signed validation bundle](https://github.com/PeareMichael/Syntax/actions/workflows/android-browser-personal-release.yml) from `main` with `authorize_signed_build=true`.
+- [ ] Verify exact bundle contents (`syntax.apk`, `syntax-update.json`, `release-evidence.txt`), source commit, package/version, APK signer, manifest signature, sizes and digests. U1 is not public publication.
+- [ ] Obtain separate explicit publication approval, then run [U2 approved release publication](https://github.com/PeareMichael/Syntax/actions/workflows/android-browser-release-publish.yml) from `main` using the exact successful U1 run ID and `authorize_publication=true`.
+- [ ] Verify tag/source commit/three release assets and their digests.
+- [ ] Verify on the phone that the installed updater discovers the signed release, downloads and verifies it, hands off to Android's installer, and that the resulting app starts and passes browser/PMS regression.
+- [ ] Record phone-side evidence and close the update milestone.
+
+### Unchanged contract and approval boundaries
+- Retain `syntax.plugin-host 0.1.0-draft`, Host API `1.0.0`, capability catalogue `1.0.0-draft` and the existing package-acceptance profile.
+- Device 2 Diagnostics API 1.1.0 additions, report provider/persistence/UI and stricter package rules remain deferred. A compatible Diagnostics plugin is not a prerequisite for general PMS completion under the current accepted contract.
+- Preserve the approved compact neon-green browser toolbar.
+- No merge, APK build/signing, key operation, public release, publication, deployment or destructive/external action without the applicable explicit approval. No plugin execution without fresh exact-plugin Run approval.
+- Continue routine repository/CI work autonomously. If authorised device access is unavailable, keep device checks pending; do not fabricate results or ask the owner to run ADB as a routine workaround.
+
+### Unified definition of done
+The combined Device 1 delivery is complete only after PMS/plugin host passes source, security, lifecycle and physical-device acceptance; U1 produces a verified signed bundle; separately approved U2 publication is verified; the phone discovers/verifies/installs the update through Android's installer handoff; post-update browser/PMS regression passes; and exact commits, runs, artifacts, signer/digest checks and device evidence are read back and recorded.

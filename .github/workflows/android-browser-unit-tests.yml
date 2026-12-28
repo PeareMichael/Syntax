@@ -10,6 +10,7 @@ on:
       - fix/installer-retained-state-lifecycle
       - integration/pms-diagnostics-e2e-2026-12-26
       - device-1/package-inventory-preflight-2026-12-26
+      - device-1/personal-pms-browser-updater-followup-2026-12-27
 
 permissions:
   contents: read

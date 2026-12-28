@@ -1,3 +1,7 @@
+> **Historical Goal 0 snapshot — superseded for current Device 1 execution.** This document records the earlier browser-foundation branch and historical test evidence. It is retained for traceability, not as the live PMS/runtime work order. The current branch, candidate, acceptance gates and latest evidence are tracked in [PR #27](https://github.com/PeareMichael/Syntax/pull/27), [PMS runtime device acceptance](PMS_RUNTIME_DEVICE_ACCEPTANCE.md), and [the update manifest specification](UPDATE_MANIFEST_SPEC.md). Do not treat historical checkboxes or test results here as acceptance of candidate `0.2.4` / versionCode `6`.
+
+---
+
 # SYNTAX Goal 0 — Implementation Status
 
 **Goal:** Native Android browser core  

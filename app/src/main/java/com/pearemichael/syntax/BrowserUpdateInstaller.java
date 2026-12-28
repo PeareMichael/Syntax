@@ -121,6 +121,12 @@ public final class BrowserUpdateInstaller {
         try {
             File directory = new File(context.getCacheDir(), "verified-updates");
             if (!directory.exists() && !directory.mkdirs()) throw new IOException("Private update cache could not be created.");
+            // Validate before creating any file: cleanup's symlink guard alone is not
+            // sufficient because a redirected directory would otherwise receive the APK.
+            if (!isExpectedVerifiedUpdateDirectory(context.getCacheDir(), directory)) {
+                throw new IOException("Private update cache directory is not the expected app-cache location.");
+            }
+            directory = directory.getCanonicalFile();
             removeExpiredVerifiedUpdates(context, directory);
             archive = File.createTempFile("syntax-update-" + manifest.versionCode + "-", ".apk", directory);
             if (listener != null && listener.isCancelled()) throw new InterruptedException("Update verification cancelled.");
@@ -148,10 +154,14 @@ public final class BrowserUpdateInstaller {
     public static void verifyRetainedUpdate(Context context, Uri uri, long versionCode,
                                             String versionName, String expectedSha256)
             throws IOException, GeneralSecurityException {
+        if (context == null || versionName == null
+                || !versionName.matches("[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")) {
+            throw new GeneralSecurityException("Retained update context or version metadata is invalid.");
+        }
         String authority = context.getPackageName() + ".updates";
         if (uri == null || !"content".equals(uri.getScheme())
                 || !authority.equals(uri.getAuthority())
-                || versionCode <= 0L || versionName == null
+                || versionCode <= 0L
                 || expectedSha256 == null || !expectedSha256.matches("(?i)[0-9a-f]{64}")) {
             throw new GeneralSecurityException("Retained update metadata is invalid.");
         }
@@ -160,7 +170,11 @@ public final class BrowserUpdateInstaller {
         if (!isSafeRetainedFilename(fileName)) {
             throw new GeneralSecurityException("Retained update filename is invalid.");
         }
-        File directory = new File(context.getCacheDir(), "verified-updates").getCanonicalFile();
+        File expectedDirectory = new File(context.getCacheDir(), "verified-updates");
+        if (!isExpectedVerifiedUpdateDirectory(context.getCacheDir(), expectedDirectory)) {
+            throw new IOException("Retained update cache directory is not the expected app-cache location.");
+        }
+        File directory = expectedDirectory.getCanonicalFile();
         File archive = new File(directory, fileName).getCanonicalFile();
         if (!directory.equals(archive.getParentFile()) || !archive.isFile()
                 || !archive.canRead() || !BrowserUpdateManifest.isWithinApkSizeLimit(archive.length())
@@ -211,7 +225,9 @@ public final class BrowserUpdateInstaller {
                 || !(context.getPackageName() + ".updates").equals(uri.getAuthority())
                 || !isSafeRetainedFilename(uri.getLastPathSegment())) return;
         try {
-            File directory = new File(context.getCacheDir(), "verified-updates").getCanonicalFile();
+            File expectedDirectory = new File(context.getCacheDir(), "verified-updates");
+            if (!isExpectedVerifiedUpdateDirectory(context.getCacheDir(), expectedDirectory)) return;
+            File directory = expectedDirectory.getCanonicalFile();
             File archive = new File(directory, uri.getLastPathSegment()).getCanonicalFile();
             if (!directory.equals(archive.getParentFile())) return;
             Uri expected = FileProvider.getUriForFile(context,
@@ -225,8 +241,23 @@ public final class BrowserUpdateInstaller {
         }
     }
 
+    static boolean isExpectedVerifiedUpdateDirectory(File cacheDirectory, File directory) {
+        if (cacheDirectory == null || directory == null) return false;
+        try {
+            File canonicalCache = cacheDirectory.getCanonicalFile();
+            File expected = new File(canonicalCache, "verified-updates");
+            // Do not follow a symlink at the final cache subdirectory: cleanup must never
+            // enumerate a directory redirected outside the app's own verified-update area.
+            return expected.equals(directory.getCanonicalFile())
+                    && expected.getAbsoluteFile().equals(expected.getCanonicalFile());
+        } catch (IOException | SecurityException ignored) {
+            return false;
+        }
+    }
+
     static void removeExpiredVerifiedUpdates(Context context, File directory) {
-        if (context == null || directory == null) return;
+        if (context == null || directory == null
+                || !isExpectedVerifiedUpdateDirectory(context.getCacheDir(), directory)) return;
         File[] files = directory.listFiles();
         if (files == null) return;
         long expiry = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L;

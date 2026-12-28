@@ -314,4 +314,23 @@ public class PluginInstallTransactionJournalTest {
  }
 
  private static String repeat(char c,int n){char[] a=new char[n];Arrays.fill(a,c);return new String(a);}
+
+ @Test public void installedDisabledIsDurableAndCannotBeRolledBackAsAnActiveReview()throws Exception{
+  File d=temporary.newFolder("installed-disabled-state");
+  PluginPackageStagingStore.StagedPackage staged=stage(d);
+  PluginInstallTransactionJournal j=journal(d);
+  PluginInstallTransactionJournal.Transaction tx=j.create(binding(staged));
+  j.markPreflighted(tx.id);
+  LocalPluginInstallConsentStore consents=new LocalPluginInstallConsentStore(new File(d,"consents"));
+  consents.recordExplicitConsent(ID,PUB,VER,staged.sha256,1234L);
+  j.recordConsent(tx.id,consents);
+  j.requestAdmissionReview(tx.id);
+
+  PluginInstallTransactionJournal.Transaction installed=j.markInstalledDisabled(tx.id);
+
+  assertEquals(PluginInstallTransactionJournal.State.INSTALLED_DISABLED,installed.state);
+  assertEquals(PluginInstallTransactionJournal.State.INSTALLED_DISABLED,journal(d).get(tx.id).state);
+  try{j.requestRollback(tx.id);fail("An installed package cannot be rolled back through the review cancellation path");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("Invalid transaction transition"));}
+ }
 }

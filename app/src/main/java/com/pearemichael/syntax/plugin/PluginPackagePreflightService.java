@@ -4,6 +4,10 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.channels.Channels;
+import java.nio.channels.FileChannel;
+import java.nio.file.LinkOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.util.Enumeration;
 import java.util.Map;
@@ -20,12 +24,17 @@ public final class PluginPackagePreflightService {
         public final boolean admitted;
         public final String reason;
         public final String publisherId;
-        private Result(boolean valid, String reason) { this(valid, reason, null); }
+        public final String publisherKeyId;
+        private Result(boolean valid, String reason) { this(valid, reason, null, null); }
         private Result(boolean valid, String reason, String publisherId) {
+            this(valid, reason, publisherId, null);
+        }
+        private Result(boolean valid, String reason, String publisherId, String publisherKeyId) {
             this.structurallyValid = valid;
             this.admitted = false;
             this.reason = reason;
             this.publisherId = publisherId;
+            this.publisherKeyId = publisherKeyId;
         }
     }
 
@@ -64,23 +73,44 @@ public final class PluginPackagePreflightService {
             boolean signatureTrusted = false;
             if (trustStore != null) {
                 byte[] signatureBytes = readUniqueEntry(archive, "META-INF/syntax/publisher.sig", 64);
-                if (signatureBytes == null) return new Result(false, "publisher-signature-entry-invalid");
+                if (signatureBytes == null) return new Result(false, "publisher-signature-entry-invalid",
+                        manifest.publisherId, publisher.keyId);
                 PluginPublisherSignatureVerifier.Result signature =
                         PluginPublisherSignatureVerifier.verifyWithTrustStore(publisherBytes,
                                 signatureBytes, manifest.publisherId, trustStore);
-                if (!signature.valid) return new Result(false, signature.reason);
+                if (!signature.valid) return new Result(false, signature.reason, manifest.publisherId, publisher.keyId);
                 signatureTrusted = true;
             }
             PluginStrictZipArchiveInspector.Result zip =
                     PluginStrictZipArchiveInspector.inspect(archive, manifest.inventory);
-            if (!zip.valid) return new Result(false, zip.reason);
+            if (!zip.valid) return new Result(false, zip.reason, manifest.publisherId, publisher.keyId);
             return new Result(true, signatureTrusted
                     ? "publisher-signature-valid-user-consent-required"
                     : "manifest-and-publisher-statement-bound-pending-signature-verification-and-trust",
-                    manifest.publisherId);
+                    manifest.publisherId, publisher.keyId);
         } catch (IOException invalid) {
             return new Result(false, "package-read-failed");
         }
+    }
+
+    /**
+     * Revalidates a package already in host-private installed storage. This is a read-only
+     * verification path: it never changes package state, grants capabilities, or executes code.
+     */
+    public Result inspectInstalledPackage(File installedArchive, PluginPackageDescriptor descriptor,
+            PluginRecord record, Map<String, Integer> supportedCapabilities,
+            String hostApiVersion, PluginPublisherTrustStore trustStore) {
+        if (installedArchive == null || descriptor == null || record == null
+                || supportedCapabilities == null || trustStore == null) {
+            return new Result(false, "missing-input");
+        }
+        if (java.nio.file.Files.isSymbolicLink(installedArchive.toPath())
+                || !java.nio.file.Files.isRegularFile(installedArchive.toPath(),
+                        java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            return new Result(false, "installed-package-file-invalid");
+        }
+        return inspectManifestBacked(installedArchive, descriptor, record,
+                supportedCapabilities, hostApiVersion, trustStore);
     }
 
     /** Runs the complete host preflight against an already durable staged package. */
@@ -160,7 +190,12 @@ public final class PluginPackagePreflightService {
             } else {
                 long copied = 0;
                 boolean withinLimit = true;
-                try (FileInputStream in = new FileInputStream(source);
+                // NOFOLLOW_LINKS closes the check/open race: even if the source path is
+                // replaced with a symlink after the metadata check above, the copy must not
+                // follow it. The copied bytes are still checked against the descriptor digest.
+                try (FileChannel sourceChannel = FileChannel.open(source.toPath(),
+                            StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
+                        InputStream in = Channels.newInputStream(sourceChannel);
                         java.io.FileOutputStream out = new java.io.FileOutputStream(staged, false)) {
                     byte[] buffer = new byte[8192];
                     int read;
