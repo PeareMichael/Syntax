@@ -48,16 +48,16 @@ public final class BrowserUpdateManifest {
     /** Bounds and removes presentation markup from publisher notes before native UI display. */
     static String sanitizeReleaseNotes(String input) {
         if (input == null || input.trim().isEmpty()) return "";
-        String value = input.replace("\\r\\n", "\\n").replace('\\r', '\\n');
-        value = value.replaceAll("(?m)^#{1,6}\\\\s*", "");
-        value = value.replaceAll("\\\\[([^\\\\]]+)\\\\]\\\\([^\\\\)]*\\\\)", "$1");
-        value = value.replaceAll("[`*_~]", "");
-        value = value.replaceAll("(?m)^\\\\s*[-+]\\\\s+", "• ");
-        value = value.replaceAll("[^\\\\p{L}\\\\p{N}\\\\p{P}\\\\p{Z}\\\\n\\\\t]", "");
+        String value = input.replace("\r\n", "\n").replace(String.valueOf((char) 13), "\n");
+        value = value.replaceAll("(?m)^#{1,6}\\s*", "");
+        value = value.replaceAll("\\[([^\\]]+)\\]\\([^\\)]*\\)", "$1");
+        value = value.replaceAll("[*_~]", "");
+        value = value.replace(String.valueOf((char) 96), "");
+        value = value.replaceAll("(?m)^\\s*[-+]\\s+", "• ");
+        value = value.replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{Z}\\n\\t]", "");
         value = value.trim();
         return value.length() <= 8000 ? value : value.substring(0, 8000).trim() + "…";
     }
-
     public static BrowserUpdateManifest parseAndVerify(String json, String pinnedPublicKeyBase64)
             throws JSONException, GeneralSecurityException {
         if (pinnedPublicKeyBase64 == null || pinnedPublicKeyBase64.trim().isEmpty()) {
