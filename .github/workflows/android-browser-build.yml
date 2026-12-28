@@ -112,6 +112,9 @@ jobs:
        echo "::warning::Transient repository/network failure; retrying in ${delay}s."
        sleep "$delay"
       done
+   - name: Verify API 35 instrumentation executed with no failures or skips
+     shell: bash
+     run: python3 tools/verify_syntax_android_instrumentation.py app/build/outputs/androidTest-results/connected/debug
    - name: Verify APK package metadata and debug signature
      shell: bash
      run: |
