@@ -40,11 +40,9 @@ jobs:
           [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
 
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-browser-personal-release.yml" > "$RUNNER_TEMP/source-workflow.json"
-          EXPECTED_WORKFLOW_ID="$(jq -r '.id' "$RUNNER_TEMP/source-workflow.json")"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" > "$RUNNER_TEMP/source-run.json"
 
-          jq -e             --argjson workflow_id "$EXPECTED_WORKFLOW_ID"             '.workflow_id == $workflow_id
+          jq -e --arg expected_path ".github/workflows/android-browser-personal-release.yml"             '.path == $expected_path
              and .event == "workflow_dispatch"
              and .status == "completed"
              and .conclusion == "success"
