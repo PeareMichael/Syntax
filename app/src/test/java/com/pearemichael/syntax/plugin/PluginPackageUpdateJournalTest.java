@@ -188,4 +188,39 @@ public final class PluginPackageUpdateJournalTest {
         }
         assertEquals(PluginPackageUpdateJournal.State.PREPARED, journal.get(tx.id).state);
     }
+    @Test public void unfinishedUpdateBlocksUninstallAndCompletedHistoryCanBeCleared() throws Exception {
+        File directory = new File(temporary.newFolder("uninstall-history"), "updates");
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(directory);
+        PluginPackageUpdateJournal.Transaction tx = journal.begin(record("1.0.0"),
+                descriptor("1.0.0", OLD_HASH), record("1.1.0"),
+                descriptor("1.1.0", NEW_HASH), REVIEW_ID);
+
+        try {
+            journal.assertNoPendingForPlugin("com.example.plugin");
+            fail("Unfinished update must block uninstall");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("unfinished"));
+        }
+        try {
+            journal.removeCompletedForPlugin("com.example.plugin");
+            fail("Unfinished update history must not be removed");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("unfinished"));
+        }
+        assertEquals(1, journal.list().size());
+
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.PREPARED,
+                PluginPackageUpdateJournal.State.CANDIDATE_STORED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.CANDIDATE_STORED,
+                PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED,
+                PluginPackageUpdateJournal.State.METADATA_SWITCHED);
+        journal.advance(tx.id, PluginPackageUpdateJournal.State.METADATA_SWITCHED,
+                PluginPackageUpdateJournal.State.COMPLETED);
+
+        journal.assertNoPendingForPlugin("com.example.plugin");
+        assertEquals(1, journal.removeCompletedForPlugin("com.example.plugin"));
+        assertTrue(journal.list().isEmpty());
+    }
+
 }

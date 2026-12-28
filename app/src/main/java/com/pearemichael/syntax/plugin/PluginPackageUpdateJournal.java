@@ -108,6 +108,51 @@ public final class PluginPackageUpdateJournal {
         }
     }
 
+    /** Blocks uninstall while any update transaction for this plugin is unfinished. */
+    public void assertNoPendingForPlugin(String pluginId) throws IOException {
+        validId(pluginId);
+        synchronized (JVM_LOCK) {
+            locked(() -> {
+                for (Transaction tx : readAll()) {
+                    if (tx.previousRecord.id.equals(pluginId) && !terminal(tx.state)) {
+                        throw new IOException("Plugin has an unfinished update transaction");
+                    }
+                }
+                return null;
+            });
+        }
+    }
+
+    /** Removes completed update/rollback history after all package versions are uninstalled. */
+    public int removeCompletedForPlugin(String pluginId) throws IOException {
+        validId(pluginId);
+        synchronized (JVM_LOCK) {
+            return locked(() -> {
+                List<Transaction> all = readAll();
+                for (Transaction tx : all) {
+                    if (tx.previousRecord.id.equals(pluginId) && !terminal(tx.state)) {
+                        throw new IOException("Cannot clear history while a plugin update is unfinished");
+                    }
+                }
+                int removed = 0;
+                for (Transaction tx : all) {
+                    if (tx.previousRecord.id.equals(pluginId)) {
+                        if (!Files.deleteIfExists(file(tx.id).toPath())) {
+                            throw new IOException("Cannot remove completed plugin update history");
+                        }
+                        removed++;
+                    }
+                }
+                if (removed > 0) syncDirectory();
+                return removed;
+            });
+        }
+    }
+
+    private static boolean terminal(State state) {
+        return state == State.COMPLETED || state == State.ROLLED_BACK;
+    }
+
     public Transaction advance(String id, State expected, State next) throws IOException {
         validId(id);
         if (expected == null || next == null || !allowed(expected, next))

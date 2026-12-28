@@ -198,4 +198,23 @@ public class LocalPluginInstallConsentStoreTest {
         for (int i = 0; i < count; i++) result.append(value);
         return result.toString();
     }
+    @Test public void revokeAllForPluginClearsEveryVersionAndPreservesOtherPlugins() throws Exception {
+        File directory = temporary.newFolder("revoke-all-consents");
+        LocalPluginInstallConsentStore store = new LocalPluginInstallConsentStore(directory);
+        String oldDigest = repeat('a', 64);
+        String newDigest = repeat('b', 64);
+        String otherDigest = repeat('c', 64);
+        store.recordExplicitConsent(ID, PUBLISHER, "1.0.0", oldDigest, 1234L);
+        store.recordExplicitConsent(ID, PUBLISHER, "1.1.0", newDigest, 1235L);
+        store.recordExplicitConsent("com.other.plugin", "org.other.publisher",
+                "1.0.0", otherDigest, 1236L);
+
+        assertEquals(2, store.revokeAllForPlugin(ID));
+        assertFalse(store.hasConsent(ID, PUBLISHER, "1.0.0", oldDigest));
+        assertFalse(store.hasConsent(ID, PUBLISHER, "1.1.0", newDigest));
+        assertTrue(store.hasConsent("com.other.plugin", "org.other.publisher",
+                "1.0.0", otherDigest));
+        assertEquals(0, store.revokeAllForPlugin(ID));
+    }
+
 }
