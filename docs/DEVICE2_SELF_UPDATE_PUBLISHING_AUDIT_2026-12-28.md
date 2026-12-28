@@ -157,3 +157,14 @@ Implemented at `.github/workflows/android-browser-release-publish.yml` with secr
 - Exact-head push CI: [52204403382](https://github.com/PeareMichael/Syntax/actions/runs/52204403382), SUCCESS on `8c16fcdf9ec6aa65535545a60a69bcad434a5337`; 53 checks passed, including immutable action pin enforcement and the 20 embedded Bash syntax checks.
 - Exact-head PR CI: [52204409435](https://github.com/PeareMichael/Syntax/actions/runs/52204409435), SUCCESS on the same commit; 53 checks passed.
 - No signing, publishing, merge or deployment was performed.
+
+
+## 16. Release-tag race and target verification
+
+- Source review identified a narrow race in U2's first-publication path: checking that a release tag was absent and then calling `gh release create --target` did not independently guarantee that a tag created concurrently would point to the verified source commit. The release could otherwise be created against a pre-existing concurrent tag before a later check noticed the mismatch.
+- U2 now explicitly creates the Git tag ref at the verified `SOURCE_SHA` through the GitHub Git References API before release creation. If another actor wins the tag-creation race, the workflow fetches the resulting tag and proceeds only if its peeled commit exactly matches `SOURCE_SHA`; otherwise it fails closed.
+- Release creation now uses `gh release create --verify-tag`, preventing the CLI from silently auto-creating a tag at another target. The workflow also fetches and verifies the final tag target after both first-publication and retry paths.
+- The secret-free U2 validator asserts both the pre-release tag creation/verification guard and final tag-target read-back.
+- Exact-head push CI: [52204821261](https://github.com/PeareMichael/Syntax/actions/runs/52204821261), SUCCESS on `ae454cd86e992a78c3c6e4eb622ca091bf56c747`; 57 checks passed, including tag-race assertions and syntax checks for all 21 embedded Bash scripts.
+- Exact-head PR CI: [52204831765](https://github.com/PeareMichael/Syntax/actions/runs/52204831765), SUCCESS on the same commit; 57 checks passed.
+- These checks are secret-free static validation. The publication workflow was not dispatched; no tag, release, asset, signature, merge or deployment was created or changed.
