@@ -141,6 +141,7 @@ jobs:
             LATEST="$(gh api repos/PeareMichael/Syntax/releases/latest)"
             LATEST_URL="$(jq -er '[.assets[] | select(.name=="syntax-update.json") | .browser_download_url] | if length==1 then .[0] else error("latest release manifest missing or duplicated") end' <<<"$LATEST")"
             curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --max-time 30 "$LATEST_URL" -o "$RUNNER_TEMP/latest-manifest.json"
+            jq -e 'keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' "$RUNNER_TEMP/latest-manifest.json" >/dev/null
             LATEST_TAG="$(jq -er '.tag_name' <<<"$LATEST")"
             LATEST_PACKAGE="$(jq -er '.packageName' "$RUNNER_TEMP/latest-manifest.json")"
             LATEST_CODE="$(jq -er '.versionCode | numbers' "$RUNNER_TEMP/latest-manifest.json")"
