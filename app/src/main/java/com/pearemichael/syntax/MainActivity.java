@@ -183,11 +183,6 @@ public final class MainActivity extends Activity {
   switchTab(session.selectedIndex);
  }
 
- @Override protected void onResume(){
-  super.onResume();
-  SyntaxAutoUpdateWorker.schedule(getApplicationContext());
- }
-
  private void configureBrowser(WebView target){
   WebSettings s=target.getSettings();
   s.setJavaScriptEnabled(true);
@@ -1102,6 +1097,7 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onResume(){
   super.onResume();
+  SyntaxAutoUpdateWorker.schedule(getApplicationContext());
   requestUpdateNotificationPermissionIfReady();
   for(WebView view:tabs)view.onResume();
  }
