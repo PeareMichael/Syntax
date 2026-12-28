@@ -4,7 +4,7 @@
 **Workstream:** SY-DIAG-01 / SY-DIAG-02 readiness  
 **Repository:** `PeareMichael/Syntax`  
 **Branch:** `device-1/personal-pms-browser-updater-followup-2026-12-27`  
-**Source checkpoint:** `e62dfbb8527635ba26fa3ed67528acac33d3c59c`  
+**Source checkpoint:** `7b2cc99e268f0d366c8e29440b080fd5a4a17475`  
 **Status:** Read-only source inventory; no production Diagnostics contract migration or runtime wiring.
 
 ## 1. Purpose
@@ -68,6 +68,15 @@ Ported the previously reviewed Device 1 permission/lifecycle gate into the activ
 - Added focused JVM coverage for missing/denied/partial grants, revocation, explicit denial, failed removal, concurrent enable/revoke ordering, no-capability plugins, and start-fence ordering.
 
 This is host-side metadata/lifecycle hardening only. It does not add Diagnostics to the broker, migrate the contract, install or execute a plugin, or establish Android-device behaviour. The exact-head CI run for this checkpoint is pending.
+
+
+### 5.2 Validation and test-fixture corrections
+
+- Exact-head contract validation on the preceding checkpoint succeeded: [run 52201209173](https://github.com/PeareMichael/Syntax/actions/runs/52201209173).
+- Android/JVM run [52201209167](https://github.com/PeareMichael/Syntax/actions/runs/52201209167) executed 336 tests and exposed two test-expectation issues, not production compilation errors:
+  - The pre-existing repository lifecycle test granted only one of two declared capabilities; it now grants both before asserting enablement.
+  - One runtime-controller event assertion did not include the newly required metadata-disable event before revocation; its expected order is now aligned with the fail-closed implementation.
+- Both corrections are committed at `7b2cc99e268f0d366c8e29440b080fd5a4a17475`. Exact-head validation of the corrected tree is pending; no passing claim is made for that corrected commit yet.
 
 ## 6. Required owner decision and implementation order
 
