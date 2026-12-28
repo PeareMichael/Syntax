@@ -225,4 +225,25 @@ public class PluginCapabilityEnforcerTest {
         assertFalse(result.allowed);
         assertEquals(PluginCapabilityEnforcer.Denial.PLUGIN_UNAVAILABLE, result.denial);
     }
+
+    @Test public void closeNotifiesEveryListenerEvenWhenOneFails() throws Exception {
+        PluginCapabilityEnforcer.Session session = session();
+        java.util.concurrent.atomic.AtomicInteger notifications =
+                new java.util.concurrent.atomic.AtomicInteger();
+
+        session.addCloseListener(() -> {
+            throw new IllegalStateException("simulated cleanup failure");
+        });
+        session.addCloseListener(notifications::incrementAndGet);
+
+        session.close();
+        assertTrue(session.isClosed());
+        assertEquals(1, notifications.get());
+
+        // Repeated closure is idempotent; a late listener is still notified immediately.
+        session.close();
+        assertEquals(1, notifications.get());
+        session.addCloseListener(notifications::incrementAndGet);
+        assertEquals(2, notifications.get());
+    }
 }
