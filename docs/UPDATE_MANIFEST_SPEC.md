@@ -6,13 +6,13 @@
 
 - Package: `com.pearemichael.syntax`
 - Candidate version: `0.2.6`
-- Candidate version code: `6`
+- Candidate version code: `8`
 - Planned release tag: `v0.2.6`
 - APK asset: `syntax-0.2.6.apk`
 - Manifest asset: `syntax-update.json`
 - Planned APK URL: `https://github.com/PeareMichael/Syntax/releases/download/v0.2.6/syntax-0.2.6.apk`
 
-The candidate version must be strictly newer than the version installed on the receiving device. These values describe the current manually dispatched validation workflow; they do not establish that an APK has been built, signed, installed or published.
+The candidate version must be strictly newer than the version installed on the receiving device. These values describe the current consolidated Device 1 source candidate; they do not establish that an APK has been built, signed, installed or published.
 
 ## Discovery
 
