@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -214,7 +215,7 @@ public final class PluginPackageManifestValidator {
             String description = string(root, "description", 256);
             JSONArray requested = array(root, "requestedCapabilities");
             if (requested.length() > 16) throw new IOException("Update capability count limit");
-            Set<String> unique = new HashSet<>();
+            Set<String> unique = new LinkedHashSet<>();
             for (int i = 0; i < requested.length(); i++) {
                 JSONObject item = requested.getJSONObject(i);
                 if (!keys(item, "id", "version", "reason")) {
