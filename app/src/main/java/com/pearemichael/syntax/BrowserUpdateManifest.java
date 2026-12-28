@@ -27,14 +27,35 @@ public final class BrowserUpdateManifest {
     public final String versionName;
     public final String apkUrl;
     public final String sha256;
+    /** Informational release notes fetched from the official GitHub release API; never used for trust decisions. */
+    public final String releaseNotes;
 
     BrowserUpdateManifest(String packageName, long versionCode, String versionName,
                                   String apkUrl, String sha256) {
+        this(packageName, versionCode, versionName, apkUrl, sha256, "");
+    }
+
+    BrowserUpdateManifest(String packageName, long versionCode, String versionName,
+                          String apkUrl, String sha256, String releaseNotes) {
         this.packageName = packageName;
         this.versionCode = versionCode;
         this.versionName = versionName;
         this.apkUrl = apkUrl;
         this.sha256 = sha256;
+        this.releaseNotes = sanitizeReleaseNotes(releaseNotes);
+    }
+
+    /** Bounds and removes presentation markup from publisher notes before native UI display. */
+    static String sanitizeReleaseNotes(String input) {
+        if (input == null || input.trim().isEmpty()) return "";
+        String value = input.replace("\\r\\n", "\\n").replace('\\r', '\\n');
+        value = value.replaceAll("(?m)^#{1,6}\\\\s*", "");
+        value = value.replaceAll("\\\\[([^\\\\]]+)\\\\]\\\\([^\\\\)]*\\\\)", "$1");
+        value = value.replaceAll("[`*_~]", "");
+        value = value.replaceAll("(?m)^\\\\s*[-+]\\\\s+", "• ");
+        value = value.replaceAll("[^\\\\p{L}\\\\p{N}\\\\p{P}\\\\p{Z}\\\\n\\\\t]", "");
+        value = value.trim();
+        return value.length() <= 8000 ? value : value.substring(0, 8000).trim() + "…";
     }
 
     public static BrowserUpdateManifest parseAndVerify(String json, String pinnedPublicKeyBase64)
