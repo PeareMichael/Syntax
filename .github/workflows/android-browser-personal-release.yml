@@ -1,25 +1,24 @@
-name: SYNTAX personal-use signed PMS validation APK (browser toolbar and updater)
-
+name: SYNTAX signed self-update release bundle
 on:
   workflow_dispatch:
+    inputs:
+      authorize_signed_build:
+        description: "Authorize one signed APK and manifest review bundle; this does not publish a release."
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: syntax-personal-release-goal0-${{ github.ref }}
-  cancel-in-progress: true
+  group: syntax-release-bundle-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  release:
+  release-bundle:
+    if: ${{ inputs.authorize_signed_build }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      SYNTAX_DEV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 }}
-      SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD }}
-      SYNTAX_DEV_ANDROID_KEY_ALIAS: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_ALIAS }}
-      SYNTAX_DEV_ANDROID_KEY_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_PASSWORD }}
-      SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64: ${{ secrets.SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64 }}
-      SYNTAX_UPDATE_PRIVATE_KEY_LEGACY: ${{ secrets.SYNTAX_UPDATE_PRIVATE_KEY }}
+    timeout-minutes: 40
     steps:
-      - name: Checkout exact source commit
+      - name: Checkout exact selected source ref
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Set up JDK 17
         uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4.5.0
@@ -33,139 +32,170 @@ jobs:
       - name: Install pinned Android SDK components
         shell: bash
         run: |
+          set -euo pipefail
           set +o pipefail
-          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
           set -o pipefail
-          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
-          echo "${ANDROID_HOME}/build-tools/36.0.0" >> "$GITHUB_PATH"
-          test -x "${ANDROID_HOME}/build-tools/36.0.0/apksigner"
-          test -x "${ANDROID_HOME}/build-tools/36.0.0/aapt"
-      - name: Verify official Gradle Wrapper JAR checksum
-        shell: bash
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+          echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
+      - name: Verify Gradle Wrapper JAR checksum
         run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
-      - name: Verify existing SYNTAX Android signing identity (no key generation)
+      - name: Read source version and reject stale or reused release metadata
+        id: release_inputs
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APP_ID="$(sed -nE "s/^[[:space:]]*applicationId[[:space:]]+'([^']+)'[[:space:]]*$/\1/p" app/build.gradle)"
+          VERSION_CODE="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+)[[:space:]]*$/\1/p' app/build.gradle)"
+          VERSION_NAME="$(sed -nE "s/^[[:space:]]*versionName[[:space:]]+'([^']+)'[[:space:]]*$/\1/p" app/build.gradle)"
+          test "$APP_ID" = "com.pearemichael.syntax"
+          test -n "$VERSION_CODE" && test -n "$VERSION_NAME"
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
+          [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]
+          LATEST="$(gh api repos/PeareMichael/Syntax/releases/latest)"
+          LATEST_TAG="$(jq -er '.tag_name' <<<"$LATEST")"
+          MANIFEST_URL="$(jq -er '[.assets[] | select(.name=="syntax-update.json") | .browser_download_url] | if length==1 then .[0] else error("missing or duplicate latest manifest") end' <<<"$LATEST")"
+          [[ "$MANIFEST_URL" == https://github.com/PeareMichael/Syntax/releases/download/*/syntax-update.json ]]
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --max-time 30 "$MANIFEST_URL" -o "$RUNNER_TEMP/latest-update.json"
+          LATEST_CODE="$(jq -er '.versionCode | numbers' "$RUNNER_TEMP/latest-update.json")"
+          LATEST_NAME="$(jq -er '.versionName' "$RUNNER_TEMP/latest-update.json")"
+          test "$(jq -er '.packageName' "$RUNNER_TEMP/latest-update.json")" = "$APP_ID"
+          test "$LATEST_TAG" = "v$LATEST_NAME"
+          test "$VERSION_CODE" -gt "$LATEST_CODE"
+          RELEASE_TAG="v$VERSION_NAME"
+          TAG_REF="$(git ls-remote --tags origin "refs/tags/$RELEASE_TAG")"
+          test -z "$TAG_REF"
+          echo "package_name=$APP_ID" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+      - name: Verify existing Android signing identity without key generation
+        shell: bash
+        env:
+          SYNTAX_DEV_ANDROID_KEYSTORE_BASE64: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_BASE64 }}
+          SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD }}
+          SYNTAX_DEV_ANDROID_KEY_ALIAS: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_ALIAS }}
           EXPECTED_CERT_SHA256: "03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC"
         run: |
           set -euo pipefail
           test -n "$SYNTAX_DEV_ANDROID_KEYSTORE_BASE64"
           test -n "$SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD"
           test -n "$SYNTAX_DEV_ANDROID_KEY_ALIAS"
-          test -n "$SYNTAX_DEV_ANDROID_KEY_PASSWORD"
           umask 077
-          KEYSTORE_PATH="$RUNNER_TEMP/syntax-dev-android.p12"
-          printf '%s' "$SYNTAX_DEV_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-          test -s "$KEYSTORE_PATH"
-          KEY_INFO="$(keytool -list -v -keystore "$KEYSTORE_PATH" -storetype PKCS12 -storepass "$SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD" -alias "$SYNTAX_DEV_ANDROID_KEY_ALIAS")"
-          printf '%s\n' "$KEY_INFO" | grep -Fq "PrivateKeyEntry"
-          ACTUAL_CERT_SHA256="$(printf '%s\n' "$KEY_INFO" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
-          EXPECTED_CERT_COMPACT="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
-          test -n "$ACTUAL_CERT_SHA256"
-          test "$ACTUAL_CERT_SHA256" = "$EXPECTED_CERT_COMPACT"
-          echo "Verified existing Android private-key entry and expected certificate fingerprint."
-          echo "SYNTAX_ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
-      - name: Verify updater publisher private key matches pinned app key
+          KEYSTORE="$RUNNER_TEMP/syntax-dev-android.p12"
+          printf '%s' "$SYNTAX_DEV_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          test -s "$KEYSTORE"
+          INFO="$(keytool -list -v -keystore "$KEYSTORE" -storetype PKCS12 -storepass "$SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD" -alias "$SYNTAX_DEV_ANDROID_KEY_ALIAS")"
+          printf '%s\n' "$INFO" | grep -Fq "PrivateKeyEntry"
+          ACTUAL="$(printf '%s\n' "$INFO" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
+          EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
+          test "$ACTUAL" = "$EXPECTED"
+          echo "SYNTAX_ANDROID_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
+      - name: Run JVM tests without signing credentials
+        run: ./gradlew --no-daemon clean testDebugUnitTest
+      - name: Assemble signed APK with minimum required credentials
         shell: bash
         env:
-          EXPECTED_UPDATE_PUBLIC_KEY: "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtQiDrcS4/jYnMAZNhUIK6e1jEVlVAQzcOWkOUP3/M/EkgrDl77Xgb5l+QKgI5EOcheCWJiK6j+opciziS32JmgRMkfQW0riLEV+74hIYNqjyu9qMnJvN6syNflux7EQ+q/F7Tm83EnPS2mHS7VTSNtfb1KubYt1qcSI0+wKjWcnKMdA1LG5AVhAht366wOJAIe/WeqkVQb6asUYmetIPiRXismUB6b2dfHV/398zal6vM/pgaYQL+0W6qQFjf+G7S7IH4JjWdDs6nxVeAmRjaakQ9GQp6ufMn7au4bi86WPAf8FHWZMv6b3kJsg6J9Fz6oQ0kSsMD5+lFEamA36mZkpj2rbJ8dno2/ek8tK3NMQfMRpbnpqB66zXes6NybLnx52hUGklETclSpW+Z1RXn4GA2MbCuyjR5JLIH7NOP4nDxn1W4xZKHPGoCZL4U/9BdDRNjNgGZYKEYbfcJefNsH43Y22VyVEdhuSHBePdLg1rY6ylIkl50cNF99KqjbD9AgMBAAE="
-        run: |
-          set -euo pipefail
-          umask 077
-          KEY="$RUNNER_TEMP/syntax-update-private.pem"
-          if [[ -n "${SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64:-}" ]]; then
-            printf '%s' "$SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64" | base64 --decode > "$KEY"
-            echo "Updater key source: canonical Base64-encoded PEM secret." >> "$GITHUB_STEP_SUMMARY"
-          elif [[ -n "${SYNTAX_UPDATE_PRIVATE_KEY_LEGACY:-}" ]]; then
-            printf '%s' "$SYNTAX_UPDATE_PRIVATE_KEY_LEGACY" > "$KEY"
-            echo "Updater key source: legacy PEM secret; migrate to the canonical secret name." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "No updater manifest signing secret is configured." >&2
-            exit 1
-          fi
-          test -s "$KEY"
-          openssl pkey -in "$KEY" -check -noout
-          ACTUAL="$(openssl pkey -in "$KEY" -pubout -outform DER | base64 -w0)"
-          test "$ACTUAL" = "$EXPECTED_UPDATE_PUBLIC_KEY"
-          echo 'Updater signing key matches the app-pinned public key.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Run JVM tests and assemble signed release APK
-        shell: bash
-        run: ./gradlew --no-daemon clean testDebugUnitTest assembleRelease
-      - name: Verify release APK metadata, alignment, signature and digest
+          SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEYSTORE_PASSWORD }}
+          SYNTAX_DEV_ANDROID_KEY_ALIAS: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_ALIAS }}
+          SYNTAX_DEV_ANDROID_KEY_PASSWORD: ${{ secrets.SYNTAX_DEV_ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Verify APK identity, signer, alignment and digest
+        id: apk
         shell: bash
         env:
+          PACKAGE: ${{ steps.release_inputs.outputs.package_name }}
+          VERSION_CODE: ${{ steps.release_inputs.outputs.version_code }}
+          VERSION_NAME: ${{ steps.release_inputs.outputs.version_name }}
           EXPECTED_CERT_SHA256: "03:27:C1:6D:DF:E9:4A:05:F8:D9:07:CB:51:52:2E:DB:02:B1:12:EF:B5:48:0C:11:EE:EF:EB:08:17:E4:D3:BC"
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          aapt dump badging "$APK" | grep -F "package: name='com.pearemichael.syntax' versionCode='6' versionName='0.2.4'"
+          aapt dump badging "$APK" | grep -F "package: name='$PACKAGE' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'"
           zipalign -c -v 4 "$APK"
-          apksigner verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/syntax-apksigner-verification.txt"
-          grep -Fq "Verifies" "$RUNNER_TEMP/syntax-apksigner-verification.txt"
-          ACTUAL_CERT_SHA256="$(sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/syntax-apksigner-verification.txt" | head -n 1 | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
-          EXPECTED_CERT_COMPACT="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
-          test -n "$ACTUAL_CERT_SHA256"
-          test "$ACTUAL_CERT_SHA256" = "$EXPECTED_CERT_COMPACT"
-          APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
-          echo "APK_SHA256=$APK_SHA256" >> "$GITHUB_ENV"
-          mkdir -p release-evidence
-          {
-            echo "SYNTAX personal-use signed validation APK"
-            echo "Source commit: $GITHUB_SHA"
-            echo "Package: com.pearemichael.syntax"
-            echo "Version: 6 (0.2.4)"
-            echo "Signing certificate SHA-256: $EXPECTED_CERT_SHA256"
-            echo "APK SHA-256: $APK_SHA256"
-            echo "Existing Android signing identity reused; no key generated."
-            echo "Updater publisher key: configured; private/public key match verified in CI."
-            echo "Signed update manifest: generated and signature-verified as a CI artifact."
-            echo "Manifest points to the planned GitHub release asset; no GitHub release was created or published."
-            echo "Authenticated update discovery becomes operational only after the matching APK and manifest are published together in a GitHub release."
-            echo "Not a public release and not Goal 0 acceptance."
-          } > release-evidence/release-evidence.txt
-          cat release-evidence/release-evidence.txt >> "$GITHUB_STEP_SUMMARY"
-      - name: Generate and verify signed update manifest
+          apksigner verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/apk-signature.txt"
+          grep -Fq "Verifies" "$RUNNER_TEMP/apk-signature.txt"
+          ACTUAL="$(sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -n 1 | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          test "$ACTUAL" = "$EXPECTED"
+          HASH="$(sha256sum "$APK" | awk '{print $1}')"
+          SIZE="$(stat -c '%s' "$APK")"
+          test "$SIZE" -le 262144000
+          echo "sha256=$HASH" >> "$GITHUB_OUTPUT"
+          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+      - name: Generate and verify signed manifest
         shell: bash
         env:
-          EXPECTED_UPDATE_PUBLIC_KEY: "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtQiDrcS4/jYnMAZNhUIK6e1jEVlVAQzcOWkOUP3/M/EkgrDl77Xgb5l+QKgI5EOcheCWJiK6j+opciziS32JmgRMkfQW0riLEV+74hIYNqjyu9qMnJvN6syNflux7EQ+q/F7Tm83EnPS2mHS7VTSNtfb1KubYt1qcSI0+wKjWcnKMdA1LG5AVhAht366wOJAIe/WeqkVQb6asUYmetIPiRXismUB6b2dfHV/398zal6vM/pgaYQL+0W6qQFjf+G7S7IH4JjWdDs6nxVeAmRjaakQ9GQp6ufMn7au4bi86WPAf8FHWZMv6b3kJsg6J9Fz6oQ0kSsMD5+lFEamA36mZkpj2rbJ8dno2/ek8tK3NMQfMRpbnpqB66zXes6NybLnx52hUGklETclSpW+Z1RXn4GA2MbCuyjR5JLIH7NOP4nDxn1W4xZKHPGoCZL4U/9BdDRNjNgGZYKEYbfcJefNsH43Y22VyVEdhuSHBePdLg1rY6ylIkl50cNF99KqjbD9AgMBAAE="
+          SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64: ${{ secrets.SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64 }}
+          SYNTAX_UPDATE_PRIVATE_KEY_LEGACY: ${{ secrets.SYNTAX_UPDATE_PRIVATE_KEY }}
+          PACKAGE: ${{ steps.release_inputs.outputs.package_name }}
+          VERSION_CODE: ${{ steps.release_inputs.outputs.version_code }}
+          VERSION_NAME: ${{ steps.release_inputs.outputs.version_name }}
+          RELEASE_TAG: ${{ steps.release_inputs.outputs.release_tag }}
+          APK_SHA256: ${{ steps.apk.outputs.sha256 }}
+          APK_SIZE: ${{ steps.apk.outputs.size }}
         run: |
           set -euo pipefail
-          test -n "$APK_SHA256"
-          KEY="$RUNNER_TEMP/syntax-update-private.pem"
-          test -s "$KEY"
           umask 077
-          PUB_DER="$RUNNER_TEMP/syntax-update-public.der"
-          PUB_PEM="$RUNNER_TEMP/syntax-update-public.pem"
-          printf '%s' "$EXPECTED_UPDATE_PUBLIC_KEY" | base64 --decode > "$PUB_DER"
-          openssl pkey -pubin -inform DER -in "$PUB_DER" -out "$PUB_PEM"
-          PACKAGE_NAME="com.pearemichael.syntax"
-          VERSION_CODE="6"
-          VERSION_NAME="0.2.4"
-          RELEASE_TAG="v$VERSION_NAME"
-          APK_ASSET="syntax-$VERSION_NAME.apk"
-          APK_URL="https://github.com/PeareMichael/Syntax/releases/download/$RELEASE_TAG/$APK_ASSET"
+          KEY="$RUNNER_TEMP/update-private.pem"
+          if [[ -n "$SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64" ]]; then
+            printf '%s' "$SYNTAX_UPDATE_MANIFEST_PRIVATE_KEY_BASE64" | base64 --decode > "$KEY"
+          elif [[ -n "$SYNTAX_UPDATE_PRIVATE_KEY_LEGACY" ]]; then
+            printf '%s' "$SYNTAX_UPDATE_PRIVATE_KEY_LEGACY" > "$KEY"
+          else
+            echo "No updater signing secret configured." >&2
+            exit 1
+          fi
+          openssl pkey -in "$KEY" -check -noout
+          EXPECTED_PUBLIC="$(sed -n 's/.*<string name="browser_update_public_key">\([^<]*\)<\/string>.*/\1/p' app/src/main/res/values/strings.xml | tr -d '[:space:]')"
+          test -n "$EXPECTED_PUBLIC"
+          printf '%s' "$EXPECTED_PUBLIC" | base64 --decode > "$RUNNER_TEMP/update-public.der"
+          openssl pkey -pubin -inform DER -in "$RUNNER_TEMP/update-public.der" -out "$RUNNER_TEMP/update-public.pem"
+          ACTUAL_PUBLIC="$(openssl pkey -in "$KEY" -pubout -outform DER | base64 -w0)"
+          test "$ACTUAL_PUBLIC" = "$EXPECTED_PUBLIC"
+          APK_URL="https://github.com/PeareMichael/Syntax/releases/download/$RELEASE_TAG/syntax.apk"
           SHA_LOWER="$(printf '%s' "$APK_SHA256" | tr '[:upper:]' '[:lower:]')"
-          printf '%s\n%s\n%s\n%s\n%s' "$PACKAGE_NAME" "$VERSION_CODE" "$VERSION_NAME" "$APK_URL" "$SHA_LOWER" > "$RUNNER_TEMP/syntax-update-payload.txt"
-          openssl dgst -sha256 -sign "$KEY" -out "$RUNNER_TEMP/syntax-update-signature.bin" "$RUNNER_TEMP/syntax-update-payload.txt"
-          openssl dgst -sha256 -verify "$PUB_PEM" -signature "$RUNNER_TEMP/syntax-update-signature.bin" "$RUNNER_TEMP/syntax-update-payload.txt"
-          SIGNATURE="$(base64 -w0 "$RUNNER_TEMP/syntax-update-signature.bin")"
-          jq -n --arg packageName "$PACKAGE_NAME" --argjson versionCode "$VERSION_CODE" --arg versionName "$VERSION_NAME" --arg apkUrl "$APK_URL" --arg sha256 "$SHA_LOWER" --arg signature "$SIGNATURE" '{packageName:$packageName,versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl,sha256:$sha256,signature:$signature}' > release-evidence/syntax-update.json
-          cp app/build/outputs/apk/release/app-release.apk "release-evidence/$APK_ASSET"
-          echo "Signed update manifest generated and verified against the app-pinned public key." >> "$GITHUB_STEP_SUMMARY"
-          echo "Planned release tag: $RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
-          echo "No release was published."
-      - name: Upload short-lived personal-use APK handoff
+          printf '%s\n%s\n%s\n%s\n%s' "$PACKAGE" "$VERSION_CODE" "$VERSION_NAME" "$APK_URL" "$SHA_LOWER" > "$RUNNER_TEMP/update-payload.txt"
+          openssl dgst -sha256 -sign "$KEY" -out "$RUNNER_TEMP/update-signature.bin" "$RUNNER_TEMP/update-payload.txt"
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/update-public.pem" -signature "$RUNNER_TEMP/update-signature.bin" "$RUNNER_TEMP/update-payload.txt"
+          mkdir -p release-evidence
+          SIGNATURE="$(base64 -w0 "$RUNNER_TEMP/update-signature.bin")"
+          jq -n --arg packageName "$PACKAGE" --argjson versionCode "$VERSION_CODE" --arg versionName "$VERSION_NAME" --arg apkUrl "$APK_URL" --arg sha256 "$SHA_LOWER" --arg signature "$SIGNATURE" '{packageName:$packageName,versionCode:$versionCode,versionName:$versionName,apkUrl:$apkUrl,sha256:$sha256,signature:$signature}' > release-evidence/syntax-update.json
+          cp app/build/outputs/apk/release/app-release.apk release-evidence/syntax.apk
+          test "$(jq -r '.sha256' release-evidence/syntax-update.json)" = "$APK_SHA256"
+          test "$(sha256sum release-evidence/syntax.apk | awk '{print $1}')" = "$APK_SHA256"
+          jq -e 'keys == ["apkUrl","packageName","sha256","signature","versionCode","versionName"]' release-evidence/syntax-update.json >/dev/null
+          MANIFEST_SHA="$(sha256sum release-evidence/syntax-update.json | awk '{print $1}')"
+          {
+            echo "SYNTAX signed self-update bundle — NOT PUBLISHED"
+            echo "Source commit: $GITHUB_SHA"
+            echo "Workflow run: $GITHUB_RUN_ID"
+            echo "Package: $PACKAGE"
+            echo "Version: $VERSION_NAME ($VERSION_CODE)"
+            echo "Release tag: $RELEASE_TAG"
+            echo "APK bytes: $APK_SIZE"
+            echo "APK SHA-256: $APK_SHA256"
+            echo "Manifest SHA-256: $MANIFEST_SHA"
+            echo "Android signer: $EXPECTED_CERT_SHA256"
+            echo "Updater signature verified against the app-pinned key."
+            echo "No GitHub Release was created or changed."
+          } > release-evidence/release-evidence.txt
+          cat release-evidence/release-evidence.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload one versioned review artifact only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: syntax-personal-use-signed-validation-apk
+          name: syntax-release-bundle-${{ steps.release_inputs.outputs.version_name }}
           path: |
-            release-evidence/syntax-0.2.4.apk
+            release-evidence/syntax.apk
             release-evidence/syntax-update.json
             release-evidence/release-evidence.txt
           if-no-files-found: error
-          retention-days: 1
-      - name: Remove temporary signing keystore
+          retention-days: 7
+      - name: Remove temporary signing material
         if: always()
         shell: bash
-        run: rm -f "$RUNNER_TEMP/syntax-dev-android.p12" "$RUNNER_TEMP/syntax-update-private.pem" "$RUNNER_TEMP/syntax-update-public.der" "$RUNNER_TEMP/syntax-update-public.pem" "$RUNNER_TEMP/syntax-update-signature.bin" "$RUNNER_TEMP/syntax-update-payload.txt"
+        run: |
+          rm -f "$RUNNER_TEMP/syntax-dev-android.p12" "$RUNNER_TEMP/update-private.pem" "$RUNNER_TEMP/update-public.der" "$RUNNER_TEMP/update-public.pem" "$RUNNER_TEMP/update-signature.bin" "$RUNNER_TEMP/update-payload.txt" "$RUNNER_TEMP/latest-update.json"
