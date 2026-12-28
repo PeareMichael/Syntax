@@ -50,6 +50,7 @@ jobs:
           ruby -e '
             require "yaml"
             require "fileutils"
+            require "tmpdir"
             workflows = ARGV
             dir = File.join(Dir.tmpdir, "syntax-workflow-bash")
             FileUtils.mkdir_p(dir)
