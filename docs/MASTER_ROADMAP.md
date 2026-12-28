@@ -692,3 +692,21 @@ Device 2's plugin-foundation V0.6/V0.7 and the separate diagnostics repository a
 
 **Definition of done:** the PMS works end-to-end from v0.2.6 and the first trusted Universal Diagnostics plugin is installed and demonstrably runs inside SYNTAX under explicit user control.
 
+
+
+---
+
+## Owner sequencing clarification — PMS first, Diagnostics second (28 December 2026)
+
+The owner has clarified the execution order for issue #37:
+
+1. **Finish the Plugin Management System update first.** Complete the PMS-only audit, implementation, regression coverage and end-to-end acceptance using a safe test package. The PMS must independently pass its exit criteria before the Diagnostics plugin becomes the active implementation priority.
+2. **Then focus on the Universal Diagnostics plugin.** Adapt the existing plugin foundation to the verified SYNTAX host contract, resolve the Diagnostics interface gap, and install/run the first trusted package through the completed PMS under explicit user control.
+
+Track the two workstreams independently. PMS completion percentage must count only PMS criteria; Universal Diagnostics percentage must count only plugin-specific criteria. Do not count Diagnostics work as PMS progress or claim the plugin is installable merely because its source foundation exists. Recalculate both percentages from evidence-backed checklists during the audit and label estimates separately from verified acceptance.
+
+This sequencing clarification supersedes any interpretation of the earlier combined definition of done that would make full Diagnostics plugin completion a prerequisite for declaring the PMS itself complete. The overall product objective remains unchanged: a trusted Universal Diagnostics plugin must ultimately install and demonstrably run inside SYNTAX.
+
+Authoritative execution record: [Issue #37 — Finish PMS first, then integrate Universal Diagnostics plugin](https://github.com/PeareMichael/Syntax/issues/37).
+
+The separate v0.2.7 DNA launcher icon publishing test is not PMS progress and does not change this milestone order.
