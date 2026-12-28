@@ -360,11 +360,9 @@ public final class PluginPackageUpdateCoordinatorTest {
                     "storage.private", true, 4000L + scenario));
             if (phase == PluginPackageUpdateJournal.State.PERMISSIONS_CLEARED
                     || phase == PluginPackageUpdateJournal.State.METADATA_SWITCHED
-                    || (phase == PluginPackageUpdateJournal.State.ROLLBACK_PENDING
-                        && candidateIsCurrent[scenario])) {
+                    || phase == PluginPackageUpdateJournal.State.ROLLBACK_PENDING) {
                 permissions.removeAll(previous.id);
             }
-            if (candidateIsCurrent[scenario]) repository(candidate).put(candidate);
 
             PluginPackageUpdateJournal.State current = PluginPackageUpdateJournal.State.PREPARED;
             if (phase != PluginPackageUpdateJournal.State.PREPARED) {
