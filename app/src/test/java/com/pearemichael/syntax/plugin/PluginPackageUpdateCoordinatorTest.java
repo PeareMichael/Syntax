@@ -10,6 +10,13 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -30,6 +37,82 @@ public final class PluginPackageUpdateCoordinatorTest {
         for (byte b : MessageDigest.getInstance("SHA-256").digest(bytes))
             value.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
         return value.toString();
+    }
+
+
+    private static final String TEST_PUBLISHER = "org.example.publisher";
+    private static final String TEST_KEY_ID = "test-key-1";
+
+    private static File signedPackage(File root, PluginRecord record, KeyPair keyPair,
+            String payloadText) throws Exception {
+        byte[] payload = payloadText.getBytes(StandardCharsets.UTF_8);
+        String payloadDigest = sha256(payload);
+        JSONObject manifest = new JSONObject();
+        manifest.put("manifestVersion", 1);
+        manifest.put("id", record.id);
+        manifest.put("version", record.version);
+        manifest.put("name", record.displayName);
+        manifest.put("description", "Signed rollback fixture");
+        manifest.put("publisher", new JSONObject().put("id", TEST_PUBLISHER)
+                .put("displayName", "Example Publisher"));
+        manifest.put("entry", "plugin/main.js");
+        manifest.put("runtime", new JSONObject().put("name", "syntax-js-sandbox")
+                .put("version", "1"));
+        manifest.put("hostApi", new JSONObject().put("minimum", "1.0.0")
+                .put("maximumExclusive", "2.0.0"));
+        JSONArray requested = new JSONArray();
+        requested.put(new JSONObject().put("id", "storage.private")
+                .put("version", 1).put("reason", "Persist plugin-local state"));
+        manifest.put("requestedCapabilities", requested);
+        manifest.put("dependencies", new JSONArray());
+        JSONArray files = new JSONArray();
+        files.put(new JSONObject().put("path", "plugin/main.js")
+                .put("size", payload.length).put("sha256", payloadDigest));
+        manifest.put("files", files);
+        manifest.put("dataSchemaVersion", 1);
+        byte[] manifestBytes = manifest.toString().getBytes(StandardCharsets.UTF_8);
+
+        String inventory = "[{\"path\":\"plugin/main.js\",\"sha256\":\""
+                + payloadDigest + "\",\"size\":" + payload.length + "}]";
+        JSONObject statement = new JSONObject();
+        statement.put("format", "syntax-publisher-statement/1");
+        statement.put("pluginId", record.id);
+        statement.put("pluginVersion", record.version);
+        statement.put("publisherId", TEST_PUBLISHER);
+        statement.put("manifestSha256", sha256(manifestBytes));
+        statement.put("payloadInventorySha256", sha256(inventory.getBytes(StandardCharsets.UTF_8)));
+        statement.put("packageFormat", "syntax-plugin-zip/1");
+        statement.put("keyId", TEST_KEY_ID);
+        statement.put("createdAt", "2026-12-28T00:00:00Z");
+        statement.put("signatureAlgorithm", "Ed25519");
+        byte[] statementBytes = statement.toString().getBytes(StandardCharsets.UTF_8);
+        Signature signer = Signature.getInstance("Ed25519");
+        signer.initSign(keyPair.getPrivate());
+        signer.update(PluginPublisherStatementValidator.canonicalizeForSignature(statementBytes));
+        byte[] signatureBytes = signer.sign();
+
+        File archive = new File(root, "signed-" + record.version + ".zip");
+        try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(archive))) {
+            writeZipEntry(zip, "manifest.json", manifestBytes);
+            writeZipEntry(zip, "META-INF/syntax/publisher.json", statementBytes);
+            writeZipEntry(zip, "META-INF/syntax/publisher.sig", signatureBytes);
+            writeZipEntry(zip, "plugin/main.js", payload);
+        }
+        return archive;
+    }
+
+    private static void writeZipEntry(ZipOutputStream zip, String name, byte[] bytes)
+            throws Exception {
+        zip.putNextEntry(new ZipEntry(name));
+        zip.write(bytes);
+        zip.closeEntry();
+    }
+
+    private static PluginPackageDescriptor descriptor(File archive, PluginRecord record)
+            throws Exception {
+        byte[] bytes = java.nio.file.Files.readAllBytes(archive.toPath());
+        return new PluginPackageDescriptor(record.id, record.packageName, record.version,
+                sha256(bytes), bytes.length);
     }
 
     private Object[] stage(File root, String version, String payload) throws Exception {
@@ -54,6 +137,84 @@ public final class PluginPackageUpdateCoordinatorTest {
             @Override public List<PluginRecord> list() { return Collections.singletonList(current); }
             @Override public boolean remove(String id) { return false; }
         };
+    }
+
+
+    @Test public void signedUpdateAndExplicitRollbackRestorePreviousDisabledPackageWithoutGrants()
+            throws Exception {
+        File root = temporary.newFolder("signed-update-rollback");
+        File installedDirectory = new File(root, "installed");
+        File transactionDirectory = new File(root, "transactions");
+        File stagedDirectory = new File(root, "staged");
+        PluginRecord previous = record("1.0.0", PluginRecord.State.INSTALLED_DISABLED);
+        PluginRecord candidate = record("1.1.0", PluginRecord.State.INSTALLED_DISABLED);
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+        KeyPair keyPair = generator.generateKeyPair();
+        LocalPluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(root);
+        trust.recordExplicitEnrollment(TEST_PUBLISHER, TEST_KEY_ID,
+                keyPair.getPublic().getEncoded(), true);
+
+        File previousArchive = signedPackage(root, previous, keyPair, "export default 1; // previous");
+        File candidateArchive = signedPackage(root, candidate, keyPair, "export default 2; // candidate");
+        PluginPackageDescriptor previousDescriptor = descriptor(previousArchive, previous);
+        PluginPackageDescriptor candidateDescriptor = descriptor(candidateArchive, candidate);
+        PluginPackageStagingStore staging = new PluginPackageStagingStore(stagedDirectory);
+        PluginPackageStagingStore.StagedPackage previousStaged =
+                staging.stage(previousArchive, previousDescriptor);
+        File installedPrevious = new PluginPackageInstallStore(installedDirectory)
+                .installDisabled(previousStaged, previousDescriptor, previous);
+        assertTrue(staging.delete(previousStaged));
+        assertTrue(new PluginPackagePreflightService().inspectInstalledPackage(installedPrevious,
+                previousDescriptor, previous, Collections.singletonMap("storage.private", 1),
+                "1.0.0", trust).structurallyValid);
+
+        PluginPackageStagingStore.StagedPackage candidateStaged =
+                staging.stage(candidateArchive, candidateDescriptor);
+        PluginInstallReviewCoordinator reviews = new PluginInstallReviewCoordinator(transactionDirectory);
+        PluginInstallTransactionJournal.Transaction review = reviews.beginReview(candidateStaged,
+                candidateDescriptor, candidate, TEST_PUBLISHER, "1.0.0", "1.0.0-draft",
+                Collections.singletonMap("storage.private", 1));
+        LocalPluginInstallConsentStore consent = new LocalPluginInstallConsentStore(root);
+        consent.recordExplicitConsent(candidate.id, TEST_PUBLISHER, candidate.version,
+                candidateDescriptor.sha256, 2000L);
+        reviews.recordExplicitConsent(review.id, candidateStaged, consent);
+
+        PluginRepository repository = repository(previous);
+        LocalPluginPermissionStore permissions = new LocalPluginPermissionStore(root);
+        permissions.put(new PluginPermissionStore.Decision(previous.id,
+                "storage.private", true, 1234L));
+        PluginPackageUpdateCoordinator coordinator = new PluginPackageUpdateCoordinator(
+                installedDirectory, transactionDirectory, repository);
+        PluginPackageUpdateCoordinator.Result update = coordinator.updateDisabled(
+                candidateStaged, staging, candidateDescriptor, previous, candidate,
+                consent, trust, permissions, Collections.singletonMap("storage.private", 1),
+                "1.0.0", "1.0.0-draft", true);
+
+        assertEquals(candidate, repository.get(candidate.id));
+        assertTrue(update.previousPackageRetained);
+        assertNull("Update clears all prior capability decisions",
+                permissions.get(candidate.id, "storage.private"));
+        assertTrue("Candidate package is stored before metadata is switched",
+                new PluginPackageInstallStore(installedDirectory)
+                        .verifyInstalled(candidate, candidateDescriptor));
+
+        PluginPackageUpdateJournal journal = new PluginPackageUpdateJournal(transactionDirectory);
+        PluginPackageUpdateJournal.Transaction completed = journal.list().get(0);
+        assertEquals(PluginPackageUpdateJournal.State.COMPLETED, completed.state);
+        coordinator.rollbackCompletedUpdate(completed.id, true, trust, permissions,
+                Collections.singletonMap("storage.private", 1), "1.0.0");
+
+        assertEquals("Rollback restores the prior record as disabled", previous,
+                repository.get(previous.id));
+        assertTrue("Previous signed package remains available and digest verified",
+                new PluginPackageInstallStore(installedDirectory)
+                        .verifyInstalled(previous, previousDescriptor));
+        assertFalse("Superseded candidate package is removed only after rollback commits",
+                new PluginPackageInstallStore(installedDirectory)
+                        .verifyInstalled(candidate, candidateDescriptor));
+        assertNull("Rollback does not resurrect old capability grants",
+                permissions.get(previous.id, "storage.private"));
+        assertEquals(PluginPackageUpdateJournal.State.ROLLED_BACK, journal.get(completed.id).state);
     }
 
     @Test public void updateRequiresSeparateExplicitConfirmationBeforeTouchingStores() throws Exception {
