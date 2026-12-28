@@ -56,7 +56,7 @@ public final class PluginPackageUpdateCoordinator {
      * decisions are removed before the metadata version changes, so no prior grant is inherited
      * by the new package, including grants for capability IDs shared across versions.
      */
-    public synchronized Result updateDisabled(
+    public Result updateDisabled(
             PluginPackageStagingStore.StagedPackage staged,
             PluginPackageStagingStore stagingStore,
             PluginPackageDescriptor candidateDescriptor,
@@ -69,6 +69,7 @@ public final class PluginPackageUpdateCoordinator {
             String hostApiVersion,
             String catalogueVersion,
             boolean explicitHostConfirmation) throws IOException {
+        synchronized (PluginPermissionGate.LOCK) {
         if (!explicitHostConfirmation) {
             throw new IOException("A separate explicit host update confirmation is required");
         }
@@ -165,6 +166,7 @@ public final class PluginPackageUpdateCoordinator {
         boolean stagedRemoved = stagingStore.delete(staged);
         return new Result(updated, packages.verifyInstalled(previousRecord, previousDescriptor),
                 stagedRemoved);
+        }
     }
 
     private static boolean isStrictlyNewer(String candidate, String installed) {
