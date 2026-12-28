@@ -1394,6 +1394,9 @@ public final class PluginManagementActivity extends Activity {
                     for (PluginRecord record : affected) runApproval.clearPlugin(record.id);
                 }
 
+                // Persist the trust revocation before best-effort metadata cleanup. If the
+                // process dies during cleanup, the runtime gate still rejects this key.
+                boolean revoked = trust.revoke(entry.publisherId, entry.keyId);
                 List<String> warnings = new ArrayList<>();
                 com.pearemichael.syntax.plugin.LocalPluginPermissionStore permissions =
                         new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir());
@@ -1411,7 +1414,6 @@ public final class PluginManagementActivity extends Activity {
                         warnings.add("could not clear grants for " + record.id);
                     }
                 }
-                boolean revoked = trust.revoke(entry.publisherId, entry.keyId);
                 runOnUiThread(() -> {
                     status.setText((revoked ? "Publisher key revoked" : "Publisher key was already revoked")
                             + (affected.isEmpty() ? "; no installed plugin matched"
