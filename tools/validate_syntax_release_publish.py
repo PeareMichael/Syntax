@@ -34,7 +34,16 @@ def main():
           and 'test "$(jq -r \'.conclusion\' <<<"$RUN")" = "success"' in text,
           "only successful signed-bundle workflow runs are accepted")
     check("actions: read" in text and "contents: write" in text,
-          "write permission is limited to the gated publication job")
+          "publication requires artifact-read and release-write permissions")
+    verify_job = text.split("  verify-source-run:\\n", 1)[1].split("  publish:\\n", 1)[0]
+    publish_job = text.split("  publish:\\n", 1)[1]
+    check("permissions:\\n      actions: read\\n      contents: read" in verify_job
+          and "contents: write" not in verify_job,
+          "source verification job has read-only repository permissions")
+    check("permissions:\\n      actions: read\\n      contents: write" in publish_job
+          and text.count("contents: write") == 1
+          and "permissions:\\n  contents: read" in text,
+          "only the approval-gated publish job receives contents: write; workflow default remains read-only")
     check("gh run download" in text and "SOURCE_SHA" in text,
           "publisher downloads the artifact from the verified exact source run")
     check("syntax.apk" in text and "syntax-update.json" in text and "release-evidence.txt" in text,
