@@ -140,3 +140,36 @@ test("stop during an in-flight health read prevents a later panel request", asyn
   await running;
   assert.deepEqual(calls, ["health.summary.read"]);
 });
+
+test("stop is terminal and later start events cannot restart diagnostics", async () => {
+  const handlers = new Map();
+  const calls = [];
+  const context = {
+    syntaxHost: {
+      on(event, handler) { handlers.set(event, handler); },
+      async request(method) {
+        calls.push(method);
+        if (method === "health.summary.read") {
+          return {
+            schemaVersion: 1,
+            checkedAt: "2026-12-29T03:05:00Z",
+            overallStatus: "ok",
+            subsystems: [{ id: "browser", status: "ok" }]
+          };
+        }
+        if (method === "ui.panel.present") {
+          return { panelId: "panel-terminal", presentation: "accepted" };
+        }
+        throw new Error("unexpected host method");
+      }
+    }
+  };
+
+  vm.runInNewContext(source, context, { timeout: 1000 });
+  handlers.get("lifecycle.stop")();
+  await handlers.get("lifecycle.start")();
+  handlers.get("lifecycle.stop")();
+  await handlers.get("lifecycle.start")();
+
+  assert.deepEqual(calls, [], "a stopped plugin must not issue any host operation");
+});
