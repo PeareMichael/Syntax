@@ -799,3 +799,44 @@ This scope correction changes the definition and measurement of Milestone 0; it 
 Milestone 1 remains gated on explicit Milestone 0 acceptance. Milestone 2 remains gated on acceptance of Milestones 0 and 1. Existing restrictions on merge, signing, release, publication, deployment and installation remain unchanged unless separately authorised.
 
 The authoritative execution evidence and checklist remain tracked in [Issue #37](https://github.com/PeareMichael/Syntax/issues/37). This roadmap section is the governing record of the reduced scope and the requirement to rebuild the Milestone 0 progress calculation.
+
+## Milestone 0 — reduced-scope update evidence checkpoint (29 December 2026)
+
+This checkpoint applies the owner-confirmed reduced Milestone 0 definition above. It replaces the provisional percentage shown in chat with an evidence-backed score for the authorised repository/CI preparation work only. It does not reinstate the former broad PMS rubric.
+
+### Current exact candidate
+
+- Repository: `PeareMichael/Syntax`
+- PR: [#45](https://github.com/PeareMichael/Syntax/pull/45), OPEN / DRAFT / UNMERGED, targeting `main`.
+- Working branch: `dev/pms-milestone1-consolidated-integration-2026-12-28`.
+- Exact head: `df54c9dc6c5367357141c15b5332aadf52fd3342`.
+- Candidate app identity: `com.pearemichael.syntax`, version `0.2.8`, versionCode `10`, target SDK `35`.
+- This is a development candidate on the PR branch, not a merged or released update.
+
+### Reduced-scope weighted engineering checklist
+
+The denominator is 100 points. Each criterion is a distinct outcome; evidence is not double-counted. The score measures repository-side preparation and verification for the first PMS update, not release or owner-device acceptance.
+
+| Acceptance outcome | Weight | Verified | Evidence |
+|---|---:|---:|---|
+| Reduced update scope and delivery boundaries are recorded and unambiguous | 10 | 10 | This roadmap's reduced-scope reset and the first-update delivery-priority decision record the narrow objective, deferred work and owner-only gates. |
+| Candidate source and version identity are pinned | 15 | 15 | Exact PR head `df54c9dc6c5367357141c15b5332aadf52fd3342`; `app/build.gradle` read-back confirms versionName `0.2.8` and versionCode `10`. |
+| Exact-head Android build and source/workflow validation pass | 15 | 15 | Android workflow [#52432768626](https://github.com/PeareMichael/Syntax/actions/runs/52432768626) and source validation [#52432768551](https://github.com/PeareMichael/Syntax/actions/runs/52432768551) both completed SUCCESS on the exact head. |
+| JVM regression suite passes without failures, errors or skips | 15 | 15 | Downloaded CI artifact contains 33 JVM JUnit suites: 404 tests, 0 failures, 0 errors, 0 skipped. |
+| API 35 instrumentation completes without failures, errors or skips | 15 | 15 | Exact-head instrumentation report: 48 tests, 0 failures, 0 errors, 0 skipped. The instrumentation confirms fail-closed rejection when the emulator WebView lacks a mandatory runtime capability; it does not claim plugin execution on that provider. |
+| Candidate APK metadata, debug signature and artifact integrity are verified | 15 | 15 | CI metadata/signature steps passed. Artifact `18106883578` ZIP SHA-256 `9f9f27a52654dd64c0a56bcc3d24f3a2cf87a916b70f07f1006aa87123dea3e4`, independently matched to the downloaded ZIP. APK size 4,136,996 bytes; SHA-256 `42bf595484ab7448f83dcf7cb3e0eb4fd07bba4ce7f7e39ba387fc7b1402c35e`. |
+| Evidence, limitations and handoff boundaries are recorded | 15 | 15 | This checkpoint records exact source, CI runs, test totals, artifact digests, current version, the WebView limitation and the separate release/installation gates. |
+
+**Reduced-scope repository/CI engineering preparation: 100/100 = 100%.**
+
+### What this score does and does not mean
+
+- The exact PR head has successful source validation, JVM tests, API 35 instrumentation, debug APK assembly, package metadata checks and debug-signature verification.
+- The emulator's WebView provider remains `124.0.6367.219` and lacks `JS_FEATURE_MESSAGE_PORTS`. The runtime gate remains unchanged and fail-closed. Passing instrumentation verifies rejection of that incomplete provider, not successful plugin execution on it.
+- The downloaded APK is a **CI debug APK**, not a production-signed update. It has not been installed or distributed. No production signing, release, publication, deployment or owner-device installation is claimed.
+- PR #45 remains draft, open and unmerged. No merge or owner-device acceptance is claimed.
+- Therefore **repository/CI preparation is complete for this reduced scope**, while **formal Milestone 0 acceptance and update delivery remain pending the separate owner-controlled review, signing/release and device-acceptance gates**. Those gates are not silently included in or credited by this engineering score.
+- Milestone 1 (Universal Diagnostics) remains locked until Milestone 0 is explicitly accepted.
+
+This checkpoint supersedes the provisional 85% estimate previously shown in chat. It does not revive the historical 83% broad-PMS score or imply that the PMS has passed every original Stage 1 lifecycle criterion.
+
