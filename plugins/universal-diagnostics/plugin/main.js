@@ -69,6 +69,6 @@
     stopped = true;
   });
   syntaxHost.on("lifecycle.start", function () {
-    runDiagnostics();
+    return runDiagnostics();
   });
 }());
