@@ -139,9 +139,9 @@ public final class InstallerActivityTest {
                 launched.findViewById(android.R.id.content), visibleText));
             assertTrue("Security panel should show publisher trust state", visibleText.contains("PUBLISHER TRUST"));
             assertTrue("Security panel should show Android install permission state", visibleText.contains("INSTALL PERMISSION"));
-            assertTrue("Security panel should distinguish prior verification from final recheck",
+            assertTrue("Security panel should explain that the downloaded APK signer is checked before hand-off",
                 visibleText.stream().anyMatch(text ->
-                    text.contains("rechecked against the installed app before hand-off")));
+                    text.contains("downloaded APK signer is compared with the installed app before hand-off")));
         } finally {
             if (activity != null) instrumentation.runOnMainSync(activity::finish);
             instrumentation.removeMonitor(monitor);
