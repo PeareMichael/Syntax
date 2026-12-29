@@ -104,13 +104,13 @@ public final class MainActivity extends Activity {
   Button home=button("⌂",false);
   home.setTextSize(20);
   home.setContentDescription("Go to home page");
-  LinearLayout.LayoutParams homeParams=new LinearLayout.LayoutParams(dp(38),dp(42));
+  LinearLayout.LayoutParams homeParams=new LinearLayout.LayoutParams(dp(48),dp(48));
   homeParams.rightMargin=dp(6);
   toolbar.addView(home,homeParams);
 
   LinearLayout addressFrame=new LinearLayout(this);
   addressFrame.setGravity(Gravity.CENTER_VERTICAL);
-  addressFrame.setPadding(dp(12),dp(2),dp(8),dp(2));
+  addressFrame.setPadding(dp(12),0,dp(8),0);
   GradientDrawable addressBackground=rounded(SURFACE,dp(24));
   addressBackground.setStroke(dp(1),GREEN);
   addressFrame.setBackground(addressBackground);
@@ -128,12 +128,12 @@ public final class MainActivity extends Activity {
   address.setSelectAllOnFocus(true);
   address.setPadding(0,0,dp(4),0);
   address.setBackgroundColor(Color.TRANSPARENT);
-  addressFrame.addView(address,new LinearLayout.LayoutParams(0,dp(44),1f));
+  addressFrame.addView(address,new LinearLayout.LayoutParams(0,dp(48),1f));
   reloadButton=button("↻",false);
   reloadButton.setTextSize(19);
   reloadButton.setId(R.id.browser_reload);
   reloadButton.setContentDescription("Reload");
-  addressFrame.addView(reloadButton,new LinearLayout.LayoutParams(dp(42),dp(44)));
+  addressFrame.addView(reloadButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
   LinearLayout.LayoutParams addressParams=new LinearLayout.LayoutParams(0,dp(48),1f);
   addressParams.rightMargin=dp(6);
   toolbar.addView(addressFrame,addressParams);
