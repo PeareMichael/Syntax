@@ -127,7 +127,7 @@ public final class InstallerActivityTest {
             assertTrue("Package panel should show package identity", visibleText.contains("PACKAGE ID"));
             assertTrue("Package panel should show retained package digest state", visibleText.contains("VERIFIED SHA-256"));
             assertTrue("Package panel should explain final pre-install rechecks",
-                visibleText.contains("Final digest, package identity and signer checks run again"));
+                visibleText.contains("Final digest, package identity and signer are rechecked"));
 
             instrumentation.runOnMainSync(() -> {
                 TextView securityTab = findText(launched.findViewById(android.R.id.content), "Security");
