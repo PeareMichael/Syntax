@@ -42,7 +42,7 @@
     if (!hasExactKeys(result, ["schemaVersion", "checkedAt", "overallStatus", "subsystems"])
         || result.schemaVersion !== 1
         || typeof result.checkedAt !== "string"
-        || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/.test(result.checkedAt)
+        || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(result.checkedAt)
         || !STATUSES.includes(result.overallStatus)
         || !Array.isArray(result.subsystems)
         || result.subsystems.length < 1
@@ -63,8 +63,8 @@
     });
 
     return "Overall: " + statusLabel(result.overallStatus)
-      + "\\nChecked: " + result.checkedAt
-      + "\\n\\n" + lines.join("\\n");
+      + "\nChecked: " + result.checkedAt
+      + "\n\n" + lines.join("\n");
   }
 
   async function showPanel(title, body, severity) {
