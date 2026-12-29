@@ -49,7 +49,12 @@ def main() -> None:
           and "update_webview_from_play_store.py --expected-major 160" in DEBUG
           and "market://details?id=com.google.android.webview" in WEBVIEW_UPDATER
           and "com.google.android.webview" in WEBVIEW_UPDATER
-          and "No APK was sideloaded" in WEBVIEW_UPDATER,
+          and "No APK was sideloaded" in WEBVIEW_UPDATER
+          and "--diagnostics-file" in DEBUG
+          and "webview-update-diagnostics.json" in DEBUG
+          and "safe_ui_summary" in WEBVIEW_UPDATER
+          and "exact_clickable_update_count" in WEBVIEW_UPDATER
+          and "arbitrary UI text or account data" in WEBVIEW_UPDATER,
           "API 35 test obtains official WebView 160 through Play Store only, without sideloading")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
           "debug CI rejects missing, failed, errored or skipped instrumentation result reports")
