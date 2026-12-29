@@ -44,6 +44,7 @@ Do not proceed if any identity, digest, signature, compatibility, consent or bac
 Before attempting **Run once**, inspect the active Android WebView JavaScriptSandbox provider and confirm all mandatory features are available: isolate heap limit, isolate termination, message ports and promise return. Record the provider package/version and the feature result.
 
 - If any mandatory feature is unavailable, SYNTAX must reject runtime startup and leave no active runtime. Record the scenario as **blocked by provider capability**, not as a successful plugin execution.
+- Upstream Chromium added native JavaScript Sandbox message-port messaging on 9 October 2025 ([implementation change](https://chromium.googlesource.com/chromium/src/+/af2856ab41d8ac5994e78eedcbe2bbc710da440a)). The CI providers previously inspected (WebView `124.0.6367.219` and `133.0.6943.137`) predate that change. Do not assume a version is suitable from its version number alone; confirm the actual `JS_FEATURE_MESSAGE_PORTS` probe on the exact device/provider.
 - Do not bypass the feature gate, remove a required feature, substitute an unauthenticated bridge or grant a capability to work around provider limitations.
 - Update WebView only through a trusted official device update channel, re-check the provider version and all mandatory features, then repeat the approved test. If the device cannot provide the required features, stop and retain the evidence.
 
