@@ -41,7 +41,6 @@ def main() -> None:
     check(image in DEBUG and f'--package "{image}" --abi x86_64' in DEBUG
           and "system-images;android-35;google_apis_playstore;arm64-v8a" not in DEBUG,
           "API 35 Google Play emulator AVD ABI exactly matches the installed x86_64 system image")
-API37 image
     check("Record installed WebView provider diagnostics" in DEBUG and "dumpsys webviewupdate" in DEBUG,
           "API 35 Google Play emulator records its active WebView provider diagnostics")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
