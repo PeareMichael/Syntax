@@ -246,3 +246,12 @@ The exact-head API 35 Google Play emulator run [#52600936953](https://github.com
 - The corrected helper and validator are being checked on current PR head 72c35bc5af9e2e81b5997dc368041effbcd7fdaa: source validation [#52602447764](https://github.com/PeareMichael/Syntax/actions/runs/52602447764), API 35 run [#52602439007](https://github.com/PeareMichael/Syntax/actions/runs/52602439007), and independent JVM run [#52602438946](https://github.com/PeareMichael/Syntax/actions/runs/52602438946) were started. Their results are pending.
 - Official Beta/Dev/Canary channels remain possible only through Google's Play Store sign-in/opt-in or installation path. No account sign-in, opt-in, credential handling, sideloading or owner-device testing is authorised or performed. Without an authorised signed-in disposable test environment, no official provider update can be fetched through Play Store in this CI environment.
 - All four mandatory JavaScriptSandbox features remain required. No production composition-root entrypoint/broker round trip or runtime-stop success is claimed. PR #48 remains draft/open/unmerged; owner-only gates remain unchanged.
+
+
+## PMS Milestone 1 — sign-in fail-fast helper validation (29 December 2026)
+
+- Current PR head: 72c35bc5af9e2e81b5997dc368041effbcd7fdaa.
+- Exact-head source validation [#52602447764](https://github.com/PeareMichael/Syntax/actions/runs/52602447764) completed SUCCESS: Android CI structural checks, YAML parsing, actionlint, embedded Bash syntax, ShellCheck and validator compilation all passed.
+- Exact-head independent JVM workflow [#52602438946](https://github.com/PeareMichael/Syntax/actions/runs/52602438946) completed SUCCESS: 404 tests, 0 failures, 0 errors, 0 skipped; Android instrumentation-source compilation passed. Artifact [18180335366](https://github.com/PeareMichael/Syntax/actions/runs/52602438946/artifacts/18180335366), SHA-256 ab0030b52e3cc94153e322f9783d0c2d6fed09264933e78c9e43bc002654b340, was downloaded and inspected.
+- The corrected API 35 fail-fast rerun [#52602439007](https://github.com/PeareMichael/Syntax/actions/runs/52602439007) is still provisioning/booting the disposable emulator. Its outcome is pending.
+- No Play Store account sign-in or credentials are used. The fail-fast logic should stop the next Play Store attempt immediately when it detects a sign-in prompt and no exact Update action, rather than spending another 360 seconds.
