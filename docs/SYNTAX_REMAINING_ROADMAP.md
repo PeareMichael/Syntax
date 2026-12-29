@@ -4,7 +4,8 @@
 **Date:** 29 December 2026  
 **Authority:** `docs/MASTER_ROADMAP.md` and Issue #37  
 **Baseline:** `docs/SYNTAX_BASELINE.md`  
-**PMS acceptance record:** `docs/PMS_END_TO_END_ACCEPTANCE.md`
+**PMS acceptance record:** `docs/PMS_END_TO_END_ACCEPTANCE.md`  
+**Owner-device runbook:** `docs/PMS_OWNER_DEVICE_ACCEPTANCE_RUNBOOK.md`
 
 This plan reorders the remaining work without deleting accepted history or treating merged/published work as fully accepted. Each stage has its own exit gate. Work may be prepared in parallel only when it does not violate a dependency or owner-only gate.
 
