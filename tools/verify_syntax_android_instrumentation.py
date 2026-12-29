@@ -16,10 +16,10 @@ def main() -> None:
             totals[key] += int(root.attrib.get(key, "0"))
     print("Android instrumentation result totals:", totals)
     if totals["tests"] < 4:
-        raise SystemExit(f"FAIL: expected at least 4 executed API 35 smoke tests; found {totals['tests']}")
+        raise SystemExit(f"FAIL: expected at least 4 executed Android instrumentation tests; found {totals['tests']}")
     if totals["failures"] or totals["errors"] or totals["skipped"]:
-        raise SystemExit("FAIL: API 35 smoke tests must complete with zero failures, errors and skips")
-    print("PASS: API 35 instrumentation executed at least four tests with no failures, errors or skips")
+        raise SystemExit("FAIL: Android instrumentation tests must complete with zero failures, errors and skips")
+    print("PASS: Android instrumentation executed at least four tests with no failures, errors or skips")
 
 if __name__ == "__main__":
     main()
