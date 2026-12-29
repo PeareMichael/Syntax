@@ -26,15 +26,15 @@
     {
       "id": "ui.panel.present",
       "version": 1,
-      "reason": "Display the diagnostic summary in a bounded host-rendered panel."
+      "reason": "Display the result using host-owned UI."
     }
   ],
   "dependencies": [],
   "files": [
     {
       "path": "plugin/main.js",
-      "size": 2259,
-      "sha256": "27727c4319794b9379ce066149059676722b9a01f72c72f21df4a51dd718c0ce"
+      "size": 1663,
+      "sha256": "9f0f7ff7941697d096c400a0e219931d39160b860930c5eaee512ed498ad4bb1"
     }
   ],
   "dataSchemaVersion": 1
