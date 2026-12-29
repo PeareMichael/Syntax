@@ -247,8 +247,7 @@ Work:
 - Implement runtime isolation according to the approved Android-compatible design.
 - Implement native browser-owned plugin management UI.
 
-Exit criteria:- A test plugin can be acquired, validated, installed, enabled, disabled and removed.- Invalid, incompatible and untrusted packages are blocked or clearly held for review.
-- Permission and lifecycle behaviour is tested.
+Exit criteria:- A test plugin can be acquired, validated, installed, enabled, disabled and removed.- Invalid, incompatible and untrusted packages are blocked or clearly held for review.- Permission and lifecycle behaviour is tested.
 - Plugin failures do not crash the browser in the tested scenarios.
 
 ### Phase 4 — Universal Diagnostics Plugin and reusable template
@@ -497,7 +496,6 @@ The machine-readable draft now includes a host-contract descriptor, protocol env
 The SYNTAX host contract now has a detailed validation plan, fixed protocol/storage/health result shapes, a strict v1 migration boundary, a capability catalogue schema and a machine-readable fixture-set index. The hostile ZIP case index contains 42 named vectors; the binary corpus remains ungenerated.
 See `docs/contracts/CONTRACT_VALIDATION_PLAN.md` and action plan §23.2. Current documentation snapshot for cross-review: `4daa91791995facc8a329270ec3be495f3f05bfe`. This is not owner acceptance or implementation approval. Independent schema validation, semantic testing, hostile ZIP corpus, publisher trust and Android runtime evidence remain open.
 ## 11. Immediate priority — development signing keys and update readiness
-
 **Priority:** This work must be completed before resuming the general goal-directed APK/browser roadmap.
 **Status:** Approved to create development-only keys and store them in GitHub Actions repository secrets. Provisioning is not yet complete.
 
@@ -747,7 +745,6 @@ Authoritative execution checklist: [Issue #37](https://github.com/PeareMichael/S
 
 ## Owner-confirmed reduced-scope update milestone and scoring reset — 29 December 2026
 This section records the owner's scope correction for the immediate PMS update milestone and supersedes any broader PMS completion interpretation or progress percentage that conflicts with it.
-
 ### User-facing milestone names
 
 1. **Milestone 0 — Complete and accept the PMS update.**
@@ -1058,3 +1055,19 @@ This correction supersedes the response-shape interpretation in the preceding �
 Milestone 1 continues without the removed Milestone 0 acceptance prerequisite. Milestone 0 formal acceptance remains unchanged. Milestone 2 and the intervening toolbar-fix update remain in their recorded sequence. Merge, signing, release, publication, deployment, installation and final acceptance approval boundaries remain separate.
 
 Authoritative execution record: [Issue #37](https://github.com/PeareMichael/Syntax/issues/37); active implementation: [PR #47](https://github.com/PeareMichael/Syntax/pull/47).
+
+## Universal Diagnostics — latest strict-validation checkpoint (29 December 2026)
+
+This entry refreshes the exact-head implementation and CI evidence in the preceding protocol-correction addendum.
+
+- Current branch: `feature/universal-diagnostics-minimal-plugin`.
+- Draft PR: [#47](https://github.com/PeareMichael/Syntax/pull/47), open, draft and unmerged.
+- Exact tested branch head: `a4dac606654039d3b7506bb0bb0b02d793e9dbe0`.
+- The plugin follows the active structured Host API 1.0.0 health-summary contract and validates exact object keys, schema version, calendar-valid UTC timestamp, overall status, 1–5 unique known subsystem IDs and enumerated subsystem statuses.
+- The manifest inventory binds the entrypoint to 3,794 UTF-8 bytes and SHA-256 `f1134efa567efdfc12a49483c4702c50dfd71be9ff5c1685712a79721faa6864`; the remote branch read-back and manifest-binding test agree.
+- Exact-head GitHub Actions push run [#52438107863](https://github.com/PeareMichael/Syntax/actions/runs/52438107863) completed SUCCESS. Inspected log confirms Node.js v22, `node --check` success and 4 tests passed, 0 failed, 0 cancelled, 0 skipped.
+- The earlier Android debug/instrumentation workflow was cancelled during emulator setup after a newer revision superseded it. No Android build, instrumentation or plugin runtime success is claimed for this head.
+
+The current source remains a read-only vertical slice, not yet an installable signed package. Remaining work is canonical package/publisher-statement construction, separately approved secure signing, PMS admission and consent/grant/Run proof, Android runtime execution, stop/revoke/recovery and separate owner-device acceptance. No merge, release, publication, deployment or installation is claimed.
+
+The owner-directed removal of the Milestone 0 acceptance prerequisite remains in force. Milestone 1 continues; Milestone 0 formal acceptance remains unchanged. The active execution record is [Issue #37](https://github.com/PeareMichael/Syntax/issues/37), and implementation remains in [PR #47](https://github.com/PeareMichael/Syntax/pull/47).
