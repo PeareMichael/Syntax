@@ -84,6 +84,22 @@ class PluginPackageBuilderTests(unittest.TestCase):
         self.assertEqual(result["payloadFiles"], 1)
         self.assertEqual(result["payloadBytes"], len(self.entry.read_bytes()))
 
+        payload_path = self.root / "payload-main.js"
+        payload_path.write_bytes(self.entry.read_bytes())
+        classes = self.root / "java-classes"
+        classes.mkdir()
+        repository_root = Path(__file__).resolve().parents[1]
+        subprocess.run([
+            "javac", "-d", str(classes),
+            str(repository_root / "app/src/main/java/com/pearemichael/syntax/plugin/PluginStrictZipArchiveInspector.java"),
+            str(repository_root / "tools/PluginStrictZipArchiveInspectorHarness.java"),
+        ], check=True, capture_output=True)
+        subprocess.run([
+            "java", "-cp", str(classes),
+            "com.pearemichael.syntax.plugin.PluginStrictZipArchiveInspectorHarness",
+            str(output), str(payload_path),
+        ], check=True, capture_output=True, text=True)
+
         with zipfile.ZipFile(output, "r") as archive:
             self.assertEqual(
                 set(archive.namelist()),
