@@ -83,7 +83,17 @@ jobs:
       adb shell settings put global animator_duration_scale 0
    - name: Verify official Gradle Wrapper JAR checksum
      shell: bash
-     run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+     run: |
+      python3 - <<'PY'
+      import hashlib
+      from pathlib import Path
+
+      expected = "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7"
+      actual = hashlib.sha256(Path("gradle/wrapper/gradle-wrapper.jar").read_bytes()).hexdigest()
+      if actual != expected:
+          raise SystemExit("Gradle Wrapper JAR checksum mismatch")
+      print("Gradle Wrapper JAR checksum verified")
+      PY
 
    - name: Independently verify current official SYNTAX baseline signer
      shell: bash
