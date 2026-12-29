@@ -41,7 +41,7 @@ def update_button_bounds(xml_text: str) -> tuple[int, int] | None:
     for node in root.iter("node"):
         text = (node.attrib.get("text") or "").strip().casefold()
         desc = (node.attrib.get("content-desc") or "").strip().casefold()
-        if text == "update" or desc == "update":
+        if (text == "update" or desc == "update") and node.attrib.get("clickable") == "true":
             bounds = node.attrib.get("bounds", "")
             match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
             if match:
