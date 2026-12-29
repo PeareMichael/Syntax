@@ -117,14 +117,17 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             sandboxFuture=JavaScriptSandbox.createConnectedInstanceAsync(context.getApplicationContext());
             sandbox=sandboxFuture.get(PluginRuntimeResourcePolicy.SANDBOX_CONNECT_TIMEOUT_MS,TimeUnit.MILLISECONDS);
             java.util.Set<String> features=new java.util.HashSet<>();
+            java.util.List<String> missingFeatures=new java.util.ArrayList<>();
             for(String feature:new String[]{JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,
                     JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,
                     JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,
                     JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN}) {
                 if(sandbox.isFeatureSupported(feature))features.add(feature);
+                else missingFeatures.add(feature);
             }
-            if(!PluginRuntimeFeatureGate.supportsAll(features))
-                throw new IllegalStateException("Required isolated runtime features are unavailable");
+            if(!missingFeatures.isEmpty()||!PluginRuntimeFeatureGate.supportsAll(features))
+                throw new IllegalStateException("Required isolated runtime features are unavailable: "
+                        + missingFeatures);
             IsolateStartupParameters settings=new IsolateStartupParameters();
             settings.setMaxHeapSizeBytes(MAX_HEAP_BYTES);
             isolate=sandbox.createIsolate(settings);
