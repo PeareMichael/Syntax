@@ -3,7 +3,9 @@ package com.pearemichael.syntax.plugin;
 import static org.junit.Assert.*;
 
 import android.content.Context;
-import android.os.SystemClock;
+
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -18,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.security.Signature;
 import java.util.Arrays;
@@ -68,6 +71,7 @@ public final class PluginRuntimeCompositionRootTest {
 
         LocalPluginRepository repository = new LocalPluginRepository(context);
         PluginRuntimeCompositionRoot host = null;
+        String keyAlias = "syntax-pms-test-" + UUID.randomUUID().toString().replace("-", "");
         try {
             assertNull("Random test plugin ID must not already exist", repository.get(pluginId));
             PluginRecord record = new PluginRecord(pluginId, PACKAGE_NAME, "PMS runtime test",
@@ -75,7 +79,9 @@ public final class PluginRuntimeCompositionRootTest {
                     capabilities, PluginRecord.State.ENABLED);
             repository.put(record);
 
-            KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519", "AndroidKeyStore");
+            generator.initialize(new KeyGenParameterSpec.Builder(keyAlias,
+                    KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY).build());
             KeyPair publisherKey = generator.generateKeyPair();
             LocalPluginPublisherTrustStore trust = new LocalPluginPublisherTrustStore(trustDirectory);
             trust.recordExplicitEnrollment(PUBLISHER_ID, KEY_ID,
@@ -90,7 +96,7 @@ public final class PluginRuntimeCompositionRootTest {
                     + "})();").getBytes(StandardCharsets.UTF_8);
             byte[] manifest = manifest(pluginId, entrypoint);
             byte[] statement = publisherStatement(pluginId, manifest, entrypoint);
-            Signature signer = Signature.getInstance("Ed25519");
+            Signature signer = Signature.getInstance("Ed25519", "AndroidKeyStore");
             signer.initSign(publisherKey.getPrivate());
             signer.update(PluginPublisherStatementValidator.canonicalizeForSignature(statement));
             byte[] signature = signer.sign();
@@ -186,6 +192,13 @@ public final class PluginRuntimeCompositionRootTest {
         } finally {
             if (host != null) host.close();
             repository.remove(pluginId);
+            try {
+                KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+                keyStore.load(null);
+                keyStore.deleteEntry(keyAlias);
+            } catch (Exception ignored) {
+                // The alias is unique to this test; an unavailable keystore must not mask the test result.
+            }
             deleteTree(rootDirectory);
         }
     }
