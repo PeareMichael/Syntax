@@ -5,6 +5,8 @@
 
 **Milestone 0 — Baseline and Master Standards is complete. Milestone 1 — PMS end-to-end verification and acceptance closeout is active.** This controlling sequence supersedes earlier roadmap passages and historical issue comments that used older milestone labels. Older records remain as historical decision/evidence context; they must not be used to restore a superseded order.
 
+**Current Milestone 1 checkpoint (29 December 2026):** PR #48 head `aed803a4eb35d22cef2f60d5dbaba147e3038fb6` passed exact-head source validation and API 35 CI: 404 JVM tests and 49 Android instrumentation tests, all with zero failures/errors/skips; APK metadata and debug-signature checks passed. The composition-root test confirms fail-closed behaviour because the pinned WebView lacks `JS_FEATURE_MESSAGE_PORTS`; the successful plugin runtime/broker path remains unverified until a provider with all mandatory features is available. PR #48 remains draft/open/unmerged; owner-device acceptance and all owner-only gates remain separate.
+
 1. **Milestone 0 — Baseline and Master Standards (complete):** evidence-backed current baseline; authoritative master engineering standards; reusable Master Update and Master Plugin templates; template validation against existing PMS/Diagnostics evidence; full remaining-work reconciliation and dependency reorder.
 2. **Milestone 1 — PMS end-to-end verification and acceptance closeout (active):** verify the merged production lifecycle and all security/recovery gates; owner-device acceptance remains separately gated.
 3. **Milestone 2 — Universal Diagnostics plugin completion:** reconcile PR #47, prove production admission/trust/consent/grants/one-shot Run and Android runtime, and complete real package evidence.
