@@ -23,16 +23,16 @@ def main() -> None:
           and "sudo udevadm trigger --name-match=kvm" in DEBUG
           and "sudo chmod 666 /dev/kvm" in DEBUG
           and "connectedDebugAndroidTest" in DEBUG and "-avd syntax-pms-api35" in DEBUG
-          and "-avd syntax-pms-api36" in DEBUG
+          and "-avd syntax-pms-api37" in DEBUG
           and "system-images;android-35;google_apis_playstore;x86_64" in DEBUG
-          and "system-images;android-36;google_apis_playstore;x86_64" in DEBUG
+          and "system-images;android-37;google_apis_playstore;x86_64" in DEBUG
           and 'export PATH="${ANDROID_HOME}/platform-tools:${PATH}"' in DEBUG
           and "-accel-check" in DEBUG
           and 'export ANDROID_AVD_HOME="${RUNNER_TEMP}/android-avd"' in DEBUG
           and "tr -d '\\r' || true" in DEBUG
           and 'test -f "${ANDROID_AVD_HOME}/syntax-pms-api35.ini"' in DEBUG
           and 'kill -0 "$emulator_pid"' in DEBUG,
-          "debug CI uses an Ubuntu x64 runner with KVM enabled, provisions clean API 35 and API 36 emulators and executes Android instrumentation on both")
+          "debug CI uses an Ubuntu x64 runner with KVM enabled, provisions clean API 35 and API 37 emulators and executes Android instrumentation on both")
     check('adb keygen "${HOME}/.android/adbkey"' in DEBUG
           and DEBUG.count('export ADB_VENDOR_KEYS="${HOME}/.android/adbkey"') >= 2
           and DEBUG.count("adb kill-server || true") >= 2 and DEBUG.count("adb start-server") >= 2
@@ -44,14 +44,14 @@ def main() -> None:
     check(image in DEBUG and f'--package "{image}" --abi x86_64' in DEBUG
           and "system-images;android-35;google_apis_playstore;arm64-v8a" not in DEBUG,
           "API 35 Google Play emulator AVD ABI exactly matches the installed x86_64 system image")
-    image36 = "system-images;android-36;google_apis_playstore;x86_64"
+    image36 = "system-images;android-37;google_apis_playstore;x86_64"
     check(image36 in DEBUG and f'--package "{image36}" --abi x86_64' in DEBUG
-          and 'test -f "${ANDROID_AVD_HOME}/syntax-pms-api36.ini"' in DEBUG,
-          "API 36 Google Play emulator AVD ABI exactly matches the installed x86_64 system image")
+          and 'test -f "${ANDROID_AVD_HOME}/syntax-pms-api37.ini"' in DEBUG,
+          "API 37 Google Play emulator AVD ABI exactly matches the installed x86_64 system image")
     check("Record installed WebView provider diagnostics" in DEBUG
-          and "Record API 36 WebView provider diagnostics" in DEBUG
+          and "Record API 37 WebView provider diagnostics" in DEBUG
           and DEBUG.count("dumpsys webviewupdate") >= 2,
-          "API 35 and API 36 Google Play emulators record their active WebView provider diagnostics")
+          "API 35 and API 37 Google Play emulators record their active WebView provider diagnostics")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
           "debug CI rejects missing, failed, errored or skipped instrumentation result reports")
     check("hashlib.sha256" in DEBUG and "sha256sum" not in DEBUG,
