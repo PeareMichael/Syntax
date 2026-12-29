@@ -10,6 +10,8 @@ CHECKER = (ROOT / "tools/verify_syntax_android_instrumentation.py").read_text(en
 WEBVIEW_UPDATER = (ROOT / "tools/update_webview_from_play_store.py").read_text(encoding="utf-8")
 BROWSER_TESTS = (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/BrowserEngineSmokeTest.java").read_text(encoding="utf-8")
 PMS_TESTS = (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/PluginManagementActivityTest.java").read_text(encoding="utf-8")
+CAPABILITY_TESTS = (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/plugin/PluginJavaScriptSandboxCapabilityTest.java").read_text(encoding="utf-8")
+COMPOSITION_ROOT_TESTS = (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/plugin/PluginRuntimeCompositionRootTest.java").read_text(encoding="utf-8")
 
 
 def check(condition: bool, label: str) -> None:
@@ -89,6 +91,17 @@ def main() -> None:
           "browser smoke-test source remains available for emulator and later phone/device acceptance")
     check(PMS_TESTS.count("@Test") >= 2,
           "PMS manager instrumentation verifies the native manager launch and no automatic plugin execution")
+    check("SYNTAX_PMS_CAPABILITIES" in CAPABILITY_TESTS
+          and "JS_FEATURE_ISOLATE_MAX_HEAP_SIZE" in CAPABILITY_TESTS
+          and "JS_FEATURE_ISOLATE_TERMINATION" in CAPABILITY_TESTS
+          and "JS_FEATURE_MESSAGE_PORTS" in CAPABILITY_TESTS
+          and "JS_FEATURE_PROMISE_RETURN" in CAPABILITY_TESTS,
+          "Android capability instrumentation logs each of the four mandatory JavaScriptSandbox feature results")
+    check("SYNTAX_PMS_RUNTIME" in COMPOSITION_ROOT_TESTS
+          and "FAIL_CLOSED: missing mandatory features=" in COMPOSITION_ROOT_TESTS
+          and "host-broker health-summary/panel round trip" in COMPOSITION_ROOT_TESTS
+          and "runtime stop closed the session" in COMPOSITION_ROOT_TESTS,
+          "production composition-root instrumentation distinguishes fail-closed results from successful broker execution and stop")
     print("All secret-free Android CI checks passed; emulator instrumentation supplements but does not replace owner-phone acceptance.")
 
 
