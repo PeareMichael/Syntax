@@ -247,8 +247,7 @@ Work:
 - Implement runtime isolation according to the approved Android-compatible design.
 - Implement native browser-owned plugin management UI.
 
-Exit criteria:
-- A test plugin can be acquired, validated, installed, enabled, disabled and removed.
+Exit criteria:- A test plugin can be acquired, validated, installed, enabled, disabled and removed.
 - Invalid, incompatible and untrusted packages are blocked or clearly held for review.
 - Permission and lifecycle behaviour is tested.
 - Plugin failures do not crash the browser in the tested scenarios.
@@ -497,7 +496,6 @@ The machine-readable draft now includes a host-contract descriptor, protocol env
 ## Contract validation design checkpoint — 24 December 2026
 
 The SYNTAX host contract now has a detailed validation plan, fixed protocol/storage/health result shapes, a strict v1 migration boundary, a capability catalogue schema and a machine-readable fixture-set index. The hostile ZIP case index contains 42 named vectors; the binary corpus remains ungenerated.
-
 See `docs/contracts/CONTRACT_VALIDATION_PLAN.md` and action plan §23.2. Current documentation snapshot for cross-review: `4daa91791995facc8a329270ec3be495f3f05bfe`. This is not owner acceptance or implementation approval. Independent schema validation, semantic testing, hostile ZIP corpus, publisher trust and Android runtime evidence remain open.
 
 ## 11. Immediate priority — development signing keys and update readiness
@@ -747,7 +745,6 @@ Before closing Milestone 3, complete the project-wide audit of incomplete, parti
 **Sequence and approvals:** Milestone 2 begins only after Milestone 1 is accepted. Milestone 3 begins only after Milestones 1 and 2 are accepted. This milestone plan does not grant new merge, signing, release, publication, deployment or installation approvals. Preserve all existing approval and signing-identity boundaries.
 
 Authoritative execution checklist: [Issue #37](https://github.com/PeareMichael/Syntax/issues/37).
-
 ---
 
 ## Owner-confirmed reduced-scope update milestone and scoring reset — 29 December 2026
@@ -981,3 +978,46 @@ This is source-level contract evidence only. It does not prove AndroidX runtime 
 - The development publisher public key is present, but the matching PKCS#8 private key is explicitly absent from the repository. Do not generate a replacement key, commit private signing material or bypass signature verification. A genuinely installable package needs the authorised development signing credential through an approved secure process.
 - Publisher statement/signature creation, strict archive preflight, trust/consent, disabled install, capability review/grant, fresh one-shot Run, Android sandbox execution, stop/revoke and recovery remain to be demonstrated.
 - After Milestone 1 is completed, deliver the deferred browser toolbar-fix update; only then begin the preserved Milestone 2. The Milestone 0 acceptance prerequisite remains removed and must not be reinstated. Separate owner-only gates remain unchanged.
+
+## Universal Diagnostics — protocol correction and active continuation checkpoint (29 December 2026)
+
+This addendum records the latest verified work on active Milestone 1. It supplements the earlier first-plugin checkpoint; where earlier implementation details refer to the original branch head, the exact-head evidence below is controlling.
+
+### Current source checkpoint
+
+- Repository: `PeareMichael/Syntax`.
+- Branch: `feature/universal-diagnostics-minimal-plugin`.
+- Draft PR: [#47](https://github.com/PeareMichael/Syntax/pull/47), open, draft and unmerged.
+- Exact current head: `0304c70db28abcfca5cef8aed149f5c3b02d3243`.
+- Scope: first read-only vertical slice using only existing Host API 1.0.0 capabilities `health.summary.read@1` and `ui.panel.present@1`. No API 1.1.0 migration or capability expansion is included.
+
+### Contract correction
+
+A source audit of the actual main-branch `PluginHostHandlerRegistry` established that `health.summary.read` returns a single `summary` string, limited to 2,048 characters. The initial plugin draft incorrectly expected a structured object containing `schemaVersion` and `subsystems`. That assumption did not match the host contract.
+
+The plugin entrypoint was corrected to validate and display the actual `{ summary: string }` response, with a bounded warning panel for malformed or oversized responses. The manifest inventory was recalculated and read-back verified:
+
+- Entry size: 1,663 UTF-8 bytes.
+- Entry SHA-256: `9f0f7ff7941697d096c400a0e219931d39160b860930c5eaee512ed498ad4bb1`.
+- Manifest file inventory records the exact size and digest above.
+
+The README now explicitly describes this as the first compatible coarse health-summary slice, not a full Diagnostics report interface. This preserves the existing contract decision and avoids silently substituting a coarse health summary for the separately proposed Diagnostics report capability.
+
+### Test evidence
+
+- Four focused Node.js tests cover manifest byte binding/least privilege, actual host response shape, malformed/oversized response handling, duplicate-start idempotency and stop during an in-flight health read.
+- Local Node.js execution against the corrected source/test files: **4 passed, 0 failed, 0 cancelled, 0 skipped**.
+- The initial GitHub Actions run [#52436715888](https://github.com/PeareMichael/Syntax/actions/runs/52436715888) passed the original three-test revision at head `119d5ad921be9a44d618553e88c8cf041230afec`. It does not validate the corrected revision.
+- A fresh GitHub Actions run for current head `0304c70db28abcfca5cef8aed149f5c3b02d3243` was not returned by the exact-commit workflow lookup. Therefore no fresh CI pass is claimed for the corrected head.
+
+### Remaining work
+
+1. Obtain fresh exact-head CI evidence for the corrected source and tests.
+2. Build a package conforming to `syntax-plugin-zip/1`, including canonical publisher statement and detached Ed25519 signature, without changing the accepted package profile.
+3. Use only the authorised development publisher identity. Its public key is recorded in `docs/keys/SYNTAX_DEV_PLUGIN_PUBLISHER_PUBLIC_KEY.md`; do not generate a replacement key, bypass verification or commit private material. Actual signing remains subject to its separate approval boundary.
+4. Verify package admission through the existing PMS: publisher trust, explicit consent, installed-disabled state, capability review/grants and fresh one-shot Run approval.
+5. Prove Android runtime execution, useful host-provided output, stop/revoke and recovery. Keep CI/source evidence distinct from owner-device acceptance.
+
+Milestone 1 continues without the removed Milestone 0 acceptance prerequisite. Milestone 0's formal acceptance state is unchanged. Milestone 2 and the intervening toolbar-fix update remain in their recorded sequence. Merge, signing, release, publication, deployment, installation and final acceptance approval boundaries remain separate.
+
+Authoritative execution record: [Issue #37](https://github.com/PeareMichael/Syntax/issues/37); active implementation: [PR #47](https://github.com/PeareMichael/Syntax/pull/47).
