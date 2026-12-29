@@ -77,9 +77,9 @@ def main() -> None:
           and DEBUG.index("Probe official API 37.2 Google Play WebView provider")
               < DEBUG.index("Enforce WebView 160 and successful production runtime acceptance"),
           "API 35 tests continue after Play Store blockage; official API 37.2 Google Play is probed and final acceptance remains gated")
-    check('catch(_){ }}}}),' not in ANDROIDX_RUNTIME
+    check('catch(_){ }}}}}),' in ANDROIDX_RUNTIME
           and "events.set(event,handler)" in ANDROIDX_RUNTIME
-          and 'bootstrap.contains("}}}),")' in BOOTSTRAP_TEST,
+          and 'bootstrap.contains("catch(_){ }}}}}),writable:false")' in BOOTSTRAP_TEST,
           "production JavaScript host-bridge bootstrap has balanced callback delimiters with a JVM regression guard")
     check("SYNTAX_PMS_FEATURE_PROBE" in COMPOSITION_ROOT_TESTS
           and "RESULT=FAIL_CLOSED" in COMPOSITION_ROOT_TESTS
