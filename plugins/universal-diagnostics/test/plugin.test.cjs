@@ -25,7 +25,7 @@ test("manifest binds the exact plugin entry bytes and requests only required cap
 test("lifecycle start displays the host's actual bounded summary once", async () => {
   const handlers = new Map();
   const calls = [];
-  const summary = "Overall status: DEGRADED\nBrowser: OK\nPlugin runtime: UNKNOWN";
+  const summary = "Overall status: DEGRADED\\nBrowser: OK\\nPlugin runtime: UNKNOWN";
   const context = {
     syntaxHost: {
       on(event, handler) { handlers.set(event, handler); },
@@ -45,7 +45,7 @@ test("lifecycle start displays the host's actual bounded summary once", async ()
 
   assert.equal(calls.length, 2);
   assert.equal(calls[0].method, "health.summary.read");
-  assert.deepEqual(calls[0].params, {});
+  assert.equal(Object.keys(calls[0].params).length, 0);
   assert.equal(calls[1].method, "ui.panel.present");
   assert.equal(calls[1].params.body, summary);
   assert.equal(calls[1].params.actions.length, 0);
@@ -73,7 +73,7 @@ test("invalid or oversized host summaries fail closed to a bounded warning panel
     assert.equal(panels.length, 1);
     assert.equal(panels[0].severity, "warning");
     assert.ok(panels[0].body.length <= 2048);
-    assert.deepEqual(panels[0].actions, []);
+    assert.equal(panels[0].actions.length, 0);
   }
 });
 
