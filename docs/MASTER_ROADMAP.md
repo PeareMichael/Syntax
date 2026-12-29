@@ -747,3 +747,55 @@ Before closing Milestone 3, complete the project-wide audit of incomplete, parti
 **Sequence and approvals:** Milestone 2 begins only after Milestone 1 is accepted. Milestone 3 begins only after Milestones 1 and 2 are accepted. This milestone plan does not grant new merge, signing, release, publication, deployment or installation approvals. Preserve all existing approval and signing-identity boundaries.
 
 Authoritative execution checklist: [Issue #37](https://github.com/PeareMichael/Syntax/issues/37).
+
+---
+
+## Owner-confirmed reduced-scope update milestone and scoring reset — 29 December 2026
+
+This section records the owner's scope correction for the immediate PMS update milestone and supersedes any broader PMS completion interpretation or progress percentage that conflicts with it.
+
+### User-facing milestone names
+
+1. **Milestone 0 — Complete and accept the PMS update.**
+2. **Milestone 1 — Build and integrate the installable Universal Diagnostics plugin.**
+3. **Milestone 2 — Establish the new Browser Baseline and create the Universal Master Plugin Template and Universal Master Update Template.**
+
+These labels are the current user-facing names for the three sequential milestones. Preserve the existing acceptance gates and approval boundaries for later milestones.
+
+### Milestone 0 — reduced deliverable
+
+The immediate objective is to **complete the PMS update using the implementation and functionality already available**, not to finish every item in the original, broader PMS roadmap.
+
+Scope rules:
+
+- Include only work that is necessary to complete, verify and accept the agreed PMS update using the existing implementation.
+- Reuse and verify existing functionality rather than expanding the update into a wider PMS completion or redesign exercise.
+- Exclude additional PMS features, optional hardening, broader roadmap work and other items deliberately deferred from this update.
+- Do not treat deferred work as unfinished Milestone 0 work or as a blocker to this update's completion.
+- Do not remove a requirement that is genuinely necessary for the agreed update to be safe, usable, compatible and verifiable. The scope reduction is not permission to weaken security, tests or update integrity.
+- Keep Universal Diagnostics and all Milestone 1/Milestone 2 deliverables outside Milestone 0.
+
+### Progress scoring must be rebuilt
+
+The former eight-workstream, 100-point PMS rubric and its **83.00%** result describe the broader PMS scope. They must **not** be reused as the Milestone 0 progress denominator or presented as the reduced-scope milestone percentage.
+
+Create a fresh, evidence-backed weighted acceptance checklist for the reduced Milestone 0 deliverable:
+
+1. Derive criteria only from the reduced update scope above and the owner's agreed update requirements.
+2. Identify the already-existing implementation and evidence that can satisfy each criterion; do not create duplicate work.
+3. Exclude deferred features and optional hardening from both numerator and denominator.
+4. Preserve all genuinely required update safety, compatibility, verification and acceptance checks.
+5. Allocate weights across independently verifiable outcomes, with a clearly stated denominator and no double-counting.
+6. Award credit only where current source, test, CI, artifact or owner acceptance evidence supports the criterion.
+7. Recalculate from this new checklist. Do not carry forward 83%, 81%, 65% or another historical broad-scope estimate as the reduced-scope result.
+8. Keep engineering progress separate from formal milestone acceptance and any owner-only acceptance or disposition gate.
+
+Until this reduced-scope checklist and its current evidence have been audited and recorded, the Milestone 0 percentage is **NOT YET VERIFIED**. Do not invent or infer a replacement percentage.
+
+### Governance and sequencing
+
+This scope correction changes the definition and measurement of Milestone 0; it does not itself claim that the update is complete or accepted. Continue only the work required by the reduced Milestone 0 scope. Deferred PMS work remains deferred and may be reconsidered during the later project-wide review, not silently pulled back into this milestone.
+
+Milestone 1 remains gated on explicit Milestone 0 acceptance. Milestone 2 remains gated on acceptance of Milestones 0 and 1. Existing restrictions on merge, signing, release, publication, deployment and installation remain unchanged unless separately authorised.
+
+The authoritative execution evidence and checklist remain tracked in [Issue #37](https://github.com/PeareMichael/Syntax/issues/37). This roadmap section is the governing record of the reduced scope and the requirement to rebuild the Milestone 0 progress calculation.
