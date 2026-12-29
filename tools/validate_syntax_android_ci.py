@@ -18,7 +18,10 @@ def check(condition: bool, label: str) -> None:
 
 
 def main() -> None:
-    check("runs-on: macos-15" in DEBUG
+    check("runs-on: ubuntu-latest" in DEBUG
+          and "Enable KVM for Android emulator" in DEBUG
+          and "sudo udevadm trigger --name-match=kvm" in DEBUG
+          and "sudo chmod 666 /dev/kvm" in DEBUG
           and "connectedDebugAndroidTest" in DEBUG and "-avd syntax-pms-api35" in DEBUG
           and "system-images;android-35;google_apis;arm64-v8a" in DEBUG
           and 'export PATH="${ANDROID_HOME}/platform-tools:${PATH}"' in DEBUG
@@ -27,11 +30,11 @@ def main() -> None:
           and 'export ANDROID_AVD_HOME="${RUNNER_TEMP}/android-avd"' in DEBUG
           and 'test -f "${ANDROID_AVD_HOME}/syntax-pms-api35.ini"' in DEBUG
           and 'kill -0 "$emulator_pid"' in DEBUG,
-          "debug CI uses a Hypervisor-capable macOS runner, provisions a clean API 35 emulator and executes Android instrumentation tests")
-    image = "system-images;android-35;google_apis;arm64-v8a"
-    check(image in DEBUG and f'--package "{image}" --abi arm64-v8a' in DEBUG
-          and "system-images;android-35;google_apis;x86_64" not in DEBUG,
-          "API 35 emulator AVD ABI exactly matches the installed ARM64 system image")
+          "debug CI uses an Ubuntu x64 runner with KVM enabled, provisions a clean API 35 emulator and executes Android instrumentation tests")
+    image = "system-images;android-35;google_apis;x86_64"
+    check(image in DEBUG and f'--package "{image}" --abi x86_64' in DEBUG
+          and "system-images;android-35;google_apis;arm64-v8a" not in DEBUG,
+          "API 35 emulator AVD ABI exactly matches the installed x86_64 system image")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
           "debug CI rejects missing, failed, errored or skipped instrumentation result reports")
     check("hashlib.sha256" in DEBUG and "sha256sum" not in DEBUG,
