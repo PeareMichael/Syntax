@@ -301,29 +301,32 @@ def create_package(plugin_dir: Path, output: Path, created_at: str,
         }
         if len(entries) > 205:
             raise PackageBuildError("ZIP entry count limit exceeded")
-        with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED, allowZip64=False) as archive:
-            archive.comment = b""
-            for name in sorted(entries):
-                info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-                info.compress_type = zipfile.ZIP_STORED
-                info.create_system = 3
-                info.external_attr = (stat.S_IFREG | 0o644) << 16
-                info.extra = b""
-                info.comment = b""
-                archive.writestr(info, entries[name])
+        with tempfile.TemporaryDirectory(prefix=".syntax-package-", dir=output.parent) as build_directory:
+            temporary_archive = Path(build_directory) / "package.zip"
+            with zipfile.ZipFile(temporary_archive, "w", compression=zipfile.ZIP_STORED, allowZip64=False) as archive:
+                archive.comment = b""
+                for name in sorted(entries):
+                    info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+                    info.compress_type = zipfile.ZIP_STORED
+                    info.create_system = 3
+                    info.external_attr = (stat.S_IFREG | 0o644) << 16
+                    info.extra = b""
+                    info.comment = b""
+                    archive.writestr(info, entries[name])
 
-        if output.stat().st_size > MAX_ARCHIVE_BYTES:
-            output.unlink(missing_ok=True)
-            raise PackageBuildError("compressed package size limit exceeded")
-        with zipfile.ZipFile(output, "r") as archive:
-            names = archive.namelist()
-            if len(names) != len(set(names)) or set(names) != set(entries):
-                output.unlink(missing_ok=True)
-                raise PackageBuildError("built archive entry set is not exact")
-            bad_entry = archive.testzip()
-            if bad_entry is not None:
-                output.unlink(missing_ok=True)
-                raise PackageBuildError("built archive failed CRC verification")
+            if temporary_archive.stat().st_size > MAX_ARCHIVE_BYTES:
+                raise PackageBuildError("compressed package size limit exceeded")
+            with zipfile.ZipFile(temporary_archive, "r") as archive:
+                names = archive.namelist()
+                if len(names) != len(set(names)) or set(names) != set(entries):
+                    raise PackageBuildError("built archive entry set is not exact")
+                bad_entry = archive.testzip()
+                if bad_entry is not None:
+                    raise PackageBuildError("built archive failed CRC verification")
+            try:
+                os.link(temporary_archive, output)
+            except FileExistsError as error:
+                raise PackageBuildError("refusing to overwrite an existing package output") from error
 
     return {
         "path": str(output),
