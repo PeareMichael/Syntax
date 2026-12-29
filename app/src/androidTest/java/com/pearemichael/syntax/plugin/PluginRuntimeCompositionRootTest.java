@@ -116,7 +116,7 @@ public final class PluginRuntimeCompositionRootTest {
             ownerOnly(installedArchive, false);
 
             LocalPluginInstallConsentStore consents =
-                    new LocalPluginInstallConsentStore(consentDirectory);
+                    new LocalPluginInstallConsentStore(consentDirectory.getCanonicalFile());
             consents.recordExplicitConsent(pluginId, PUBLISHER_ID, VERSION,
                     archiveDigest, System.currentTimeMillis());
             assertTrue("Fixture carries exact package-bound consent",
