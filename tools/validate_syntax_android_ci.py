@@ -28,6 +28,7 @@ def main() -> None:
           and "-accel-check" in DEBUG
           and 'subprocess.run(["adb", "wait-for-device"], check=True, timeout=120)' in DEBUG
           and 'export ANDROID_AVD_HOME="${RUNNER_TEMP}/android-avd"' in DEBUG
+          and "tr -d '\\r' || true" in DEBUG
           and 'test -f "${ANDROID_AVD_HOME}/syntax-pms-api35.ini"' in DEBUG
           and 'kill -0 "$emulator_pid"' in DEBUG,
           "debug CI uses an Ubuntu x64 runner with KVM enabled, provisions a clean API 35 emulator and executes Android instrumentation tests")
