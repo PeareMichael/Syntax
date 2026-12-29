@@ -207,18 +207,117 @@ jobs:
       "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk
       "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
 
-   - name: Enforce official WebView 160 requirement after runtime tests
+   - name: Probe official API 37.2 Google Play WebView provider
+     id: api37_probe
+     if: always() && steps.webview_update.outcome != 'success'
+     continue-on-error: true
+     shell: bash
+     run: |
+      set -euo pipefail
+      export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
+      mkdir -p "${RUNNER_TEMP}/api35-androidTest-results"
+      cp -a app/build/outputs/androidTest-results/connected/debug/. "${RUNNER_TEMP}/api35-androidTest-results/" 2>/dev/null || true
+      sdkmanager="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+      "${sdkmanager}" --list > "${RUNNER_TEMP}/android-sdk-packages.txt"
+      image="system-images;android-37.2;google_apis_playstore;x86_64"
+      if ! grep -Fq "${image}" "${RUNNER_TEMP}/android-sdk-packages.txt"; then
+       echo "webview160_active=false" >> "${GITHUB_OUTPUT}"
+       echo "::notice::Official SDK Manager does not currently list the API 37.2 Google Play x86_64 image; provider probe unavailable."
+       exit 0
+      fi
+      "${sdkmanager}" --install "${image}"
+      adb emu kill || true
+      for attempt in $(seq 1 30); do
+       if ! adb devices | grep -q 'emulator-5554'; then break; fi
+       sleep 2
+      done
+      export ANDROID_AVD_HOME="${RUNNER_TEMP}/android-avd-api37"
+      mkdir -p "${ANDROID_AVD_HOME}"
+      echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-pms-api37 --package "${image}" --abi x86_64 --device pixel_2
+      "${ANDROID_HOME}/emulator/emulator" -avd syntax-pms-api37 -no-window -no-audio -no-boot-anim -no-snapshot -gpu auto -accel auto > "${RUNNER_TEMP}/syntax-emulator-api37.log" 2>&1 &
+      emulator_pid=$!
+      if ! python3 - <<'PY'
+      import subprocess
+      import sys
+      import time
+      deadline = time.monotonic() + 120
+      state = "unavailable"
+      while time.monotonic() < deadline:
+          result = subprocess.run(["adb", "-s", "emulator-5554", "get-state"], capture_output=True, text=True)
+          state = result.stdout.strip() or result.stderr.strip()
+          if result.returncode == 0 and state == "device":
+              sys.exit(0)
+          time.sleep(2)
+      print(f"API 37.2 emulator ADB state after 120 seconds: {state}", file=sys.stderr)
+      sys.exit(1)
+      PY
+      then
+       cat "${RUNNER_TEMP}/syntax-emulator-api37.log"
+       echo "::error::API 37.2 emulator did not reach an authorised ADB state."
+       exit 1
+      fi
+      if ! kill -0 "${emulator_pid}" 2>/dev/null; then
+       cat "${RUNNER_TEMP}/syntax-emulator-api37.log"
+       echo "::error::API 37.2 emulator exited during boot."
+       exit 1
+      fi
+      for attempt in $(seq 1 90); do
+       if ! kill -0 "${emulator_pid}" 2>/dev/null; then
+        cat "${RUNNER_TEMP}/syntax-emulator-api37.log"
+        echo "::error::API 37.2 emulator exited during boot."
+        exit 1
+       fi
+       booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+       if [ "${booted}" = "1" ]; then break; fi
+       if [ "${attempt}" -eq 90 ]; then
+        cat "${RUNNER_TEMP}/syntax-emulator-api37.log"
+        echo "::error::API 37.2 emulator did not finish booting."
+        exit 1
+       fi
+       sleep 5
+      done
+      adb shell dumpsys webviewupdate | tee "${RUNNER_TEMP}/api37-webview-provider.txt"
+      adb shell dumpsys package com.google.android.webview | grep -E 'versionName=|versionCode=|enabled=' | tee -a "${RUNNER_TEMP}/api37-webview-provider.txt" || true
+      python3 - <<'PY'
+      import os
+      import re
+      from pathlib import Path
+      output = Path(os.environ["RUNNER_TEMP"]) / "api37-webview-provider.txt"
+      text = output.read_text(encoding="utf-8", errors="replace")
+      match = re.search(r"Current WebView package \(name, version\): \(([^,]+), ([^)]+)\)", text)
+      active = bool(match and match.group(1).strip() == "com.google.android.webview"
+                    and match.group(2).strip().split(".", 1)[0] == "160")
+      print("API 37.2 active official WebView 160:", active)
+      with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+          handle.write(f"webview160_active={str(active).lower()}\n")
+      PY
+      ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
+      python3 tools/verify_syntax_android_instrumentation.py app/build/outputs/androidTest-results/connected/debug
+      mkdir -p "${RUNNER_TEMP}/api37-androidTest-results"
+      cp -a app/build/outputs/androidTest-results/connected/debug/. "${RUNNER_TEMP}/api37-androidTest-results/"
+   - name: Enforce WebView 160 and successful production runtime acceptance
      if: always()
      shell: bash
      env:
       WEBVIEW_UPDATE_OUTCOME: ${{ steps.webview_update.outcome }}
+      API37_PROBE_OUTCOME: ${{ steps.api37_probe.outcome }}
+      API37_WEBVIEW_160_ACTIVE: ${{ steps.api37_probe.outputs.webview160_active }}
      run: |
       set -euo pipefail
+      results="app/build/outputs/androidTest-results/connected/debug"
       if [ "${WEBVIEW_UPDATE_OUTCOME}" != "success" ]; then
-       echo "::error::Official WebView 160 was not obtained. API 35 instrumentation still ran against the available provider; its feature-gate result must remain fail-closed when any required capability is absent. WebView 160 acceptance remains blocked."
-       exit 1
+       if [ "${API37_PROBE_OUTCOME}" != "success" ] || [ "${API37_WEBVIEW_160_ACTIVE}" != "true" ]; then
+        echo "::error::Neither the API 35 Play Store route nor the official API 37.2 Google Play image supplied active WebView 160."
+        exit 1
+       fi
+       results="${RUNNER_TEMP}/api37-androidTest-results"
       fi
-      echo "Official WebView 160 update and active-provider verification passed."
+      grep -R -E 'SYNTAX_PMS_FEATURE_PROBE.*missing=\[\]' "${results}"
+      grep -R -F 'RESULT=PRODUCTION_RUNTIME_STARTED' "${results}"
+      grep -R -F 'RESULT=HOST_BROKER_ROUND_TRIP_PASSED' "${results}"
+      grep -R -F 'RESULT=RUNTIME_STOPPED; runtimeClosed=true' "${results}"
+      grep -R -F 'PASS: runtime stop closed the session and consumed one-shot approval cannot be reused.' "${results}"
+      echo "PASS: active WebView 160, all mandatory features, production entrypoint, host broker round trip and runtime stop verified."
    - name: Upload debug APK and JVM unit-test reports (CI artifact only; not a phone update)
      if: always()
      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -232,5 +331,10 @@ jobs:
        ${{ runner.temp }}/webview-play-store-update.txt
        ${{ runner.temp }}/webview-provider.txt
        ${{ runner.temp }}/webview-update-diagnostics.json
+       ${{ runner.temp }}/android-sdk-packages.txt
+       ${{ runner.temp }}/api37-webview-provider.txt
+       ${{ runner.temp }}/syntax-emulator-api37.log
+       ${{ runner.temp }}/api35-androidTest-results/**
+       ${{ runner.temp }}/api37-androidTest-results/**
       if-no-files-found: warn
       retention-days: 7
