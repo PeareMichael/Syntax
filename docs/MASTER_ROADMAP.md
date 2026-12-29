@@ -1167,3 +1167,18 @@ Milestone 1 continues without the removed Milestone 0 owner-acceptance prerequis
 - No real package signing, publisher trust enrollment, merge, release, publication, deployment, installation or final owner acceptance was performed. The removed Milestone 0 owner-acceptance prerequisite is not reinstated.
 
 Authoritative execution record: [Issue #37](https://github.com/PeareMichael/Syntax/issues/37). Implementation: [PR #47](https://github.com/PeareMichael/Syntax/pull/47).
+
+
+## Universal Diagnostics — AndroidX isolated-runtime test added (29 December 2026)
+
+This addendum supersedes the earlier statement that no AndroidX plugin execution test existed.
+
+- Latest implementation head at this checkpoint: `c8c3c3dea91fafac35de20f879a1de58261a3218` on `feature/universal-diagnostics-minimal-plugin`.
+- Added `app/src/androidTest/java/com/pearemichael/syntax/plugin/UniversalDiagnosticsRuntimeIntegrationTest.java`. It starts the actual Universal Diagnostics entrypoint through AndroidX JavaScriptEngine, dispatches `health.summary.read` and `ui.panel.present` through the host broker, checks the rendered panel content/bounds, and verifies orderly isolate shutdown.
+- The Android instrumentation fixture uses in-memory test-only plugin metadata and permission grants with a permissive test package verifier. It exercises `AndroidXPluginRuntime` plus the host broker, but intentionally does not exercise `PluginRuntimeCompositionRoot`, production installed-package admission, publisher trust enrollment, or the composition root's one-shot Run authorizer. It is therefore Android isolate/runtime integration evidence, not full production admission proof.
+- The source snapshot at `app/src/androidTest/assets/universal-diagnostics-main.js` was read back and confirmed byte-identical to `plugins/universal-diagnostics/plugin/main.js`. Added a Node regression test that enforces this parity so future plugin edits cannot silently leave the Android fixture stale.
+- README now documents the Android isolated-runtime test and its explicit limitations.
+- The exact-head Android CI run associated with the integration-test addition was queued/pending at the last poll; plugin CI was running. A later source-parity test commit was added at head `c8c3c3dea91fafac35de20f879a1de58261a3218`, for which workflow run IDs had not yet appeared in the commit-run listing. Do not claim current-head CI completion until a run tied to this exact SHA completes.
+- The earlier Node plugin CI run [#52442054649](https://github.com/PeareMichael/Syntax/actions/runs/52442054649) completed SUCCESS on the pre-parity test head, and run [#52441987931](https://github.com/PeareMichael/Syntax/actions/runs/52441987931) completed SUCCESS on the earlier terminal-stop regression head. The latest Android runtime test has not yet been verified by completed exact-head CI.
+
+No production signing, publisher trust enrolment, merge, release, publication, deployment, installation or final owner acceptance was performed. Milestone 1 continues without reinstating the removed Milestone 0 acceptance prerequisite.
