@@ -14,7 +14,7 @@ concurrency:
  cancel-in-progress: true
 jobs:
  android-debug:
-  runs-on: ubuntu-24.04
+  runs-on: macos-15-intel
   timeout-minutes: 45
   steps:
    - name: Checkout
@@ -46,10 +46,11 @@ jobs:
       echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-pms-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2
       test -f "${ANDROID_AVD_HOME}/syntax-pms-api35.ini"
       "${ANDROID_HOME}/emulator/emulator" -list-avds
-      "${ANDROID_HOME}/emulator/emulator" -avd syntax-pms-api35 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel auto > "${RUNNER_TEMP}/syntax-emulator.log" 2>&1 &
+      "${ANDROID_HOME}/emulator/emulator" -accel-check
+      "${ANDROID_HOME}/emulator/emulator" -avd syntax-pms-api35 -no-window -no-audio -no-boot-anim -no-snapshot -gpu auto -accel auto > "${RUNNER_TEMP}/syntax-emulator.log" 2>&1 &
       emulator_pid=$!
       echo "$emulator_pid" > "${RUNNER_TEMP}/syntax-emulator.pid"
-      if ! timeout 120 adb wait-for-device; then
+      if ! python3 -c 'import subprocess; subprocess.run(["adb", "wait-for-device"], check=True, timeout=120)'; then
        cat "${RUNNER_TEMP}/syntax-emulator.log"
        echo "::error::Android emulator did not become available to adb within 120 seconds."
        exit 1
