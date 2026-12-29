@@ -54,7 +54,7 @@ The inspected main baseline after that source commit differs only in documentati
 
 - Draft PR: [#48](https://github.com/PeareMichael/Syntax/pull/48)
 - Branch: `milestone-1/pms-production-composition-root-test`
-- Current PR head: `5e988a91b0adf67f8fc396b14962d3cde5c2f5f9` (dependency-backed predecessor: `cd5a0d54785729b30f64cf906aaae6f2a9f24ec4`).
+- Current PR head: `fe99d9b06bc2ccd22f0fbfb9a79058546661096f` (dependency-backed predecessor: `cd5a0d54785729b30f64cf906aaae6f2a9f24ec4`).
 - Production changes:
   - Add `org.bouncycastle:bcprov-lts8on:2.73.14` as the software crypto dependency.
   - Add `PluginEd25519Crypto`, using a dedicated `BouncyCastleProvider` instance for X.509 Ed25519 public-key decoding and signature verification. It does not mutate Android's global provider order.
