@@ -66,15 +66,23 @@ def main() -> None:
           "API 35 test obtains official WebView 160 through Play Store only, without sideloading")
     check("id: webview_update" in DEBUG and "continue-on-error: true" in DEBUG
           and "steps.webview_update.outcome" in DEBUG
-          and "Enforce official WebView 160 requirement after runtime tests" in DEBUG
+          and "Probe official API 37.2 Google Play WebView provider" in DEBUG
+          and "system-images;android-37.2;google_apis_playstore;x86_64" in DEBUG
+          and "api37_probe.outputs.webview160_active" in DEBUG
+          and "Enforce WebView 160 and successful production runtime acceptance" in DEBUG
           and DEBUG.index("Run unit tests and assemble debug APK through the verified Wrapper")
-              < DEBUG.index("Enforce official WebView 160 requirement after runtime tests"),
-          "API 35 JVM and instrumentation tests run even when Play Store delivery is blocked, while a final gate still rejects missing WebView 160")
-    check("SYNTAX_PMS_FEATURE_PROBE" in (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/plugin/PluginRuntimeCompositionRootTest.java").read_text(encoding="utf-8")
-          and "RESULT=FAIL_CLOSED" in (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/plugin/PluginRuntimeCompositionRootTest.java").read_text(encoding="utf-8")
-          and "RESULT=HOST_BROKER_ROUND_TRIP_PASSED" in (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/plugin/PluginRuntimeCompositionRootTest.java").read_text(encoding="utf-8")
-          and "SYNTAX_PMS_CAPABILITIES" in (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/plugin/PluginJavaScriptSandboxCapabilityTest.java").read_text(encoding="utf-8"),
-          "API 35 instrumentation emits explicit provider feature, fail-closed, broker-round-trip and stop evidence")
+              < DEBUG.index("Enforce WebView 160 and successful production runtime acceptance")
+          and DEBUG.index("Probe official API 37.2 Google Play WebView provider")
+              < DEBUG.index("Enforce WebView 160 and successful production runtime acceptance"),
+          "API 35 tests continue after Play Store blockage; official API 37.2 Google Play is probed and final acceptance remains gated")
+    check("SYNTAX_PMS_FEATURE_PROBE" in COMPOSITION_ROOT_TESTS
+          and "RESULT=FAIL_CLOSED" in COMPOSITION_ROOT_TESTS
+          and "RESULT=PRODUCTION_RUNTIME_STARTED" in COMPOSITION_ROOT_TESTS
+          and "RESULT=HOST_BROKER_ROUND_TRIP_PASSED" in COMPOSITION_ROOT_TESTS
+          and "RESULT=RUNTIME_STOPPED" in COMPOSITION_ROOT_TESTS
+          and "PASS: runtime stop closed the session and consumed one-shot approval cannot be reused." in COMPOSITION_ROOT_TESTS
+          and "SYNTAX_PMS_CAPABILITIES" in CAPABILITY_TESTS,
+          "Instrumentation emits explicit provider feature, fail-closed, production startup, broker round-trip and stop evidence")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
           "debug CI rejects missing, failed, errored or skipped instrumentation result reports")
     check("hashlib.sha256" in DEBUG and "sha256sum" not in DEBUG,
