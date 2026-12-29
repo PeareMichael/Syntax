@@ -7,6 +7,7 @@ DEBUG = (ROOT / ".github/workflows/android-browser-build.yml").read_text(encodin
 UNIT = (ROOT / ".github/workflows/android-browser-unit-tests.yml").read_text(encoding="utf-8")
 RELEASE = (ROOT / ".github/workflows/syntax-auto-release.yml").read_text(encoding="utf-8")
 CHECKER = (ROOT / "tools/verify_syntax_android_instrumentation.py").read_text(encoding="utf-8")
+WEBVIEW_UPDATER = (ROOT / "tools/update_webview_from_play_store.py").read_text(encoding="utf-8")
 BROWSER_TESTS = (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/BrowserEngineSmokeTest.java").read_text(encoding="utf-8")
 PMS_TESTS = (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/PluginManagementActivityTest.java").read_text(encoding="utf-8")
 
@@ -43,6 +44,12 @@ def main() -> None:
           "API 35 Google Play emulator AVD ABI exactly matches the installed x86_64 system image")
     check("Record installed WebView provider diagnostics" in DEBUG and "dumpsys webviewupdate" in DEBUG,
           "API 35 Google Play emulator records its active WebView provider diagnostics")
+    check("Update disposable API 35 WebView through official Google Play" in DEBUG
+          and "update_webview_from_play_store.py --expected-major 160" in DEBUG
+          and "market://details?id=com.google.android.webview" in WEBVIEW_UPDATER
+          and "com.google.android.webview" in WEBVIEW_UPDATER
+          and "No APK was sideloaded" in WEBVIEW_UPDATER,
+          "API 35 test obtains official WebView 160 through Play Store only, without sideloading")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
           "debug CI rejects missing, failed, errored or skipped instrumentation result reports")
     check("hashlib.sha256" in DEBUG and "sha256sum" not in DEBUG,
