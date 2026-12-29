@@ -58,6 +58,8 @@ def main() -> None:
           and "\\bVALIDATED\\b" in WEBVIEW_UPDATER
           and "Google Play is presenting a sign-in prompt" in WEBVIEW_UPDATER
           and "Unattended account sign-in is not attempted" in WEBVIEW_UPDATER
+          and "sign_in_prompt_detected" in WEBVIEW_UPDATER
+          and "Play Store sign-in state detected" in WEBVIEW_UPDATER
           and "arbitrary UI text or account data" in WEBVIEW_UPDATER,
           "API 35 test obtains official WebView 160 through Play Store only, without sideloading")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
