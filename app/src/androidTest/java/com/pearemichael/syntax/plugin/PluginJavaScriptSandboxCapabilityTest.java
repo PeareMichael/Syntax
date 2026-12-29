@@ -57,8 +57,10 @@ public final class PluginJavaScriptSandboxCapabilityTest {
                 featureResults.append(feature[1]).append("=").append(supported);
             }
             missing.removeAll(features);
-            Log.i("SYNTAX_PMS_CAPABILITIES", providerDetails
-                    + "; requiredFeatures={" + featureResults + "}; missing=" + missing);
+            String diagnostic = providerDetails + "; requiredFeatures={" + featureResults
+                    + "}; missing=" + missing;
+            Log.i("SYNTAX_PMS_CAPABILITIES", diagnostic);
+            System.out.println("SYNTAX_PMS_CAPABILITIES " + diagnostic);
             assertEquals("Runtime admission must be fail-closed when the current provider lacks mandatory features. Missing: "
                             + missing + ". " + providerDetails,
                     missing.isEmpty(), PluginRuntimeFeatureGate.supportsAll(features));
