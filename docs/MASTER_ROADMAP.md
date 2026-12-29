@@ -933,3 +933,19 @@ A real SYNTAX-compatible Universal Diagnostics plugin installable through the ex
 - Milestone 1 remains subject to the existing sequential gate: begin implementation only after explicit Milestone 0 owner acceptance. This scope revision changes Milestone 1's execution strategy, not that acceptance gate.
 
 The authoritative milestone execution record remains Issue #37. Update its checklist to reflect this reuse-first vertical-slice strategy before treating the revised criteria as the active execution checklist.
+
+
+## Milestone sequencing clarification — preserve Milestone 2 after toolbar-fix update (29 December 2026)
+
+The owner confirms that the existing Milestone 2 deliverables are **retained**, not cancelled, deleted, merged into Milestone 1 or discarded. The revised delivery sequence is:
+
+1. **Milestone 0:** Complete and obtain explicit owner acceptance of the PMS update.
+2. **Milestone 1:** Use existing implementation to deliver the smallest genuinely working Universal Diagnostics plugin as quickly as safely possible, following the reuse-first vertical-slice strategy above.
+3. **Post-Milestone-1 toolbar-fix update:** Immediately after Milestone 1 is completed, fix the browser toolbar layout issue observed on the installed v0.2.8 app, test the correction, and deliver it in a subsequent update under the applicable approval gates.
+4. **Milestone 2:** After the toolbar-fix update is completed, resume the preserved Milestone 2 deliverables:
+   - establish and explicitly accept the new Browser Baseline;
+   - create and validate the Universal Master Plugin Template;
+   - create and validate the Universal Master Update Template;
+   - complete the project-wide audit and template validation already required by the original Milestone 2 definition.
+
+The toolbar fix is a sequencing item between Milestones 1 and 2; it does not replace or renumber Milestone 2. Keep all three Milestone 2 deliverables and their existing acceptance requirements intact. Do not begin Milestone 2 before the toolbar-fix update is completed and the existing Milestone 1 acceptance gate has been satisfied. Preserve all separate owner approval boundaries for merge, signing, release, publication, deployment and installation.
