@@ -78,6 +78,23 @@ def sha256(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+def validate_manifest_schema(manifest: dict[str, Any]) -> None:
+    try:
+        from jsonschema import Draft202012Validator
+    except ImportError as error:
+        raise PackageBuildError("the pinned jsonschema build dependency is required") from error
+    schema_path = Path(__file__).resolve().parents[1] / "schemas" / "plugin-manifest.schema.json"
+    schema = strict_json(schema_path.read_bytes(), "plugin manifest schema", MAX_MANIFEST_BYTES)
+    validator = Draft202012Validator(schema)
+    errors = sorted(validator.iter_errors(manifest), key=lambda item: list(map(str, item.absolute_path)))
+    if errors:
+        detail = "; ".join(
+            f"{'/'.join(map(str, item.absolute_path)) or '<root>'}: {item.message}"
+            for item in errors[:5]
+        )
+        raise PackageBuildError(f"manifest does not match the v1 schema: {detail}")
+
+
 def safe_payload_path(path: Any) -> bool:
     if not isinstance(path, str) or not PATH_RE.fullmatch(path):
         return False
@@ -110,6 +127,7 @@ def validate_created_at(value: str) -> str:
 
 def load_and_verify_payload(plugin_dir: Path, manifest_bytes: bytes) -> tuple[dict[str, Any], dict[str, bytes]]:
     manifest = strict_json(manifest_bytes, "manifest.json", MAX_MANIFEST_BYTES)
+    validate_manifest_schema(manifest)
     if manifest.get("manifestVersion") != 1 or manifest.get("dependencies") != []:
         raise PackageBuildError("unsupported manifest version or non-empty dependencies")
     plugin_id = manifest.get("id")
@@ -199,6 +217,9 @@ def create_package(plugin_dir: Path, output: Path, created_at: str,
     if not re.fullmatch(r"[a-f0-9]{64}", expected_public_fingerprint):
         raise PackageBuildError("expected public-key fingerprint must be 64 lowercase hex characters")
     created_at = validate_created_at(created_at)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists() or output.is_symlink():
+        raise PackageBuildError("refusing to overwrite an existing package output")
     key_text = os.environ.get(PRIVATE_KEY_ENV, "")
     key_text = "".join(key_text.split())
     if not key_text or not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", key_text):
