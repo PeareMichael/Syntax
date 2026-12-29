@@ -35,7 +35,10 @@ public final class PluginJavaScriptSandboxCapabilityTest {
             for (String feature : required) {
                 if (sandbox.isFeatureSupported(feature)) features.add(feature);
             }
-            assertTrue("Device lacks required memory, termination, message-port or promise feature",
+            Set<String> missing = new HashSet<>(Arrays.asList(required));
+            missing.removeAll(features);
+            assertTrue("Device lacks required memory, termination, message-port or promise feature. Missing: "
+                            + missing,
                     PluginRuntimeFeatureGate.supportsAll(features));
         } finally {
             sandbox.close();
