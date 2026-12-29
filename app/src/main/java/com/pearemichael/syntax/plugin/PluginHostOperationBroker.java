@@ -1,6 +1,10 @@
 package com.pearemichael.syntax.plugin;
 
 import java.io.IOException;
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
+import java.util.Locale;
+import java.util.TimeZone;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -298,7 +302,7 @@ public final class PluginHostOperationBroker {
             if(!result.keySet().equals(new HashSet<>(java.util.Arrays.asList("schemaVersion","checkedAt","overallStatus","subsystems")))
                     ||!Integer.valueOf(1).equals(result.get("schemaVersion"))
                     ||!(result.get("checkedAt") instanceof String)
-                    ||!((String)result.get("checkedAt")).matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+                    ||!isValidUtcTimestamp((String)result.get("checkedAt"))
                     ||!java.util.Arrays.asList("ok","degraded","unavailable","unknown").contains(result.get("overallStatus"))
                     ||!(result.get("subsystems") instanceof List))return false;
             Set<String> ids=new HashSet<>();
@@ -314,6 +318,18 @@ public final class PluginHostOperationBroker {
             return !ids.isEmpty()&&ids.size()<=5;
         }
         return false;
+    }
+
+    /** Strict calendar validation keeps the host contract aligned with plugin-side ISO checks. */
+    private static boolean isValidUtcTimestamp(String value) {
+        if (value == null || !value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")) {
+            return false;
+        }
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ROOT);
+        format.setLenient(false);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        ParsePosition position = new ParsePosition(0);
+        return format.parse(value, position) != null && position.getIndex() == value.length();
     }
 
     private static boolean validParams(String method, Map<String, Object> params) {
