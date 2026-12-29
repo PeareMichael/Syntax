@@ -161,6 +161,16 @@ def main() -> int:
                     print("Play Store state sample: " + json.dumps(snap, sort_keys=True))
                 sample_index += 1
                 if action_counts.get("sign in", 0) and not buttons:
+                    sign_in_snapshot = {"elapsed_seconds": round(args.timeout_seconds -
+                            max(0, deadline - time.monotonic())),
+                        "sign_in_prompt_detected": True,
+                        "safe_action_counts": action_counts,
+                        "network": network_snapshot(),
+                        "exact_clickable_update_count": len(buttons)}
+                    sign_in_snapshot.update(activity_snapshot())
+                    snapshots.append(sign_in_snapshot)
+                    print("Play Store sign-in state detected: " +
+                          json.dumps(sign_in_snapshot, sort_keys=True))
                     raise RuntimeError(
                         "Google Play is presenting a sign-in prompt and no exact Update action. "
                         "Unattended account sign-in is not attempted; provide an authorised "
