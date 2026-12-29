@@ -91,6 +91,12 @@ jobs:
       adb shell settings put global window_animation_scale 0
       adb shell settings put global transition_animation_scale 0
       adb shell settings put global animator_duration_scale 0
+   - name: Record installed WebView provider diagnostics
+     shell: bash
+     run: |
+      set -euo pipefail
+      adb shell dumpsys webviewupdate | tee "$RUNNER_TEMP/webview-provider.txt"
+      adb shell pm list packages -f | grep -Ei 'webview|chromium' | tee -a "$RUNNER_TEMP/webview-provider.txt" || true
    - name: Verify official Gradle Wrapper JAR checksum
      shell: bash
      run: |
