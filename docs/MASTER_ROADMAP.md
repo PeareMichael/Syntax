@@ -1195,3 +1195,15 @@ No production signing, publisher trust enrolment, merge, release, publication, d
 - Earlier canceled runs were superseded by the exact-head runs above; no canceled run is treated as successful evidence.
 
 No signing, publisher trust enrollment, merge, release, publication, deployment, installation or final owner acceptance was performed. Milestone 1 continues without reinstating the removed Milestone 0 acceptance prerequisite.
+
+## Universal Diagnostics — broker timestamp hardening and exact-head CI checkpoint (29 December 2026)
+
+- Implementation branch: `feature/universal-diagnostics-minimal-plugin`.
+- Exact observed implementation head: `c8c3c3dea91fafac35de20f879a1de58261a3218`.
+- Hardened `PluginHostOperationBroker` health-summary validation so UTC timestamps must be calendar/time-valid, not merely regex-shaped. Added JVM regression assertions for an impossible date and out-of-range clock fields.
+- Added API 35 instrumentation `UniversalDiagnosticsRuntimeIntegrationTest`: executes the actual Universal Diagnostics source through AndroidX JavaScriptEngine and the host broker, checks the health-summary → host-panel round trip and orderly isolate shutdown. Its test-only in-memory fixture intentionally bypasses production package admission, publisher trust and the composition root's one-shot Run authorizer.
+- The Android test asset was read-back verified byte-identical to the packaged plugin entrypoint; a Node regression test enforces parity.
+- Exact-head plugin push run [#52442098942](https://github.com/PeareMichael/Syntax/actions/runs/52442098942) and PR check [#52442103048](https://github.com/PeareMichael/Syntax/actions/runs/52442103048) completed SUCCESS. The PR log confirms six JavaScript tests, contract/schema validation and six package-builder tests passed, including actual plugin packaging and production strict ZIP parser acceptance using ephemeral test-only keys.
+- Exact-head Android workflow [#52442103015](https://github.com/PeareMichael/Syntax/actions/runs/52442103015) remains pending/queued with no job assigned at this checkpoint. It must complete and its logs/artifacts be inspected before claiming the AndroidX runtime integration or JVM broker regression passed.
+- PR #47 remains open, draft and unmerged. Issue #37 has the matching execution comment. No real signing, publisher trust enrollment, merge, release, publication, deployment, installation or final owner acceptance occurred. Milestone 1 continues without reinstating the removed Milestone 0 owner-acceptance prerequisite.
+
