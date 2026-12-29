@@ -30,6 +30,8 @@ def main() -> None:
           "debug CI uses a Hypervisor-capable macOS runner, provisions a clean API 35 emulator and executes Android instrumentation tests")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
           "debug CI rejects missing, failed, errored or skipped instrumentation result reports")
+    check("hashlib.sha256" in DEBUG and "sha256sum" not in DEBUG,
+          "Gradle Wrapper checksum verification is portable across the macOS runner")
     check("testDebugUnitTest" in DEBUG and "testDebugUnitTest" in UNIT
           and "compileDebugAndroidTestJavaWithJavac" in UNIT,
           "debug and unit CI retain JVM tests and the separate instrumentation-source compile check")
