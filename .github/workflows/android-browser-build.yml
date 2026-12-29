@@ -119,6 +119,8 @@ jobs:
       adb shell settings put global transition_animation_scale 0
       adb shell settings put global animator_duration_scale 0
    - name: Update disposable API 35 WebView through official Google Play
+     id: webview_update
+     continue-on-error: true
      shell: bash
      run: |
       set -euo pipefail
@@ -205,6 +207,18 @@ jobs:
       "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk
       "${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
 
+   - name: Enforce official WebView 160 requirement after runtime tests
+     if: always()
+     shell: bash
+     env:
+      WEBVIEW_UPDATE_OUTCOME: ${{ steps.webview_update.outcome }}
+     run: |
+      set -euo pipefail
+      if [ "${WEBVIEW_UPDATE_OUTCOME}" != "success" ]; then
+       echo "::error::Official WebView 160 was not obtained. API 35 instrumentation still ran against the available provider; its feature-gate result must remain fail-closed when any required capability is absent. WebView 160 acceptance remains blocked."
+       exit 1
+      fi
+      echo "Official WebView 160 update and active-provider verification passed."
    - name: Upload debug APK and JVM unit-test reports (CI artifact only; not a phone update)
      if: always()
      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
