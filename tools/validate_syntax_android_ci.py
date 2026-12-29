@@ -62,6 +62,12 @@ def main() -> None:
           and "Play Store sign-in state detected" in WEBVIEW_UPDATER
           and "arbitrary UI text or account data" in WEBVIEW_UPDATER,
           "API 35 test obtains official WebView 160 through Play Store only, without sideloading")
+    check("id: webview_update" in DEBUG and "continue-on-error: true" in DEBUG
+          and "steps.webview_update.outcome" in DEBUG
+          and "Enforce official WebView 160 requirement after runtime tests" in DEBUG
+          and DEBUG.index("Run unit tests and assemble debug APK through the verified Wrapper")
+              < DEBUG.index("Enforce official WebView 160 requirement after runtime tests"),
+          "API 35 JVM and instrumentation tests run even when Play Store delivery is blocked, while a final gate still rejects missing WebView 160")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
           "debug CI rejects missing, failed, errored or skipped instrumentation result reports")
     check("hashlib.sha256" in DEBUG and "sha256sum" not in DEBUG,
