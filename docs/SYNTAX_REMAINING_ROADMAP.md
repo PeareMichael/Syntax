@@ -1,13 +1,13 @@
 # SYNTAX — Reordered Remaining Master Plan
 
-**Decision:** Owner-directed Baseline and Master Standards milestone is the next milestone.  
+**Decision:** Milestone 0 — Baseline and Master Standards is complete; Milestone 1 — PMS end-to-end verification and acceptance closeout is active.  
 **Date:** 29 December 2026  
 **Authority:** `docs/MASTER_ROADMAP.md` and Issue #37  
 **Baseline:** `docs/SYNTAX_BASELINE.md`
 
 This plan reorders the remaining work without deleting accepted history or treating merged/published work as fully accepted. Each stage has its own exit gate. Work may be prepared in parallel only when it does not violate a dependency or owner-only gate.
 
-## Milestone 0 — Baseline and Master Standards (ACTIVE)
+## Milestone 0 — Baseline and Master Standards (COMPLETE)
 
 **Outcome:** truthful baseline, master engineering standards, reusable Update and Plugin templates, and a reconciled dependency-ordered remaining plan.
 
@@ -21,7 +21,7 @@ This plan reorders the remaining work without deleting accepted history or treat
 
 **Exit gate:** baseline and templates are internally consistent, source-linked and read-back verified; every remaining work item has a disposition, dependency, priority and acceptance evidence.
 
-## Milestone 1 — PMS end-to-end verification and acceptance closeout
+## Milestone 1 — PMS end-to-end verification and acceptance closeout (ACTIVE)
 
 **Why next:** PMS source and the consolidated implementation have merged, but full production lifecycle and owner-device acceptance are not proven by source presence or CI alone.
 
