@@ -132,6 +132,46 @@ class PluginPackageBuilderTests(unittest.TestCase):
                 "-in", str(canonical_path), "-sigfile", str(signature_path),
             ], check=True, capture_output=True)
 
+    def test_builds_actual_universal_diagnostics_plugin_and_production_parser_accepts_it(self):
+        repository_root = Path(__file__).resolve().parents[1]
+        actual_plugin_dir = repository_root / "plugins" / "universal-diagnostics"
+        actual_entry = actual_plugin_dir / "plugin" / "main.js"
+        output = self.root / "dist" / "universal-diagnostics.syntax-plugin.zip"
+
+        result = create_package(
+            actual_plugin_dir, output, self.created_at, self.public_fingerprint
+        )
+        self.assertEqual(result["payloadFiles"], 1)
+        self.assertEqual(result["payloadBytes"], actual_entry.stat().st_size)
+
+        classes = self.root / "actual-plugin-java-classes"
+        classes.mkdir()
+        subprocess.run([
+            "javac", "-d", str(classes),
+            str(repository_root / "app/src/main/java/com/pearemichael/syntax/plugin/PluginStrictZipArchiveInspector.java"),
+            str(repository_root / "tools/PluginStrictZipArchiveInspectorHarness.java"),
+        ], check=True, capture_output=True)
+        subprocess.run([
+            "java", "-cp", str(classes),
+            "com.pearemichael.syntax.plugin.PluginStrictZipArchiveInspectorHarness",
+            str(output), str(actual_entry),
+        ], check=True, capture_output=True, text=True)
+
+        with zipfile.ZipFile(output, "r") as archive:
+            self.assertEqual(set(archive.namelist()), {
+                "manifest.json",
+                "plugin/main.js",
+                "META-INF/syntax/publisher.json",
+                "META-INF/syntax/publisher.sig",
+            })
+            manifest = json.loads(archive.read("manifest.json"))
+            statement = json.loads(archive.read("META-INF/syntax/publisher.json"))
+            self.assertEqual(manifest["id"], "com.pearemichael.syntax.diagnostics")
+            self.assertEqual(statement["pluginId"], manifest["id"])
+            self.assertEqual(statement["pluginVersion"], manifest["version"])
+            self.assertEqual(statement["keyId"], KEY_ID_PREFIX + self.public_fingerprint)
+            self.assertEqual(archive.read("plugin/main.js"), actual_entry.read_bytes())
+
     def test_rejects_private_key_that_does_not_match_pinned_public_key(self):
         with self.assertRaisesRegex(PackageBuildError, "does not match"):
             create_package(
