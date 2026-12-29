@@ -1216,3 +1216,36 @@ No signing, publisher trust enrollment, merge, release, publication, deployment,
 - PR #47's latest CI section and Issue #37's latest comment record the failure and retry status. PR remains open, draft and unmerged.
 - No production signing, publisher trust enrolment, merge, release, publication, deployment, installation or final owner acceptance occurred. The removed Milestone 0 owner-acceptance prerequisite remains removed.
 
+## Owner-directed next milestone — SYNTAX Baseline and Master Standards (29 December 2026)
+
+The owner has selected **Baseline and Master Standards** as the next SYNTAX milestone. The remaining master plan must be reviewed and rearranged around this milestone rather than continuing to treat the previously listed sequence as fixed.
+
+### Milestone purpose
+
+Establish a truthful, evidence-backed baseline for the current SYNTAX product and create the authoritative reusable master standards/templates that will govern subsequent updates, plugins and platform work.
+
+### Required work order
+
+1. **Baseline audit:** inspect the current repository and exact main/active branch heads; inventory implemented production paths, contracts, capability catalogue, plugin packaging/trust, runtime, browser, update system, tests, release state and known limitations. Separate verified CI evidence, source-only evidence, owner-device reports, estimates and unverified claims.
+2. **Baseline definition:** document the actual current application, browser, host API, capability catalogue, package format, plugin/runtime and update baselines. Preserve historical accepted baselines and identify any proposed promotion or compatibility change as a separate decision.
+3. **Master standards:** define common requirements for architecture, scope, compatibility, versioning, security and trust, permissions, lifecycle, privacy, testing, acceptance evidence, update/release delivery, rollback/recovery, documentation and approval boundaries.
+4. **Master templates:** create reusable, practical templates for product/update work and plugin work, including implementation plans, checklists, test matrices, evidence records and completion reports.
+5. **Validation:** test the standards and templates against the existing PMS and Universal Diagnostics work, recording gaps rather than retroactively claiming either workstream meets a standard it has not been tested against.
+6. **Remaining-plan reorganisation:** audit every remaining roadmap item and issue; classify as required foundation, dependency, feature, deferred, duplicate, superseded or owner-gated; then publish a dependency-ordered sequence with clear exit criteria and no duplicated work.
+7. **Read-back and adoption:** verify the resulting baseline, standards, templates and reordered roadmap from the repository. Use the accepted templates for subsequent milestones.
+
+### Exit criteria
+
+- [ ] Evidence-backed current-state baseline and explicit known limitations.
+- [ ] Historical baseline and release decisions preserved; no silent baseline promotion.
+- [ ] Master standards are complete, internally consistent and security/approval aware.
+- [ ] Reusable Master Update and Master Plugin templates are complete.
+- [ ] Templates validated against existing PMS and Universal Diagnostics evidence.
+- [ ] All remaining work is reconciled and reordered by dependency, priority and acceptance criteria.
+- [ ] Roadmap and Issue #37 agree and have been read-back verified.
+
+### Sequencing and governance
+
+This owner-directed milestone supersedes the earlier placement of the baseline/template work as a late Stage 3 activity. It is now the next planned milestone. Existing PMS and Universal Diagnostics implementation/evidence remain separately tracked: this sequencing decision does not mark either workstream accepted, complete, cancelled or merged. Do not discard useful in-flight work or duplicate it; capture its current state in the baseline audit and make an explicit disposition in the reordered plan.
+
+No merge, production signing, trust enrollment, release, publication, deployment, installation or final owner acceptance is authorised by this sequencing decision. Existing separate approval gates remain in force. The removed Milestone 0 acceptance prerequisite for starting Universal Diagnostics must not be reinstated.
