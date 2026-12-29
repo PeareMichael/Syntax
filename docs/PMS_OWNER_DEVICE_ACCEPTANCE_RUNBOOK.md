@@ -38,6 +38,16 @@ Do not proceed if any identity, digest, signature, compatibility, consent or bac
 
 ## 3. Enablement, capability grants and one-shot Run
 
+
+### Runtime provider capability precondition
+
+Before attempting **Run once**, inspect the active Android WebView JavaScriptSandbox provider and confirm all mandatory features are available: isolate heap limit, isolate termination, message ports and promise return. Record the provider package/version and the feature result.
+
+- If any mandatory feature is unavailable, SYNTAX must reject runtime startup and leave no active runtime. Record the scenario as **blocked by provider capability**, not as a successful plugin execution.
+- Do not bypass the feature gate, remove a required feature, substitute an unauthenticated bridge or grant a capability to work around provider limitations.
+- Update WebView only through a trusted official device update channel, re-check the provider version and all mandatory features, then repeat the approved test. If the device cannot provide the required features, stop and retain the evidence.
+
+
 1. Enable the installed plugin only after the owner reviews its declared capability list.
 2. Grant only the individual capabilities required for the planned test, one at a time.
 3. Verify each grant is recorded against the exact plugin ID and capability.
