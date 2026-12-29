@@ -52,7 +52,13 @@ jobs:
       set -euo pipefail
       export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
       export ANDROID_AVD_HOME="${RUNNER_TEMP}/android-avd"
-      mkdir -p "${ANDROID_AVD_HOME}"
+      mkdir -p "${ANDROID_AVD_HOME}" "${HOME}/.android"
+      if [ ! -s "${HOME}/.android/adbkey" ]; then
+       adb keygen "${HOME}/.android/adbkey"
+      fi
+      export ADB_VENDOR_KEYS="${HOME}/.android/adbkey"
+      adb kill-server || true
+      adb start-server
       echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-pms-api35 --package "system-images;android-35;google_apis_playstore;x86_64" --abi x86_64 --device pixel_2
       test -f "${ANDROID_AVD_HOME}/syntax-pms-api35.ini"
       "${ANDROID_HOME}/emulator/emulator" -list-avds
@@ -60,9 +66,30 @@ jobs:
       "${ANDROID_HOME}/emulator/emulator" -avd syntax-pms-api35 -no-window -no-audio -no-boot-anim -no-snapshot -gpu auto -accel auto > "${RUNNER_TEMP}/syntax-emulator.log" 2>&1 &
       emulator_pid=$!
       echo "$emulator_pid" > "${RUNNER_TEMP}/syntax-emulator.pid"
-      if ! python3 -c 'import subprocess; subprocess.run(["adb", "wait-for-device"], check=True, timeout=120)'; then
+      if ! python3 - <<'PY'
+      import subprocess
+      import sys
+      import time
+
+      deadline = time.monotonic() + 120
+      last_state = "unavailable"
+      while time.monotonic() < deadline:
+          result = subprocess.run(
+              ["adb", "-s", "emulator-5554", "get-state"],
+              capture_output=True,
+              text=True,
+          )
+          last_state = result.stdout.strip() or result.stderr.strip()
+          if result.returncode == 0 and last_state == "device":
+              sys.exit(0)
+          time.sleep(2)
+      print(f"Emulator ADB state after 120 seconds: {last_state}", file=sys.stderr)
+      subprocess.run(["adb", "devices", "-l"], check=False)
+      sys.exit(1)
+      PY
+      then
        cat "${RUNNER_TEMP}/syntax-emulator.log"
-       echo "::error::Android emulator did not become available to adb within 120 seconds."
+       echo "::error::Android emulator did not reach authorized adb device state within 120 seconds."
        exit 1
       fi
       if ! kill -0 "$emulator_pid" 2>/dev/null; then
