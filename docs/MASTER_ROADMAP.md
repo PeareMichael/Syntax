@@ -1363,3 +1363,17 @@ PR #48 now attempts to obtain official Android WebView v160 through the Play Sto
 ## PMS Milestone 1 — WebView 160 Play Store attempt blocked (29 December 2026)
 
 The official Play Store update attempt on disposable API 35 workflow [#52597877497](https://github.com/PeareMichael/Syntax/actions/runs/52597877497) completed but did not update the installed provider: `com.google.android.webview 124.0.6367.219` remained installed after 360 seconds. The helper did not sideload an APK. The downloaded artifact [18178690089](https://github.com/PeareMichael/Syntax/actions/runs/52597877497/artifacts/18178690089) contains only the updater summary; provider diagnostics and all Gradle/JVM/instrumentation steps were skipped. This is not a WebView 160 capability result: the four required JavaScriptSandbox features and production entrypoint/broker path remain untested in this attempt. Diagnose official Play Store availability/update behaviour on disposable infrastructure only; do not weaken the feature gate or use an owner device. Keep PR #48 draft/open/unmerged and all owner-only gates intact. Detailed evidence is in `PMS_END_TO_END_ACCEPTANCE.md`.
+
+
+## PMS Milestone 1 — WebView update diagnostics and official alternatives (29 December 2026)
+
+The original official Play Store attempt failed to update the disposable API 35 emulator beyond WebView 124.0.6367.219; its artifact did not preserve enough UI state to identify the cause. The updater and CI now capture privacy-filtered, allowlisted Play Store action-label counts, package/activity identifiers, package versions, network INTERNET/VALIDATED state and exact clickable Update-control counts. Raw UI text, screenshots and account data are not retained. It targets only emulator-5554, taps only an exact accessible Update control once, and never sideloads.
+
+Official Google release notes list WebView v160 on 9 December 2026. Official Chromium guidance documents stable, Beta, Dev and Canary Play Store channels; Beta requires tester opt-in, while Dev/Canary are separate packages and require provider selection. Pre-release channels are possible official test routes, but are not a substitute for proving the required capabilities on the intended provider. No account sign-in or channel opt-in is performed automatically.
+
+Evidence:
+- Source validation passed on PR #48 head b7174ce6e0e9973e939dd2680c2fe93da9f10955: [run #52600941665](https://github.com/PeareMichael/Syntax/actions/runs/52600941665).
+- Independent exact-head JVM run #52600936964 is in progress. Prior run #52600611401 passed 404 JVM tests (0 failures/errors/skips) and instrumentation-source compilation on the immediately preceding head; artifact [18177822877](https://github.com/PeareMichael/Syntax/actions/runs/52600611401/artifacts/18177822877) was inspected.
+- API 35 diagnostic rerun #52600936953 is in progress. The four mandatory JavaScriptSandbox feature gates remain unchanged; no runtime/broker success is claimed until all are verified.
+
+PR #48 remains draft/open/unmerged. Owner-device acceptance, production signing, publisher enrollment, merge, release, publication, deployment and final acceptance remain separate owner gates.
