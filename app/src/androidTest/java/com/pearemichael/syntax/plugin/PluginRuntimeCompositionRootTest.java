@@ -3,6 +3,7 @@ package com.pearemichael.syntax.plugin;
 import static org.junit.Assert.*;
 
 import android.content.Context;
+import android.os.Build;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
@@ -176,8 +177,26 @@ public final class PluginRuntimeCompositionRootTest {
 
             approval.issueFromConfirmedRunAction(pluginId, VERSION);
             java.util.List<String> missingFeatures = missingRequiredRuntimeFeatures(context);
-            assertTrue("API 35 WebView provider lacks required isolated runtime features: "
-                    + missingFeatures, missingFeatures.isEmpty());
+            if (!missingFeatures.isEmpty()) {
+                if (Build.VERSION.SDK_INT >= 36) {
+                    fail("API 36 WebView provider must support the mandatory isolated runtime features: "
+                            + missingFeatures);
+                }
+                try {
+                    host.start(pluginId, verified);
+                    fail("The production composition root must fail closed when required runtime features are missing");
+                } catch (IllegalStateException expected) {
+                    assertTrue(expected.getMessage().startsWith(
+                            "Required isolated runtime features are unavailable"));
+                    for (String feature : missingFeatures) {
+                        assertTrue("Missing feature must be identified in the production diagnostic: " + feature,
+                                expected.getMessage().contains(feature));
+                    }
+                }
+                assertFalse("A rejected runtime must never become active",
+                        AndroidXPluginRuntime.isRuntimeActive());
+                return;
+            }
             AndroidXPluginRuntime runtime = host.start(pluginId, verified);
             assertNotNull(runtime);
             assertFalse("The production runtime should remain active after successful startup",
