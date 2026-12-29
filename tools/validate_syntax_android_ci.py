@@ -25,7 +25,7 @@ def main() -> None:
           and "connectedDebugAndroidTest" in DEBUG and "-avd syntax-pms-api35" in DEBUG
           and "-avd syntax-pms-api37" in DEBUG
           and "system-images;android-35;google_apis_playstore;x86_64" in DEBUG
-          and "system-images;android-37;google_apis_playstore;x86_64" in DEBUG
+          and "system-images;android-37;google_apis;x86_64" in DEBUG
           and 'export PATH="${ANDROID_HOME}/platform-tools:${PATH}"' in DEBUG
           and "-accel-check" in DEBUG
           and 'export ANDROID_AVD_HOME="${RUNNER_TEMP}/android-avd"' in DEBUG
@@ -44,10 +44,10 @@ def main() -> None:
     check(image in DEBUG and f'--package "{image}" --abi x86_64' in DEBUG
           and "system-images;android-35;google_apis_playstore;arm64-v8a" not in DEBUG,
           "API 35 Google Play emulator AVD ABI exactly matches the installed x86_64 system image")
-    image36 = "system-images;android-37;google_apis_playstore;x86_64"
+    image36 = "system-images;android-37;google_apis;x86_64"
     check(image36 in DEBUG and f'--package "{image36}" --abi x86_64' in DEBUG
           and 'test -f "${ANDROID_AVD_HOME}/syntax-pms-api37.ini"' in DEBUG,
-          "API 37 Google Play emulator AVD ABI exactly matches the installed x86_64 system image")
+          "API 37 Google APIs emulator AVD ABI exactly matches the installed x86_64 system image")
     check("Record installed WebView provider diagnostics" in DEBUG
           and "Record API 37 WebView provider diagnostics" in DEBUG
           and DEBUG.count("dumpsys webviewupdate") >= 2,
