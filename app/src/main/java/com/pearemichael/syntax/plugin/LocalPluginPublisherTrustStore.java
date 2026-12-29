@@ -20,9 +20,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
-import java.security.KeyFactory;
 import java.security.PublicKey;
-import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
@@ -253,7 +251,7 @@ public final class LocalPluginPublisherTrustStore implements PluginPublisherTrus
         try {
             byte[] bytes = Base64.getDecoder().decode(encoded);
             if (bytes.length == 0 || bytes.length > 256) throw new IOException("Public key size invalid");
-            return KeyFactory.getInstance("Ed25519").generatePublic(new X509EncodedKeySpec(bytes));
+            return PluginEd25519Crypto.decodePublicKey(bytes);
         } catch (Exception invalid) {
             if (invalid instanceof IOException) throw (IOException) invalid;
             throw new IOException("Invalid Ed25519 public key", invalid);

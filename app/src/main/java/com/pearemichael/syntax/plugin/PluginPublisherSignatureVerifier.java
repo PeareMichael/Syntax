@@ -34,8 +34,7 @@ public final class PluginPublisherSignatureVerifier {
                 return fail("signature-key-binding-mismatch");
             }
             byte[] canonical = PluginPublisherStatementValidator.canonicalizeForSignature(statementBytes);
-            Signature verifier = Signature.getInstance("Ed25519");
-            verifier.initVerify(trustedPublicKey);
+            Signature verifier = PluginEd25519Crypto.newVerifier(trustedPublicKey);
             verifier.update(canonical);
             if (!verifier.verify(signatureBytes)) return fail("signature-verification-failed");
             return new Result(true, "signature-valid-trust-policy-still-required");

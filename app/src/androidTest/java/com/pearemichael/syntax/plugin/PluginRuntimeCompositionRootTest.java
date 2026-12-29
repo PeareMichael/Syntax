@@ -96,7 +96,7 @@ public final class PluginRuntimeCompositionRootTest {
                     + "})();").getBytes(StandardCharsets.UTF_8);
             byte[] manifest = manifest(pluginId, entrypoint);
             byte[] statement = publisherStatement(pluginId, manifest, entrypoint);
-            Signature signer = Signature.getInstance("Ed25519");
+            Signature signer = Signature.getInstance("Ed25519", "AndroidKeyStore");
             signer.initSign(publisherKey.getPrivate());
             signer.update(PluginPublisherStatementValidator.canonicalizeForSignature(statement));
             byte[] signature = signer.sign();
