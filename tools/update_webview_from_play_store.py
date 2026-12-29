@@ -75,9 +75,12 @@ def safe_ui_summary(xml_text: str) -> dict[str, int]:
 
 def network_snapshot() -> dict[str, bool]:
     output = adb("shell", "dumpsys", "connectivity", check=False)
+    # dumpsys labels the record "NetworkCapabilities", not necessarily
+    # "Capabilities" at the beginning of a line. Match capability tokens
+    # independent of the diagnostic prefix.
     return {
-        "internet_capability": bool(re.search(r"(?m)^\s*Capabilities:.*\bINTERNET\b", output)),
-        "validated_network": bool(re.search(r"(?m)^\s*Capabilities:.*\bVALIDATED\b", output)),
+        "internet_capability": bool(re.search(r"\bINTERNET\b", output)),
+        "validated_network": bool(re.search(r"\bVALIDATED\b", output)),
     }
 
 
@@ -146,16 +149,23 @@ def main() -> int:
                 adb("shell", "uiautomator", "dump", "/sdcard/syntax-play-store.xml", check=False)
                 xml_text = adb("shell", "cat", "/sdcard/syntax-play-store.xml", check=False)
                 buttons = exact_update_nodes(xml_text)
+                action_counts = safe_ui_summary(xml_text)
                 if sample_index % 3 == 0:
                     snap = {"elapsed_seconds": round(args.timeout_seconds -
                             max(0, deadline - time.monotonic()))}
                     snap.update(activity_snapshot())
-                    snap["safe_action_counts"] = safe_ui_summary(xml_text)
+                    snap["safe_action_counts"] = action_counts
                     snap["network"] = network_snapshot()
                     snap["exact_clickable_update_count"] = len(buttons)
                     snapshots.append(snap)
                     print("Play Store state sample: " + json.dumps(snap, sort_keys=True))
                 sample_index += 1
+                if action_counts.get("sign in", 0) and not buttons:
+                    raise RuntimeError(
+                        "Google Play is presenting a sign-in prompt and no exact Update action. "
+                        "Unattended account sign-in is not attempted; provide an authorised "
+                        "signed-in disposable test environment to continue official delivery."
+                    )
                 if buttons and not tapped:
                     print("Play Store exposes an exact clickable Update action; tapping it once.")
                     adb("shell", "input", "tap", str(buttons[0][0]), str(buttons[0][1]))
