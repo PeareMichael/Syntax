@@ -22,6 +22,8 @@ def main() -> None:
           and "system-images;android-35;google_apis;x86_64" in DEBUG
           and 'export PATH="${ANDROID_HOME}/platform-tools:${PATH}"' in DEBUG
           and "timeout 120 adb wait-for-device" in DEBUG
+          and 'export ANDROID_AVD_HOME="${RUNNER_TEMP}/android-avd"' in DEBUG
+          and 'test -f "${ANDROID_AVD_HOME}/syntax-pms-api35.ini"' in DEBUG
           and 'kill -0 "$emulator_pid"' in DEBUG,
           "debug CI provisions a clean API 35 emulator, exposes SDK platform-tools and executes Android instrumentation tests")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
