@@ -17,7 +17,11 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ADB = ["adb", "-s", "emulator-5554"]
-SAFE_LABELS = {"update", "install", "open", "pending", "waiting", "retry", "try again"}
+SAFE_LABELS = {
+    "update", "install", "open", "pending", "waiting", "retry", "try again",
+    "sign in", "continue", "not now", "accept", "download",
+    "check your connection", "something went wrong", "app not available",
+}
 PACKAGE_RE = re.compile(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+")
 
 
@@ -70,7 +74,15 @@ def safe_ui_summary(xml_text: str) -> dict[str, int]:
     return counts
 
 
-def activity_snapshot() -> dict[str, str | None]:
+def network_snapshot() -> dict[str, bool]:
+    output = adb("shell", "dumpsys", "connectivity", check=False)
+    return {
+        "internet_capability": bool(re.search(r"(?m)^\\s*Capabilities:.*\\bINTERNET\\b", output)),
+        "validated_network": bool(re.search(r"(?m)^\\s*Capabilities:.*\\bVALIDATED\\b", output)),
+    }
+
+
+def activity_snapshot() -> dict[str, str | bool | None]:
     activities = adb("shell", "dumpsys", "activity", "activities", check=False)
     windows = adb("shell", "dumpsys", "window", "windows", check=False)
     resumed = re.search(r"(?m)^\s*(?:topResumedActivity|mResumedActivity)[:=].*?\s([A-Za-z0-9_.]+)/", activities)
@@ -140,6 +152,7 @@ def main() -> int:
                             max(0, deadline - time.monotonic()))}
                     snap.update(activity_snapshot())
                     snap["safe_action_counts"] = safe_ui_summary(xml_text)
+                    snap["network"] = network_snapshot()
                     snap["exact_clickable_update_count"] = len(buttons)
                     snapshots.append(snap)
                     print("Play Store state sample: " + json.dumps(snap, sort_keys=True))
