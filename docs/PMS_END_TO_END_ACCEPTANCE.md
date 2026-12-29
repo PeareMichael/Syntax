@@ -271,3 +271,16 @@ The exact-head API 35 Google Play emulator run [#52600936953](https://github.com
 - Artifact [18180210386](https://github.com/PeareMichael/Syntax/actions/runs/52602964603/artifacts/18180210386), SHA-256 787ba84d6026d221ae6328b07ca23a9973bc6d7d6506d8db6cb840ad1790fc3d, was downloaded and inspected. It records sign_in=1, sign_in_prompt_detected=true, exact_clickable_update_count=0, INTERNET=true and VALIDATED=true. WebView remained at 124.0.6367.219; Beta/Dev/Canary packages were absent.
 - The dedicated sign-in event snapshot is now captured immediately when detected. This closes the diagnostics gap from the previous fail-fast attempt.
 - The source-validation workflow [#52602964791](https://github.com/PeareMichael/Syntax/actions/runs/52602964791) and exact-head JVM/instrumentation-source workflow [#52602958548](https://github.com/PeareMichael/Syntax/actions/runs/52602958548) both passed on this head: 404 tests, 0 failures/errors/skips, instrumentation-source compilation passed. The full provider-dependent instrumentation remains blocked because no signed-in Google Play session is available.
+
+
+## PMS Milestone 1 — API 35 feature-level fail-closed evidence (29 December 2026)
+
+- Exact PR head b0c302d18761747ed0120f0b5dd871cd6ce7105d source validation passed [#52604711211](https://github.com/PeareMichael/Syntax/actions/runs/52604711211); independent JVM validation passed [#52604706517](https://github.com/PeareMichael/Syntax/actions/runs/52604706517): 404 tests, 0 failures, 0 errors, 0 skipped; Android instrumentation source compilation passed. Its JVM artifact [18178294993](https://github.com/PeareMichael/Syntax/actions/runs/52604706517/artifacts/18178294993), SHA-256 1a7b5d8a3a32c37e53c7680b4fdca0fc50057fffc4b46267fca4f80212cdb66e, was inspected.
+- API 35 Android run [#52604711264](https://github.com/PeareMichael/Syntax/actions/runs/52604711264) executed all 49 instrumentation tests: 49 passed, 0 failures, 0 errors, 0 skipped. JVM tests/build, Android instrumentation, debug APK package metadata and debug signature checks passed. The final WebView 160 gate failed as intended because official Play Store sign-in blocked the update. Artifact [18180567656](https://github.com/PeareMichael/Syntax/actions/runs/52604711264/artifacts/18180567656), SHA-256 479231ca4c4296b9d2c0c90d163dcb4717db47cd5f220421a1e9a00111627ba2, was downloaded and inspected.
+- Feature-level probe on installed official provider com.google.android.webview 124.0.6367.219:
+  - JS_FEATURE_ISOLATE_MAX_HEAP_SIZE = true
+  - JS_FEATURE_ISOLATE_TERMINATION = true
+  - JS_FEATURE_MESSAGE_PORTS = false
+  - JS_FEATURE_PROMISE_RETURN = true
+- Production composition-root test emitted RESULT=FAIL_CLOSED; missingFeatures=[JS_FEATURE_MESSAGE_PORTS]; runtimeActive=false. The verified ephemeral entrypoint and host broker were deliberately not executed. This proves the production feature gate blocks runtime admission on the current provider; it does not prove the successful broker round trip or runtime stop path.
+- No WebView 160 provider was obtained; no message-port requirement was relaxed. No actual health-summary/panel broker round trip, runtime-stop success, owner-device installation, merge, signing, release, publication or deployment is claimed.
