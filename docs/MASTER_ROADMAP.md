@@ -1129,3 +1129,26 @@ Real development package signing remains separately approval-gated. Publisher tr
 Milestone 1 continues without the removed Milestone 0 acceptance prerequisite; Milestone 0's formal acceptance state is unchanged. Do not dispatch signing or perform trust enrollment, merge, release, publication, deployment, installation or final owner acceptance without separate approval.
 
 Authoritative execution record: [Issue #37](https://github.com/PeareMichael/Syntax/issues/37). Implementation: [PR #47](https://github.com/PeareMichael/Syntax/pull/47).
+
+## Universal Diagnostics — exact-head Android CI completed (29 December 2026)
+
+This addendum supersedes the pending Android status in the immediately preceding actual-plugin package-builder checkpoint. It records verification at the exact current Milestone 1 implementation head; it does not claim plugin installation or runtime execution.
+
+- Branch: `feature/universal-diagnostics-minimal-plugin`.
+- Exact head: `42432b637b446ec6fcb1577e9279d7f80a10dfbb`.
+- Draft PR [#47](https://github.com/PeareMichael/Syntax/pull/47) remains open, draft and unmerged.
+- Android workflow [#52439815130](https://github.com/PeareMichael/Syntax/actions/runs/52439815130) completed SUCCESS on this exact head. All job steps, including post-job cleanup, completed successfully.
+- API 35 instrumentation: 48 tests, 0 failures, 0 errors, 0 skipped.
+- JVM unit-test reports: 34 XML files, 452 tests, 0 failures, 0 errors, 0 skipped.
+- Debug APK assembled and verified. Package metadata: `com.pearemichael.syntax`, version `0.2.8`; APK Signature Scheme v2 verification passed.
+- CI artifact [`syntax-browser-debug-and-unit-tests`](https://github.com/PeareMichael/Syntax/actions/runs/52439815130/artifacts/18108804752), ID `18108804752`, contains 101 files including the debug APK, JVM test results and Android instrumentation reports. Artifact ZIP SHA-256: `1c6e413947d8ca26ceb08d26965c8ac2be7b8faa163ae524c7cdc5d74082d92f`. APK SHA-256: `7737971ccd6f23712b228285bf432ea91e828266255a7a92c0cc83e940e8fdeb`.
+- The complete Android job log and downloaded artifact were inspected. The artifact is CI-only, not a phone update, plugin package, plugin runtime proof or owner-device acceptance.
+- Exact-head plugin push run [#52439808693](https://github.com/PeareMichael/Syntax/actions/runs/52439808693) and PR plugin check [#52439815125](https://github.com/PeareMichael/Syntax/actions/runs/52439815125) also completed SUCCESS. The six package-builder tests include actual Universal Diagnostics source packaging and acceptance by the production `PluginStrictZipArchiveInspector`, using ephemeral test-only keys.
+
+### Remaining Milestone 1 work and separate gates
+
+The plugin remains a read-only protocol-v1 health-summary vertical slice using only `health.summary.read@1` and `ui.panel.present@1`. No Host API 1.1.0 migration or capability expansion is included.
+
+Still unproven: real development package signing, publisher trust enrollment, package admission, explicit consent, installed-disabled state, capability review/grants, fresh one-shot Run, actual Android plugin runtime execution, stop/revoke/recovery and owner-device acceptance. Signing requires separate explicit approval and the verified existing secret; publisher trust enrollment is separately user-confirmed. Do not sign, enroll trust, merge, release, publish, deploy, install or perform final owner acceptance without the corresponding separate approval.
+
+Milestone 1 continues without the removed Milestone 0 owner-acceptance prerequisite. Milestone 0 formal acceptance remains unchanged. This CI evidence does not satisfy the remaining plugin runtime or owner-device acceptance criteria.
