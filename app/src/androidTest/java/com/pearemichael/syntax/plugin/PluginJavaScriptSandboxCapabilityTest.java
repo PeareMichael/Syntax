@@ -1,5 +1,9 @@
 package com.pearemichael.syntax.plugin;
 
+import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.webkit.WebView;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -17,12 +21,22 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class PluginJavaScriptSandboxCapabilityTest {
+    private static String webViewProviderDetails(Context context) {
+        PackageInfo provider = WebView.getCurrentWebViewPackage();
+        if (provider == null) return "WebView provider: unavailable";
+        return "WebView provider: " + provider.packageName
+                + " version=" + provider.versionName
+                + " versionCode=" + provider.versionCode;
+    }
+
     @Test public void deviceMustExposeEveryMandatoryRuntimeFeatureBeforePluginsCanRun()
             throws Exception {
-        assertTrue("AndroidX JavaScriptSandbox is not supported on this device",
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String providerDetails = webViewProviderDetails(context);
+        assertTrue("AndroidX JavaScriptSandbox is not supported on this device. " + providerDetails,
                 JavaScriptSandbox.isSupported());
         JavaScriptSandbox sandbox = JavaScriptSandbox.createConnectedInstanceAsync(
-                InstrumentationRegistry.getInstrumentation().getTargetContext())
+                context)
                 .get(15, TimeUnit.SECONDS);
         try {
             Set<String> features = new HashSet<>();
@@ -38,7 +52,7 @@ public final class PluginJavaScriptSandboxCapabilityTest {
             Set<String> missing = new HashSet<>(Arrays.asList(required));
             missing.removeAll(features);
             assertTrue("Device lacks required memory, termination, message-port or promise feature. Missing: "
-                            + missing,
+                            + missing + ". " + providerDetails,
                     PluginRuntimeFeatureGate.supportsAll(features));
         } finally {
             sandbox.close();
