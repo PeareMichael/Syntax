@@ -106,3 +106,16 @@ No such action is authorised or claimed by this record.
 - [ ] Final owner review and acceptance; separate from engineering/CI closeout.
 
 **Current disposition:** PMS source has broad component-level coverage and a successful JVM release-validation run. Production composition-root Android execution and exact-head API 35 evidence are pending PR #48. The milestone is not yet accepted.
+
+
+## PMS Milestone 1 — exact-head API 35 result and fixture correction (29 December 2026)
+
+- PR #48 exact-head Android workflow [#52588283295](https://github.com/PeareMichael/Syntax/actions/runs/52588283295) completed its Gradle step with failure. The job log and uploaded artifact [18173223929](https://github.com/PeareMichael/Syntax/actions/runs/52588283295/artifacts/18173223929) were inspected.
+- Artifact SHA-256: `48bc35410ba78b06e303bad081a58c0ddbf4c06090169d214f85e714b100d3c5`.
+- JVM report aggregation: **404 tests, 0 failures, 0 errors, 0 skipped**.
+- API 35 Android instrumentation report: **49 tests, 1 failure, 0 errors, 0 skipped**. The 48 other instrumentation tests passed. The failing test was `PluginRuntimeCompositionRootTest.verifiedInstalledPackageRequiresFreshRunAndUsesProductionBroker`; its fixture passed a cache path whose absolute and canonical forms differed to `LocalPluginInstallConsentStore`, which correctly rejected the non-canonical consent directory. This was a test-fixture path defect, not evidence of a production consent-store defect or a passing composition-root test.
+- The debug APK was present in the artifact, but the workflow's post-Gradle APK verification step was skipped after Gradle failed. Do not treat artifact presence as a verified APK-signature result.
+- Minimal test-only correction committed as `b0480da470d9449063a2646d008def5714eafc06`: the fixture now derives its temporary root from `context.getCacheDir().getCanonicalFile()`. The production consent-store canonical-path validation was not weakened or changed.
+- The changed test file was read back from the PR branch; its blob SHA is `d6f7221b62a5dc3b85ab433913f69b82dcc1bfdb`. PR #48 remains draft/open/unmerged and its current head is `b0480da470d9449063a2646d008def5714eafc06`.
+- Exact-head source-validation run [#52588283339](https://github.com/PeareMichael/Syntax/actions/runs/52588283339) passed on the predecessor `5e988a91b0adf67f8fc396b14962d3cde5c2f5f9`; it is not evidence for the new fixture correction. No subsequent Android or source-validation run was returned for `b0480da470d9449063a2646d008def5714eafc06` at this read-back. Re-run validation on the corrected head before claiming closure.
+- Owner-only boundaries remain unchanged: no merge, production signing, real publisher enrollment, release, publication, deployment, installation, owner-device acceptance or final milestone acceptance is authorised or claimed.
