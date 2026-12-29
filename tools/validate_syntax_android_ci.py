@@ -70,6 +70,11 @@ def main() -> None:
           and DEBUG.index("Run unit tests and assemble debug APK through the verified Wrapper")
               < DEBUG.index("Enforce official WebView 160 requirement after runtime tests"),
           "API 35 JVM and instrumentation tests run even when Play Store delivery is blocked, while a final gate still rejects missing WebView 160")
+    check("SYNTAX_PMS_FEATURE_PROBE" in (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/plugin/PluginRuntimeCompositionRootTest.java").read_text(encoding="utf-8")
+          and "RESULT=FAIL_CLOSED" in (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/plugin/PluginRuntimeCompositionRootTest.java").read_text(encoding="utf-8")
+          and "RESULT=HOST_BROKER_ROUND_TRIP_PASSED" in (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/plugin/PluginRuntimeCompositionRootTest.java").read_text(encoding="utf-8")
+          and "SYNTAX_PMS_CAPABILITIES" in (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/plugin/PluginJavaScriptSandboxCapabilityTest.java").read_text(encoding="utf-8"),
+          "API 35 instrumentation emits explicit provider feature, fail-closed, broker-round-trip and stop evidence")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
           "debug CI rejects missing, failed, errored or skipped instrumentation result reports")
     check("hashlib.sha256" in DEBUG and "sha256sum" not in DEBUG,
