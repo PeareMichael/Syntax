@@ -955,3 +955,29 @@ The toolbar fix is a sequencing item between Milestones 1 and 2; it does not rep
 The owner has explicitly removed the prior prerequisite that required formal Milestone 0 owner acceptance before work could begin on Milestone 1 (Universal Diagnostics). **Milestone 1 preparation and implementation may proceed now; do not pause or block it on Milestone 0 acceptance.** This instruction supersedes all earlier roadmap statements that Milestone 1 is gated on, depends on, or must wait for Milestone 0 acceptance. Those earlier statements are historical and no longer operative.
 
 This changes only the sequencing prerequisite for starting Milestone 1. It does not retroactively mark Milestone 0 accepted, and does not waive any technical acceptance criteria for either milestone. Milestone 2 remains after completion/acceptance of Milestone 1 and delivery of the intervening browser toolbar-fix update, as already directed. Separate owner-only approval boundaries for merge, signing, release, publication, deployment, installation and final acceptance remain in force unless explicitly changed by the owner.
+
+
+## Universal Diagnostics — first plugin implementation checkpoint (29 December 2026)
+
+This is a progress checkpoint for the active Milestone 1 reuse-first vertical slice. It does not change milestone scope or acceptance gates.
+
+### Implementation created
+
+- Development branch: `feature/universal-diagnostics-minimal-plugin`
+- Draft PR: [#47](https://github.com/PeareMichael/Syntax/pull/47), open and unmerged.
+- Tested branch head: `119d5ad921be9a44d618553e88c8cf041230afec`.
+- Added `plugins/universal-diagnostics/plugin/main.js`, `manifest.json`, focused Node tests and a dedicated least-permission GitHub Actions workflow.
+- The plugin uses the existing host `health.summary.read` method and `ui.panel.present` method. It requests only those two default-deny capabilities and renders only the fixed privacy-filtered summary.
+- The manifest binds the entrypoint to 2,259 UTF-8 bytes and SHA-256 `27727c4319794b9379ce066149059676722b9a01f72c72f21df4a51dd718c0ce`; the remote branch read-back confirms the digest.
+
+### Verified source-level CI
+
+GitHub Actions run [#52436715888](https://github.com/PeareMichael/Syntax/actions/runs/52436715888) completed SUCCESS on exact head `119d5ad921be9a44d618553e88c8cf041230afec`. The job checked the Node runtime and JavaScript syntax, then ran 3 plugin tests: 3 passed, 0 failed, 0 cancelled, 0 skipped. The full job log was inspected.
+
+This is source-level contract evidence only. It does not prove AndroidX runtime support, signed-package admission, capability grants, Android execution, or owner-device lifecycle acceptance.
+
+### Remaining blockers and sequence
+
+- The development publisher public key is present, but the matching PKCS#8 private key is explicitly absent from the repository. Do not generate a replacement key, commit private signing material or bypass signature verification. A genuinely installable package needs the authorised development signing credential through an approved secure process.
+- Publisher statement/signature creation, strict archive preflight, trust/consent, disabled install, capability review/grant, fresh one-shot Run, Android sandbox execution, stop/revoke and recovery remain to be demonstrated.
+- After Milestone 1 is completed, deliver the deferred browser toolbar-fix update; only then begin the preserved Milestone 2. The Milestone 0 acceptance prerequisite remains removed and must not be reinstated. Separate owner-only gates remain unchanged.
