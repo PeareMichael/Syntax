@@ -7,12 +7,16 @@ on:
       - feature/universal-diagnostics-minimal-plugin
     paths:
       - "plugins/universal-diagnostics/**"
+      - "tools/build_syntax_plugin_package.py"
+      - "tools/test_build_syntax_plugin_package.py"
       - ".github/workflows/universal-diagnostics-plugin-tests.yml"
   pull_request:
     branches:
       - main
     paths:
       - "plugins/universal-diagnostics/**"
+      - "tools/build_syntax_plugin_package.py"
+      - "tools/test_build_syntax_plugin_package.py"
       - ".github/workflows/universal-diagnostics-plugin-tests.yml"
 
 permissions:
@@ -25,7 +29,7 @@ concurrency:
 jobs:
   plugin-tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -40,3 +44,11 @@ jobs:
 
       - name: Run Universal Diagnostics plugin tests
         run: node --test plugins/universal-diagnostics/test/plugin.test.cjs
+
+      - name: Verify Python and OpenSSL toolchain
+        run: |
+          python3 --version
+          openssl version
+
+      - name: Run signed package builder tests with ephemeral test keys only
+        run: python3 -m unittest tools.test_build_syntax_plugin_package
