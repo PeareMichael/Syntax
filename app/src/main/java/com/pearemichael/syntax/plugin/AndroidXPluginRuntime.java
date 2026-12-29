@@ -118,16 +118,22 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             sandbox=sandboxFuture.get(PluginRuntimeResourcePolicy.SANDBOX_CONNECT_TIMEOUT_MS,TimeUnit.MILLISECONDS);
             java.util.Set<String> features=new java.util.HashSet<>();
             java.util.List<String> missingFeatures=new java.util.ArrayList<>();
-            for(String feature:new String[]{JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,
-                    JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,
-                    JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,
-                    JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN}) {
-                if(sandbox.isFeatureSupported(feature))features.add(feature);
-                else missingFeatures.add(feature);
+            String[][] requiredFeatures={
+                    {JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,PluginRuntimeFeatureGate.HEAP},
+                    {JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,PluginRuntimeFeatureGate.TERMINATION},
+                    {JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,PluginRuntimeFeatureGate.MESSAGE_PORTS},
+                    {JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN,PluginRuntimeFeatureGate.PROMISE_RETURN}
+            };
+            for(String[] feature:requiredFeatures) {
+                if(sandbox.isFeatureSupported(feature[0]))features.add(feature[1]);
+                else missingFeatures.add(feature[1]);
             }
-            if(!missingFeatures.isEmpty()||!PluginRuntimeFeatureGate.supportsAll(features))
+            if(!missingFeatures.isEmpty())
                 throw new IllegalStateException("Required isolated runtime features are unavailable: "
                         + missingFeatures);
+            if(!PluginRuntimeFeatureGate.supportsAll(features))
+                throw new IllegalStateException("Runtime feature gate rejected the supported feature set: "
+                        + features);
             IsolateStartupParameters settings=new IsolateStartupParameters();
             settings.setMaxHeapSizeBytes(MAX_HEAP_BYTES);
             isolate=sandbox.createIsolate(settings);
