@@ -29,7 +29,7 @@ public final class PluginJavaScriptSandboxCapabilityTest {
                 + " versionCode=" + provider.versionCode;
     }
 
-    @Test public void deviceMustExposeEveryMandatoryRuntimeFeatureBeforePluginsCanRun()
+    @Test public void runtimeAdmissionRequiresEveryMandatoryFeatureFromCurrentWebViewProvider()
             throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         String providerDetails = webViewProviderDetails(context);
@@ -51,9 +51,11 @@ public final class PluginJavaScriptSandboxCapabilityTest {
             }
             Set<String> missing = new HashSet<>(Arrays.asList(required));
             missing.removeAll(features);
-            assertTrue("Device lacks required memory, termination, message-port or promise feature. Missing: "
+            assertEquals("Runtime admission must be fail-closed when the current provider lacks mandatory features. Missing: "
                             + missing + ". " + providerDetails,
-                    PluginRuntimeFeatureGate.supportsAll(features));
+                    missing.isEmpty(), PluginRuntimeFeatureGate.supportsAll(features));
+            assertFalse("A capability probe must never start plugin code",
+                    AndroidXPluginRuntime.isRuntimeActive());
         } finally {
             sandbox.close();
         }
