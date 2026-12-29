@@ -34,6 +34,24 @@ python3 -m unittest tools.test_build_syntax_plugin_package
 
 Package-builder tests generate ephemeral test-only Ed25519 keys. They do not read or use the development signing secret.
 
+## Android isolated-runtime integration
+
+The API 35 instrumentation suite includes
+`app/src/androidTest/java/com/pearemichael/syntax/plugin/UniversalDiagnosticsRuntimeIntegrationTest.java`.
+It loads the plugin entrypoint fixture from
+`app/src/androidTest/assets/universal-diagnostics-main.js`, starts the AndroidX isolated
+JavaScript runtime, dispatches the real plugin's health-summary request through the host broker,
+and verifies the bounded host-owned panel request and orderly runtime shutdown.
+
+The fixture uses in-memory test-only plugin metadata, capability grants and a permissive package
+verifier. It does **not** install a package, enrol a real publisher, exercise production package
+admission or the composition root's one-shot explicit-Run authorizer, or establish owner-device
+acceptance. The test-only asset is a source snapshot and must be refreshed whenever
+`plugin/main.js` changes.
+
+The host broker also rejects calendar-impossible UTC timestamps (not merely regex-shaped values);
+unit regression cases cover invalid dates and out-of-range clock fields.
+
 ## Signed package preparation
 
 `tools/build_syntax_plugin_package.py` builds a deterministic `syntax-plugin-zip/1` archive from the manifest inventory. It verifies every payload size and digest, checks the manifest schema, derives the publisher key ID from the pinned public-key fingerprint, creates the canonical publisher statement, signs it with Ed25519 using the PKCS#8 key supplied through the environment, verifies the signature, and emits only the package archive. The private key is never written to the repository or included in the artifact.
