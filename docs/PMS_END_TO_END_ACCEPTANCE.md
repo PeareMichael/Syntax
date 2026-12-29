@@ -27,6 +27,8 @@ This record separates source inspection, JVM tests, instrumentation-source compi
 | Uninstall | `PluginPackageUninstallCoordinator` stops first, verifies current and retained package files before deletion, then clears consent/grants/metadata; unsafe evidence blocks cleanup. | `PluginPackageInstallStoreTest`, `PluginRuntimeLifecycleControllerTest`, update/recovery tests. | Component evidence present; physical-device uninstall acceptance remains open. |
 | Startup review/install/update recovery | `PluginManagementActivity.startStartupRecovery` reconciles rollback cleanup, active review states, completed disabled installs and interrupted updates without admitting or executing a package. | `PluginInstallReviewCoordinatorTest`, `PluginPackageInstallStoreTest`, `PluginPackageUpdateCoordinatorTest`, `PluginPackageUpdateJournalTest`. | Source and component evidence present; device/process-death acceptance remains open. |
 
+**Existing PMS JVM test inventory:** 25 PMS-specific JVM test classes contain 307 public `@Test` methods on main. This is a source inventory count, not a separately reported CI execution count.
+
 ## 2. CI evidence and exact limits
 
 ### Main source release validation
