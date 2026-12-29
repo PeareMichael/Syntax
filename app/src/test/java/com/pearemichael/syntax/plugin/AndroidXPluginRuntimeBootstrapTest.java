@@ -20,7 +20,7 @@ public final class AndroidXPluginRuntimeBootstrapTest {
         assertTrue(bootstrap.contains("android.getNamedPort('syntaxPluginHostV1')"));
         assertTrue(bootstrap.contains("events.set(event,handler)"));
         assertTrue(bootstrap.contains("p.onmessage=e=>"));
-        assertFalse("The on() callback must not have an extra closing parenthesis",
-                bootstrap.contains("}}}),"));
+        assertTrue("The on() callback and frozen host object must both close before descriptor fields",
+                bootstrap.contains("catch(_){ }}}}}),writable:false"));
     }
 }
