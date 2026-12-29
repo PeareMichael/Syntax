@@ -26,12 +26,17 @@ def main() -> None:
           and "system-images;android-35;google_apis_playstore;x86_64" in DEBUG
           and 'export PATH="${ANDROID_HOME}/platform-tools:${PATH}"' in DEBUG
           and "-accel-check" in DEBUG
-          and 'subprocess.run(["adb", "wait-for-device"], check=True, timeout=120)' in DEBUG
           and 'export ANDROID_AVD_HOME="${RUNNER_TEMP}/android-avd"' in DEBUG
           and "tr -d '\\r' || true" in DEBUG
           and 'test -f "${ANDROID_AVD_HOME}/syntax-pms-api35.ini"' in DEBUG
           and 'kill -0 "$emulator_pid"' in DEBUG,
           "debug CI uses an Ubuntu x64 runner with KVM enabled, provisions a clean API 35 emulator and executes Android instrumentation tests")
+    check('adb keygen "${HOME}/.android/adbkey"' in DEBUG
+          and 'export ADB_VENDOR_KEYS="${HOME}/.android/adbkey"' in DEBUG
+          and "adb kill-server || true" in DEBUG and "adb start-server" in DEBUG
+          and '["adb", "-s", "emulator-5554", "get-state"]' in DEBUG
+          and 'last_state == "device"' in DEBUG and "time.monotonic() + 120" in DEBUG,
+          "emulator ADB host key is initialised and boot waits for an authorised device state")
     image = "system-images;android-35;google_apis_playstore;x86_64"
     check(image in DEBUG and f'--package "{image}" --abi x86_64' in DEBUG
           and "system-images;android-35;google_apis_playstore;arm64-v8a" not in DEBUG,
