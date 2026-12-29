@@ -1094,3 +1094,38 @@ This entry refreshes the Milestone 1 implementation checkpoint and records packa
 Android debug/instrumentation run [#52438946069](https://github.com/PeareMichael/Syntax/actions/runs/52438946069) is pending. Earlier emulator attempts were cancelled during setup after newer revisions superseded them; no Android runtime or device acceptance is claimed.
 
 Milestone 1 continues without the removed Milestone 0 acceptance prerequisite. Milestone 0 formal acceptance remains unchanged. Merge, signing, trust enrolment, release, publication, deployment, installation and final acceptance boundaries remain separate. Authoritative execution record: [Issue #37](https://github.com/PeareMichael/Syntax/issues/37); implementation: [PR #47](https://github.com/PeareMichael/Syntax/pull/47).
+
+
+## Universal Diagnostics — actual-plugin package-builder test and latest Android verification (29 December 2026)
+
+This addendum supersedes the earlier pending Android status for the previous head and records the latest safe package-preparation test. It does not change any signing, trust, installation or owner-acceptance gate.
+
+### Latest implementation checkpoint
+
+- Branch: `feature/universal-diagnostics-minimal-plugin`.
+- Draft PR: [#47](https://github.com/PeareMichael/Syntax/pull/47), open, draft and unmerged.
+- Exact current branch head: `42432b637b446ec6fcb1577e9279d7f80a10dfbb`.
+- Added a sixth package-builder regression test. It uses an ephemeral test-only Ed25519 key to build a package from the actual `plugins/universal-diagnostics` source directory, validates its real manifest/schema and payload inventory, and checks the exact ZIP entries and publisher statement identity. It passes the generated package to the production `PluginStrictZipArchiveInspector` Java implementation.
+- The package-builder test file was read-back verified at blob `68414b10cc775821638619abfb38caa3b17f6629`.
+
+### Exact-head plugin CI
+
+- Push workflow run [#52439808693](https://github.com/PeareMichael/Syntax/actions/runs/52439808693) completed SUCCESS on exact head `42432b637b446ec6fcb1577e9279d7f80a10dfbb`.
+- Inspected job log: four JavaScript tests passed; contract validation passed; all six package-builder tests passed, including actual Universal Diagnostics package construction and production strict ZIP parser acceptance.
+- PR plugin check [#52439815125](https://github.com/PeareMichael/Syntax/actions/runs/52439815125) completed SUCCESS on the same exact head.
+- All package-builder tests use ephemeral test-only keys. No production signing secret or real development signing key was used.
+
+### Android verification
+
+- Previous Android workflow run [#52438946069](https://github.com/PeareMichael/Syntax/actions/runs/52438946069) completed SUCCESS on previous head `3978c0d280e725377d29e13b0013cc3af16289bd`.
+- Its job log and artifact were inspected. API 35 instrumentation executed 48 tests with 0 failures, 0 errors and 0 skipped. JVM unit tests, debug APK assembly, package metadata and debug signature checks passed.
+- Artifact `syntax-browser-debug-and-unit-tests` (ID `18110571311`) contains 101 files, including the debug APK, 34 JVM JUnit XML files and Android instrumentation reports. Artifact ZIP SHA-256: `33656146606f8cd1a13f7db6ba386a7f18eb00d36a10f633961e1d4c896a520b`.
+- New exact-head Android run [#52439815130](https://github.com/PeareMichael/Syntax/actions/runs/52439815130) for `42432b637b446ec6fcb1577e9279d7f80a10dfbb` is in progress. No Android result is claimed for the new head until it completes and its logs/artifacts are inspected.
+
+### Remaining gates
+
+Real development package signing remains separately approval-gated. Publisher trust enrollment remains a separate user-confirmed action. Actual package admission, consent, installed-disabled state, capability review/grants, fresh one-shot Run, Android plugin runtime execution, stop/revoke/recovery and owner-device acceptance remain unproven.
+
+Milestone 1 continues without the removed Milestone 0 acceptance prerequisite; Milestone 0's formal acceptance state is unchanged. Do not dispatch signing or perform trust enrollment, merge, release, publication, deployment, installation or final owner acceptance without separate approval.
+
+Authoritative execution record: [Issue #37](https://github.com/PeareMichael/Syntax/issues/37). Implementation: [PR #47](https://github.com/PeareMichael/Syntax/pull/47).
