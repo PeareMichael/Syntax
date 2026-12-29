@@ -117,6 +117,12 @@ jobs:
       adb shell settings put global window_animation_scale 0
       adb shell settings put global transition_animation_scale 0
       adb shell settings put global animator_duration_scale 0
+   - name: Update disposable API 35 WebView through official Google Play
+     shell: bash
+     run: |
+      set -euo pipefail
+      export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
+      python3 tools/update_webview_from_play_store.py --expected-major 160 --timeout-seconds 360 | tee "$RUNNER_TEMP/webview-play-store-update.txt"
    - name: Record installed WebView provider diagnostics
      shell: bash
      run: |
