@@ -840,3 +840,54 @@ The denominator is 100 points. Each criterion is a distinct outcome; evidence is
 
 This checkpoint supersedes the provisional 85% estimate previously shown in chat. It does not revive the historical 83% broad-PMS score or imply that the PMS has passed every original Stage 1 lifecycle criterion.
 
+
+
+## Milestone 0 — production update publication evidence and corrected repository state (29 December 2026)
+
+This entry supersedes the stale candidate-state statements in the earlier “reduced-scope update evidence checkpoint” above wherever they say PR #45 is open/draft/unmerged, the candidate is unreleased, or production signing/publication is still pending. The historical checkpoint is retained as a point-in-time record; this section records the later verified outcome.
+
+### Merged source and release
+
+- Repository: `PeareMichael/Syntax`; branch: `main`.
+- PR #45 was merged. Merge commit and current main read-back: `8414f5e1cc00b9b6bc3b6f38d3edb638497441fb`.
+- Application identity: `com.pearemichael.syntax`; version `0.2.8`; versionCode `10`; target SDK `35`.
+- Published latest GitHub Release: [SYNTAX 0.2.8](https://github.com/PeareMichael/Syntax/releases/tag/v0.2.8), tag `v0.2.8`, target commit `8414f5e1cc00b9b6bc3b6f38d3edb638497441fb`, published `2026-12-29T02:41:24Z`.
+- Automatic release workflow: [run #52434686602](https://github.com/PeareMichael/Syntax/actions/runs/52434686602), push on `main`, exact head `8414f5e1cc00b9b6bc3b6f38d3edb638497441fb`.
+
+### Production workflow evidence
+
+The validation job completed successfully. The release job's substantive steps were all observed completed successfully:
+
+1. Owner-confirmed production environment protection passed.
+2. Exact validated source commit checked out; JDK 17, Gradle and pinned Android build tools set up; Gradle Wrapper checksum verified.
+3. Versioned-release check passed.
+4. Existing Android signing identity verified without generating or rotating keys.
+5. Production-signed release APK assembled.
+6. APK package, version, alignment, signer and checksum verification passed.
+7. Signed update manifest generated and verified.
+8. APK, signed manifest and release evidence published together as one GitHub Release.
+9. Temporary signing and verification material removed.
+
+At the latest workflow-job poll, the release job was still in its post-job cleanup steps; all substantive build, verification and publication steps above had completed successfully. Do not describe the overall Actions run as fully concluded until GitHub reports the job/run conclusion. The GitHub Release itself is independently confirmed published by the release API read-back.
+
+### Published asset read-back
+
+GitHub Release `v0.2.8` independently returned all three uploaded assets in state `uploaded`:
+
+| Asset | Size | GitHub SHA-256 digest |
+|---|---:|---|
+| `syntax.apk` | 3,063,670 bytes | `c01ee00b86b22a7bcd452753a2738030cb1c93d44fe69303d06718d695c20661` |
+| `syntax-update.json` | 795 bytes | `3ed3a5a6d782a8d0b888942ddd53cdcd00e0d6dcf7590d567ce8ea97f05a2208` |
+| `release-evidence.txt` | 563 bytes | `02346b78f126a73d9e8f10bc622eb8e8219e26ce7a05a02dd5cd651b6525cd2e` |
+
+The release metadata states that the assets were automatically built, signed and verified from the exact merge commit. Workflow step results confirm APK signer/package/version/alignment/checksum verification and signed-manifest verification. The release API asset metadata read-back confirms publication, sizes and GitHub-reported digests. A separate binary download and independent local re-hash was not available in this session; do not misstate the API metadata read-back as a local binary re-hash.
+
+### Progress and acceptance boundary
+
+- Reduced-scope repository/CI engineering preparation remains `100/100 = 100%` under the previously recorded seven-outcome weighted checklist; this score is limited to repository-side engineering evidence and is not a formal PMS acceptance score.
+- Production signing, release publication and asset metadata read-back are now complete and evidenced as above.
+- Physical-device installation, on-device update/installer behaviour and owner acceptance remain separate and are not claimed by CI or release publication.
+- The emulator WebView limitation recorded in the earlier checkpoint remains relevant: the API 35 instrumentation evidence demonstrated fail-closed rejection on the incomplete provider, not successful plugin execution on that provider.
+- Milestone 1 (Universal Diagnostics) remains gated until explicit Milestone 0 acceptance. This release does not start or accept a later milestone.
+
+Authoritative release: https://github.com/PeareMichael/Syntax/releases/tag/v0.2.8 . Authoritative workflow: https://github.com/PeareMichael/Syntax/actions/runs/52434686602 .
