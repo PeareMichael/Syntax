@@ -247,8 +247,7 @@ Work:
 - Implement runtime isolation according to the approved Android-compatible design.
 - Implement native browser-owned plugin management UI.
 
-Exit criteria:- A test plugin can be acquired, validated, installed, enabled, disabled and removed.- Invalid, incompatible and untrusted packages are blocked or clearly held for review.- Permission and lifecycle behaviour is tested.
-- Plugin failures do not crash the browser in the tested scenarios.
+Exit criteria:- A test plugin can be acquired, validated, installed, enabled, disabled and removed.- Invalid, incompatible and untrusted packages are blocked or clearly held for review.- Permission and lifecycle behaviour is tested.- Plugin failures do not crash the browser in the tested scenarios.
 
 ### Phase 4 — Universal Diagnostics Plugin and reusable template
 
@@ -498,7 +497,6 @@ See `docs/contracts/CONTRACT_VALIDATION_PLAN.md` and action plan §23.2. Current
 ## 11. Immediate priority — development signing keys and update readiness
 **Priority:** This work must be completed before resuming the general goal-directed APK/browser roadmap.
 **Status:** Approved to create development-only keys and store them in GitHub Actions repository secrets. Provisioning is not yet complete.
-
 ### 11.1 Required development identities
 
 Create two independent development-only identities:
@@ -747,8 +745,7 @@ Authoritative execution checklist: [Issue #37](https://github.com/PeareMichael/S
 This section records the owner's scope correction for the immediate PMS update milestone and supersedes any broader PMS completion interpretation or progress percentage that conflicts with it.
 ### User-facing milestone names
 
-1. **Milestone 0 — Complete and accept the PMS update.**
-2. **Milestone 1 — Build and integrate the installable Universal Diagnostics plugin.**
+1. **Milestone 0 — Complete and accept the PMS update.**2. **Milestone 1 — Build and integrate the installable Universal Diagnostics plugin.**
 3. **Milestone 2 — Establish the new Browser Baseline and create the Universal Master Plugin Template and Universal Master Update Template.**
 
 These labels are the current user-facing names for the three sequential milestones. Preserve the existing acceptance gates and approval boundaries for later milestones.
@@ -1071,3 +1068,29 @@ This entry refreshes the exact-head implementation and CI evidence in the preced
 The current source remains a read-only vertical slice, not yet an installable signed package. Remaining work is canonical package/publisher-statement construction, separately approved secure signing, PMS admission and consent/grant/Run proof, Android runtime execution, stop/revoke/recovery and separate owner-device acceptance. No merge, release, publication, deployment or installation is claimed.
 
 The owner-directed removal of the Milestone 0 acceptance prerequisite remains in force. Milestone 1 continues; Milestone 0 formal acceptance remains unchanged. The active execution record is [Issue #37](https://github.com/PeareMichael/Syntax/issues/37), and implementation remains in [PR #47](https://github.com/PeareMichael/Syntax/pull/47).
+
+## Universal Diagnostics — signed-package preparation and strict ZIP verification (29 December 2026)
+
+This entry refreshes the Milestone 1 implementation checkpoint and records package preparation. It does not authorise signing, trust enrolment, installation or release.
+
+- Active branch: `feature/universal-diagnostics-minimal-plugin`.
+- Draft PR: [#47](https://github.com/PeareMichael/Syntax/pull/47), open, draft and unmerged.
+- Exact tested head: `3978c0d280e725377d29e13b0013cc3af16289bd`.
+- The plugin remains a read-only Host API 1.0.0 vertical slice using only `health.summary.read@1` and `ui.panel.present@1`. It follows the active structured health-summary response contract.
+- Added `tools/build_syntax_plugin_package.py`. It validates the manifest schema, exact payload file set and inventory digests; builds canonical publisher statement and inventory digests; pins the development key by public-key fingerprint; signs with Ed25519 only from an environment-supplied PKCS#8 key; self-verifies the signature; emits the exact `syntax-plugin-zip/1` metadata layout; and creates output atomically without overwriting an existing file.
+- Added `requirements-plugin-package.txt` with pinned build-time `jsonschema`; updated plugin CI to run contract validation and package-builder tests.
+- Added a deterministic key ID derived from the recorded X.509 public-key fingerprint: `ed25519-sha256-252ec5ce1f1d2e7b4f5881281e670b2064a214328d51cf997adad0b23310b4f6`. The key ID is only an identifier; host publisher trust still requires separate explicit user-confirmed enrollment.
+- Added five package-builder tests using ephemeral test-only Ed25519 keys. The generated ZIP is passed to the production `PluginStrictZipArchiveInspector` Java class via a JDK harness; no production key or signing secret is used by tests.
+- Added a manual signing workflow restricted to `main`, requiring exact dispatch confirmation `SIGN DEVELOPMENT PLUGIN PACKAGE`. It emits a short-lived Actions artifact only and does not publish, install or enroll trust. It has not been dispatched.
+- Exact-head GitHub Actions push run [#52438940583](https://github.com/PeareMichael/Syntax/actions/runs/52438940583) and PR run [#52438946136](https://github.com/PeareMichael/Syntax/actions/runs/52438946136) completed SUCCESS. Both passed JavaScript syntax/tests, pinned schema validator setup, contract schema/fixture validation and all five package-builder tests including production strict ZIP parser acceptance.
+
+### Remaining gates
+
+1. Real development package signing remains a separate explicit owner action. Do not dispatch the manual signing workflow until that approval is given and the existing development secret has been validated against the pinned public key.
+2. The host trust store must receive a separate user-confirmed enrollment of the publisher/key pair; package signatures do not self-establish trust.
+3. Verify actual package admission, publisher trust, consent, installed-disabled state, capability review/grants and fresh one-shot Run.
+4. Complete Android runtime execution, stop/revoke and recovery proof, then separate owner-device acceptance.
+
+Android debug/instrumentation run [#52438946069](https://github.com/PeareMichael/Syntax/actions/runs/52438946069) is pending. Earlier emulator attempts were cancelled during setup after newer revisions superseded them; no Android runtime or device acceptance is claimed.
+
+Milestone 1 continues without the removed Milestone 0 acceptance prerequisite. Milestone 0 formal acceptance remains unchanged. Merge, signing, trust enrolment, release, publication, deployment, installation and final acceptance boundaries remain separate. Authoritative execution record: [Issue #37](https://github.com/PeareMichael/Syntax/issues/37); implementation: [PR #47](https://github.com/PeareMichael/Syntax/pull/47).
