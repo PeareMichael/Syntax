@@ -3,7 +3,8 @@
 **Decision:** Milestone 0 — Baseline and Master Standards is complete; Milestone 1 — PMS end-to-end verification and acceptance closeout is active.  
 **Date:** 29 December 2026  
 **Authority:** `docs/MASTER_ROADMAP.md` and Issue #37  
-**Baseline:** `docs/SYNTAX_BASELINE.md`
+**Baseline:** `docs/SYNTAX_BASELINE.md`  
+**PMS acceptance record:** `docs/PMS_END_TO_END_ACCEPTANCE.md`
 
 This plan reorders the remaining work without deleting accepted history or treating merged/published work as fully accepted. Each stage has its own exit gate. Work may be prepared in parallel only when it does not violate a dependency or owner-only gate.
 
