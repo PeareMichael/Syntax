@@ -18,14 +18,16 @@ def check(condition: bool, label: str) -> None:
 
 
 def main() -> None:
-    check("connectedDebugAndroidTest" in DEBUG and "-avd syntax-pms-api35" in DEBUG
+    check("runs-on: macos-15-intel" in DEBUG
+          and "connectedDebugAndroidTest" in DEBUG and "-avd syntax-pms-api35" in DEBUG
           and "system-images;android-35;google_apis;x86_64" in DEBUG
           and 'export PATH="${ANDROID_HOME}/platform-tools:${PATH}"' in DEBUG
-          and "timeout 120 adb wait-for-device" in DEBUG
+          and "-accel-check" in DEBUG
+          and 'subprocess.run(["adb", "wait-for-device"], check=True, timeout=120)' in DEBUG
           and 'export ANDROID_AVD_HOME="${RUNNER_TEMP}/android-avd"' in DEBUG
           and 'test -f "${ANDROID_AVD_HOME}/syntax-pms-api35.ini"' in DEBUG
           and 'kill -0 "$emulator_pid"' in DEBUG,
-          "debug CI provisions a clean API 35 emulator, exposes SDK platform-tools and executes Android instrumentation tests")
+          "debug CI uses a Hypervisor-capable macOS runner, provisions a clean API 35 emulator and executes Android instrumentation tests")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
           "debug CI rejects missing, failed, errored or skipped instrumentation result reports")
     check("testDebugUnitTest" in DEBUG and "testDebugUnitTest" in UNIT
