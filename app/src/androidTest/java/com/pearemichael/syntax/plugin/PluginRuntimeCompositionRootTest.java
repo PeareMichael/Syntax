@@ -175,19 +175,9 @@ public final class PluginRuntimeCompositionRootTest {
                     AndroidXPluginRuntime.isRuntimeActive());
 
             approval.issueFromConfirmedRunAction(pluginId, VERSION);
-            if (!hasRequiredRuntimeFeatures(context)) {
-                try {
-                    host.start(pluginId, verified);
-                    fail("The production composition root must reject providers missing mandatory runtime features");
-                } catch (IllegalStateException expected) {
-                    assertTrue("Runtime feature-gate diagnostic should identify the rejection",
-                            expected.getMessage().startsWith(
-                                    "Required isolated runtime features are unavailable"));
-                }
-                assertFalse("A rejected runtime must never become active",
-                        AndroidXPluginRuntime.isRuntimeActive());
-                return;
-            }
+            java.util.List<String> missingFeatures = missingRequiredRuntimeFeatures(context);
+            assertTrue("API 35 WebView provider lacks required isolated runtime features: "
+                    + missingFeatures, missingFeatures.isEmpty());
             AndroidXPluginRuntime runtime = host.start(pluginId, verified);
             assertNotNull(runtime);
             assertFalse("The production runtime should remain active after successful startup",
@@ -212,21 +202,22 @@ public final class PluginRuntimeCompositionRootTest {
         }
     }
 
-    private static boolean hasRequiredRuntimeFeatures(Context context) throws Exception {
+    private static java.util.List<String> missingRequiredRuntimeFeatures(Context context)
+            throws Exception {
         JavaScriptSandbox sandbox = JavaScriptSandbox.createConnectedInstanceAsync(
                 context.getApplicationContext()).get(15, TimeUnit.SECONDS);
         try {
-            Set<String> features = new HashSet<>();
-            String[][] required = {
-                    {JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE, PluginRuntimeFeatureGate.HEAP},
-                    {JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION, PluginRuntimeFeatureGate.TERMINATION},
-                    {JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS, PluginRuntimeFeatureGate.MESSAGE_PORTS},
-                    {JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN, PluginRuntimeFeatureGate.PROMISE_RETURN}
+            java.util.List<String> missing = new java.util.ArrayList<>();
+            String[] required = {
+                    JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,
+                    JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,
+                    JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,
+                    JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN
             };
-            for (String[] feature : required) {
-                if (sandbox.isFeatureSupported(feature[0])) features.add(feature[1]);
+            for (String feature : required) {
+                if (!sandbox.isFeatureSupported(feature)) missing.add(feature);
             }
-            return PluginRuntimeFeatureGate.supportsAll(features);
+            return missing;
         } finally {
             sandbox.close();
         }
