@@ -173,3 +173,12 @@ No such action is authorised or claimed by this record.
 - Production Ed25519 provider mapping was corrected to translate AndroidX feature identifiers into SYNTAX gate identifiers; all mandatory features remain enforced. Exact-head source validation and Android tests passed on the resulting code.
 - **Remaining engineering/device gate:** obtain an Android WebView provider that supports all mandatory JavaScriptSandbox features and exercise the actual plugin entrypoint, runtime and host broker. The owner-device runbook now requires this preflight and explicitly classifies unsupported providers as blocked, not passed.
 - No real publisher trust enrollment, production signing, merge, release, publication, deployment, installation or owner-device acceptance is claimed. Milestone 1 remains active pending the actual supported-provider runtime path and separate owner acceptance.
+
+
+## WebView message-port provider investigation — 29 December 2026
+
+- Upstream Chromium added native/JNI `MessagePort(postMessage)` support to the Android WebView JavaScript Sandbox in commit [`af2856ab41d8ac5994e78eedcbe2bbc710da440a`](https://chromium.googlesource.com/chromium/src/+/af2856ab41d8ac5994e78eedcbe2bbc710da440a), authored 9 October 2025. The implementation provides two-way messaging between the Android host and the sandboxed JavaScript environment.
+- AndroidX states that JavaScriptSandbox feature availability is provided by the installed WebView version and must be checked at runtime with `isFeatureSupported` ([API reference](https://developer.android.com/reference/androidx/javascriptengine/JavaScriptSandbox)).
+- The inspected CI providers, API 35 WebView `124.0.6367.219` and API 36 WebView `133.0.6943.137`, predate the upstream implementation commit. Their missing `JS_FEATURE_MESSAGE_PORTS` result is therefore consistent with an outdated provider. This does not establish the first shipping WebView version containing the change.
+- **Next safe engineering action:** identify an official WebView release containing the upstream change, then run the existing exact production composition-root instrumentation test against that provider. The test must continue to require heap limit, isolate termination, message ports and promise return. Provider version alone is not acceptance; the runtime feature probe and actual entrypoint-to-broker test are required.
+- Do not introduce a fallback bridge, weaken runtime admission, or treat fail-closed CI as successful plugin execution. PR #48 remains draft/open/unmerged and all owner-only gates remain separate.
