@@ -22,6 +22,7 @@
 - [Master Plugin template](templates/MASTER_PLUGIN_TEMPLATE.md)
 - [Template validation matrix](TEMPLATE_VALIDATION_MATRIX.md)
 - [Reordered remaining master plan](SYNTAX_REMAINING_ROADMAP.md)
+- [PMS end-to-end acceptance record](PMS_END_TO_END_ACCEPTANCE.md)
 - [Active execution issue #37](https://github.com/PeareMichael/Syntax/issues/37)
 
 **Status discipline:** PMS PR #45 is merged and v0.2.8 is published, but these facts do not prove full PMS owner-device acceptance. Universal Diagnostics PR #47 remains draft/unmerged; its exact-head plugin CI passed while its latest exact-head Android emulator workflow failed before test execution. Do not collapse these statuses.
