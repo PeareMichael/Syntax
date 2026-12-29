@@ -46,6 +46,10 @@ public final class InstallerDashboardAcceptanceTest {
             instrumentation.waitForIdleSync();
 
             Activity dashboard = activity;
+            java.util.concurrent.CountDownLatch securityPanelLaidOut =
+                new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.atomic.AtomicReference<Throwable> securityPanelFailure =
+                new java.util.concurrent.atomic.AtomicReference<>();
             instrumentation.runOnMainSync(() -> {
                 View root = dashboard.findViewById(android.R.id.content);
                 Button check = findButton(root, "Check for updates");
@@ -128,8 +132,8 @@ public final class InstallerDashboardAcceptanceTest {
                     packageRoot, "Security tab, not selected");
                 assertNotNull("Security tab should remain available from Package", unselectedSecurity);
                 assertTrue("Security tab should be actionable", unselectedSecurity.performClick());
-                instrumentation.waitForIdleSync();
-
+                dashboard.getWindow().getDecorView().post(() -> {
+                    try {
                 View securityRoot = dashboard.findViewById(android.R.id.content);
                 Button selectedSecurity = findButtonByDescription(
                     securityRoot, "Security tab, selected");
@@ -151,7 +155,19 @@ public final class InstallerDashboardAcceptanceTest {
                     dashboard.findViewById(android.R.id.content), "Overview tab, selected");
                 assertNotNull("Overview selection should be restored after returning", restoredOverview);
                 assertTrue("Overview should be selected after returning", restoredOverview.isSelected());
+                    } catch (Throwable failure) {
+                        securityPanelFailure.set(failure);
+                    } finally {
+                        securityPanelLaidOut.countDown();
+                    }
+                });
             });
+            assertTrue("Security panel should finish layout before touch-target checks",
+                securityPanelLaidOut.await(10L, java.util.concurrent.TimeUnit.SECONDS));
+            if (securityPanelFailure.get() != null) {
+                throw new AssertionError("Installer security panel acceptance failed",
+                    securityPanelFailure.get());
+            }
         } finally {
             if (activity != null) {
                 Activity closing = activity;
