@@ -211,5 +211,7 @@ jobs:
        app/build/test-results/testDebugUnitTest/*.xml
        app/build/outputs/androidTest-results/connected/**
        app/build/reports/androidTests/connected/**
+       ${{ runner.temp }}/webview-play-store-update.txt
+       ${{ runner.temp }}/webview-provider.txt
       if-no-files-found: warn
       retention-days: 7
