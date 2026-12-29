@@ -56,10 +56,11 @@ final class PluginEd25519Crypto {
     }
 
     private static Provider[] softwareProviders() {
-        List<Provider> providers = new ArrayList<>();
-        for (Provider provider : Security.getProviders()) {
-            if (!provider.getName().startsWith("AndroidKeyStore")) providers.add(provider);
-        }
+        List<Provider> providers = new ArrayList<>(2);
+        Provider bouncyCastle = Security.getProvider("BC");
+        if (bouncyCastle != null) providers.add(bouncyCastle);
+        Provider sunEc = Security.getProvider("SunEC");
+        if (sunEc != null) providers.add(sunEc);
         return providers.toArray(new Provider[0]);
     }
 }
