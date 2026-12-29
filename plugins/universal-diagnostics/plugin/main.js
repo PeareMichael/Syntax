@@ -17,6 +17,14 @@
       && Object.keys(value).sort().join("|") === expected.slice().sort().join("|");
   }
 
+  function isUtcTimestamp(value) {
+    if (typeof value !== "string"
+        || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(value)) return false;
+    const parsed = new Date(value);
+    return Number.isFinite(parsed.getTime())
+      && parsed.toISOString().slice(0, 19) + "Z" === value;
+  }
+
   function statusLabel(status) {
     switch (status) {
       case "ok": return "OK";
@@ -41,8 +49,7 @@
   function makeSummary(result) {
     if (!hasExactKeys(result, ["schemaVersion", "checkedAt", "overallStatus", "subsystems"])
         || result.schemaVersion !== 1
-        || typeof result.checkedAt !== "string"
-        || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(result.checkedAt)
+        || !isUtcTimestamp(result.checkedAt)
         || !STATUSES.includes(result.overallStatus)
         || !Array.isArray(result.subsystems)
         || result.subsystems.length < 1
