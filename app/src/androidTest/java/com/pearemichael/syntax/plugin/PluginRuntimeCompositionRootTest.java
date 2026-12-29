@@ -6,6 +6,7 @@ import android.content.Context;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
+import androidx.javascriptengine.JavaScriptSandbox;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -23,9 +24,11 @@ import java.security.MessageDigest;
 import java.security.Signature;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -44,7 +47,7 @@ public final class PluginRuntimeCompositionRootTest {
     private static final String PUBLISHER_ID = "com.example.pmsruntime.publisher";
     private static final String KEY_ID = "pms-runtime-test-key";
 
-    @Test public void verifiedInstalledPackageRequiresFreshRunAndUsesProductionBroker() throws Exception {
+    @Test public void verifiedInstalledPackageRequiresFreshRunAndHonorsRuntimeFeatureGate() throws Exception {
         Assume.assumeTrue("AndroidX JavaScriptSandbox provider is unavailable",
                 AndroidXPluginRuntime.isRuntimeSupported());
         assertFalse("The isolated runtime must be idle before this test",
@@ -172,6 +175,18 @@ public final class PluginRuntimeCompositionRootTest {
                     AndroidXPluginRuntime.isRuntimeActive());
 
             approval.issueFromConfirmedRunAction(pluginId, VERSION);
+            if (!hasRequiredRuntimeFeatures(context)) {
+                try {
+                    host.start(pluginId, verified);
+                    fail("The production composition root must reject providers missing mandatory runtime features");
+                } catch (IllegalStateException expected) {
+                    assertEquals("Required isolated runtime features are unavailable",
+                            expected.getMessage());
+                }
+                assertFalse("A rejected runtime must never become active",
+                        AndroidXPluginRuntime.isRuntimeActive());
+                return;
+            }
             AndroidXPluginRuntime runtime = host.start(pluginId, verified);
             assertNotNull(runtime);
             assertFalse("The production runtime should remain active after successful startup",
@@ -193,6 +208,26 @@ public final class PluginRuntimeCompositionRootTest {
             if (host != null) host.close();
             repository.remove(pluginId);
             deleteTree(rootDirectory);
+        }
+    }
+
+    private static boolean hasRequiredRuntimeFeatures(Context context) throws Exception {
+        JavaScriptSandbox sandbox = JavaScriptSandbox.createConnectedInstanceAsync(
+                context.getApplicationContext()).get(15, TimeUnit.SECONDS);
+        try {
+            Set<String> features = new HashSet<>();
+            String[] required = {
+                    JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,
+                    JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,
+                    JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,
+                    JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN
+            };
+            for (String feature : required) {
+                if (sandbox.isFeatureSupported(feature)) features.add(feature);
+            }
+            return PluginRuntimeFeatureGate.supportsAll(features);
+        } finally {
+            sandbox.close();
         }
     }
 
