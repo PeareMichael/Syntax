@@ -95,6 +95,7 @@ jobs:
      shell: bash
      run: |
       set -euo pipefail
+      export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
       adb shell dumpsys webviewupdate | tee "$RUNNER_TEMP/webview-provider.txt"
       adb shell pm list packages -f | grep -Ei 'webview|chromium' | tee -a "$RUNNER_TEMP/webview-provider.txt" || true
    - name: Verify official Gradle Wrapper JAR checksum
