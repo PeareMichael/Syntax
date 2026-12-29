@@ -1182,3 +1182,16 @@ This addendum supersedes the earlier statement that no AndroidX plugin execution
 - The earlier Node plugin CI run [#52442054649](https://github.com/PeareMichael/Syntax/actions/runs/52442054649) completed SUCCESS on the pre-parity test head, and run [#52441987931](https://github.com/PeareMichael/Syntax/actions/runs/52441987931) completed SUCCESS on the earlier terminal-stop regression head. The latest Android runtime test has not yet been verified by completed exact-head CI.
 
 No production signing, publisher trust enrolment, merge, release, publication, deployment, installation or final owner acceptance was performed. Milestone 1 continues without reinstating the removed Milestone 0 acceptance prerequisite.
+
+
+## Universal Diagnostics — exact-head plugin CI passed; Android CI pending (29 December 2026)
+
+- Exact implementation head: `c8c3c3dea91fafac35de20f879a1de58261a3218`.
+- Exact-head plugin push run [#52442098942](https://github.com/PeareMichael/Syntax/actions/runs/52442098942) and PR check [#52442103048](https://github.com/PeareMichael/Syntax/actions/runs/52442103048) both completed SUCCESS. Full PR job log and step list were inspected.
+- Six plugin JavaScript tests passed, including terminal stop and byte-for-byte parity between the Android instrumentation asset and the packaged plugin entrypoint.
+- Contract/schema/fixture validation passed. All six package-builder tests passed, including actual plugin source packaging and acceptance by the production strict ZIP inspector with ephemeral test-only keys.
+- Exact-head Android workflow [#52442103015](https://github.com/PeareMichael/Syntax/actions/runs/52442103015) was still pending/queued at last poll. It is the run that must execute `UniversalDiagnosticsRuntimeIntegrationTest`; no result is claimed yet.
+- AndroidX integration test is implemented but only the completed API 35 run can establish that the emulator actually executed it. The test exercises the AndroidX runtime and broker using test-only in-memory trust/grant fixtures. It does not cover the production composition root, installed-package admission or one-shot Run authorizer.
+- Earlier canceled runs were superseded by the exact-head runs above; no canceled run is treated as successful evidence.
+
+No signing, publisher trust enrollment, merge, release, publication, deployment, installation or final owner acceptance was performed. Milestone 1 continues without reinstating the removed Milestone 0 acceptance prerequisite.
