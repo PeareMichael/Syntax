@@ -1207,3 +1207,12 @@ No signing, publisher trust enrollment, merge, release, publication, deployment,
 - Exact-head Android workflow [#52442103015](https://github.com/PeareMichael/Syntax/actions/runs/52442103015) remains pending/queued with no job assigned at this checkpoint. It must complete and its logs/artifacts be inspected before claiming the AndroidX runtime integration or JVM broker regression passed.
 - PR #47 remains open, draft and unmerged. Issue #37 has the matching execution comment. No real signing, publisher trust enrollment, merge, release, publication, deployment, installation or final owner acceptance occurred. Milestone 1 continues without reinstating the removed Milestone 0 owner-acceptance prerequisite.
 
+## Universal Diagnostics — Android CI emulator retry checkpoint (29 December 2026)
+
+- Implementation branch remains `feature/universal-diagnostics-minimal-plugin` at exact head `c8c3c3dea91fafac35de20f879a1de58261a3218`.
+- Exact-head plugin push run [#52442098942](https://github.com/PeareMichael/Syntax/actions/runs/52442098942) and PR check [#52442103048](https://github.com/PeareMichael/Syntax/actions/runs/52442103048) are SUCCESS; inspected PR log confirms 6/6 JavaScript tests, contract/schema validation and 6/6 package-builder tests.
+- Android run [#52442103015](https://github.com/PeareMichael/Syntax/actions/runs/52442103015) first attempt failed before build/test execution because the clean API 35 emulator remained `adb device unauthorized` and was not available within 120 seconds. Gradle, JVM and instrumentation steps were skipped; no APK or report artifact was created.
+- Retried the failed Android job without changing source. At this checkpoint the retry is still in progress at pinned SDK installation; emulator boot and instrumentation have not yet started. The AndroidX integration test and broker JVM regression remain unverified by CI.
+- PR #47's latest CI section and Issue #37's latest comment record the failure and retry status. PR remains open, draft and unmerged.
+- No production signing, publisher trust enrolment, merge, release, publication, deployment, installation or final owner acceptance occurred. The removed Milestone 0 owner-acceptance prerequisite remains removed.
+
