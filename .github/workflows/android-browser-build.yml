@@ -45,7 +45,7 @@ jobs:
       set +o pipefail
       yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
       set -o pipefail
-      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis_playstore;x86_64" "system-images;android-37;google_apis_playstore;x86_64"
+      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis_playstore;x86_64" "system-images;android-37;google_apis;x86_64"
    - name: Create and boot clean API 35 emulator
      shell: bash
      run: |
@@ -209,7 +209,7 @@ jobs:
       sleep 2
       adb kill-server || true
       adb start-server
-      echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-pms-api37 --package "system-images;android-37;google_apis_playstore;x86_64" --abi x86_64 --device pixel_2
+      echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-pms-api37 --package "system-images;android-37;google_apis;x86_64" --abi x86_64 --device pixel_2
       test -f "${ANDROID_AVD_HOME}/syntax-pms-api37.ini"
       "${ANDROID_HOME}/emulator/emulator" -accel-check
       "${ANDROID_HOME}/emulator/emulator" -avd syntax-pms-api37 -no-window -no-audio -no-boot-anim -no-snapshot -gpu auto -accel auto > "${RUNNER_TEMP}/syntax-emulator-api37.log" 2>&1 &
