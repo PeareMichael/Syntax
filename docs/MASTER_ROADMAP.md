@@ -1303,3 +1303,12 @@ No merge, production signing, trust enrollment, release, publication, deployment
 - Exact corrected-head API 35 Android run [#52589240683](https://github.com/PeareMichael/Syntax/actions/runs/52589240683) is running. At this checkpoint SDK/API 35 components are installed successfully; the clean API 35 emulator boot step is active. JVM and instrumentation results are not yet available.
 - The Android run is tied to the corrected PR #48 head. Keep PR #48 draft/open/unmerged. Do not infer success from the source-validation workflow or from the prior run's artifact.
 - Owner-only boundaries remain unchanged.
+
+
+## PMS Milestone 1 — current PR #48 head rerun (29 December 2026)
+
+- Current PR #48 branch head: `fe99d9b06bc2ccd22f0fbfb9a79058546661096f`. It contains the same one-line canonical-cache-root correction as predecessor commit `b0480da470d9449063a2646d008def5714eafc06`; comparison confirms only the Android instrumentation test file differs between those two commits.
+- Exact-head source-validation run [#52589426115](https://github.com/PeareMichael/Syntax/actions/runs/52589426115) completed successfully on `fe99d9b06bc2ccd22f0fbfb9a79058546661096f`.
+- Exact-head API 35 Android run [#52589426212](https://github.com/PeareMichael/Syntax/actions/runs/52589426212) is in progress on that same head. The job has started and is installing pinned Android SDK/API 35 emulator components; no JVM or instrumentation result is available yet.
+- The preceding API 35 run [#52589240683] on `b0480da...` was cancelled during emulator boot when the branch advanced to the current head; it executed no Gradle tests and is not counted as a result.
+- PR #48 remains draft/open/unmerged. Do not merge, sign, publish, deploy, install, enroll a real publisher or claim owner acceptance.
