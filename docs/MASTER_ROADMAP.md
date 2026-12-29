@@ -1,5 +1,35 @@
 # SYNTAX — Master Product Roadmap
 
+ 
+## Current controlling milestone sequence — owner-directed update (29 December 2026)
+
+**The next milestone is Baseline and Master Standards.** This current sequence supersedes earlier roadmap passages that placed baseline/template work only after PMS and Universal Diagnostics acceptance. Older records remain as historical decision/evidence context; they must not be used to restore the superseded order.
+
+1. **Milestone 0 — Baseline and Master Standards (active):** evidence-backed current baseline; authoritative master engineering standards; reusable Master Update and Master Plugin templates; template validation against existing PMS/Diagnostics evidence; full remaining-work reconciliation and dependency reorder.
+2. **Milestone 1 — PMS end-to-end verification and acceptance closeout:** verify the merged production lifecycle and all security/recovery gates; owner-device acceptance remains separately gated.
+3. **Milestone 2 — Universal Diagnostics plugin completion:** reconcile PR #47, prove production admission/trust/consent/grants/one-shot Run and Android runtime, and complete real package evidence.
+4. **Milestone 3 — Browser toolbar and visual baseline reconciliation:** resolve the recorded purple versus black/green design discrepancy and selectively recover still-required toolbar work.
+5. **Milestone 4 — Secure Plugin Update end-to-end acceptance:** audit and close remaining gaps in the update coordinator, journal, UI, rollback and recovery already merged through PMS consolidation.
+6. **Milestone 5 — Browser APK update journey acceptance:** refresh Issue #35 against v0.2.8 and prove installed-app discovery, verification, Android installer handoff and post-install checks.
+7. **Milestone 6 — Master template validation and second-plugin proof:** demonstrate that the templates produce an independent plugin, then improve them from evidence.
+8. **Milestone 7 — Full Universal Diagnostics reporting:** deliver the separately versioned, privacy-reviewed detailed report experience beyond the current coarse health-summary slice.
+9. **Milestone 8 — First-two-goals final acceptance:** complete browser and plugin-platform acceptance and record final evidence.
+
+**Authoritative supporting records**
+- [Evidence-backed baseline](SYNTAX_BASELINE.md)
+- [Master standards](MASTER_STANDARDS.md)
+- [Master Update template](templates/MASTER_UPDATE_TEMPLATE.md)
+- [Master Plugin template](templates/MASTER_PLUGIN_TEMPLATE.md)
+- [Template validation matrix](TEMPLATE_VALIDATION_MATRIX.md)
+- [Reordered remaining master plan](SYNTAX_REMAINING_ROADMAP.md)
+- [Active execution issue #37](https://github.com/PeareMichael/Syntax/issues/37)
+
+**Status discipline:** PMS PR #45 is merged and v0.2.8 is published, but these facts do not prove full PMS owner-device acceptance. Universal Diagnostics PR #47 remains draft/unmerged; its exact-head plugin CI passed while its latest exact-head Android emulator workflow failed before test execution. Do not collapse these statuses.
+
+**Approval boundaries:** this sequence does not grant production signing, publisher trust enrollment, merge, release, publication, deployment, installation, destructive changes or final owner acceptance. Preserve all existing separate gates. The removed Milestone 0 acceptance prerequisite for starting Universal Diagnostics remains removed.
+
+
+
 **Status:** Initial baseline — proposed for staged implementation  
 **Product:** SYNTAX  
 **Primary repository:** https://github.com/PeareMichael/Syntax  
