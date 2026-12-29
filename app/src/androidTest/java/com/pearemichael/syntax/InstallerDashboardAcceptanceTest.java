@@ -128,6 +128,7 @@ public final class InstallerDashboardAcceptanceTest {
                     packageRoot, "Security tab, not selected");
                 assertNotNull("Security tab should remain available from Package", unselectedSecurity);
                 assertTrue("Security tab should be actionable", unselectedSecurity.performClick());
+                instrumentation.waitForIdleSync();
 
                 View securityRoot = dashboard.findViewById(android.R.id.content);
                 Button selectedSecurity = findButtonByDescription(
