@@ -144,10 +144,8 @@ def main() -> int:
                     snapshots.append(snap)
                     print("Play Store state sample: " + json.dumps(snap, sort_keys=True))
                 sample_index += 1
-                if buttons:
-                    if not tapped:
-                        print("Play Store exposes an exact clickable Update action; tapping it.")
-                    # Only exact accessible Update controls are ever tapped.
+                if buttons and not tapped:
+                    print("Play Store exposes an exact clickable Update action; tapping it once.")
                     adb("shell", "input", "tap", str(buttons[0][0]), str(buttons[0][1]))
                     tapped = True
                 time.sleep(10)
