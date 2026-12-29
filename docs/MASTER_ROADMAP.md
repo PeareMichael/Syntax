@@ -903,3 +903,33 @@ After the workflow completed, its full release-job log was retrieved and inspect
 - The full Actions run #52434686602 subsequently reached `completed / success`, including all post-job cleanup steps.
 
 Therefore, although a separate download and re-hash was not performed in the assistant's local session, the production GitHub Actions runner did perform and pass an independent post-publication download/read-back and SHA-256 comparison for all three release assets. The earlier wording about the local-session limitation must not be read as a claim that the workflow omitted this check.
+
+
+## Milestone 1 — fastest path to the first working Universal Diagnostics plugin (owner-directed scope revision, 29 December 2026)
+
+This section supersedes earlier Milestone 1 descriptions to the extent that they imply building a broad new plugin framework or implementing every optional Diagnostics capability before producing a working plugin. The objective is to deliver the **first genuinely working, installable Universal Diagnostics plugin as soon as practical by reusing existing SYNTAX implementation, contracts, tests and tooling**.
+
+### Delivery principle: inventory, reuse, connect, prove
+
+1. **Inventory existing work first.** Inspect the current `main` source, plugin host, package format and validators, publisher trust/signature verification, capability catalogue/enforcement, consent and permission flows, install/update/uninstall coordinators, lifecycle/run gates, storage, UI and existing tests. Treat current source and passing tests as the baseline; do not rebuild existing facilities.
+2. **Choose the smallest real Diagnostics capability.** Select a useful, privacy-safe diagnostic operation that can be supported by existing host APIs and permission boundaries. Prefer read-only, local, non-sensitive health/status information. Explicitly exclude secrets, credentials, personal content and unrestricted device/app data.
+3. **Reuse existing contracts end-to-end.** Implement only the plugin package, manifest, adapter/glue, minimal UI and tests that are genuinely absent. Use the existing package validator, trust/signature model, capability catalogue, consent/grant flow, install path and runtime lifecycle. Do not create parallel registries, permission systems, package formats or host abstractions.
+4. **Prove one complete vertical slice early.** Prioritise a minimal plugin that can be packaged, validated, trusted, installed through the existing PMS, remain disabled until the required user action, receive only its least-privilege approved capability, run with fresh one-shot approval, return real privacy-filtered diagnostic output, and stop cleanly. Test the same end-to-end path rather than treating compilation or a mock/demo screen as a working plugin.
+5. **Expand only when required for that working slice.** Defer optional diagnostic categories, broad dashboards, extra capabilities, template work, generalised framework enhancements and unrelated hardening unless a concrete blocker or safety requirement makes them necessary. Record deferred items rather than allowing them to delay the first working plugin.
+6. **Keep safety and evidence intact.** Do not bypass package identity, digest, publisher trust/signature verification, explicit install consent, least-privilege capability review, runtime admission, one-shot Run approval, privacy filtering, stop/revoke, or recovery safeguards. Do not weaken tests or security to accelerate delivery.
+7. **Use evidence-led checkpoints.** Define a weighted checklist around independently verifiable outcomes for the minimal working vertical slice. Award points only for source/test/CI/artifact evidence; distinguish repository engineering progress from owner-device acceptance and formal milestone acceptance. Avoid counting the same implementation or test evidence twice.
+
+### Required first deliverable
+
+A real SYNTAX-compatible Universal Diagnostics plugin installable through the existing PMS, with at least one useful diagnostic operation demonstrably working end-to-end under the existing trust, consent, capability and runtime controls. Deliver the smallest safe useful implementation first; subsequent diagnostic breadth can follow as separately prioritised work.
+
+### Execution boundaries
+
+- Reuse the existing implementation and current supported host contract; inspect before changing.
+- No parallel redesign or replacement of already-working PMS/plugin infrastructure.
+- Do not start the Browser Baseline or Universal Master Plugin/Update Template work as part of this milestone.
+- Preserve existing merge, signing, release, publication, deployment and installation approval boundaries.
+- The toolbar layout correction discovered after v0.2.8 remains queued for an update **immediately after Milestone 1 is completed**; it must not interrupt or expand this milestone.
+- Milestone 1 remains subject to the existing sequential gate: begin implementation only after explicit Milestone 0 owner acceptance. This scope revision changes Milestone 1's execution strategy, not that acceptance gate.
+
+The authoritative milestone execution record remains Issue #37. Update its checklist to reflect this reuse-first vertical-slice strategy before treating the revised criteria as the active execution checklist.
