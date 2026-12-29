@@ -23,7 +23,7 @@ class PluginPackageBuilderTests(unittest.TestCase):
         self.plugin_dir = self.root / "plugin-source"
         (self.plugin_dir / "plugin").mkdir(parents=True)
         self.entry = self.plugin_dir / "plugin" / "main.js"
-        self.entry.write_text('"use strict";\\n', encoding="utf-8")
+        self.entry.write_text('"use strict";\n', encoding="utf-8")
         payload = self.entry.read_bytes()
         manifest = {
             "manifestVersion": 1,
@@ -45,7 +45,7 @@ class PluginPackageBuilderTests(unittest.TestCase):
             "dataSchemaVersion": 1,
         }
         (self.plugin_dir / "manifest.json").write_text(
-            json.dumps(manifest, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
         )
 
         self.private_der = self.root / "private.der"
@@ -124,13 +124,13 @@ class PluginPackageBuilderTests(unittest.TestCase):
         self.assertFalse((self.root / "wrong.zip").exists())
 
     def test_rejects_payload_tampering_before_package_creation(self):
-        self.entry.write_text("tampered();\\n", encoding="utf-8")
+        self.entry.write_text("tampered();\n", encoding="utf-8")
         with self.assertRaisesRegex(PackageBuildError, "inventory mismatch"):
             self.build(self.root / "tampered.zip")
         self.assertFalse((self.root / "tampered.zip").exists())
 
     def test_rejects_unlisted_payload_files(self):
-        (self.plugin_dir / "plugin" / "extra.js").write_text("extra();\\n", encoding="utf-8")
+        (self.plugin_dir / "plugin" / "extra.js").write_text("extra();\n", encoding="utf-8")
         with self.assertRaisesRegex(PackageBuildError, "differ"):
             self.build(self.root / "extra.zip")
         self.assertFalse((self.root / "extra.zip").exists())
