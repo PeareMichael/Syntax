@@ -949,3 +949,9 @@ The owner confirms that the existing Milestone 2 deliverables are **retained**, 
    - complete the project-wide audit and template validation already required by the original Milestone 2 definition.
 
 The toolbar fix is a sequencing item between Milestones 1 and 2; it does not replace or renumber Milestone 2. Keep all three Milestone 2 deliverables and their existing acceptance requirements intact. Do not begin Milestone 2 before the toolbar-fix update is completed and the existing Milestone 1 acceptance gate has been satisfied. Preserve all separate owner approval boundaries for merge, signing, release, publication, deployment and installation.
+
+### Owner-directed gate removal — Milestone 1 may proceed without Milestone 0 acceptance (29 December 2026)
+
+The owner has explicitly removed the prior prerequisite that required formal Milestone 0 owner acceptance before work could begin on Milestone 1 (Universal Diagnostics). **Milestone 1 preparation and implementation may proceed now; do not pause or block it on Milestone 0 acceptance.** This instruction supersedes all earlier roadmap statements that Milestone 1 is gated on, depends on, or must wait for Milestone 0 acceptance. Those earlier statements are historical and no longer operative.
+
+This changes only the sequencing prerequisite for starting Milestone 1. It does not retroactively mark Milestone 0 accepted, and does not waive any technical acceptance criteria for either milestone. Milestone 2 remains after completion/acceptance of Milestone 1 and delivery of the intervening browser toolbar-fix update, as already directed. Separate owner-only approval boundaries for merge, signing, release, publication, deployment, installation and final acceptance remain in force unless explicitly changed by the owner.
