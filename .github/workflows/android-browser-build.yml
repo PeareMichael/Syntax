@@ -305,19 +305,40 @@ jobs:
      run: |
       set -euo pipefail
       results="app/build/outputs/androidTest-results/connected/debug"
-      if [ "${WEBVIEW_UPDATE_OUTCOME}" != "success" ]; then
-       if [ "${API37_PROBE_OUTCOME}" != "success" ] || [ "${API37_WEBVIEW_160_ACTIVE}" != "true" ]; then
-        echo "::error::Neither the API 35 Play Store route nor the official API 37.2 Google Play image supplied active WebView 160."
+      if [ -f "${RUNNER_TEMP}/api37-webview-provider.txt" ]; then
+       if [ -d "${RUNNER_TEMP}/api37-androidTest-results" ]; then
+        results="${RUNNER_TEMP}/api37-androidTest-results"
+       fi
+       if [ "${API37_PROBE_OUTCOME}" != "success" ]; then
+        echo "::error::API 37.2 instrumentation did not complete cleanly; inspect the retained API 37.2 results before acceptance."
         exit 1
        fi
-       results="${RUNNER_TEMP}/api37-androidTest-results"
       fi
-      grep -R -E 'SYNTAX_PMS_FEATURE_PROBE.*missing=\[\]' "${results}"
-      grep -R -F 'RESULT=PRODUCTION_RUNTIME_STARTED' "${results}"
-      grep -R -F 'RESULT=HOST_BROKER_ROUND_TRIP_PASSED' "${results}"
-      grep -R -F 'RESULT=RUNTIME_STOPPED; runtimeClosed=true' "${results}"
-      grep -R -F 'PASS: runtime stop closed the session and consumed one-shot approval cannot be reused.' "${results}"
-      echo "PASS: active WebView 160, all mandatory features, production entrypoint, host broker round trip and runtime stop verified."
+      if ! grep -R -E 'SYNTAX_PMS_FEATURE_PROBE.*missing=\[\]' "${results}"; then
+       echo "::error::The active provider did not prove all four mandatory JavaScriptSandbox features."
+       exit 1
+      fi
+      if ! grep -R -F 'RESULT=PRODUCTION_RUNTIME_STARTED' "${results}"; then
+       echo "::error::The production composition root did not complete verified entrypoint startup."
+       exit 1
+      fi
+      if ! grep -R -F 'RESULT=HOST_BROKER_ROUND_TRIP_PASSED' "${results}"; then
+       echo "::error::The host broker health-summary/panel round trip was not verified."
+       exit 1
+      fi
+      if ! grep -R -F 'RESULT=RUNTIME_STOPPED; runtimeClosed=true' "${results}"; then
+       echo "::error::The runtime stop result was not verified."
+       exit 1
+      fi
+      if ! grep -R -F 'PASS: runtime stop closed the session and consumed one-shot approval cannot be reused.' "${results}"; then
+       echo "::error::One-shot approval reuse denial was not verified after stop."
+       exit 1
+      fi
+      if [ "${WEBVIEW_UPDATE_OUTCOME}" != "success" ] && [ "${API37_WEBVIEW_160_ACTIVE}" != "true" ]; then
+       echo "::error::All four features and the production runtime path may be verified on the official API 37.2 provider, but active WebView 160 was not obtained. WebView 160 acceptance remains blocked."
+       exit 1
+      fi
+      echo "PASS: active official WebView 160, all mandatory features, production entrypoint, host broker round trip, runtime stop and one-shot approval reuse denial verified."
    - name: Upload debug APK and JVM unit-test reports (CI artifact only; not a phone update)
      if: always()
      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
