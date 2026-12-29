@@ -53,7 +53,7 @@ public final class PluginRuntimeCompositionRootTest {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         String pluginId = "com.example.pmsruntime.t" + UUID.randomUUID().toString().replace("-", "");
         List<String> capabilities = Arrays.asList("health.summary.read", "ui.panel.present");
-        File rootDirectory = new File(context.getCacheDir(),
+        File rootDirectory = new File(context.getCacheDir().getCanonicalFile(),
                 "pms-composition-root-" + UUID.randomUUID().toString());
         assertTrue(rootDirectory.mkdirs());
         File installedDirectory = new File(rootDirectory, "installed");
