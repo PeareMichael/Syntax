@@ -1401,3 +1401,10 @@ Current PR head 72c35bc5af9e2e81b5997dc368041effbcd7fdaa passed source validatio
 ## PMS Milestone 1 — explicit sign-in event capture and exact-head checks (29 December 2026)
 
 Current PR head 6c1425945a9ebbb84d33af6b188a370a6275fad2 passed source validation [#52602964791](https://github.com/PeareMichael/Syntax/actions/runs/52602964791) and independent JVM/instrumentation-source validation [#52602958548](https://github.com/PeareMichael/Syntax/actions/runs/52602958548): 404 JVM tests, 0 failures/errors/skips, instrumentation-source compilation passed. Artifact [18178423104](https://github.com/PeareMichael/Syntax/actions/runs/52602958548/artifacts/18178423104) was inspected. The previous API 35 fail-fast attempt confirmed internet connectivity and a Play Store sign-in requirement; the updater now preserves a dedicated sign-in event snapshot. Latest API 35 rerun [#52602964603](https://github.com/PeareMichael/Syntax/actions/runs/52602964603) remains in progress.
+
+
+## PMS Milestone 1 — confirmed Play Store sign-in blocker (29 December 2026)
+
+On current PR head 6c1425945a9ebbb84d33af6b188a370a6275fad2, API 35 run [#52602964603](https://github.com/PeareMichael/Syntax/actions/runs/52602964603) stopped after 18 seconds on the explicit Play Store sign-in prompt. Artifact [18180210386](https://github.com/PeareMichael/Syntax/actions/runs/52602964603/artifacts/18180210386) was inspected: sign_in_prompt_detected=true, sign_in=1, exact Update controls=0, INTERNET=true, VALIDATED=true, WebView 124.0.6367.219; Beta/Dev/Canary absent. No sign-in or credential entry was attempted. The fail-fast event snapshot is confirmed.
+
+Source validation [#52602964791](https://github.com/PeareMichael/Syntax/actions/runs/52602964791) and independent JVM/instrumentation-source validation [#52602958548](https://github.com/PeareMichael/Syntax/actions/runs/52602958548) passed on this head: 404 JVM tests, zero failures/errors/skips, instrumentation sources compiled. Full provider-dependent tests remain blocked until an authorised signed-in disposable Play Store environment is available.
