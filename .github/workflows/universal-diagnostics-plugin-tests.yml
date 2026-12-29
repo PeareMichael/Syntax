@@ -9,6 +9,9 @@ on:
       - "plugins/universal-diagnostics/**"
       - "tools/build_syntax_plugin_package.py"
       - "tools/test_build_syntax_plugin_package.py"
+      - "tools/validate_plugin_contract.py"
+      - "schemas/plugin-manifest.schema.json"
+      - "requirements-plugin-package.txt"
       - ".github/workflows/universal-diagnostics-plugin-tests.yml"
   pull_request:
     branches:
@@ -17,6 +20,9 @@ on:
       - "plugins/universal-diagnostics/**"
       - "tools/build_syntax_plugin_package.py"
       - "tools/test_build_syntax_plugin_package.py"
+      - "tools/validate_plugin_contract.py"
+      - "schemas/plugin-manifest.schema.json"
+      - "requirements-plugin-package.txt"
       - ".github/workflows/universal-diagnostics-plugin-tests.yml"
 
 permissions:
@@ -49,6 +55,12 @@ jobs:
         run: |
           python3 --version
           openssl version
+
+      - name: Install pinned package-build validation dependency
+        run: python3 -m pip install --disable-pip-version-check -r requirements-plugin-package.txt
+
+      - name: Validate SYNTAX plugin contract
+        run: python3 tools/validate_plugin_contract.py
 
       - name: Run signed package builder tests with ephemeral test keys only
         run: python3 -m unittest tools.test_build_syntax_plugin_package
