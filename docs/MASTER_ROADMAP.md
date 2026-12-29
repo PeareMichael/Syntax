@@ -1294,3 +1294,12 @@ No merge, production signing, trust enrollment, release, publication, deployment
 - The changed test file was read back from the PR branch; its blob SHA is `d6f7221b62a5dc3b85ab433913f69b82dcc1bfdb`. PR #48 remains draft/open/unmerged and its current head is `b0480da470d9449063a2646d008def5714eafc06`.
 - Exact-head source-validation run [#52588283339](https://github.com/PeareMichael/Syntax/actions/runs/52588283339) passed on the predecessor `5e988a91b0adf67f8fc396b14962d3cde5c2f5f9`; it is not evidence for the new fixture correction. No subsequent Android or source-validation run was returned for `b0480da470d9449063a2646d008def5714eafc06` at this read-back. Re-run validation on the corrected head before claiming closure.
 - Owner-only boundaries remain unchanged: no merge, production signing, real publisher enrollment, release, publication, deployment, installation, owner-device acceptance or final milestone acceptance is authorised or claimed.
+
+
+## PMS Milestone 1 — corrected-head CI rerun checkpoint (29 December 2026)
+
+- The canonical-path fixture correction is committed and read-back verified at PR #48 head `b0480da470d9449063a2646d008def5714eafc06`.
+- Exact corrected-head source validation [#52589240682](https://github.com/PeareMichael/Syntax/actions/runs/52589240682) completed **SUCCESS**. Its log confirms the release-pipeline validator, Android CI validator, workflow YAML parsing, pinned actionlint, embedded Bash syntax, ShellCheck and validator compilation all passed.
+- Exact corrected-head API 35 Android run [#52589240683](https://github.com/PeareMichael/Syntax/actions/runs/52589240683) is running. At this checkpoint SDK/API 35 components are installed successfully; the clean API 35 emulator boot step is active. JVM and instrumentation results are not yet available.
+- The Android run is tied to the corrected PR #48 head. Keep PR #48 draft/open/unmerged. Do not infer success from the source-validation workflow or from the prior run's artifact.
+- Owner-only boundaries remain unchanged.
