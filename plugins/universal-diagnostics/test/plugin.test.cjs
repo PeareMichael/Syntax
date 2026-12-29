@@ -22,17 +22,26 @@ test("manifest binds the exact plugin entry bytes and requests only required cap
   assert.equal(manifest.dependencies.length, 0);
 });
 
-test("lifecycle start displays the host's actual bounded summary once", async () => {
+test("lifecycle start renders the structured protocol-v1 health summary once", async () => {
   const handlers = new Map();
   const calls = [];
-  const summary = "Overall status: DEGRADED\\nBrowser: OK\\nPlugin runtime: UNKNOWN";
+  const summary = {
+    schemaVersion: 1,
+    checkedAt: "2026-12-29T03:05:00Z",
+    overallStatus: "degraded",
+    subsystems: [
+      { id: "browser", status: "ok" },
+      { id: "plugin_runtime", status: "unknown" },
+      { id: "network", status: "degraded" }
+    ]
+  };
   const context = {
     syntaxHost: {
       on(event, handler) { handlers.set(event, handler); },
       async request(method, params) {
         calls.push({ method, params });
-        if (method === "health.summary.read") return { summary };
-        if (method === "ui.panel.present") return { presented: true };
+        if (method === "health.summary.read") return summary;
+        if (method === "ui.panel.present") return { panelId: "panel-1", presentation: "accepted" };
         throw new Error("unexpected host method");
       }
     }
@@ -47,15 +56,38 @@ test("lifecycle start displays the host's actual bounded summary once", async ()
   assert.equal(calls[0].method, "health.summary.read");
   assert.equal(Object.keys(calls[0].params).length, 0);
   assert.equal(calls[1].method, "ui.panel.present");
-  assert.equal(calls[1].params.body, summary);
+  assert.match(calls[1].params.body, /Overall: Degraded/);
+  assert.match(calls[1].params.body, /Browser: OK/);
+  assert.match(calls[1].params.body, /Plugin runtime: Unknown/);
+  assert.match(calls[1].params.body, /Network: Degraded/);
   assert.equal(calls[1].params.actions.length, 0);
 
   await handlers.get("lifecycle.start")();
   assert.equal(calls.length, 2, "duplicate start events must not repeat diagnostics");
 });
 
-test("invalid or oversized host summaries fail closed to a bounded warning panel", async () => {
-  for (const result of [null, {}, { summary: 7 }, { summary: "x".repeat(2049) }]) {
+test("malformed host summaries fail closed to a warning panel", async () => {
+  const valid = {
+    schemaVersion: 1,
+    checkedAt: "2026-12-29T03:05:00Z",
+    overallStatus: "ok",
+    subsystems: [{ id: "browser", status: "ok" }]
+  };
+  const invalid = [
+    null,
+    {},
+    { ...valid, schemaVersion: 2 },
+    { ...valid, checkedAt: "not-a-date" },
+    { ...valid, overallStatus: "healthy" },
+    { ...valid, subsystems: [] },
+    { ...valid, subsystems: Array(6).fill({ id: "browser", status: "ok" }) },
+    { ...valid, subsystems: [{ id: "unknown", status: "ok" }] },
+    { ...valid, subsystems: [{ id: "browser", status: "healthy" }] },
+    { ...valid, subsystems: [{ id: "browser", status: "ok", extra: true }] },
+    { ...valid, extra: true }
+  ];
+
+  for (const result of invalid) {
     const handlers = new Map();
     const panels = [];
     const context = {
@@ -63,7 +95,7 @@ test("invalid or oversized host summaries fail closed to a bounded warning panel
         on(event, handler) { handlers.set(event, handler); },
         async request(method, params) {
           if (method === "health.summary.read") return result;
-          if (method === "ui.panel.present") { panels.push(params); return { presented: true }; }
+          if (method === "ui.panel.present") { panels.push(params); return { panelId: "panel-2", presentation: "accepted" }; }
           throw new Error("unexpected host method");
         }
       }
@@ -72,7 +104,7 @@ test("invalid or oversized host summaries fail closed to a bounded warning panel
     await handlers.get("lifecycle.start")();
     assert.equal(panels.length, 1);
     assert.equal(panels[0].severity, "warning");
-    assert.ok(panels[0].body.length <= 2048);
+    assert.ok(panels[0].body.length <= 8192);
     assert.equal(panels[0].actions.length, 0);
   }
 });
@@ -89,7 +121,7 @@ test("stop during an in-flight health read prevents a later panel request", asyn
         if (method === "health.summary.read") {
           return new Promise(resolve => { resolveHealth = resolve; });
         }
-        return Promise.resolve({ presented: true });
+        return Promise.resolve({ panelId: "panel-3", presentation: "accepted" });
       }
     }
   };
@@ -97,7 +129,12 @@ test("stop during an in-flight health read prevents a later panel request", asyn
   vm.runInNewContext(source, context, { timeout: 1000 });
   const running = handlers.get("lifecycle.start")();
   handlers.get("lifecycle.stop")();
-  resolveHealth({ summary: "Overall status: OK" });
+  resolveHealth({
+    schemaVersion: 1,
+    checkedAt: "2026-12-29T03:05:00Z",
+    overallStatus: "ok",
+    subsystems: [{ id: "browser", status: "ok" }]
+  });
   await running;
   assert.deepEqual(calls, ["health.summary.read"]);
 });
