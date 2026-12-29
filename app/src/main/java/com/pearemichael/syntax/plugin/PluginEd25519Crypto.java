@@ -1,66 +1,45 @@
 package com.pearemichael.syntax.plugin;
 
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
-import java.security.NoSuchAlgorithmException;
 import java.security.PublicKey;
 import java.security.Provider;
-import java.security.Security;
 import java.security.Signature;
 import java.security.spec.InvalidKeySpecException;
-import java.util.ArrayList;
-import java.util.List;
 import java.security.spec.X509EncodedKeySpec;
 
 /**
- * Resolves Ed25519 operations through software providers that accept ordinary X.509 public keys.
+ * Ed25519 public-key decoding and signature verification through a bundled software provider.
  *
- * Android's AndroidKeyStore provider also advertises Ed25519, but its KeyFactory is for
- * keystore-managed keys and rejects X509EncodedKeySpec. Publisher public keys are portable
- * encoded keys, so they must be decoded and verified by a software provider instead.
+ * Android's built-in AndroidKeyStore provider advertises Ed25519 but its KeyFactory rejects
+ * portable X.509 public-key encodings. Some Android builds also ship a reduced BC provider with
+ * no Ed25519 KeyFactory. Use a dedicated Bouncy Castle LTS provider instance instead of relying
+ * on or changing the platform's global provider order.
  */
 final class PluginEd25519Crypto {
+    private static final Provider SOFTWARE_PROVIDER = new BouncyCastleProvider();
+
     private PluginEd25519Crypto() {}
 
     static PublicKey decodePublicKey(byte[] encoded) throws GeneralSecurityException {
         if (encoded == null || encoded.length == 0) {
             throw new InvalidKeySpecException("Ed25519 public key encoding is empty");
         }
-        GeneralSecurityException lastFailure = null;
-        for (Provider provider : softwareProviders()) {
-            try {
-                return KeyFactory.getInstance("Ed25519", provider)
-                        .generatePublic(new X509EncodedKeySpec(encoded));
-            } catch (GeneralSecurityException unsupportedOrInvalid) {
-                lastFailure = unsupportedOrInvalid;
-            }
+        try {
+            return KeyFactory.getInstance("Ed25519", SOFTWARE_PROVIDER)
+                    .generatePublic(new X509EncodedKeySpec(encoded));
+        } catch (GeneralSecurityException invalid) {
+            throw new InvalidKeySpecException(
+                    "Bouncy Castle could not decode the Ed25519 X.509 public key", invalid);
         }
-        throw new InvalidKeySpecException(
-                "No software provider accepted the Ed25519 public key", lastFailure);
     }
 
     static Signature newVerifier(PublicKey publicKey) throws GeneralSecurityException {
         if (publicKey == null) throw new InvalidKeySpecException("Ed25519 public key is missing");
-        GeneralSecurityException lastFailure = null;
-        for (Provider provider : softwareProviders()) {
-            try {
-                Signature verifier = Signature.getInstance("Ed25519", provider);
-                verifier.initVerify(publicKey);
-                return verifier;
-            } catch (GeneralSecurityException unsupportedOrInvalid) {
-                lastFailure = unsupportedOrInvalid;
-            }
-        }
-        throw new NoSuchAlgorithmException(
-                "No software provider can verify Ed25519 signatures", lastFailure);
-    }
-
-    private static Provider[] softwareProviders() {
-        List<Provider> providers = new ArrayList<>(2);
-        Provider bouncyCastle = Security.getProvider("BC");
-        if (bouncyCastle != null) providers.add(bouncyCastle);
-        Provider sunEc = Security.getProvider("SunEC");
-        if (sunEc != null) providers.add(sunEc);
-        return providers.toArray(new Provider[0]);
+        Signature verifier = Signature.getInstance("Ed25519", SOFTWARE_PROVIDER);
+        verifier.initVerify(publicKey);
+        return verifier;
     }
 }
