@@ -40,16 +40,17 @@ public final class PluginJavaScriptSandboxCapabilityTest {
                 .get(15, TimeUnit.SECONDS);
         try {
             Set<String> features = new HashSet<>();
-            String[] required = {
-                    JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,
-                    JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,
-                    JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,
-                    JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN
+            String[][] required = {
+                    {JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE, PluginRuntimeFeatureGate.HEAP},
+                    {JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION, PluginRuntimeFeatureGate.TERMINATION},
+                    {JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS, PluginRuntimeFeatureGate.MESSAGE_PORTS},
+                    {JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN, PluginRuntimeFeatureGate.PROMISE_RETURN}
             };
-            for (String feature : required) {
-                if (sandbox.isFeatureSupported(feature)) features.add(feature);
+            Set<String> missing = new HashSet<>();
+            for (String[] feature : required) {
+                if (sandbox.isFeatureSupported(feature[0])) features.add(feature[1]);
+                else missing.add(feature[1]);
             }
-            Set<String> missing = new HashSet<>(Arrays.asList(required));
             missing.removeAll(features);
             assertEquals("Runtime admission must be fail-closed when the current provider lacks mandatory features. Missing: "
                             + missing + ". " + providerDetails,
