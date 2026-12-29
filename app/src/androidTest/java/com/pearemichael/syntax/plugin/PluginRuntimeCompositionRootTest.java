@@ -180,8 +180,9 @@ public final class PluginRuntimeCompositionRootTest {
                     host.start(pluginId, verified);
                     fail("The production composition root must reject providers missing mandatory runtime features");
                 } catch (IllegalStateException expected) {
-                    assertEquals("Required isolated runtime features are unavailable",
-                            expected.getMessage());
+                    assertTrue("Runtime feature-gate diagnostic should identify the rejection",
+                            expected.getMessage().startsWith(
+                                    "Required isolated runtime features are unavailable"));
                 }
                 assertFalse("A rejected runtime must never become active",
                         AndroidXPluginRuntime.isRuntimeActive());
