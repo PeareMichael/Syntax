@@ -3,6 +3,7 @@ package com.pearemichael.syntax.plugin;
 import static org.junit.Assert.*;
 
 import android.content.Context;
+import android.util.Log;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
@@ -177,6 +178,8 @@ public final class PluginRuntimeCompositionRootTest {
             approval.issueFromConfirmedRunAction(pluginId, VERSION);
             java.util.List<String> missingFeatures = missingRequiredRuntimeFeatures(context);
             if (!missingFeatures.isEmpty()) {
+                Log.i("SYNTAX_PMS_RUNTIME", "FAIL_CLOSED: missing mandatory features="
+                        + missingFeatures + "; verified entrypoint and host broker were not executed.");
                 try {
                     host.start(pluginId, verified);
                     fail("The production composition root must fail closed when required runtime features are missing");
@@ -192,6 +195,7 @@ public final class PluginRuntimeCompositionRootTest {
                         AndroidXPluginRuntime.isRuntimeActive());
                 return;
             }
+            Log.i("SYNTAX_PMS_RUNTIME", "All four mandatory features are supported; executing the verified ephemeral entrypoint through the production composition root.");
             AndroidXPluginRuntime runtime = host.start(pluginId, verified);
             assertNotNull(runtime);
             assertFalse("The production runtime should remain active after successful startup",
@@ -200,6 +204,7 @@ public final class PluginRuntimeCompositionRootTest {
                     panelPresented.await(10, TimeUnit.SECONDS));
             assertEquals(pluginId, panelPlugin.get());
             assertEquals("ok", panelBody.get());
+            Log.i("SYNTAX_PMS_RUNTIME", "PASS: verified entrypoint completed the host-broker health-summary/panel round trip.");
 
             host.stop(pluginId, "user_disabled");
             assertTrue("Explicit stop must close the runtime", runtime.isClosed());
@@ -209,6 +214,7 @@ public final class PluginRuntimeCompositionRootTest {
             } catch (SecurityException expected) {
                 assertTrue(expected.getMessage().contains("explicit user Run approval"));
             }
+            Log.i("SYNTAX_PMS_RUNTIME", "PASS: runtime stop closed the session and consumed one-shot approval cannot be reused.");
         } finally {
             if (host != null) host.close();
             repository.remove(pluginId);
