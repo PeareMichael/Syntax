@@ -268,7 +268,8 @@ public final class InstallerDashboardAcceptanceTest {
 
     private static Button findButtonByDescription(View view, String expected) {
         if (view == null) return null;
-        if (view instanceof Button && expected.contentEquals(view.getContentDescription())) {
+        CharSequence description = view.getContentDescription();
+        if (view instanceof Button && description != null && expected.contentEquals(description)) {
             return (Button) view;
         }
         if (view instanceof ViewGroup) {
