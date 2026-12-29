@@ -76,7 +76,7 @@ jobs:
         echo "::error::Android emulator exited during boot."
         exit 1
        fi
-       booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+       booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
        if [ "$booted" = "1" ]; then
         break
        fi
