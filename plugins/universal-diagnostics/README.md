@@ -45,3 +45,18 @@ The deterministic publisher key ID is documented in `docs/keys/SYNTAX_DEV_PLUGIN
 ## Remaining acceptance
 
 This source and package builder are not yet proof of Android runtime execution or full PMS admission. Package trust/consent, disabled installation, capability review/grants, fresh one-shot Run approval, actual Android runtime execution, stop/revoke and recovery still require verification. Owner-device acceptance and all separate merge, release, publication, deployment and installation approvals remain distinct.
+
+## Android host integration boundary
+
+The browser-side runtime path is host-owned:
+
+1. `PluginRuntimeCompositionRoot.start` re-reads the installed plugin record, checks the version-bound one-shot Run approval, opens a trusted/enabled capability session and delegates startup.
+2. `AndroidXPluginRuntime` creates the AndroidX JavaScriptEngine isolate only when the required heap-limit, termination, message-port and Promise-return features are available. It bootstraps the named host port before evaluating the verified entrypoint.
+3. `PluginHostOperationBroker` binds identity from the authenticated session and re-authorizes each protocol-v1 operation. The production `PluginHostOperationRegistry` supplies the structured health-summary and host-owned panel handlers.
+4. Lifecycle transitions invalidate startup generations; stop/revoke closes the broker session and terminates the isolate.
+
+The plugin tests execute the actual entrypoint in a deterministic Node VM harness. They verify the protocol requests, malformed-summary fail-closed behavior, duplicate-start suppression, stop during an in-flight health read, and terminal stop. The Android JVM broker tests separately exercise host-operation authorization and the structured health-summary contract. These tests do **not** prove that this plugin has been admitted and executed by the AndroidX isolate through the full composition root.
+
+### Android runtime verification status
+
+The exact-head Android CI run verifies the SYNTAX APK build and existing API 35 instrumentation suite. It is not an end-to-end Universal Diagnostics runtime test. A valid end-to-end test still needs a test-only installed-package repository/admission fixture that can issue a verified entrypoint token and one-shot Run approval, then execute the actual plugin source through `PluginRuntimeCompositionRoot` on the emulator and assert the host health and panel adapters. That fixture must not enrol a real publisher, use production signing material, or weaken package/trust/consent gates. Until it exists and passes, Android plugin runtime execution remains unproven.
