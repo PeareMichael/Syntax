@@ -9,6 +9,7 @@ on:
       - "plugins/universal-diagnostics/**"
       - "tools/build_syntax_plugin_package.py"
       - "tools/test_build_syntax_plugin_package.py"
+      - "tools/PluginStrictZipArchiveInspectorHarness.java"
       - "tools/validate_plugin_contract.py"
       - "schemas/plugin-manifest.schema.json"
       - "requirements-plugin-package.txt"
@@ -20,6 +21,7 @@ on:
       - "plugins/universal-diagnostics/**"
       - "tools/build_syntax_plugin_package.py"
       - "tools/test_build_syntax_plugin_package.py"
+      - "tools/PluginStrictZipArchiveInspectorHarness.java"
       - "tools/validate_plugin_contract.py"
       - "schemas/plugin-manifest.schema.json"
       - "requirements-plugin-package.txt"
@@ -39,6 +41,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up JDK 17 for the production ZIP parser harness
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: "17"
 
       - name: Verify Node.js runtime
         run: |
@@ -62,5 +70,5 @@ jobs:
       - name: Validate SYNTAX plugin contract
         run: python3 tools/validate_plugin_contract.py
 
-      - name: Run signed package builder tests with ephemeral test keys only
+      - name: Run package builder and production strict ZIP parser integration tests with ephemeral keys only
         run: python3 -m unittest tools.test_build_syntax_plugin_package
