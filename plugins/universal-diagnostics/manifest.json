@@ -1,0 +1,41 @@
+{
+  "manifestVersion": 1,
+  "id": "com.pearemichael.syntax.diagnostics",
+  "version": "1.0.0",
+  "name": "Universal Diagnostics",
+  "description": "Read-only overview of the SYNTAX host health summary.",
+  "publisher": {
+    "id": "com.pearemichael.syntax",
+    "displayName": "SYNTAX Development"
+  },
+  "entry": "plugin/main.js",
+  "runtime": {
+    "name": "syntax-js-sandbox",
+    "version": "1"
+  },
+  "hostApi": {
+    "minimum": "1.0.0",
+    "maximumExclusive": "2.0.0"
+  },
+  "requestedCapabilities": [
+    {
+      "id": "health.summary.read",
+      "version": 1,
+      "reason": "Read the host's documented privacy-filtered operational health summary."
+    },
+    {
+      "id": "ui.panel.present",
+      "version": 1,
+      "reason": "Display the result using host-owned UI."
+    }
+  ],
+  "dependencies": [],
+  "files": [
+    {
+      "path": "plugin/main.js",
+      "size": 3794,
+      "sha256": "f1134efa567efdfc12a49483c4702c50dfd71be9ff5c1685712a79721faa6864"
+    }
+  ],
+  "dataSchemaVersion": 1
+}

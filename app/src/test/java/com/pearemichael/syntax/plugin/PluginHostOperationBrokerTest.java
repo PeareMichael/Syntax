@@ -178,6 +178,27 @@ public final class PluginHostOperationBrokerTest {
                 Collections.singletonMap("health.summary.read",(pluginId,params,cancellation)->summary));
         assertTrue(good.dispatch(session,"health-1","health.summary.read",Collections.emptyMap()).ok);
 
+        // A regex-shaped timestamp is not enough: reject impossible dates and out-of-range time.
+        Map<String,Object> impossibleDate=new HashMap<>(summary);
+        impossibleDate.put("checkedAt","2026-02-31T18:00:00Z");
+        PluginHostOperationBroker invalidDateBroker=new PluginHostOperationBroker(enforcer,
+                Collections.singletonMap("health.summary.read",
+                        (pluginId,params,cancellation)->impossibleDate));
+        PluginHostOperationBroker.Response invalidDate=invalidDateBroker.dispatch(
+                session,"health-invalid-date","health.summary.read",Collections.emptyMap());
+        assertFalse(invalidDate.ok);
+        assertEquals("INTERNAL_ERROR",invalidDate.errorCode);
+
+        Map<String,Object> invalidTime=new HashMap<>(summary);
+        invalidTime.put("checkedAt","2026-12-27T25:61:00Z");
+        PluginHostOperationBroker invalidTimeBroker=new PluginHostOperationBroker(enforcer,
+                Collections.singletonMap("health.summary.read",
+                        (pluginId,params,cancellation)->invalidTime));
+        PluginHostOperationBroker.Response invalidClock=invalidTimeBroker.dispatch(
+                session,"health-invalid-clock","health.summary.read",Collections.emptyMap());
+        assertFalse(invalidClock.ok);
+        assertEquals("INTERNAL_ERROR",invalidClock.errorCode);
+
         Map<String,Object> unsafe=new HashMap<>(summary);
         unsafe.put("personalHealthData","must-not-cross-host-boundary");
         PluginHostOperationBroker bad=new PluginHostOperationBroker(enforcer,

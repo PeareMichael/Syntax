@@ -1,0 +1,74 @@
+name: SYNTAX Universal Diagnostics plugin tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/universal-diagnostics-minimal-plugin
+    paths:
+      - "plugins/universal-diagnostics/**"
+      - "tools/build_syntax_plugin_package.py"
+      - "tools/test_build_syntax_plugin_package.py"
+      - "tools/PluginStrictZipArchiveInspectorHarness.java"
+      - "tools/validate_plugin_contract.py"
+      - "schemas/plugin-manifest.schema.json"
+      - "requirements-plugin-package.txt"
+      - ".github/workflows/universal-diagnostics-plugin-tests.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "plugins/universal-diagnostics/**"
+      - "tools/build_syntax_plugin_package.py"
+      - "tools/test_build_syntax_plugin_package.py"
+      - "tools/PluginStrictZipArchiveInspectorHarness.java"
+      - "tools/validate_plugin_contract.py"
+      - "schemas/plugin-manifest.schema.json"
+      - "requirements-plugin-package.txt"
+      - ".github/workflows/universal-diagnostics-plugin-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: syntax-universal-diagnostics-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugin-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up JDK 17 for the production ZIP parser harness
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Verify Node.js runtime
+        run: |
+          node --version
+          node -e "if (Number(process.versions.node.split('.')[0]) < 18) process.exit(1)"
+
+      - name: Check plugin JavaScript syntax
+        run: node --check plugins/universal-diagnostics/plugin/main.js
+
+      - name: Run Universal Diagnostics plugin tests
+        run: node --test plugins/universal-diagnostics/test/plugin.test.cjs
+
+      - name: Verify Python and OpenSSL toolchain
+        run: |
+          python3 --version
+          openssl version
+
+      - name: Install pinned package-build validation dependency
+        run: python3 -m pip install --disable-pip-version-check -r requirements-plugin-package.txt
+
+      - name: Validate SYNTAX plugin contract
+        run: python3 tools/validate_plugin_contract.py
+
+      - name: Run package builder and production strict ZIP parser integration tests with ephemeral keys only
+        run: python3 -m unittest tools.test_build_syntax_plugin_package
