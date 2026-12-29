@@ -1377,3 +1377,8 @@ Evidence:
 - API 35 diagnostic rerun #52600936953 is in progress. The four mandatory JavaScriptSandbox feature gates remain unchanged; no runtime/broker success is claimed until all are verified.
 
 PR #48 remains draft/open/unmerged. Owner-device acceptance, production signing, publisher enrollment, merge, release, publication, deployment and final acceptance remain separate owner gates.
+
+
+## PMS Milestone 1 — exact-head JVM/source verification (29 December 2026)
+
+At PR #48 head `b7174ce6e0e9973e939dd2680c2fe93da9f10955`, source validation [#52600941665](https://github.com/PeareMichael/Syntax/actions/runs/52600941665) passed, and independent JVM/instrumentation-source workflow [#52600936964](https://github.com/PeareMichael/Syntax/actions/runs/52600936964) passed: 404 tests, 33 suites, zero failures/errors/skips, with instrumentation Java sources compiled. Inspected artifact [18178787772](https://github.com/PeareMichael/Syntax/actions/runs/52600936964/artifacts/18178787772), SHA-256 `8c9b8796a44064ca024b461314cf3db1d27ef45b6be8f4cb92a6d26df3797705`. API 35 emulator run [#52600936953](https://github.com/PeareMichael/Syntax/actions/runs/52600936953) remains at emulator boot; no fresh provider update, feature probe or production runtime result is claimed yet. Full acceptance details are in `PMS_END_TO_END_ACCEPTANCE.md`.
