@@ -2,10 +2,10 @@
 
 **Status:** Milestone 1 active; source audit complete; production composition-root Android proof and exact-head API 35 execution pending.  
 **Date:** 29 December 2026  
-**Controlling records:** [Master Roadmap](MASTER_ROADMAP.md), [Remaining Roadmap](SYNTAX_REMAINING_ROADMAP.md), [Issue #37](https://github.com/PeareMichael/Syntax/issues/37)  
+**Controlling records:** [Master Roadmap](MASTER_ROADMAP.md), [Remaining Roadmap](SYNTAX_REMAINING_ROADMAP.md), [Owner-Device Acceptance Runbook](PMS_OWNER_DEVICE_ACCEPTANCE_RUNBOOK.md), [Issue #37](https://github.com/PeareMichael/Syntax/issues/37)  
 **Production source baseline:** PMS consolidation commit `8414f5e1cc00b9b6bc3b6f38d3edb638497441fb`  
 **Inspected main baseline:** `279f6ce45883c6ec125eceea4391ce4fac8377a9` (26 commits ahead of PMS merge; compare showed only seven documentation files changed, zero application source/test changes).  
-**Current docs main:** `8c6db39131aa5bf586d52000fa5dedfa87ca5090`.
+**Current docs main at last read-back:** `c43843bf70c0c1008cf5cf7fa2f992b9bb6f819c`.
 
 This record separates source inspection, JVM tests, instrumentation-source compilation, executed Android instrumentation, release CI and owner-device acceptance. One evidence class must never be presented as another.
 
