@@ -3,10 +3,10 @@
  
 ## Current controlling milestone sequence — owner-directed update (29 December 2026)
 
-**The next milestone is Baseline and Master Standards.** This current sequence supersedes earlier roadmap passages that placed baseline/template work only after PMS and Universal Diagnostics acceptance. Older records remain as historical decision/evidence context; they must not be used to restore the superseded order.
+**Milestone 0 — Baseline and Master Standards is complete. Milestone 1 — PMS end-to-end verification and acceptance closeout is active.** This controlling sequence supersedes earlier roadmap passages and historical issue comments that used older milestone labels. Older records remain as historical decision/evidence context; they must not be used to restore a superseded order.
 
-1. **Milestone 0 — Baseline and Master Standards (active):** evidence-backed current baseline; authoritative master engineering standards; reusable Master Update and Master Plugin templates; template validation against existing PMS/Diagnostics evidence; full remaining-work reconciliation and dependency reorder.
-2. **Milestone 1 — PMS end-to-end verification and acceptance closeout:** verify the merged production lifecycle and all security/recovery gates; owner-device acceptance remains separately gated.
+1. **Milestone 0 — Baseline and Master Standards (complete):** evidence-backed current baseline; authoritative master engineering standards; reusable Master Update and Master Plugin templates; template validation against existing PMS/Diagnostics evidence; full remaining-work reconciliation and dependency reorder.
+2. **Milestone 1 — PMS end-to-end verification and acceptance closeout (active):** verify the merged production lifecycle and all security/recovery gates; owner-device acceptance remains separately gated.
 3. **Milestone 2 — Universal Diagnostics plugin completion:** reconcile PR #47, prove production admission/trust/consent/grants/one-shot Run and Android runtime, and complete real package evidence.
 4. **Milestone 3 — Browser toolbar and visual baseline reconciliation:** resolve the recorded purple versus black/green design discrepancy and selectively recover still-required toolbar work.
 5. **Milestone 4 — Secure Plugin Update end-to-end acceptance:** audit and close remaining gaps in the update coordinator, journal, UI, rollback and recovery already merged through PMS consolidation.
