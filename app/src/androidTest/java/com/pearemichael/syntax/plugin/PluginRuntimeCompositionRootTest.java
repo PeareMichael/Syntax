@@ -4,6 +4,8 @@ import static org.junit.Assert.*;
 
 import android.content.Context;
 import android.util.Log;
+import android.webkit.WebView;
+import android.util.Log;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
@@ -178,6 +180,10 @@ public final class PluginRuntimeCompositionRootTest {
             approval.issueFromConfirmedRunAction(pluginId, VERSION);
             java.util.List<String> missingFeatures = missingRequiredRuntimeFeatures(context);
             if (!missingFeatures.isEmpty()) {
+                String failClosed = "RESULT=FAIL_CLOSED; missingFeatures=" + missingFeatures
+                        + "; runtimeActive=" + AndroidXPluginRuntime.isRuntimeActive();
+                Log.i("SYNTAX_PMS_COMPOSITION", failClosed);
+                System.out.println("SYNTAX_PMS_COMPOSITION " + failClosed);
                 Log.i("SYNTAX_PMS_RUNTIME", "FAIL_CLOSED: missing mandatory features="
                         + missingFeatures + "; verified entrypoint and host broker were not executed.");
                 try {
@@ -197,6 +203,8 @@ public final class PluginRuntimeCompositionRootTest {
             }
             Log.i("SYNTAX_PMS_RUNTIME", "All four mandatory features are supported; executing the verified ephemeral entrypoint through the production composition root.");
             AndroidXPluginRuntime runtime = host.start(pluginId, verified);
+            Log.i("SYNTAX_PMS_COMPOSITION", "RESULT=PRODUCTION_RUNTIME_STARTED");
+            System.out.println("SYNTAX_PMS_COMPOSITION RESULT=PRODUCTION_RUNTIME_STARTED");
             assertNotNull(runtime);
             assertFalse("The production runtime should remain active after successful startup",
                     runtime.isClosed());
@@ -204,10 +212,14 @@ public final class PluginRuntimeCompositionRootTest {
                     panelPresented.await(10, TimeUnit.SECONDS));
             assertEquals(pluginId, panelPlugin.get());
             assertEquals("ok", panelBody.get());
+            Log.i("SYNTAX_PMS_COMPOSITION", "RESULT=HOST_BROKER_ROUND_TRIP_PASSED; operations=health.summary.read,ui.panel.present");
+            System.out.println("SYNTAX_PMS_COMPOSITION RESULT=HOST_BROKER_ROUND_TRIP_PASSED; operations=health.summary.read,ui.panel.present");
             Log.i("SYNTAX_PMS_RUNTIME", "PASS: verified entrypoint completed the host-broker health-summary/panel round trip.");
 
             host.stop(pluginId, "user_disabled");
             assertTrue("Explicit stop must close the runtime", runtime.isClosed());
+            Log.i("SYNTAX_PMS_COMPOSITION", "RESULT=RUNTIME_STOPPED; runtimeClosed=true");
+            System.out.println("SYNTAX_PMS_COMPOSITION RESULT=RUNTIME_STOPPED; runtimeClosed=true");
             try {
                 host.start(pluginId, verified);
                 fail("A consumed one-shot Run approval must not be reusable");
@@ -234,9 +246,18 @@ public final class PluginRuntimeCompositionRootTest {
                     JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,
                     JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN
             };
+            java.util.List<String> supported = new java.util.ArrayList<>();
             for (String feature : required) {
                 if (!sandbox.isFeatureSupported(feature)) missing.add(feature);
+                else supported.add(feature);
             }
+            android.content.pm.PackageInfo provider = WebView.getCurrentWebViewPackage();
+            String providerLabel = provider == null ? "unavailable"
+                    : provider.packageName + "@" + provider.versionName;
+            String diagnostic = "provider=" + providerLabel + "; supported=" + supported
+                    + "; missing=" + missing;
+            Log.i("SYNTAX_PMS_FEATURE_PROBE", diagnostic);
+            System.out.println("SYNTAX_PMS_FEATURE_PROBE " + diagnostic);
             return missing;
         } finally {
             sandbox.close();
