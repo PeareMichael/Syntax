@@ -173,3 +173,14 @@ test("stop is terminal and later start events cannot restart diagnostics", async
 
   assert.deepEqual(calls, [], "a stopped plugin must not issue any host operation");
 });
+
+test("Android isolated-runtime fixture stays byte-identical to the packaged plugin entrypoint", () => {
+  const androidFixture = path.resolve(
+    root, "..", "..", "app", "src", "androidTest", "assets", "universal-diagnostics-main.js"
+  );
+  assert.equal(
+    fs.readFileSync(androidFixture, "utf8"),
+    source,
+    "refresh the Android test asset whenever plugin/main.js changes"
+  );
+});
