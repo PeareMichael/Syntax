@@ -3,6 +3,7 @@ package com.pearemichael.syntax.plugin;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.webkit.WebView;
+import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -40,17 +41,26 @@ public final class PluginJavaScriptSandboxCapabilityTest {
                 .get(15, TimeUnit.SECONDS);
         try {
             Set<String> features = new HashSet<>();
-            String[] required = {
-                    JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,
-                    JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,
-                    JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,
-                    JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN
+            String[][] required = {
+                    {JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE, PluginRuntimeFeatureGate.HEAP},
+                    {JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION, PluginRuntimeFeatureGate.TERMINATION},
+                    {JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS, PluginRuntimeFeatureGate.MESSAGE_PORTS},
+                    {JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN, PluginRuntimeFeatureGate.PROMISE_RETURN}
             };
-            for (String feature : required) {
-                if (sandbox.isFeatureSupported(feature)) features.add(feature);
+            Set<String> missing = new HashSet<>();
+            StringBuilder featureResults = new StringBuilder();
+            for (String[] feature : required) {
+                boolean supported = sandbox.isFeatureSupported(feature[0]);
+                if (supported) features.add(feature[1]);
+                else missing.add(feature[1]);
+                if (featureResults.length() > 0) featureResults.append(", ");
+                featureResults.append(feature[1]).append("=").append(supported);
             }
-            Set<String> missing = new HashSet<>(Arrays.asList(required));
             missing.removeAll(features);
+            String diagnostic = providerDetails + "; requiredFeatures={" + featureResults
+                    + "}; missing=" + missing;
+            Log.i("SYNTAX_PMS_CAPABILITIES", diagnostic);
+            System.out.println("SYNTAX_PMS_CAPABILITIES " + diagnostic);
             assertEquals("Runtime admission must be fail-closed when the current provider lacks mandatory features. Missing: "
                             + missing + ". " + providerDetails,
                     missing.isEmpty(), PluginRuntimeFeatureGate.supportsAll(features));

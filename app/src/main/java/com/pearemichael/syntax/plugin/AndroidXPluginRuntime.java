@@ -53,7 +53,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             + "Object.defineProperty(globalThis,'syntaxHost',{value:Object.freeze({"
             + "request:(method,params)=>new Promise((resolve,reject)=>{const id='js-'+(++seq);pending.set(id,{resolve,reject});"
             + "p.postMessage(JSON.stringify({protocol:'syntax.plugin/1',type:'request',id,method,params:params||{}}));}),"
-            + "on:(event,handler)=>{if(typeof event!=='string'||typeof handler!=='function')throw new TypeError('invalid event handler');events.set(event,handler);for(let i=queued.length-1;i>=0;i--){const m=queued[i];if(m.event===event){queued.splice(i,1);try{handler(m.params||{})}catch(_){ }}}}),"
+            + "on:(event,handler)=>{if(typeof event!=='string'||typeof handler!=='function')throw new TypeError('invalid event handler');events.set(event,handler);for(let i=queued.length-1;i>=0;i--){const m=queued[i];if(m.event===event){queued.splice(i,1);try{handler(m.params||{})}catch(_){ }}}}}),"
             + "writable:false,configurable:false});})();";
 
     private final JavaScriptSandbox sandbox;
@@ -117,14 +117,23 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             sandboxFuture=JavaScriptSandbox.createConnectedInstanceAsync(context.getApplicationContext());
             sandbox=sandboxFuture.get(PluginRuntimeResourcePolicy.SANDBOX_CONNECT_TIMEOUT_MS,TimeUnit.MILLISECONDS);
             java.util.Set<String> features=new java.util.HashSet<>();
-            for(String feature:new String[]{JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,
-                    JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,
-                    JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,
-                    JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN}) {
-                if(sandbox.isFeatureSupported(feature))features.add(feature);
+            java.util.List<String> missingFeatures=new java.util.ArrayList<>();
+            String[][] requiredFeatures={
+                    {JavaScriptSandbox.JS_FEATURE_ISOLATE_MAX_HEAP_SIZE,PluginRuntimeFeatureGate.HEAP},
+                    {JavaScriptSandbox.JS_FEATURE_ISOLATE_TERMINATION,PluginRuntimeFeatureGate.TERMINATION},
+                    {JavaScriptSandbox.JS_FEATURE_MESSAGE_PORTS,PluginRuntimeFeatureGate.MESSAGE_PORTS},
+                    {JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN,PluginRuntimeFeatureGate.PROMISE_RETURN}
+            };
+            for(String[] feature:requiredFeatures) {
+                if(sandbox.isFeatureSupported(feature[0]))features.add(feature[1]);
+                else missingFeatures.add(feature[1]);
             }
+            if(!missingFeatures.isEmpty())
+                throw new IllegalStateException("Required isolated runtime features are unavailable: "
+                        + missingFeatures);
             if(!PluginRuntimeFeatureGate.supportsAll(features))
-                throw new IllegalStateException("Required isolated runtime features are unavailable");
+                throw new IllegalStateException("Runtime feature gate rejected the supported feature set: "
+                        + features);
             IsolateStartupParameters settings=new IsolateStartupParameters();
             settings.setMaxHeapSizeBytes(MAX_HEAP_BYTES);
             isolate=sandbox.createIsolate(settings);
