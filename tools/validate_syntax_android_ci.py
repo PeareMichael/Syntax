@@ -18,9 +18,9 @@ def check(condition: bool, label: str) -> None:
 
 
 def main() -> None:
-    check("runs-on: macos-15-intel" in DEBUG
+    check("runs-on: macos-15" in DEBUG
           and "connectedDebugAndroidTest" in DEBUG and "-avd syntax-pms-api35" in DEBUG
-          and "system-images;android-35;google_apis;x86_64" in DEBUG
+          and "system-images;android-35;google_apis;arm64-v8a" in DEBUG
           and 'export PATH="${ANDROID_HOME}/platform-tools:${PATH}"' in DEBUG
           and "-accel-check" in DEBUG
           and 'subprocess.run(["adb", "wait-for-device"], check=True, timeout=120)' in DEBUG
