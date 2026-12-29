@@ -64,18 +64,19 @@ public final class InstallerActivityTest {
             android.app.Instrumentation instrumentation, Context context, Activity oldActivity)
             throws Exception {
         Application application = (Application) context.getApplicationContext();
-        CountDownLatch created = new CountDownLatch(1);
+        CountDownLatch resumed = new CountDownLatch(1);
         java.util.concurrent.atomic.AtomicReference<Activity> replacement =
             new java.util.concurrent.atomic.AtomicReference<>();
         Application.ActivityLifecycleCallbacks callback = new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityCreated(Activity activity, Bundle state) {
                 if (activity instanceof InstallerActivity && activity != oldActivity) {
                     replacement.set(activity);
-                    created.countDown();
                 }
             }
             @Override public void onActivityStarted(Activity activity) { }
-            @Override public void onActivityResumed(Activity activity) { }
+            @Override public void onActivityResumed(Activity activity) {
+                if (activity == replacement.get()) resumed.countDown();
+            }
             @Override public void onActivityPaused(Activity activity) { }
             @Override public void onActivityStopped(Activity activity) { }
             @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
@@ -84,8 +85,8 @@ public final class InstallerActivityTest {
         application.registerActivityLifecycleCallbacks(callback);
         try {
             instrumentation.runOnMainSync(oldActivity::recreate);
-            assertTrue("Installer recreation should create a replacement Activity",
-                created.await(30L, TimeUnit.SECONDS));
+            assertTrue("Installer recreation should resume a replacement Activity",
+                resumed.await(30L, TimeUnit.SECONDS));
             return replacement.get();
         } finally {
             application.unregisterActivityLifecycleCallbacks(callback);
