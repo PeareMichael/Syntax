@@ -124,11 +124,14 @@ jobs:
       export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
       python3 tools/update_webview_from_play_store.py --expected-major 160 --timeout-seconds 360 | tee "$RUNNER_TEMP/webview-play-store-update.txt"
    - name: Record installed WebView provider diagnostics
+     if: always()
      shell: bash
      run: |
       set -euo pipefail
       export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
-      adb shell dumpsys webviewupdate | tee "$RUNNER_TEMP/webview-provider.txt"
+      adb shell dumpsys webviewupdate | tee "$RUNNER_TEMP/webview-provider.txt" || true
+      adb shell dumpsys package com.google.android.webview | grep -E 'versionName=|versionCode=|enabled=' | tee -a "$RUNNER_TEMP/webview-provider.txt" || true
+      adb shell dumpsys package com.android.vending | grep -E 'versionName=|versionCode=|enabled=' | tee -a "$RUNNER_TEMP/webview-provider.txt" || true
       adb shell pm list packages -f | grep -Ei 'webview|chromium' | tee -a "$RUNNER_TEMP/webview-provider.txt" || true
    - name: Verify official Gradle Wrapper JAR checksum
      shell: bash
