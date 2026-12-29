@@ -22,7 +22,6 @@ SAFE_LABELS = {
     "sign in", "continue", "not now", "accept", "download",
     "check your connection", "something went wrong", "app not available",
 }
-PACKAGE_RE = re.compile(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+")
 
 
 def adb(*args: str, timeout: int = 30, check: bool = True) -> str:
@@ -77,8 +76,8 @@ def safe_ui_summary(xml_text: str) -> dict[str, int]:
 def network_snapshot() -> dict[str, bool]:
     output = adb("shell", "dumpsys", "connectivity", check=False)
     return {
-        "internet_capability": bool(re.search(r"(?m)^\\s*Capabilities:.*\\bINTERNET\\b", output)),
-        "validated_network": bool(re.search(r"(?m)^\\s*Capabilities:.*\\bVALIDATED\\b", output)),
+        "internet_capability": bool(re.search(r"(?m)^\s*Capabilities:.*\bINTERNET\b", output)),
+        "validated_network": bool(re.search(r"(?m)^\s*Capabilities:.*\bVALIDATED\b", output)),
     }
 
 
