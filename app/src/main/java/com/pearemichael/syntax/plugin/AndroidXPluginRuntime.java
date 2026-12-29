@@ -53,7 +53,7 @@ public final class AndroidXPluginRuntime implements AutoCloseable {
             + "Object.defineProperty(globalThis,'syntaxHost',{value:Object.freeze({"
             + "request:(method,params)=>new Promise((resolve,reject)=>{const id='js-'+(++seq);pending.set(id,{resolve,reject});"
             + "p.postMessage(JSON.stringify({protocol:'syntax.plugin/1',type:'request',id,method,params:params||{}}));}),"
-            + "on:(event,handler)=>{if(typeof event!=='string'||typeof handler!=='function')throw new TypeError('invalid event handler');events.set(event,handler);for(let i=queued.length-1;i>=0;i--){const m=queued[i];if(m.event===event){queued.splice(i,1);try{handler(m.params||{})}catch(_){ }}}}),"
+            + "on:(event,handler)=>{if(typeof event!=='string'||typeof handler!=='function')throw new TypeError('invalid event handler');events.set(event,handler);for(let i=queued.length-1;i>=0;i--){const m=queued[i];if(m.event===event){queued.splice(i,1);try{handler(m.params||{})}catch(_){ }}}},"
             + "writable:false,configurable:false});})();";
 
     private final JavaScriptSandbox sandbox;
