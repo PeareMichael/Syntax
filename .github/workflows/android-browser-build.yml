@@ -45,7 +45,7 @@ jobs:
       set +o pipefail
       yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
       set -o pipefail
-      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis_playstore;x86_64" "system-images;android-36;google_apis_playstore;x86_64"
+      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis_playstore;x86_64" "system-images;android-37;google_apis_playstore;x86_64"
    - name: Create and boot clean API 35 emulator
      shell: bash
      run: |
@@ -198,7 +198,7 @@ jobs:
       if [ -d app/build/reports/androidTests/connected ]; then
        cp -a app/build/reports/androidTests/connected/. app/build/reports/androidTests/api35/
       fi
-   - name: Stop API 35 and boot clean API 36 emulator
+   - name: Stop API 35 and boot clean API 37 emulator
      shell: bash
      run: |
       set -euo pipefail
@@ -209,12 +209,12 @@ jobs:
       sleep 2
       adb kill-server || true
       adb start-server
-      echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-pms-api36 --package "system-images;android-36;google_apis_playstore;x86_64" --abi x86_64 --device pixel_2
-      test -f "${ANDROID_AVD_HOME}/syntax-pms-api36.ini"
+      echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-pms-api37 --package "system-images;android-37;google_apis_playstore;x86_64" --abi x86_64 --device pixel_2
+      test -f "${ANDROID_AVD_HOME}/syntax-pms-api37.ini"
       "${ANDROID_HOME}/emulator/emulator" -accel-check
-      "${ANDROID_HOME}/emulator/emulator" -avd syntax-pms-api36 -no-window -no-audio -no-boot-anim -no-snapshot -gpu auto -accel auto > "${RUNNER_TEMP}/syntax-emulator-api36.log" 2>&1 &
+      "${ANDROID_HOME}/emulator/emulator" -avd syntax-pms-api37 -no-window -no-audio -no-boot-anim -no-snapshot -gpu auto -accel auto > "${RUNNER_TEMP}/syntax-emulator-api37.log" 2>&1 &
       emulator_pid=$!
-      echo "$emulator_pid" > "${RUNNER_TEMP}/syntax-emulator-api36.pid"
+      echo "$emulator_pid" > "${RUNNER_TEMP}/syntax-emulator-api37.pid"
       if ! python3 - <<'PY'
       import subprocess
       import sys
@@ -232,24 +232,24 @@ jobs:
           if result.returncode == 0 and last_state == "device":
               sys.exit(0)
           time.sleep(2)
-      print(f"API 36 emulator ADB state after 120 seconds: {last_state}", file=sys.stderr)
+      print(f"API 37 emulator ADB state after 120 seconds: {last_state}", file=sys.stderr)
       subprocess.run(["adb", "devices", "-l"], check=False)
       sys.exit(1)
       PY
       then
-       cat "${RUNNER_TEMP}/syntax-emulator-api36.log"
-       echo "::error::API 36 emulator did not reach authorized adb device state within 120 seconds."
+       cat "${RUNNER_TEMP}/syntax-emulator-api37.log"
+       echo "::error::API 37 emulator did not reach authorized adb device state within 120 seconds."
        exit 1
       fi
       if ! kill -0 "$emulator_pid" 2>/dev/null; then
-       cat "${RUNNER_TEMP}/syntax-emulator-api36.log"
-       echo "::error::API 36 emulator exited before boot completed."
+       cat "${RUNNER_TEMP}/syntax-emulator-api37.log"
+       echo "::error::API 37 emulator exited before boot completed."
        exit 1
       fi
       for attempt in $(seq 1 90); do
        if ! kill -0 "$emulator_pid" 2>/dev/null; then
-        cat "${RUNNER_TEMP}/syntax-emulator-api36.log"
-        echo "::error::API 36 emulator exited during boot."
+        cat "${RUNNER_TEMP}/syntax-emulator-api37.log"
+        echo "::error::API 37 emulator exited during boot."
         exit 1
        fi
        booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
@@ -257,8 +257,8 @@ jobs:
         break
        fi
        if [ "$attempt" -eq 90 ]; then
-        cat "${RUNNER_TEMP}/syntax-emulator-api36.log"
-        echo "::error::API 36 emulator did not finish booting."
+        cat "${RUNNER_TEMP}/syntax-emulator-api37.log"
+        echo "::error::API 37 emulator did not finish booting."
         exit 1
        fi
        sleep 5
@@ -267,17 +267,17 @@ jobs:
       adb shell settings put global window_animation_scale 0
       adb shell settings put global transition_animation_scale 0
       adb shell settings put global animator_duration_scale 0
-   - name: Record API 36 WebView provider diagnostics
+   - name: Record API 37 WebView provider diagnostics
      shell: bash
      run: |
       set -euo pipefail
       export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
-      adb shell dumpsys webviewupdate | tee "$RUNNER_TEMP/webview-provider-api36.txt"
-      adb shell pm list packages -f | grep -Ei 'webview|chromium' | tee -a "$RUNNER_TEMP/webview-provider-api36.txt" || true
-   - name: Run production PMS instrumentation on API 36
+      adb shell dumpsys webviewupdate | tee "$RUNNER_TEMP/webview-provider-api37.txt"
+      adb shell pm list packages -f | grep -Ei 'webview|chromium' | tee -a "$RUNNER_TEMP/webview-provider-api37.txt" || true
+   - name: Run production PMS instrumentation on API 37
      shell: bash
      run: ./gradlew --no-daemon --stacktrace --rerun-tasks connectedDebugAndroidTest
-   - name: Verify API 36 instrumentation executed with no failures or skips
+   - name: Verify API 37 instrumentation executed with no failures or skips
      shell: bash
      run: python3 tools/verify_syntax_android_instrumentation.py app/build/outputs/androidTest-results/connected/debug
    - name: Verify APK package metadata and debug signature
