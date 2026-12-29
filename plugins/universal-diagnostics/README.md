@@ -1,13 +1,14 @@
 # Universal Diagnostics plugin
 
-Minimal SYNTAX protocol-v1 plugin source for the first compatible, read-only diagnostics slice. It presents the host's existing coarse health summary; it does not claim to provide a full subsystem diagnostics report.
+Minimal SYNTAX protocol-v1 plugin source for the first compatible, read-only diagnostics slice. It presents the host's existing privacy-filtered health summary; it does not claim to provide a full Diagnostics report interface.
 
 ## Behaviour
 
 - Waits for the host's `lifecycle.start` event.
 - Makes one read-only `health.summary.read` request.
-- Displays the host-provided `summary` string in a bounded host-rendered panel.
-- Validates that the result is a string no longer than the host contract's 2,048-character limit.
+- Validates and renders the structured protocol-v1 health summary: schema version, UTC check time, overall status and up to five known subsystem statuses.
+- Displays the result in a bounded host-rendered panel using `ui.panel.present`.
+- Fails closed to a warning panel for malformed or unsupported health data.
 - Stops before issuing a follow-up panel request if `lifecycle.stop` arrives while the read is pending.
 - Does not use network, filesystem, browser content, storage, timers, background execution or automatic repair.
 
@@ -27,7 +28,7 @@ Run from the repository root:
 node --test plugins/universal-diagnostics/test/plugin.test.cjs
 ```
 
-The tests verify exact manifest-to-entrypoint byte binding, the actual protocol-v1 `{ summary: string }` response shape, malformed/oversized result handling, duplicate-start idempotency and stop handling during an in-flight read.
+The tests verify exact manifest-to-entrypoint byte binding, structured host response handling, malformed response rejection, duplicate-start idempotency and stop handling during an in-flight read.
 
 ## Package signing and installation status
 
