@@ -78,11 +78,13 @@ test("malformed host summaries fail closed to a warning panel", async () => {
     {},
     { ...valid, schemaVersion: 2 },
     { ...valid, checkedAt: "not-a-date" },
+    { ...valid, checkedAt: "2026-02-31T03:05:00Z" },
     { ...valid, overallStatus: "healthy" },
     { ...valid, subsystems: [] },
     { ...valid, subsystems: Array(6).fill({ id: "browser", status: "ok" }) },
     { ...valid, subsystems: [{ id: "unknown", status: "ok" }] },
     { ...valid, subsystems: [{ id: "browser", status: "healthy" }] },
+    { ...valid, subsystems: [{ id: "browser", status: "ok" }, { id: "browser", status: "degraded" }] },
     { ...valid, subsystems: [{ id: "browser", status: "ok", extra: true }] },
     { ...valid, extra: true }
   ];
