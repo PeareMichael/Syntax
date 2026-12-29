@@ -73,7 +73,7 @@ def safe_ui_summary(xml_text: str) -> dict[str, int]:
 def activity_snapshot() -> dict[str, str | None]:
     activities = adb("shell", "dumpsys", "activity", "activities", check=False)
     windows = adb("shell", "dumpsys", "window", "windows", check=False)
-    resumed = re.search(r"(?m)^\s*(?:topResumedActivity|mResumedActivity)=.*?\s([A-Za-z0-9_.]+)/", activities)
+    resumed = re.search(r"(?m)^\s*(?:topResumedActivity|mResumedActivity)[:=].*?\s([A-Za-z0-9_.]+)/", activities)
     focus = re.search(r"(?m)^\s*mCurrentFocus=.*?\s([A-Za-z0-9_.]+)/", windows)
     play_version = adb("shell", "dumpsys", "package", "com.android.vending", check=False)
     version = re.search(r"(?m)^\s*versionName=([^\s]+)", play_version)
@@ -116,6 +116,7 @@ def main() -> int:
     print(f"Initial official WebView package version: {before or 'not installed'}")
     snapshots: list[dict] = []
     current = before
+    sample_index = 0
     try:
         if before and before.split(".", 1)[0] == str(args.expected_major):
             print("Expected WebView major already installed; checking active provider.")
@@ -134,7 +135,7 @@ def main() -> int:
                 adb("shell", "uiautomator", "dump", "/sdcard/syntax-play-store.xml", check=False)
                 xml_text = adb("shell", "cat", "/sdcard/syntax-play-store.xml", check=False)
                 buttons = exact_update_nodes(xml_text)
-                if len(snapshots) == 0 or len(snapshots) % 3 == 0:
+                if sample_index % 3 == 0:
                     snap = {"elapsed_seconds": round(args.timeout_seconds -
                             max(0, deadline - time.monotonic()))}
                     snap.update(activity_snapshot())
@@ -142,6 +143,7 @@ def main() -> int:
                     snap["exact_clickable_update_count"] = len(buttons)
                     snapshots.append(snap)
                     print("Play Store state sample: " + json.dumps(snap, sort_keys=True))
+                sample_index += 1
                 if buttons:
                     if not tapped:
                         print("Play Store exposes an exact clickable Update action; tapping it.")
