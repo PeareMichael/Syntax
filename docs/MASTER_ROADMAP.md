@@ -30,11 +30,11 @@
 
 
 
-**Status:** Initial baseline — proposed for staged implementation  
+**Status:** Active master roadmap; current sequencing is defined by the controlling milestone block above  
 **Product:** SYNTAX  
 **Primary repository:** https://github.com/PeareMichael/Syntax  
 **Default branch:** `main`  
-**Visual theme:** Dark interface with restrained purple accents  
+**Visual baseline:** Current source uses black/green; the 24 December decision record says dark/purple. Reconciliation is explicitly scheduled in the reordered roadmap  
 **Platform priority:** Android first  
 **Project relationship:** Independent new project. EXTENZA is a lessons-learned reference only; its implementation is not to be copied blindly.
 
