@@ -293,7 +293,7 @@ public final class PluginManagementActivity extends Activity {
     private void refresh() {
         content.removeAllViews();
         addSectionHeading("QUICK ACTIONS");
-        Button addPackage = button("＋  Add a plugin package");
+        Button addPackage = button("Add a plugin package");
         addPackage.setOnClickListener(view -> chooseNewPackageFile());
         content.addView(addPackage, new LinearLayout.LayoutParams(-1, dp(50)));
         Button publisherTrust = button("Publisher trust and keys");
@@ -546,10 +546,10 @@ public final class PluginManagementActivity extends Activity {
                     verifier.inspectInstalledPackageStatus(record);
                 if (result.verified) {
                     summary = "Publisher identity: " + result.publisherId
-                        + "\\nPublisher key ID: " + result.publisherKeyId
-                        + "\\nPublisher signature: verified against a current host-enrolled key"
-                        + "\\nHost API/capability compatibility: valid"
-                        + "\\nThis read-only check did not grant permissions or start plugin code.";
+                        + "\nPublisher key ID: " + result.publisherKeyId
+                        + "\nPublisher signature: verified against a current host-enrolled key"
+                        + "\nHost API/capability compatibility: valid"
+                        + "\nThis read-only check did not grant permissions or start plugin code.";
                 } else {
                     boolean disabled = false;
                     if (record.state == PluginRecord.State.ENABLED) {
@@ -562,12 +562,12 @@ public final class PluginManagementActivity extends Activity {
                         if (!disabled) closeRuntimeHost();
                     }
                     summary = "Publisher identity: " + (result.publisherId == null ? "unavailable" : result.publisherId)
-                        + "\\nPublisher key ID: " + (result.publisherKeyId == null ? "unavailable" : result.publisherKeyId)
-                        + "\\nVerification failed closed: " + result.reason
+                        + "\nPublisher key ID: " + (result.publisherKeyId == null ? "unavailable" : result.publisherKeyId)
+                        + "\nVerification failed closed: " + result.reason
                         + (record.state == PluginRecord.State.ENABLED
-                            ? (disabled ? "\\nThe enabled plugin was stopped and disabled."
-                                : "\\nThe runtime host was closed; disabled metadata could not be confirmed.")
-                            : "\\nNo plugin code was started.");
+                            ? (disabled ? "\nThe enabled plugin was stopped and disabled."
+                                : "\nThe runtime host was closed; disabled metadata could not be confirmed.")
+                            : "\nNo plugin code was started.");
                 }
             } catch (Exception failure) {
                 boolean disabled = false;
