@@ -19,6 +19,7 @@ def check(condition: bool, label: str) -> None:
 
 
 def main() -> None:
+    compile(WEBVIEW_UPDATER, "tools/update_webview_from_play_store.py", "exec")
     check("runs-on: ubuntu-latest" in DEBUG
           and "Enable KVM for Android emulator" in DEBUG
           and "sudo udevadm trigger --name-match=kvm" in DEBUG
