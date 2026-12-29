@@ -29,7 +29,7 @@ def main() -> None:
           and 'kill -0 "$emulator_pid"' in DEBUG,
           "debug CI uses a Hypervisor-capable macOS runner, provisions a clean API 35 emulator and executes Android instrumentation tests")
     image = "system-images;android-35;google_apis;arm64-v8a"
-    check(image in DEBUG and `--package "${image}" --abi arm64-v8a` in DEBUG
+    check(image in DEBUG and f'--package "{image}" --abi arm64-v8a' in DEBUG
           and "system-images;android-35;google_apis;x86_64" not in DEBUG,
           "API 35 emulator AVD ABI exactly matches the installed ARM64 system image")
     check("verify_syntax_android_instrumentation.py" in DEBUG,
