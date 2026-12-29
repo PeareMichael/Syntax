@@ -82,6 +82,26 @@ public final class LocalPluginInstallConsentStore {
         }
     }
 
+    /** Removes every digest-bound consent for one plugin after a confirmed uninstall. */
+    public int revokeAllForPlugin(String pluginId) throws IOException {
+        if (!validId(pluginId)) throw new IllegalArgumentException("Invalid plugin ID");
+        synchronized (LOCK) {
+            return withFileLock(() -> {
+                List<Consent> all = readAll();
+                int before = all.size();
+                all.removeIf(item -> item.pluginId.equals(pluginId));
+                int removed = before - all.size();
+                if (removed > 0) writeAll(all);
+                for (Consent item : readAll()) {
+                    if (item.pluginId.equals(pluginId)) {
+                        throw new IOException("Plugin install consent revocation could not be confirmed");
+                    }
+                }
+                return removed;
+            });
+        }
+    }
+
     private List<Consent> readAll() throws IOException {
         if (Files.isSymbolicLink(dataFile.toPath())) {
             throw new IOException("Install consent store file invalid");

@@ -104,13 +104,13 @@ public final class MainActivity extends Activity {
   Button home=button("⌂",false);
   home.setTextSize(20);
   home.setContentDescription("Go to home page");
-  LinearLayout.LayoutParams homeParams=new LinearLayout.LayoutParams(dp(38),dp(42));
+  LinearLayout.LayoutParams homeParams=new LinearLayout.LayoutParams(dp(48),dp(48));
   homeParams.rightMargin=dp(6);
   toolbar.addView(home,homeParams);
 
   LinearLayout addressFrame=new LinearLayout(this);
   addressFrame.setGravity(Gravity.CENTER_VERTICAL);
-  addressFrame.setPadding(dp(12),dp(2),dp(8),dp(2));
+  addressFrame.setPadding(dp(12),0,dp(8),0);
   GradientDrawable addressBackground=rounded(SURFACE,dp(24));
   addressBackground.setStroke(dp(1),GREEN);
   addressFrame.setBackground(addressBackground);
@@ -128,7 +128,12 @@ public final class MainActivity extends Activity {
   address.setSelectAllOnFocus(true);
   address.setPadding(0,0,dp(4),0);
   address.setBackgroundColor(Color.TRANSPARENT);
-  addressFrame.addView(address,new LinearLayout.LayoutParams(-1,dp(44)));
+  addressFrame.addView(address,new LinearLayout.LayoutParams(0,dp(48),1f));
+  reloadButton=button("↻",false);
+  reloadButton.setTextSize(19);
+  reloadButton.setId(R.id.browser_reload);
+  reloadButton.setContentDescription("Reload");
+  addressFrame.addView(reloadButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
   LinearLayout.LayoutParams addressParams=new LinearLayout.LayoutParams(0,dp(48),1f);
   addressParams.rightMargin=dp(6);
   toolbar.addView(addressFrame,addressParams);
@@ -136,21 +141,21 @@ public final class MainActivity extends Activity {
   Button newTab=button("+",false);
   newTab.setTextSize(23);
   newTab.setContentDescription("Open a new tab");
-  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(dp(40),dp(46));
+  LinearLayout.LayoutParams newTabParams=new LinearLayout.LayoutParams(dp(48),dp(48));
   newTabParams.rightMargin=dp(4);
   toolbar.addView(newTab,newTabParams);
 
   tabsButton=button("1",false);
   tabsButton.setTextSize(14);
   tabsButton.setContentDescription("Show open tabs");
-  LinearLayout.LayoutParams tabsParams=new LinearLayout.LayoutParams(dp(40),dp(46));
+  LinearLayout.LayoutParams tabsParams=new LinearLayout.LayoutParams(dp(48),dp(48));
   tabsParams.rightMargin=dp(4);
   toolbar.addView(tabsButton,tabsParams);
 
   Button menu=button("⋮",false);
   menu.setTextSize(25);
   menu.setContentDescription("More browser options");
-  toolbar.addView(menu,new LinearLayout.LayoutParams(dp(40),dp(46)));
+  toolbar.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(48)));
   root.addView(toolbar);
 
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
@@ -169,6 +174,17 @@ public final class MainActivity extends Activity {
    if(browser!=null)browser.loadUrl(BrowserPreferences.getHomePage(this));
   });
   menu.setOnClickListener(v->showOverflowMenu());
+  reloadButton.setOnClickListener(v->{
+   if(browser==null)return;
+   if(loadingTabs.remove(browser)){
+    failedMainFrameLoads.add(browser);
+    browser.stopLoading();
+    progress.setVisibility(View.GONE);
+    updateReloadButton(false);
+   }else{
+    browser.reload();
+   }
+  });
   address.setOnEditorActionListener((v,id,event)->{
    boolean enter=event!=null&&event.getKeyCode()==KeyEvent.KEYCODE_ENTER
       &&event.getAction()==KeyEvent.ACTION_DOWN;
@@ -671,7 +687,9 @@ public final class MainActivity extends Activity {
   saveTabSession();
  }
  private void updateReloadButton(boolean loading){
-  // Loading state is reflected by the Refresh action in the overflow menu.
+  if(reloadButton==null)return;
+  reloadButton.setContentDescription(loading?"Stop loading":"Reload");
+  reloadButton.setText(loading?"×":"↻");
  }
  private void updateTabCount(){
   if(tabsButton!=null){

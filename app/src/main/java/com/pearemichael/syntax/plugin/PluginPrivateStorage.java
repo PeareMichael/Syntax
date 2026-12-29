@@ -33,10 +33,12 @@ final class PluginPrivateStorage {
     synchronized Map<String,Object> put(String plugin,String key,Object value)throws IOException{
         JSONObject data=read(plugin);
         try{
-            if(value!=null && new org.json.JSONArray().put(value).toString().getBytes(StandardCharsets.UTF_8).length>16*1024)
+            Object jsonValue = toJsonValue(value);
+            if(new org.json.JSONArray().put(jsonValue).toString()
+                    .getBytes(StandardCharsets.UTF_8).length>16*1024)
                 throw new IOException("Storage value quota exceeded");
             if(!data.has(key)&&data.length()>=512)throw new IOException("Storage key quota exceeded");
-            data.put(key,value==null?JSONObject.NULL:value);
+            data.put(key,jsonValue);
         }catch(JSONException e){throw new IOException("Invalid plugin data",e);}
         write(plugin,data);return Collections.<String,Object>singletonMap("stored",true);
     }
@@ -53,6 +55,34 @@ final class PluginPrivateStorage {
         try{return new JSONObject(new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8));}
         catch(JSONException e){throw new IOException("Plugin storage corrupt",e);}
     }
+    private static Object toJsonValue(Object value)throws JSONException {
+        if(value==null||value==JSONObject.NULL)return JSONObject.NULL;
+        if(value instanceof JSONObject||value instanceof org.json.JSONArray
+                ||value instanceof String||value instanceof Number||value instanceof Boolean)
+            return value;
+        if(value instanceof Map<?,?>){
+            JSONObject object=new JSONObject();
+            for(Map.Entry<?,?> entry:((Map<?,?>)value).entrySet()){
+                if(!(entry.getKey() instanceof String))
+                    throw new JSONException("Plugin storage object keys must be strings");
+                object.put((String)entry.getKey(),toJsonValue(entry.getValue()));
+            }
+            return object;
+        }
+        if(value instanceof Iterable<?>){
+            org.json.JSONArray array=new org.json.JSONArray();
+            for(Object item:(Iterable<?>)value)array.put(toJsonValue(item));
+            return array;
+        }
+        if(value.getClass().isArray()){
+            org.json.JSONArray array=new org.json.JSONArray();
+            int length=java.lang.reflect.Array.getLength(value);
+            for(int i=0;i<length;i++)array.put(toJsonValue(java.lang.reflect.Array.get(value,i)));
+            return array;
+        }
+        throw new JSONException("Unsupported plugin storage value type");
+    }
+
     private static Object toJavaValue(Object value)throws JSONException {
         if(value==JSONObject.NULL)return null;
         if(value instanceof JSONObject){

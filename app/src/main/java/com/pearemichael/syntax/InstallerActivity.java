@@ -594,8 +594,10 @@ public final class InstallerActivity extends Activity {
         if (!pendingReleaseNotes.isEmpty()) card("WHAT'S CHANGING", pendingReleaseNotes);
         card("PACKAGE LOCATION", pendingUri == null ? "No retained package" : "Private app update cache via FileProvider");
         card("DOWNLOAD / VERIFICATION", downloadInProgress ? lastStatus
-            : pendingUri != null ? "Previously verified. Final digest, package identity and signer checks run again before Android confirmation."
+            : pendingUri != null ? "Previously verified. A final integrity recheck is required before Android confirmation."
             : "Waiting for a signed update to be selected.");
+        card("FINAL PRE-INSTALL RECHECK",
+            "Final digest, package identity and signer are rechecked before Android confirmation");
         Button install = button("Continue to Android installer", true);
         addAction(install);
         setButtonEnabled(install, pendingUri != null && !busy);

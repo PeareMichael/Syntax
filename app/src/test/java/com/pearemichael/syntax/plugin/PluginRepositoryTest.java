@@ -80,6 +80,53 @@ public final class PluginRepositoryTest {
         assertEquals(1, repository.list().size());
     }
 
+    @Test public void legacyMetadataWithoutInvalidationFieldLoadsAndRoundTrips() throws Exception {
+        File store = new File(directory, "syntax_plugins.json");
+        String legacy = "[{\"id\":\"legacy.reader\",\"packageName\":\"com.example.legacy\","
+            + "\"displayName\":\"Legacy Reader\",\"version\":\"1.0.0\","
+            + "\"description\":\"\",\"compatibility\":\"\","
+            + "\"declaredCapabilities\":[\"tabs.read\"],\"state\":\"INSTALLED_DISABLED\"}]";
+        Files.write(store.toPath(), legacy.getBytes(StandardCharsets.UTF_8));
+        PluginRecord loaded = repository.get("legacy.reader");
+        assertNotNull(loaded);
+        assertTrue(loaded.invalidatedCapabilities.isEmpty());
+        repository.put(loaded.withInvalidatedCapability("tabs.read"));
+        PluginRecord reloaded = new LocalPluginRepository(directory).get("legacy.reader");
+        assertEquals(Collections.singletonList("tabs.read"), reloaded.invalidatedCapabilities);
+        assertFalse(reloaded.withoutInvalidatedCapability("tabs.read")
+            .isCapabilityInvalidated("tabs.read"));
+    }
+
+    @Test public void malformedInvalidationFieldFailsClosed() throws Exception {
+        File store = new File(directory, "syntax_plugins.json");
+        String prefix = "[{\"id\":\"legacy.reader\",\"packageName\":\"com.example.legacy\","
+            + "\"displayName\":\"Legacy Reader\",\"version\":\"1.0.0\","
+            + "\"description\":\"\",\"compatibility\":\"\","
+            + "\"declaredCapabilities\":[\"tabs.read\"],";
+        String suffix = "\"state\":\"INSTALLED_DISABLED\"}]";
+        for (String malformed : Arrays.asList("\"invalidatedCapabilities\":\"tabs.read\"",
+                "\"invalidatedCapabilities\":{}", "\"invalidatedCapabilities\":null",
+                "\"invalidatedCapabilities\":[1]")) {
+            Files.write(store.toPath(), (prefix + malformed + "," + suffix)
+                .getBytes(StandardCharsets.UTF_8));
+            java.io.IOException error = assertThrows(java.io.IOException.class,
+                () -> repository.get("legacy.reader"));
+            assertTrue("Malformed invalidation metadata must fail closed",
+                error.getMessage().contains("invalid"));
+        }
+    }
+
+    @Test public void putIfAbsentNeverReplacesAnExistingPluginId() throws Exception {
+        PluginRecord first = record("example.reader", PluginRecord.State.AVAILABLE);
+        PluginRecord second = new PluginRecord(first.id, first.packageName, "Replacement",
+                "2.0.0", "different candidate", first.compatibility,
+                first.declaredCapabilities, PluginRecord.State.AVAILABLE);
+
+        assertTrue(repository.putIfAbsent(first));
+        assertFalse(repository.putIfAbsent(second));
+        assertEquals(first, repository.get(first.id));
+    }
+
     @Test public void rejectsInvalidIdsAndNullRecords() {
         assertThrows(IllegalArgumentException.class, () -> repository.get("../bad"));
         assertThrows(IllegalArgumentException.class, () -> repository.remove("Bad ID"));
@@ -111,6 +158,7 @@ public final class PluginRepositoryTest {
         LocalPluginPermissionStore permissionStore = new LocalPluginPermissionStore(directory);
         PluginPermissionManager permissionManager = new PluginPermissionManager(repository, permissionStore);
         permissionManager.recordExplicitDecision(installed.id, "tabs.read", true);
+        permissionManager.recordExplicitDecision(installed.id, "history.read", true);
         PluginLifecycle lifecycle = new PluginLifecycle(repository, permissionStore);
 
         assertTrue(lifecycle.enable(installed.id));

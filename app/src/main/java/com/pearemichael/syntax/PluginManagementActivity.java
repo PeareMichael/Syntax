@@ -9,6 +9,8 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -35,6 +37,8 @@ public final class PluginManagementActivity extends Activity {
     private TextView status;
     private static final int REQUEST_PLUGIN_PACKAGE = 7402;
     private PluginRecord pendingImportRecord;
+    private PluginRecord pendingUpdateRecord;
+    private boolean pendingNewImport;
     private boolean startupRecoveryStarted;
     private boolean statusMessageActive;
     private Button recoveryRetry;
@@ -115,19 +119,30 @@ public final class PluginManagementActivity extends Activity {
                     new File(getFilesDir(), "syntax_plugin_packages/installed"),
                     new File(getFilesDir(), "syntax_plugin_install_transactions"),
                     new LocalPluginRepository(this)).reconcileCompletedInstallations(staging);
-                if (installedRecovery > 0 || rollback.rollbackTransactionsCompleted > 0 || rollback.stagedPackagesRemoved > 0
+                int updateRecovery = new com.pearemichael.syntax.plugin.PluginPackageUpdateCoordinator(
+                    new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                    new File(getFilesDir(), "syntax_plugin_install_transactions"),
+                    new LocalPluginRepository(this)).recoverInterruptedUpdates(
+                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
+                        new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                        "1.0.0", staging,
+                        new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir()));
+                if (installedRecovery > 0 || updateRecovery > 0 || rollback.rollbackTransactionsCompleted > 0 || rollback.stagedPackagesRemoved > 0 || rollback.recoveryFailures > 0
                         || review.preflightTransitionsRecovered > 0 || review.consentTransitionsRecovered > 0
                         || review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0
                         || review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
                     showImportStatus("PMS recovery: "
                         + installedRecovery + " completed disabled installation(s) reconciled; "
+                        + updateRecovery + " interrupted plugin update(s) restored to their previous disabled version; "
                         + review.preflightTransitionsRecovered + " preflight transition(s), "
                         + review.consentTransitionsRecovered + " exact-consent transition(s); "
                         + review.awaitingExplicitConsent + " review(s) await explicit consent, "
                         + review.awaitingHostDecision + " await a separate host decision; "
                         + review.consentRevalidationFailures + " review(s) need consent revalidation, "
                         + review.recoveryFailures + " need local evidence/store recovery; "
-                        + rollback.stagedPackagesRemoved + " rollback package(s) removed. "
+                        + rollback.stagedPackagesRemoved + " rollback package(s) removed; "
+                        + rollback.recoveryFailures + " rollback cleanup failure(s) retained for retry. "
                         + "Failed active reviews were preserved. No package was admitted or installed.");
                     if (review.awaitingExplicitConsent > 0 || review.awaitingHostDecision > 0
                             || review.consentRevalidationFailures > 0 || review.recoveryFailures > 0) {
@@ -277,45 +292,213 @@ public final class PluginManagementActivity extends Activity {
 
     private void refresh() {
         content.removeAllViews();
+        addSectionHeading("QUICK ACTIONS");
+        Button addPackage = button("Add a plugin package");
+        addPackage.setOnClickListener(view -> chooseNewPackageFile());
+        content.addView(addPackage, new LinearLayout.LayoutParams(-1, dp(50)));
+        Button publisherTrust = button("Publisher trust and keys");
+        publisherTrust.setOnClickListener(view -> showPublisherTrustManager());
+        content.addView(publisherTrust, new LinearLayout.LayoutParams(-1, dp(46)));
+
+        TextView safetyHint = text(
+            "Plugins never start automatically. Review packages, permissions and publisher trust here; Run is always a separate action.",
+            12, MUTED_GREEN);
+        safetyHint.setPadding(dp(4), dp(8), dp(4), dp(12));
+        content.addView(safetyHint);
+
         try {
             List<PluginRecord> records = new LocalPluginRepository(this).list();
-            if (!statusMessageActive) status.setText(records.size() + " plugin record(s)");
+            int enabled = 0;
+            int installed = 0;
+            int needsReview = 0;
+            for (PluginRecord record : records) {
+                if (record.state == PluginRecord.State.ENABLED) enabled++;
+                if (record.state == PluginRecord.State.INSTALLED_DISABLED
+                        || record.state == PluginRecord.State.ENABLED) installed++;
+                if (record.state == PluginRecord.State.AVAILABLE
+                        || record.state == PluginRecord.State.INSTALL_FAILED) needsReview++;
+            }
+            if (!statusMessageActive) {
+                status.setText(records.size() + " plugin(s)  ·  " + enabled + " enabled  ·  "
+                    + installed + " installed  ·  " + needsReview + " need review");
+            }
+            addSectionHeading("YOUR PLUGINS");
             if (records.isEmpty()) {
-                TextView empty = text("No plugins yet", 18, GREEN);
+                TextView empty = text("Your plugin library is empty", 18, GREEN);
                 empty.setGravity(Gravity.CENTER);
-                content.addView(empty, new LinearLayout.LayoutParams(-1, dp(160)));
+                content.addView(empty, new LinearLayout.LayoutParams(-1, dp(112)));
                 TextView guidance = text(
-                    "Plugin records will appear here when added through the SYNTAX plugin manager.",
+                    "Add a plugin package to begin. SYNTAX will check the package first; it will not be trusted, installed or run automatically.",
                     14, MUTED_GREEN);
                 guidance.setGravity(Gravity.CENTER);
-                content.addView(guidance, new LinearLayout.LayoutParams(-1, dp(72)));
+                guidance.setPadding(dp(12), 0, dp(12), dp(20));
+                content.addView(guidance, new LinearLayout.LayoutParams(-1, dp(84)));
                 return;
             }
             for (PluginRecord record : records) {
-                Button item = button(record.displayName + "  ·  " + record.version
-                    + "\n" + record.state.name().replace('_', ' '));
-                item.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-                item.setOnClickListener(view -> showDetails(record));
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(68));
-                params.bottomMargin = dp(8);
-                content.addView(item, params);
+                LinearLayout card = new LinearLayout(this);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setPadding(dp(10), dp(8), dp(10), dp(8));
+                card.setBackgroundColor(Color.rgb(10, 18, 12));
+
+                TextView name = text(record.displayName, 16, GREEN);
+                name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                card.addView(name, new LinearLayout.LayoutParams(-1, dp(28)));
+
+                TextView details = text("Version " + record.version + "  ·  "
+                    + friendlyPluginState(record.state), 13, MUTED_GREEN);
+                card.addView(details, new LinearLayout.LayoutParams(-1, dp(26)));
+
+                Button manage = button("Manage plugin  ›");
+                manage.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+                manage.setOnClickListener(view -> showDetails(record));
+                card.addView(manage, new LinearLayout.LayoutParams(-1, dp(42)));
+
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+                params.bottomMargin = dp(10);
+                content.addView(card, params);
             }
         } catch (IOException error) {
-            status.setText("Plugin records could not be read");
-            TextView failure = text("The local metadata store is invalid or unavailable. "
-                + "No records were changed.", 14, MUTED_GREEN);
+            status.setText("Plugin library unavailable");
+            TextView failure = text("SYNTAX could not read the local plugin records. No records were changed. Use recovery if this continues.",
+                14, MUTED_GREEN);
             content.addView(failure);
         }
     }
 
+    private void addSectionHeading(String value) {
+        TextView heading = text(value, 11, MUTED_GREEN);
+        heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        heading.setPadding(dp(2), dp(10), dp(2), dp(6));
+        content.addView(heading, new LinearLayout.LayoutParams(-1, dp(32)));
+    }
+
+    private static String friendlyPluginState(PluginRecord.State state) {
+        if (state == PluginRecord.State.AVAILABLE) return "Needs review";
+        if (state == PluginRecord.State.INSTALL_PENDING) return "Installation pending";
+        if (state == PluginRecord.State.INSTALL_FAILED) return "Needs attention";
+        if (state == PluginRecord.State.INSTALLED_DISABLED) return "Installed · Off";
+        if (state == PluginRecord.State.ENABLED) return "Enabled";
+        return state.name().replace('_', ' ');
+    }
+
+    private void showPublisherTrustManager() {
+        try {
+            com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore store =
+                new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this);
+            LinearLayout panel = new LinearLayout(this);
+            panel.setOrientation(LinearLayout.VERTICAL);
+            panel.setPadding(dp(12), dp(4), dp(12), dp(4));
+            List<com.pearemichael.syntax.plugin.PluginPublisherTrustStore.TrustRecord> records = store.listRecords();
+            if (records.isEmpty()) panel.addView(text("No publisher keys are trusted. Unknown publishers remain denied.", 14, MUTED_GREEN));
+            for (com.pearemichael.syntax.plugin.PluginPublisherTrustStore.TrustRecord record : records) {
+                TextView identity = text("Publisher: " + record.publisherId + "\nKey ID: " + record.keyId
+                    + "\nState: " + record.state + "\n" + record.fingerprint, 13, MUTED_GREEN);
+                panel.addView(identity, new LinearLayout.LayoutParams(-1, dp(92)));
+                if ("ACTIVE".equals(record.state)) {
+                    Button revoke = button("Revoke " + record.keyId);
+                    revoke.setOnClickListener(view -> new AlertDialog.Builder(this)
+                        .setTitle("Revoke publisher key?")
+                        .setMessage("This returns this publisher/key pair to deny-by-default. Existing installations are not removed.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Revoke key", (dialog, which) -> {
+                            try {
+                                // Stop every active host session before changing publisher trust.
+                                // The host does not currently maintain a trusted publisher-to-session index,
+                                // so a conservative all-session stop avoids leaving a revoked publisher running.
+                                closeRuntimeHost();
+                                store.revoke(record.publisherId, record.keyId);
+                                showImportStatus("Publisher key revoked. Active plugin sessions were stopped; packages signed by this key will no longer pass trust verification.");
+                                showPublisherTrustManager();
+                            } catch (IOException failure) {
+                                status.setText("Publisher key revocation failed closed: " + failure.getMessage());
+                            }
+                        }).show());
+                    panel.addView(revoke, new LinearLayout.LayoutParams(-1, dp(44)));
+                }
+                View separator = new View(this);
+                separator.setBackgroundColor(Color.rgb(50, 70, 54));
+                panel.addView(separator, new LinearLayout.LayoutParams(-1, dp(1)));
+            }
+            Button enroll = button("Enroll independently verified publisher key");
+            enroll.setOnClickListener(view -> showPublisherEnrollmentForm());
+            panel.addView(enroll, new LinearLayout.LayoutParams(-1, dp(48)));
+            ScrollView scroll = new ScrollView(this);
+            scroll.addView(panel);
+            new AlertDialog.Builder(this).setTitle("Publisher trust manager")
+                .setView(scroll).setNegativeButton("Close", null).show();
+        } catch (IOException failure) {
+            status.setText("Publisher trust records could not be read: " + failure.getMessage());
+        }
+    }
+
+    private void showPublisherEnrollmentForm() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(12), dp(8), dp(12), dp(8));
+        EditText publisher = new EditText(this);
+        publisher.setSingleLine(true);
+        publisher.setHint("Publisher ID");
+        EditText keyId = new EditText(this);
+        keyId.setSingleLine(true);
+        keyId.setHint("Publisher key ID");
+        EditText encodedKey = new EditText(this);
+        encodedKey.setHint("Base64 X.509 Ed25519 public key");
+        encodedKey.setMinLines(2);
+        encodedKey.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        CheckBox verified = new CheckBox(this);
+        verified.setText("I independently verified this publisher identity and key fingerprint using a trusted out-of-band source.");
+        verified.setTextColor(MUTED_GREEN);
+        panel.addView(text("Never enroll a key merely because a plugin package supplied it. Compare its SHA-256 fingerprint with a publisher source you already trust.", 13, MUTED_GREEN));
+        panel.addView(publisher);
+        panel.addView(keyId);
+        panel.addView(encodedKey);
+        panel.addView(verified);
+        new AlertDialog.Builder(this).setTitle("Enroll publisher key").setView(panel)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Review fingerprint", (dialog, which) -> {
+                try {
+                    String publisherId = publisher.getText().toString().trim();
+                    String publisherKeyId = keyId.getText().toString().trim();
+                    byte[] keyBytes = android.util.Base64.decode(encodedKey.getText().toString().trim(), android.util.Base64.DEFAULT);
+                    String fingerprint = com.pearemichael.syntax.plugin.PluginPublisherKeyFingerprint.fromX509Ed25519(keyBytes);
+                    if (!verified.isChecked()) {
+                        status.setText("Publisher enrollment blocked: independent identity verification was not confirmed.");
+                        return;
+                    }
+                    new AlertDialog.Builder(this).setTitle("Confirm publisher fingerprint")
+                        .setMessage("Publisher: " + publisherId + "\nKey ID: " + publisherKeyId + "\nFingerprint: " + fingerprint
+                            + "\n\nOnly enroll if this exact fingerprint was independently verified through a trusted publisher channel. Importing a package does not establish trust.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Enroll trusted key", (confirm, selected) -> {
+                            try {
+                                new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this)
+                                    .recordExplicitEnrollment(publisherId, publisherKeyId, keyBytes, true);
+                                showImportStatus("Publisher key explicitly enrolled after your independent verification.");
+                                showPublisherTrustManager();
+                            } catch (IOException | IllegalArgumentException | SecurityException failure) {
+                                status.setText("Publisher key enrollment failed closed: " + failure.getMessage());
+                            }
+                        }).show();
+                } catch (IllegalArgumentException failure) {
+                    status.setText("Publisher key data is invalid: " + failure.getMessage());
+                }
+            }).show();
+    }
     private void showDetails(PluginRecord record) {
         List<String> actions = new java.util.ArrayList<>();
         if (record.state == PluginRecord.State.AVAILABLE || record.state == PluginRecord.State.INSTALL_FAILED) {
             actions.add("Review package and consent");
         }
         if (!record.declaredCapabilities.isEmpty()) actions.add("Manage permissions");
-        if (record.state == PluginRecord.State.INSTALLED_DISABLED) actions.add("Mark enabled");
+        if (record.state == PluginRecord.State.INSTALLED_DISABLED) {
+            actions.add("Verify publisher and compatibility");
+            actions.add("Review update package");
+            if (hasCompletedRollback(record)) actions.add("Rollback to previous version");
+            actions.add("Mark enabled");
+        }
         else if (record.state == PluginRecord.State.ENABLED) {
+            actions.add("Verify publisher and compatibility");
             actions.add("Mark disabled");
             actions.add("Run once (explicit approval)");
         }
@@ -329,17 +512,83 @@ public final class PluginManagementActivity extends Activity {
             + "\nDescription: " + (record.description.isEmpty() ? "Not specified" : record.description)
             + "\nDeclared capabilities: " + (record.declaredCapabilities.isEmpty()
                 ? "None" : android.text.TextUtils.join(", ", record.declaredCapabilities))
+            + (record.state == PluginRecord.State.AVAILABLE
+                ? "\nPublisher trust: not established by adding this candidate." : "")
             + "\n\nCapabilities are denied until explicitly granted. Enabling changes metadata only and does not start plugin code. Disabling stops any matching active runtime before changing metadata.";
         new AlertDialog.Builder(this).setTitle(record.displayName).setMessage(message)
             .setItems(actions.toArray(new String[0]), (dialog, which) -> {
                 String action = actions.get(which);
                 if ("Review package and consent".equals(action)) choosePackageFile(record);
+                else if ("Verify publisher and compatibility".equals(action)) verifyInstalledPublisher(record);
+                else if ("Review update package".equals(action)) chooseUpdatePackageFile(record);
+                else if ("Rollback to previous version".equals(action)) confirmRollback(record);
                 else if ("Manage permissions".equals(action)) showPermissionManager(record);
                 else if ("Mark enabled".equals(action)) updateLifecycle(record, true);
                 else if ("Mark disabled".equals(action)) updateLifecycle(record, false);
                 else if ("Run once (explicit approval)".equals(action)) confirmRunOnce(record);
                 else if ("Remove record".equals(action)) confirmRemoveRecord(record);
             }).setNegativeButton("Close", null).show();
+    }
+
+    private void verifyInstalledPublisher(PluginRecord record) {
+        showImportStatus("Verifying installed publisher identity and current trust…");
+        new Thread(() -> {
+            String summary;
+            try {
+                com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier verifier =
+                    new com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier(
+                        new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                        new LocalPluginRepository(this),
+                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
+                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                        "1.0.0");
+                com.pearemichael.syntax.plugin.LocalInstalledPluginPackageVerifier.InstalledPackageStatus result =
+                    verifier.inspectInstalledPackageStatus(record);
+                if (result.verified) {
+                    summary = "Publisher identity: " + result.publisherId
+                        + "\nPublisher key ID: " + result.publisherKeyId
+                        + "\nPublisher signature: verified against a current host-enrolled key"
+                        + "\nHost API/capability compatibility: valid"
+                        + "\nThis read-only check did not grant permissions or start plugin code.";
+                } else {
+                    boolean disabled = false;
+                    if (record.state == PluginRecord.State.ENABLED) {
+                        try {
+                            disabled = new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
+                                new LocalPluginRepository(this),
+                                new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                                lifecycleRuntimeStopper()).disable(record.id);
+                        } catch (Exception ignored) { }
+                        if (!disabled) closeRuntimeHost();
+                    }
+                    summary = "Publisher identity: " + (result.publisherId == null ? "unavailable" : result.publisherId)
+                        + "\nPublisher key ID: " + (result.publisherKeyId == null ? "unavailable" : result.publisherKeyId)
+                        + "\nVerification failed closed: " + result.reason
+                        + (record.state == PluginRecord.State.ENABLED
+                            ? (disabled ? "\nThe enabled plugin was stopped and disabled."
+                                : "\nThe runtime host was closed; disabled metadata could not be confirmed.")
+                            : "\nNo plugin code was started.");
+                }
+            } catch (Exception failure) {
+                boolean disabled = false;
+                if (record.state == PluginRecord.State.ENABLED) {
+                    try {
+                        disabled = new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
+                            new LocalPluginRepository(this),
+                            new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                            lifecycleRuntimeStopper()).disable(record.id);
+                    } catch (Exception ignored) { }
+                    if (!disabled) closeRuntimeHost();
+                }
+                summary = "Publisher verification failed closed: "
+                    + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage())
+                    + (record.state == PluginRecord.State.ENABLED
+                        ? (disabled ? ". Plugin stopped and disabled." : ". Runtime host closed; metadata disable not confirmed.")
+                        : ". No plugin code was started.");
+            }
+            final String message = summary;
+            runOnUiThreadIfAlive(() -> showImportStatus(message));
+        }).start();
     }
 
     private void confirmRunOnce(PluginRecord record) {
@@ -454,6 +703,8 @@ public final class PluginManagementActivity extends Activity {
     }
 
     private void choosePackageFile(PluginRecord record) {
+        pendingNewImport = false;
+        pendingUpdateRecord = null;
         pendingImportRecord = record;
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         picker.addCategory(Intent.CATEGORY_OPENABLE);
@@ -467,24 +718,104 @@ public final class PluginManagementActivity extends Activity {
         }
     }
 
+    private void chooseUpdatePackageFile(PluginRecord record) {
+        pendingNewImport = false;
+        pendingImportRecord = null;
+        pendingUpdateRecord = record;
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("application/zip");
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(picker, REQUEST_PLUGIN_PACKAGE);
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            status.setText("No document picker is available");
+            pendingUpdateRecord = null;
+        }
+    }
+
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQUEST_PLUGIN_PACKAGE) return;
+        PluginRecord updateRecord = pendingUpdateRecord;
         PluginRecord record = pendingImportRecord;
+        boolean newImport = pendingNewImport;
+        pendingUpdateRecord = null;
         pendingImportRecord = null;
-        if (resultCode != RESULT_OK || data == null || data.getData() == null || record == null) {
+        pendingNewImport = false;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null
+                || (record == null && updateRecord == null && !newImport)) {
             status.setText("Package review cancelled");
             return;
         }
         Uri uri = data.getData();
-        status.setText("Copying package into private staging…");
-        new Thread(() -> reviewSelectedPackage(uri, record)).start();
+        status.setText(newImport ? "Validating first-import candidate…" : "Copying package into private staging…");
+        if (newImport) {
+            new Thread(() -> registerAndReviewSelectedPackage(uri)).start();
+        } else if (updateRecord != null) {
+            new Thread(() -> reviewSelectedUpdatePackage(uri, updateRecord)).start();
+        } else {
+            new Thread(() -> reviewSelectedPackage(uri, record)).start();
+        }
+    }
+
+    private void chooseNewPackageFile() {
+        pendingImportRecord = null;
+        pendingNewImport = true;
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("application/zip");
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(picker, REQUEST_PLUGIN_PACKAGE);
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            status.setText("No document picker is available");
+            pendingNewImport = false;
+        }
+    }
+
+    private void registerAndReviewSelectedPackage(Uri uri) {
+        File source = null;
+        try {
+            source = File.createTempFile("syntax-candidate-", ".zip", getCacheDir());
+            long copied = 0L;
+            try (InputStream input = getContentResolver().openInputStream(uri);
+                    FileOutputStream output = new FileOutputStream(source, false)) {
+                if (input == null) throw new IOException("Package source unavailable");
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    copied += read;
+                    if (copied > com.pearemichael.syntax.plugin.PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
+                        throw new IOException("Package exceeds host size limit");
+                    }
+                    output.write(buffer, 0, read);
+                }
+                output.flush();
+                output.getFD().sync();
+            }
+            PluginRecord candidate =
+                com.pearemichael.syntax.plugin.PluginPackageCandidateReader.readInstallCandidate(
+                    source, com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                    "1.0.0");
+            LocalPluginRepository repository = new LocalPluginRepository(this);
+            if (!repository.putIfAbsent(candidate)) {
+                throw new IOException("A plugin record with this ID already exists. This first-import path will not replace or update an existing plugin.");
+            }
+            showImportStatus("Untrusted candidate added as AVAILABLE. Publisher trust, consent and installation have not been granted. Starting the separate package review…");
+            runOnUiThreadIfAlive(this::refresh);
+            reviewSelectedPackageFile(source, candidate, copied);
+        } catch (Exception failure) {
+            showImportStatus("First-import candidate rejected: "
+                + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage())
+                + ". No package was installed or executed.");
+        } finally {
+            if (source != null) source.delete();
+        }
     }
 
     private void reviewSelectedPackage(Uri uri, PluginRecord record) {
         File source = null;
-        com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged = null;
-        com.pearemichael.syntax.plugin.PluginPackageStagingStore stagingStore = null;
         try {
             source = File.createTempFile("syntax-import-", ".zip", getCacheDir());
             long copied = 0L;
@@ -503,6 +834,20 @@ public final class PluginManagementActivity extends Activity {
                 output.flush();
                 output.getFD().sync();
             }
+            reviewSelectedPackageFile(source, record, copied);
+        } catch (Exception failure) {
+            showImportStatus("Package review failed closed: "
+                + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
+        } finally {
+            if (source != null) source.delete();
+        }
+    }
+
+    /** Reviews the exact same immutable temp bytes used to derive first-import metadata. */
+    private void reviewSelectedPackageFile(File source, PluginRecord record, long copied) {
+        com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged = null;
+        com.pearemichael.syntax.plugin.PluginPackageStagingStore stagingStore = null;
+        try {
             String digest = digest(source);
             com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor =
                 new com.pearemichael.syntax.plugin.PluginPackageDescriptor(record.id,
@@ -613,11 +958,272 @@ public final class PluginManagementActivity extends Activity {
             } else {
                 showImportStatus(failureStatus);
             }
+        }
+    }
+
+    private void reviewSelectedUpdatePackage(Uri uri, PluginRecord installedRecord) {
+        File source = null;
+        com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged = null;
+        com.pearemichael.syntax.plugin.PluginPackageStagingStore stagingStore = null;
+        com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator review = null;
+        String transactionId = null;
+        try {
+            source = File.createTempFile("syntax-update-import-", ".zip", getCacheDir());
+            long copied = 0L;
+            try (InputStream input = getContentResolver().openInputStream(uri);
+                    FileOutputStream output = new FileOutputStream(source, false)) {
+                if (input == null) throw new IOException("Update package source unavailable");
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    copied += read;
+                    if (copied > com.pearemichael.syntax.plugin.PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
+                        throw new IOException("Update package exceeds host size limit");
+                    }
+                    output.write(buffer, 0, read);
+                }
+                output.flush();
+                output.getFD().sync();
+            }
+            com.pearemichael.syntax.plugin.PluginRecord candidate =
+                com.pearemichael.syntax.plugin.PluginPackageCandidateReader.readUpdateCandidate(
+                    source, installedRecord);
+            String digest = digest(source);
+            com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor =
+                new com.pearemichael.syntax.plugin.PluginPackageDescriptor(candidate.id,
+                    candidate.packageName, candidate.version, digest, copied);
+            stagingStore = new com.pearemichael.syntax.plugin.PluginPackageStagingStore(this);
+            staged = stagingStore.stage(source, descriptor);
+            final com.pearemichael.syntax.plugin.PluginPackageStagingStore staging = stagingStore;
+            com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore trust =
+                new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this);
+            com.pearemichael.syntax.plugin.PluginPackagePreflightService.Result result =
+                new com.pearemichael.syntax.plugin.PluginPackagePreflightService().inspectStagedPackage(
+                    staged, descriptor, candidate,
+                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                    "1.0.0", trust);
+            if (!result.structurallyValid || result.admitted || result.publisherId == null) {
+                staging.delete(staged);
+                staged = null;
+                showImportStatus("Update package preflight rejected: " + result.reason);
+                return;
+            }
+            // The update coordinator re-verifies the installed publisher and enforces exact
+            // publisher continuity at the final host decision, immediately before replacement.
+            final com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage ready = staged;
+            final com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consentStore =
+                new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir());
+            review = new com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator(
+                new File(getFilesDir(), "syntax_plugin_install_transactions"));
+            final com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction transaction =
+                review.beginReview(ready, descriptor, candidate, result.publisherId, "1.0.0",
+                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION,
+                    com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions());
+            transactionId = transaction.id;
+            final com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator activeReview = review;
+            runOnUiThreadIfAlive(() -> {
+                try {
+                    PluginInstallConsentConfirmation.show(this, descriptor, result.publisherId,
+                        ready, consentStore, new PluginInstallConsentConfirmation.Callback() {
+                            @Override public void onConsentRecorded() {
+                                new Thread(() -> {
+                                    try {
+                                        com.pearemichael.syntax.plugin.PluginInstallTransactionJournal.Transaction pending =
+                                            activeReview.recordExplicitConsent(transaction.id, ready, consentStore);
+                                        com.pearemichael.syntax.plugin.PluginHostAdmissionReviewService.Result eligibility =
+                                            new com.pearemichael.syntax.plugin.PluginHostAdmissionReviewService().review(
+                                                pending, ready, candidate, consentStore,
+                                                new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(PluginManagementActivity.this),
+                                                com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                                                "1.0.0", com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION);
+                                        if (!eligibility.eligibleForExplicitHostDecision) {
+                                            discardUpdateReview(activeReview, transaction.id, staging, ready,
+                                                descriptor, result.publisherId, consentStore,
+                                                "Update admission review failed: " + eligibility.reason);
+                                            return;
+                                        }
+                                        showImportStatus("Update passed fresh package, signature, trust and consent checks. Awaiting separate host confirmation.");
+                                        runOnUiThreadIfAlive(() -> new AlertDialog.Builder(PluginManagementActivity.this)
+                                            .setTitle("Update plugin while disabled?")
+                                            .setMessage("Replace " + installedRecord.version + " with " + candidate.version
+                                                + "? The plugin must remain disabled. The previous verified package is retained. "
+                                                + "All existing capability decisions will be cleared and must be granted again. "
+                                                + "The update will not execute plugin code.")
+                                            .setNegativeButton("Not now", (dialog, which) ->
+                                                discardUpdateReview(activeReview, transaction.id, staging, ready,
+                                                    descriptor, result.publisherId, consentStore,
+                                                    "Plugin update cancelled; no package version was switched."))
+                                            .setPositiveButton("Update disabled", (dialog, which) ->
+                                                updateReviewedPackage(ready, staging, descriptor,
+                                                    installedRecord, candidate, consentStore))
+                                            .show());
+                                    } catch (Exception failure) {
+                                        discardUpdateReview(activeReview, transaction.id, staging, ready,
+                                            descriptor, result.publisherId, consentStore,
+                                            "Update review failed closed: " + failure.getMessage());
+                                    }
+                                }, "syntax-pms-update-admission-review").start();
+                            }
+                            @Override public void onConsentFailed(String reason) {
+                                discardReview(activeReview, transaction.id, staging, ready,
+                                    "Update consent not saved: " + reason);
+                            }
+                            @Override public void onConsentCancelled() {
+                                discardReview(activeReview, transaction.id, staging, ready,
+                                    "Update consent cancelled; no update was made.");
+                            }
+                        });
+                } catch (RuntimeException dialogFailure) {
+                    discardReview(activeReview, transaction.id, staging, ready,
+                        "Update consent confirmation could not be opened; no update was made.");
+                }
+            });
+            staged = null;
+        } catch (Exception failure) {
+            String message = "Plugin update review failed closed: " + failure.getMessage();
+            if (staged != null && stagingStore != null) {
+                try {
+                    if (review != null && transactionId != null) {
+                        review.cancelReview(transactionId, staged);
+                        review.cleanupRolledBackReview(staged.stagingId, stagingStore);
+                    } else {
+                        stagingStore.delete(staged);
+                    }
+                } catch (IOException | RuntimeException cleanupFailure) {
+                    message += " Safe rollback/cleanup remains pending; do not retry until recovery completes.";
+                }
+            }
+            showImportStatus(message);
         } finally {
             if (source != null) source.delete();
         }
     }
 
+    private void updateReviewedPackage(
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged,
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore staging,
+            com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor,
+            PluginRecord previousRecord, PluginRecord candidateRecord,
+            com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consentStore) {
+        new Thread(() -> {
+            try {
+                com.pearemichael.syntax.plugin.PluginPackageUpdateCoordinator coordinator =
+                    new com.pearemichael.syntax.plugin.PluginPackageUpdateCoordinator(
+                        new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                        new File(getFilesDir(), "syntax_plugin_install_transactions"),
+                        new LocalPluginRepository(this));
+                com.pearemichael.syntax.plugin.PluginPackageUpdateCoordinator.Result result =
+                    coordinator.updateDisabled(staged, staging, descriptor, previousRecord,
+                        candidateRecord, consentStore,
+                        new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
+                        new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                        com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                        "1.0.0", com.pearemichael.syntax.plugin.PluginCapabilityCatalog.VERSION, true);
+                showImportStatus("Plugin updated to " + result.record.version
+                    + " as INSTALLED_DISABLED. Existing capability decisions were cleared; "
+                    + "the previous verified package remains stored. No plugin code was executed. "
+                    + (result.stagedCopyRemoved ? "Staged copy removed." : "Staged cleanup remains pending."));
+                runOnUiThreadIfAlive(this::refresh);
+            } catch (Exception failure) {
+                showImportStatus("Plugin update did not complete: "
+                    + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage())
+                    + ". The existing installed version remains authoritative unless durable metadata read-back proves otherwise.");
+            }
+        }, "syntax-pms-update-disabled").start();
+    }
+
+    private boolean hasCompletedRollback(PluginRecord record) {
+        try {
+            for (com.pearemichael.syntax.plugin.PluginPackageUpdateJournal.Transaction tx
+                    : new com.pearemichael.syntax.plugin.PluginPackageUpdateJournal(
+                        new File(getFilesDir(), "syntax_plugin_install_transactions")).list()) {
+                if (tx.state == com.pearemichael.syntax.plugin.PluginPackageUpdateJournal.State.COMPLETED
+                        && tx.candidateRecord.equals(record)) return true;
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // Corrupt or unavailable journal: hide rollback rather than infer a target.
+        }
+        return false;
+    }
+
+    private void confirmRollback(PluginRecord currentRecord) {
+        com.pearemichael.syntax.plugin.PluginPackageUpdateJournal.Transaction selected = null;
+        try {
+            for (com.pearemichael.syntax.plugin.PluginPackageUpdateJournal.Transaction tx
+                    : new com.pearemichael.syntax.plugin.PluginPackageUpdateJournal(
+                        new File(getFilesDir(), "syntax_plugin_install_transactions")).list()) {
+                if (tx.state == com.pearemichael.syntax.plugin.PluginPackageUpdateJournal.State.COMPLETED
+                        && tx.candidateRecord.equals(currentRecord)
+                        && (selected == null || tx.updatedAt > selected.updatedAt)) selected = tx;
+            }
+        } catch (IOException | RuntimeException failure) {
+            status.setText("Rollback journal unavailable; no package was changed");
+            return;
+        }
+        if (selected == null) {
+            status.setText("No verified previous package is available for rollback");
+            return;
+        }
+        final String updateId = selected.id;
+        final String previousVersion = selected.previousRecord.version;
+        new AlertDialog.Builder(this).setTitle("Roll back plugin update?")
+            .setMessage("Restore version " + previousVersion + " instead of " + currentRecord.version
+                + "? SYNTAX will recheck the previous package digest, signature and current publisher trust. "
+                + "The plugin will remain disabled. All capability decisions will be cleared and must be "
+                + "granted again. No plugin code will be executed.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Rollback disabled", (dialog, which) -> {
+                status.setText("Verifying previous package and rolling back…");
+                new Thread(() -> {
+                    try {
+                        new com.pearemichael.syntax.plugin.PluginPackageUpdateCoordinator(
+                            new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                            new File(getFilesDir(), "syntax_plugin_install_transactions"),
+                            new LocalPluginRepository(this))
+                            .rollbackCompletedUpdate(updateId, true,
+                                new com.pearemichael.syntax.plugin.LocalPluginPublisherTrustStore(this),
+                                new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
+                                new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir()),
+                                com.pearemichael.syntax.plugin.PluginCapabilityCatalog.supportedVersions(),
+                                "1.0.0");
+                        showImportStatus("Plugin restored to " + previousVersion
+                            + " as INSTALLED_DISABLED. Capability decisions remain denied and must be "
+                            + "granted again. No plugin code was executed.");
+                        runOnUiThreadIfAlive(this::refresh);
+                    } catch (Exception failure) {
+                        showImportStatus("Rollback did not complete: "
+                            + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage())
+                            + ". The durable rollback journal remains available for safe recovery.");
+                    }
+                }, "syntax-pms-explicit-update-rollback").start();
+            }).show();
+    }
+
+    private void discardUpdateReview(
+            com.pearemichael.syntax.plugin.PluginInstallReviewCoordinator review,
+            String transactionId,
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore staging,
+            com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged,
+            com.pearemichael.syntax.plugin.PluginPackageDescriptor descriptor,
+            String publisherId,
+            com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore consentStore,
+            String message) {
+        new Thread(() -> {
+            boolean consentAbsent = false;
+            try {
+                consentStore.revoke(descriptor.pluginId, publisherId,
+                    descriptor.version, descriptor.sha256);
+                consentAbsent = !consentStore.hasConsent(descriptor.pluginId, publisherId,
+                    descriptor.version, descriptor.sha256);
+            } catch (IOException | RuntimeException ignored) {
+                // The status below must not imply that consent withdrawal succeeded.
+            }
+            discardReview(review, transactionId, staging, staged, message
+                + (consentAbsent
+                    ? " Exact package consent was withdrawn and verified."
+                    : " WARNING: exact package consent withdrawal could not be verified."));
+        }, "syntax-pms-update-consent-withdrawal").start();
+    }
 
     private void installReviewedPackage(
             com.pearemichael.syntax.plugin.PluginPackageStagingStore.StagedPackage staged,
@@ -776,10 +1382,10 @@ public final class PluginManagementActivity extends Activity {
     }
 
     private void confirmRemoveRecord(PluginRecord record) {
-        new AlertDialog.Builder(this).setTitle("Remove plugin record?")
-            .setMessage("This removes only the PMS metadata record. It does not delete plugin package files or execute plugin code.")
+        new AlertDialog.Builder(this).setTitle("Uninstall plugin?")
+            .setMessage("SYNTAX will stop the plugin first and verify the complete set of its current and retained rollback package files before deleting package bytes. If any package fails integrity verification, no package file is deleted; the plugin remains disabled and its record is kept for a safe retry. After verified package cleanup, SYNTAX clears saved capability grants and removes the PMS record. If the filesystem reports a deletion failure partway through cleanup, some already-verified files may have been removed; the disabled record remains for a safe retry.")
             .setNegativeButton("Cancel", null)
-            .setPositiveButton("Remove record", (confirm, choice) -> removeRecord(record))
+            .setPositiveButton("Uninstall", (confirm, choice) -> removeRecord(record))
             .show();
     }
 
@@ -800,14 +1406,19 @@ public final class PluginManagementActivity extends Activity {
 
     private void removeRecord(PluginRecord record) {
         try {
-            boolean removed = new com.pearemichael.syntax.plugin.PluginRuntimeLifecycleController(
+            boolean removed = new com.pearemichael.syntax.plugin.PluginPackageUninstallCoordinator(
+                new File(getFilesDir(), "syntax_plugin_packages/installed"),
+                new File(getFilesDir(), "syntax_plugin_install_transactions"),
+                new com.pearemichael.syntax.plugin.LocalPluginInstallConsentStore(getFilesDir()),
                 new LocalPluginRepository(this),
                 new com.pearemichael.syntax.plugin.LocalPluginPermissionStore(getFilesDir()),
-                lifecycleRuntimeStopper()).remove(record.id);
-            status.setText(removed ? "Plugin record removed" : "Plugin record was not removed");
+                lifecycleRuntimeStopper()).uninstall(record.id);
+            status.setText(removed ? "Plugin uninstalled; package bytes and PMS metadata removed"
+                : "Plugin uninstall was not completed; review the disabled record and retry");
             refresh();
         } catch (IOException error) {
-            status.setText("Could not remove plugin record");
+            status.setText("Uninstall stopped safely: " + error.getMessage());
+            refresh();
         }
     }
 

@@ -8,6 +8,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.Application;
+import android.os.Bundle;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -57,6 +59,40 @@ public final class InstallerActivityTest {
         editor.commit();
     }
 
+
+    private static Activity recreateAndAwait(
+            android.app.Instrumentation instrumentation, Context context, Activity oldActivity)
+            throws Exception {
+        Application application = (Application) context.getApplicationContext();
+        CountDownLatch resumed = new CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicReference<Activity> replacement =
+            new java.util.concurrent.atomic.AtomicReference<>();
+        Application.ActivityLifecycleCallbacks callback = new Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityCreated(Activity activity, Bundle state) {
+                if (activity instanceof InstallerActivity && activity != oldActivity) {
+                    replacement.set(activity);
+                }
+            }
+            @Override public void onActivityStarted(Activity activity) { }
+            @Override public void onActivityResumed(Activity activity) {
+                if (activity == replacement.get()) resumed.countDown();
+            }
+            @Override public void onActivityPaused(Activity activity) { }
+            @Override public void onActivityStopped(Activity activity) { }
+            @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
+            @Override public void onActivityDestroyed(Activity activity) { }
+        };
+        application.registerActivityLifecycleCallbacks(callback);
+        try {
+            instrumentation.runOnMainSync(oldActivity::recreate);
+            assertTrue("Installer recreation should resume a replacement Activity",
+                resumed.await(30L, TimeUnit.SECONDS));
+            return replacement.get();
+        } finally {
+            application.unregisterActivityLifecycleCallbacks(callback);
+        }
+    }
+
     @Test
     public void dedicatedInstallerDashboardLaunchesWithThemedPanels() throws Exception {
         android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
@@ -91,7 +127,7 @@ public final class InstallerActivityTest {
             assertTrue("Package panel should show package identity", visibleText.contains("PACKAGE ID"));
             assertTrue("Package panel should show retained package digest state", visibleText.contains("VERIFIED SHA-256"));
             assertTrue("Package panel should explain final pre-install rechecks",
-                visibleText.contains("Final digest, package identity and signer checks run again"));
+                visibleText.contains("Final digest, package identity and signer are rechecked before Android confirmation"));
 
             instrumentation.runOnMainSync(() -> {
                 TextView securityTab = findText(launched.findViewById(android.R.id.content), "Security");
@@ -103,8 +139,9 @@ public final class InstallerActivityTest {
                 launched.findViewById(android.R.id.content), visibleText));
             assertTrue("Security panel should show publisher trust state", visibleText.contains("PUBLISHER TRUST"));
             assertTrue("Security panel should show Android install permission state", visibleText.contains("INSTALL PERMISSION"));
-            assertTrue("Security panel should distinguish prior verification from final recheck",
-                visibleText.contains("rechecked against the installed app before hand-off"));
+            assertTrue("Security panel should explain that the downloaded APK signer is checked before hand-off",
+                visibleText.stream().anyMatch(text ->
+                    text.contains("downloaded APK signer is compared with the installed app before hand-off")));
         } finally {
             if (activity != null) instrumentation.runOnMainSync(activity::finish);
             instrumentation.removeMonitor(monitor);
@@ -308,12 +345,7 @@ public final class InstallerActivityTest {
             assertTrue("Download worker should enter its operation",
                 workerEntered.await(10L, TimeUnit.SECONDS));
 
-            android.app.Instrumentation.ActivityMonitor recreationMonitor =
-                instrumentation.addMonitor(InstallerActivity.class.getName(), null, false);
-            Activity oldActivity = initial;
-            instrumentation.runOnMainSync(oldActivity::recreate);
-            recreated = recreationMonitor.waitForActivityWithTimeout(30000L);
-            instrumentation.removeMonitor(recreationMonitor);
+            recreated = recreateAndAwait(instrumentation, context, initial);
             assertNotNull("Installer should be recreated", recreated);
             assertNotSame("Configuration change should create a new Activity", initial, recreated);
             assertSame("Retained download session should be attached to the new Activity",
@@ -428,12 +460,7 @@ public final class InstallerActivityTest {
             assertTrue("Synthetic successful worker should enter its operation",
                 workerEntered.await(10L, TimeUnit.SECONDS));
 
-            android.app.Instrumentation.ActivityMonitor recreationMonitor =
-                instrumentation.addMonitor(InstallerActivity.class.getName(), null, false);
-            Activity oldActivity = initial;
-            instrumentation.runOnMainSync(oldActivity::recreate);
-            recreated = recreationMonitor.waitForActivityWithTimeout(30000L);
-            instrumentation.removeMonitor(recreationMonitor);
+            recreated = recreateAndAwait(instrumentation, context, initial);
             assertNotNull("Installer should be recreated during successful download", recreated);
             assertNotSame("Configuration change should create a new Activity", initial, recreated);
             assertSame("Successful download session should attach to recreated Activity",
@@ -551,12 +578,7 @@ public final class InstallerActivityTest {
             assertTrue("Synthetic worker should reach its pre-persistence gate",
                 operationEntered.await(10L, TimeUnit.SECONDS));
 
-            android.app.Instrumentation.ActivityMonitor recreationMonitor =
-                instrumentation.addMonitor(InstallerActivity.class.getName(), null, false);
-            Activity oldActivity = initial;
-            instrumentation.runOnMainSync(oldActivity::recreate);
-            recreated = recreationMonitor.waitForActivityWithTimeout(30000L);
-            instrumentation.removeMonitor(recreationMonitor);
+            recreated = recreateAndAwait(instrumentation, context, initial);
             assertNotNull("Installer should be recreated while the download is active", recreated);
             assertSame("The active download session should remain attached after recreation",
                 session, sessionField.get(recreated));

@@ -87,6 +87,47 @@ public final class LocalPluginPublisherTrustStoreTest {
         }
     }
 
+    @Test public void nonRegularTemporaryPathFailsClosedWithoutWritingTrust() throws Exception {
+        File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
+        try {
+            File temporary = new File(directory, "syntax_publisher_trust.json.tmp");
+            assertTrue(temporary.mkdir());
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+            KeyPair pair = generator.generateKeyPair();
+            try {
+                new LocalPluginPublisherTrustStore(directory).recordExplicitEnrollment(
+                        PUBLISHER, KEY_ID, pair.getPublic().getEncoded(), true);
+                fail("A directory at the temporary-file path must be rejected");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("temporary file type"));
+            }
+            assertTrue("Unexpected directory must be preserved for inspection", temporary.isDirectory());
+            assertFalse(new File(directory, "syntax_publisher_trust.json").exists());
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
+    @Test public void orphanedRegularTemporaryFileIsRecoveredBeforeNextTrustWrite() throws Exception {
+        File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
+        try {
+            File temporary = new File(directory, "syntax_publisher_trust.json.tmp");
+            Files.write(temporary.toPath(),
+                    "{ interrupted partial write".getBytes(StandardCharsets.UTF_8));
+
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+            KeyPair pair = generator.generateKeyPair();
+            LocalPluginPublisherTrustStore store = new LocalPluginPublisherTrustStore(directory);
+            store.recordExplicitEnrollment(PUBLISHER, KEY_ID, pair.getPublic().getEncoded(), true);
+
+            assertFalse("Interrupted regular temp file should be reclaimed", temporary.exists());
+            assertNotNull("Trust enrollment should succeed after recovery",
+                    store.findTrustedKey(PUBLISHER, KEY_ID));
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
     @Test public void malformedUtf8TrustStoreFailsClosed() throws Exception {
         File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
         try {
@@ -140,6 +181,30 @@ public final class LocalPluginPublisherTrustStoreTest {
             assertNotNull(store.findTrustedKey(PUBLISHER, KEY_ID));
             assertTrue(store.revoke(PUBLISHER, KEY_ID));
             assertNull(store.findTrustedKey(PUBLISHER, KEY_ID));
+        } finally {
+            deleteTree(directory);
+        }
+    }
+
+    @Test public void trustManagerSnapshotListsIdentityFingerprintAndState() throws Exception {
+        File directory = Files.createTempDirectory("syntax-publisher-trust-").toFile();
+        try {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
+            KeyPair pair = generator.generateKeyPair();
+            LocalPluginPublisherTrustStore store = new LocalPluginPublisherTrustStore(directory);
+            assertTrue(store.listRecords().isEmpty());
+
+            store.recordExplicitEnrollment(PUBLISHER, KEY_ID, pair.getPublic().getEncoded(), true);
+            java.util.List<PluginPublisherTrustStore.TrustRecord> active = store.listRecords();
+            assertEquals(1, active.size());
+            assertEquals(PUBLISHER, active.get(0).publisherId);
+            assertEquals(KEY_ID, active.get(0).keyId);
+            assertEquals(PluginPublisherKeyFingerprint.fromX509Ed25519(pair.getPublic().getEncoded()),
+                    active.get(0).fingerprint);
+            assertEquals("ACTIVE", active.get(0).state);
+
+            assertTrue(store.revoke(PUBLISHER, KEY_ID));
+            assertEquals("REVOKED", store.listRecords().get(0).state);
         } finally {
             deleteTree(directory);
         }

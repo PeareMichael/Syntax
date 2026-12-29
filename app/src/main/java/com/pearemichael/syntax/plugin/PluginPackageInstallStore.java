@@ -89,6 +89,132 @@ final class PluginPackageInstallStore {
         return true;
     }
 
+    /** Finds the single current-version package using its filename-bound digest. */
+    PluginPackageDescriptor findInstalledDescriptor(PluginRecord record) throws IOException {
+        if (record == null) throw new IllegalArgumentException("plugin record is required");
+        ensureDirectory();
+        File root = directory.getCanonicalFile();
+        File[] entries = directory.listFiles();
+        if (entries == null || entries.length > 512) {
+            throw new IOException("Installed package directory is unavailable or exceeds its entry limit");
+        }
+        String prefix = record.id + "-" + record.version + "-";
+        PluginPackageDescriptor found = null;
+        for (File entry : entries) {
+            String name = entry.getName();
+            if (!name.startsWith(prefix) || !name.endsWith(".zip")) continue;
+            String digest = name.substring(prefix.length(), name.length() - 4);
+            if (!digest.matches("[a-f0-9]{64}")) {
+                throw new IOException("Installed package filename is not digest-bound");
+            }
+            if (!root.equals(entry.getCanonicalFile().getParentFile())
+                    || Files.isSymbolicLink(entry.toPath())
+                    || !Files.isRegularFile(entry.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                throw new IOException("Installed package candidate is not a regular private file");
+            }
+            if (found != null) throw new IOException("More than one installed package matches this plugin version");
+            long size = Files.size(entry.toPath());
+            if (size > PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES) {
+                throw new IOException("Installed package exceeds the host archive limit");
+            }
+            found = new PluginPackageDescriptor(record.id, record.packageName, record.version,
+                    digest, size);
+            if (!ownerOnly(entry, false)) throw new IOException("Installed package file is not private");
+            verify(entry, found);
+        }
+        return found;
+    }
+
+    /**
+     * Removes every retained immutable version for this exact plugin ID. Validate the complete
+     * matching set before deleting anything, so tampered or linked historical bytes block
+     * uninstall and remain available for safe retry/investigation.
+     */
+    int removeAllInstalledVersions(PluginRecord record) throws IOException {
+        if (record == null) throw new IllegalArgumentException("plugin record is required");
+        ensureDirectory();
+        File root = directory.getCanonicalFile();
+        File[] entries = directory.listFiles();
+        if (entries == null || entries.length > 512)
+            throw new IOException("Installed package directory is unavailable or exceeds its entry limit");
+        String prefix = record.id + "-";
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(
+                java.util.regex.Pattern.quote(record.id)
+                + "-((?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*))-([a-f0-9]{64})\\.zip");
+        java.util.List<File> verified = new java.util.ArrayList<>();
+        for (File entry : entries) {
+            String name = entry.getName();
+            if (!name.startsWith(prefix)) continue;
+            java.util.regex.Matcher match = pattern.matcher(name);
+            if (!match.matches())
+                throw new IOException("Installed package filename for this plugin is not version/digest-bound");
+            if (!root.equals(entry.getCanonicalFile().getParentFile())
+                    || Files.isSymbolicLink(entry.toPath())
+                    || !Files.isRegularFile(entry.toPath(), LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Historical installed package is not a private regular file");
+            long size = Files.size(entry.toPath());
+            if (size <= 0 || size > PluginStrictZipArchiveInspector.MAX_ARCHIVE_BYTES)
+                throw new IOException("Historical installed package size is invalid");
+            PluginPackageDescriptor descriptor = new PluginPackageDescriptor(
+                    record.id, record.packageName, match.group(1), match.group(2), size);
+            if (!ownerOnly(entry, false))
+                throw new IOException("Historical installed package file is not private");
+            verify(entry, descriptor);
+            verified.add(entry);
+        }
+        for (File entry : verified) {
+            if (!Files.deleteIfExists(entry.toPath()))
+                throw new IOException("Could not remove a verified retained plugin package");
+        }
+        if (!verified.isEmpty()) syncDirectory(root);
+        return verified.size();
+    }
+
+    /** Returns the exact verified immutable package file for read-only preflight. */
+    File installedFile(PluginRecord record, PluginPackageDescriptor descriptor) throws IOException {
+        if (!verifyInstalled(record, descriptor)) {
+            throw new IOException("Installed package failed digest verification");
+        }
+        File root = directory.getCanonicalFile();
+        File file = new File(root,
+                record.id + "-" + record.version + "-" + descriptor.sha256 + ".zip");
+        if (!root.equals(file.getCanonicalFile().getParentFile())
+                || Files.isSymbolicLink(file.toPath())
+                || !Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Installed package path is not a private regular file");
+        }
+        return file;
+    }
+
+    /**
+     * Removes the exact candidate package only when it is absent or its complete digest-bound
+     * file verifies. A present but invalid path is a recovery failure, never a silent cleanup skip.
+     */
+    boolean removeInstalledIfPresentVerified(PluginRecord record,
+            PluginPackageDescriptor descriptor) throws IOException {
+        ensureDirectory();
+        File root = directory.getCanonicalFile();
+        File file = new File(root,
+                record.id + "-" + record.version + "-" + descriptor.sha256 + ".zip");
+        if (!root.equals(file.getCanonicalFile().getParentFile())) {
+            throw new IOException("Installed package path escaped its private store");
+        }
+        if (!Files.exists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
+                && !Files.isSymbolicLink(file.toPath())) return false;
+        if (!root.equals(file.getCanonicalFile().getParentFile())
+                || Files.isSymbolicLink(file.toPath())
+                || !Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Installed superseded package path is invalid");
+        }
+        if (!ownerOnly(file, false))
+            throw new IOException("Installed superseded package file is not private");
+        verify(file, descriptor);
+        if (!Files.deleteIfExists(file.toPath()))
+            throw new IOException("Verified superseded package could not be removed");
+        syncDirectory(root);
+        return true;
+    }
+
     boolean removeInstalled(PluginRecord record, PluginPackageDescriptor descriptor) throws IOException {
         if (!verifyInstalled(record, descriptor)) return false;
         File file = new File(directory.getCanonicalFile(),

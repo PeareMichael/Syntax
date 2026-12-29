@@ -1081,4 +1081,38 @@ public class PluginInstallReviewCoordinatorTest {
         assertFalse(consents.hasConsent(ID,PUB,VER,staged.sha256));
         assertTrue("Revocation must not delete or alter staged package bytes",staged.isIntact());
     }
+    @Test public void startupRollbackCleanupContinuesAfterOneTransactionFails() throws Exception {
+        File root=temporary.newFolder("startup-rollback-isolation");
+        PluginPackageStagingStore store=staging(root);
+        PluginInstallReviewCoordinator review=coordinator(root);
+        PluginPackageStagingStore.StagedPackage blocked=stage(root,store,"blocked-rollback");
+        PluginPackageStagingStore.StagedPackage independent=stage(root,store,"independent-rollback");
+        PluginInstallTransactionJournal journal=
+                new PluginInstallTransactionJournal(new File(root,"transactions"));
+        PluginInstallTransactionJournal.Transaction blockedTx=review.beginReview(blocked,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,blocked.sha256,blocked.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        PluginInstallTransactionJournal.Transaction independentTx=review.beginReview(independent,
+                new PluginPackageDescriptor(ID,"org.example.plugin",VER,independent.sha256,independent.sizeBytes),
+                record(),PUB,"1.0.0","1.0.0-draft",capabilities());
+        journal.requestRollback(blockedTx.id);
+        journal.requestRollback(independentTx.id);
+        File blockedRecord=new File(new File(root,"staged"),blocked.stagingId+".record");
+        java.nio.file.Files.write(blockedRecord.toPath(),
+                "corrupt staging record".getBytes(StandardCharsets.US_ASCII));
+
+        PluginInstallReviewCoordinator.StartupRecoveryResult result=
+                coordinator(root).recoverInterruptedRollbackCleanup(store);
+
+        assertEquals(2,result.rollbackTransactionsCompleted);
+        assertEquals(1,result.stagedPackagesRemoved);
+        assertEquals(1,result.recoveryFailures);
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,journal.get(blockedTx.id).state);
+        assertEquals(PluginInstallTransactionJournal.State.ROLLED_BACK,journal.get(independentTx.id).state);
+        assertTrue("Failed transaction staging evidence must remain available for retry",
+                store.hasStagingArtifacts(blocked.stagingId));
+        assertFalse("Independent valid rollback staging should still be reclaimed",
+                store.hasStagingArtifacts(independent.stagingId));
+    }
+
 }

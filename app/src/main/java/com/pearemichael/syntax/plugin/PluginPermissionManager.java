@@ -15,29 +15,66 @@ public final class PluginPermissionManager {
     }
 
     public boolean isGranted(String pluginId, String capability) throws IOException {
-        PluginRecord plugin = plugins.get(pluginId);
-        if (plugin == null || !plugin.declaredCapabilities.contains(capability)) return false;
-        PluginPermissionStore.Decision decision = decisions.get(pluginId, capability);
-        return decision != null && decision.granted;
+        synchronized (PluginPermissionGate.LOCK) {
+            PluginRecord plugin = plugins.get(pluginId);
+            if (plugin == null || !plugin.declaredCapabilities.contains(capability)
+                    || plugin.isCapabilityInvalidated(capability)) return false;
+            PluginPermissionStore.Decision decision = decisions.get(pluginId, capability);
+            return decision != null && decision.granted;
+        }
     }
 
     /** Call only in response to an explicit user Allow or Deny action. */
     public void recordExplicitDecision(String pluginId, String capability, boolean granted)
             throws IOException {
-        PluginRecord plugin = plugins.get(pluginId);
-        if (plugin == null || !plugin.declaredCapabilities.contains(capability)) {
-            throw new IllegalArgumentException("Capability is not declared by this plugin");
+        synchronized (PluginPermissionGate.LOCK) {
+            PluginRecord plugin = plugins.get(pluginId);
+            if (plugin == null || !plugin.declaredCapabilities.contains(capability)) {
+                throw new IllegalArgumentException("Capability is not declared by this plugin");
+            }
+            if (!granted) {
+                // The metadata tombstone is durable before touching the permission store.
+                // If writing the Deny fails, a stale Allow remains unusable after restart.
+                PluginRecord invalidated = plugin.withInvalidatedCapability(capability);
+                if (plugin.state == PluginRecord.State.ENABLED) {
+                    invalidated = invalidated.withState(PluginRecord.State.INSTALLED_DISABLED);
+                }
+                plugins.put(invalidated);
+                decisions.put(new PluginPermissionStore.Decision(pluginId, capability, false,
+                    System.currentTimeMillis()));
+                // A persisted Deny now supersedes the old Allow, so the marker can be cleared.
+                plugins.put(invalidated.withoutInvalidatedCapability(capability));
+            } else {
+                // Write a fresh explicit Allow before clearing any prior invalidation marker.
+                decisions.put(new PluginPermissionStore.Decision(pluginId, capability, true,
+                    System.currentTimeMillis()));
+                if (plugin.isCapabilityInvalidated(capability)) {
+                    plugins.put(plugin.withoutInvalidatedCapability(capability));
+                }
+            }
         }
-        decisions.put(new PluginPermissionStore.Decision(pluginId, capability, granted,
-            System.currentTimeMillis()));
     }
 
     /** Revocation removes the grant; absence returns to deny-by-default. */
     public boolean revoke(String pluginId, String capability) throws IOException {
-        return decisions.remove(pluginId, capability);
+        synchronized (PluginPermissionGate.LOCK) {
+            PluginRecord plugin = plugins.get(pluginId);
+            if (plugin == null || !plugin.declaredCapabilities.contains(capability)) {
+                throw new IllegalArgumentException("Capability is not declared by this plugin");
+            }
+
+            // Serialize disable-before-revoke with enable's grant-check-and-state-write.
+            // Otherwise enable could publish ENABLED using a grant that revoke just removed.
+            if (plugin.state == PluginRecord.State.ENABLED) {
+                plugins.put(plugin.withState(PluginRecord.State.INSTALLED_DISABLED));
+            }
+            return decisions.remove(pluginId, capability);
+        }
     }
 
     public List<PluginPermissionStore.Decision> decisionsFor(String pluginId) throws IOException {
-        return decisions.list(pluginId);
+        synchronized (PluginPermissionGate.LOCK) {
+            return decisions.list(pluginId);
+        }
     }
 }

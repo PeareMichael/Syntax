@@ -118,7 +118,8 @@ public final class PluginCapabilityEnforcer {
             Integer version=supportedCapabilities.get(capability);
             if(version==null)continue;
             PluginPermissionStore.Decision permission=permissions.get(session.pluginId,capability);
-            if(permission!=null&&permission.granted)granted.put(capability,version);
+            if(!record.isCapabilityInvalidated(capability)
+                    && permission!=null&&permission.granted)granted.put(capability,version);
         }
         return Collections.unmodifiableMap(granted);
     }
@@ -144,7 +145,7 @@ public final class PluginCapabilityEnforcer {
             Integer version=supportedCapabilities.get(id);
             if(version==null)continue;
             PluginPermissionStore.Decision grant=permissions.get(session.pluginId,id);
-            if(grant!=null && grant.granted)result.put(id,version);
+            if(!record.isCapabilityInvalidated(id) && grant!=null && grant.granted)result.put(id,version);
         }
         return Collections.unmodifiableMap(result);
     }
@@ -175,6 +176,9 @@ public final class PluginCapabilityEnforcer {
         Integer supportedVersion = supportedCapabilities.get(capabilityId);
         if (supportedVersion == null || supportedVersion != requestedVersion) {
             return deny(Denial.CAPABILITY_UNSUPPORTED);
+        }
+        if (record.isCapabilityInvalidated(capabilityId)) {
+            return deny(Denial.PERMISSION_NOT_GRANTED);
         }
         PluginPermissionStore.Decision permission = permissions.get(session.pluginId, capabilityId);
         if (permission == null || !permission.granted) return deny(Denial.PERMISSION_NOT_GRANTED);

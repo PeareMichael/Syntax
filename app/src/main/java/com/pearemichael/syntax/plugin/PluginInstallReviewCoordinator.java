@@ -308,9 +308,11 @@ public final class PluginInstallReviewCoordinator {
     public static final class StartupRecoveryResult {
         public final int rollbackTransactionsCompleted;
         public final int stagedPackagesRemoved;
-        private StartupRecoveryResult(int completed, int removed) {
+        public final int recoveryFailures;
+        private StartupRecoveryResult(int completed, int removed, int failures) {
             rollbackTransactionsCompleted = completed;
             stagedPackagesRemoved = removed;
+            recoveryFailures = failures;
         }
     }
 
@@ -323,6 +325,7 @@ public final class PluginInstallReviewCoordinator {
         if (stagingStore == null) throw new IllegalArgumentException("staging store required");
         int completed = 0;
         int removed = 0;
+        int failures = 0;
         List<PluginInstallTransactionJournal.Transaction> transactions = journal.listTransactions();
         java.util.Set<String> stagingIds = new java.util.HashSet<>();
         for (PluginInstallTransactionJournal.Transaction tx : transactions) {
@@ -333,15 +336,21 @@ public final class PluginInstallReviewCoordinator {
         for (PluginInstallTransactionJournal.Transaction tx : transactions) {
             if (tx.state != PluginInstallTransactionJournal.State.ROLLBACK_PENDING
                     && tx.state != PluginInstallTransactionJournal.State.ROLLED_BACK) continue;
-            PluginInstallTransactionJournal.Transaction durable = tx;
-            if (durable.state == PluginInstallTransactionJournal.State.ROLLBACK_PENDING) {
-                durable = journal.completeRollback(durable.id);
-                completed++;
+            try {
+                PluginInstallTransactionJournal.Transaction durable = tx;
+                if (durable.state == PluginInstallTransactionJournal.State.ROLLBACK_PENDING) {
+                    durable = journal.completeRollback(durable.id);
+                    completed++;
+                }
+                if (stagingStore.deleteAfterRollback(durable.binding.stagingId,
+                        durable.binding.sha256, durable.binding.sizeBytes)) removed++;
+            } catch (IOException isolatedFailure) {
+                // Preserve this transaction for retry, but do not let one unavailable staging
+                // artifact delay cleanup of independent, unambiguous rollback transactions.
+                failures++;
             }
-            if (stagingStore.deleteAfterRollback(durable.binding.stagingId,
-                    durable.binding.sha256, durable.binding.sizeBytes)) removed++;
         }
-        return new StartupRecoveryResult(completed, removed);
+        return new StartupRecoveryResult(completed, removed, failures);
     }
 
     private static void requireExactConsent(

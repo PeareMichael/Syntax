@@ -22,6 +22,11 @@ public final class PluginHostPanelPresenter implements PluginHostOperationRegist
 
     @Override public String present(String pluginId, String title, String body, String severity)
             throws Exception {
+        return present(pluginId, title, body, severity, null);
+    }
+
+    @Override public String present(String pluginId, String title, String body, String severity,
+            PluginHostOperationBroker.Cancellation cancellation) throws Exception {
         if (pluginId == null || title == null || body == null || severity == null
                 || !java.util.Arrays.asList("info", "success", "warning", "error").contains(severity)) {
             throw new IOException("Invalid host panel request");
@@ -30,22 +35,28 @@ public final class PluginHostPanelPresenter implements PluginHostOperationRegist
         if (host == null || host.isFinishing() || host.isDestroyed()) {
             throw new IOException("PMS panel host is unavailable");
         }
+        PluginHostPanelRequestGate gate = new PluginHostPanelRequestGate(cancellation);
         String panelId = "p-" + UUID.randomUUID().toString();
         CountDownLatch displayed = new CountDownLatch(1);
         AtomicReference<RuntimeException> failure = new AtomicReference<>();
         Runnable render = () -> {
             try {
+                if (!gate.isActive()) return;
                 Activity current = activity.get();
-                if (current == null || current.isFinishing() || current.isDestroyed()) {
+                if (current == null || current.isFinishing() || current.isDestroyed()
+                        || !gate.isActive()) {
                     throw new IllegalStateException("PMS panel host is no longer active");
                 }
                 String heading = "SYNTAX · " + pluginId + " · "
                         + severity.toUpperCase(java.util.Locale.ROOT) + " · " + title;
-                new AlertDialog.Builder(current)
+                AlertDialog dialog = new AlertDialog.Builder(current)
                         .setTitle(heading)
                         .setMessage(body)
                         .setPositiveButton("Close", null)
-                        .show();
+                        .create();
+                // The UI thread may have been queued while the plugin request timed out or its
+                // session closed. Recheck immediately before the only visible side effect.
+                if (gate.isActive()) dialog.show();
             } catch (RuntimeException error) {
                 failure.set(error);
             } finally {
@@ -56,10 +67,12 @@ public final class PluginHostPanelPresenter implements PluginHostOperationRegist
         else {
             host.runOnUiThread(render);
             if (!displayed.await(5, TimeUnit.SECONDS)) {
+                gate.invalidate();
                 throw new IOException("PMS panel presentation timed out");
             }
         }
         if (failure.get() != null) throw new IOException("PMS panel could not be displayed");
+        if (!gate.isActive()) throw new IOException("PMS panel request was cancelled");
         return panelId;
     }
 }

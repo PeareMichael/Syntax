@@ -1,4 +1,4 @@
-name: SYNTAX Android browser debug build
+name: SYNTAX Android browser debug build and PMS instrumentation
 on:
  workflow_dispatch:
  push:
@@ -14,8 +14,8 @@ concurrency:
  cancel-in-progress: true
 jobs:
  android-debug:
-  runs-on: ubuntu-24.04
-  timeout-minutes: 30
+  runs-on: ubuntu-latest
+  timeout-minutes: 45
   steps:
    - name: Checkout
      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -29,16 +29,88 @@ jobs:
      with:
       cache-read-only: false
       cache-cleanup: always
-   - name: Install pinned Android SDK build components (no emulator)
+   - name: Enable KVM for Android emulator
+     shell: bash
+     run: |
+      set -euo pipefail
+      echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+      sudo udevadm control --reload-rules
+      sudo udevadm trigger --name-match=kvm
+      test -e /dev/kvm
+      sudo chmod 666 /dev/kvm
+      test -r /dev/kvm && test -w /dev/kvm
+   - name: Install pinned Android SDK and API 35 emulator components
      shell: bash
      run: |
       set +o pipefail
       yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses
       set -o pipefail
-      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+      "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis_playstore;x86_64"
+   - name: Create and boot clean API 35 emulator
+     shell: bash
+     run: |
+      set -euo pipefail
+      export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
+      export ANDROID_AVD_HOME="${RUNNER_TEMP}/android-avd"
+      mkdir -p "${ANDROID_AVD_HOME}"
+      echo "no" | "${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager" create avd --force --name syntax-pms-api35 --package "system-images;android-35;google_apis_playstore;x86_64" --abi x86_64 --device pixel_2
+      test -f "${ANDROID_AVD_HOME}/syntax-pms-api35.ini"
+      "${ANDROID_HOME}/emulator/emulator" -list-avds
+      "${ANDROID_HOME}/emulator/emulator" -accel-check
+      "${ANDROID_HOME}/emulator/emulator" -avd syntax-pms-api35 -no-window -no-audio -no-boot-anim -no-snapshot -gpu auto -accel auto > "${RUNNER_TEMP}/syntax-emulator.log" 2>&1 &
+      emulator_pid=$!
+      echo "$emulator_pid" > "${RUNNER_TEMP}/syntax-emulator.pid"
+      if ! python3 -c 'import subprocess; subprocess.run(["adb", "wait-for-device"], check=True, timeout=120)'; then
+       cat "${RUNNER_TEMP}/syntax-emulator.log"
+       echo "::error::Android emulator did not become available to adb within 120 seconds."
+       exit 1
+      fi
+      if ! kill -0 "$emulator_pid" 2>/dev/null; then
+       cat "${RUNNER_TEMP}/syntax-emulator.log"
+       echo "::error::Android emulator exited before boot completed."
+       exit 1
+      fi
+      for attempt in $(seq 1 90); do
+       if ! kill -0 "$emulator_pid" 2>/dev/null; then
+        cat "${RUNNER_TEMP}/syntax-emulator.log"
+        echo "::error::Android emulator exited during boot."
+        exit 1
+       fi
+       booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+       if [ "$booted" = "1" ]; then
+        break
+       fi
+       if [ "$attempt" -eq 90 ]; then
+        cat "${RUNNER_TEMP}/syntax-emulator.log"
+        echo "::error::Android emulator did not finish booting."
+        exit 1
+       fi
+       sleep 5
+      done
+      adb shell input keyevent 82
+      adb shell settings put global window_animation_scale 0
+      adb shell settings put global transition_animation_scale 0
+      adb shell settings put global animator_duration_scale 0
+   - name: Record installed WebView provider diagnostics
+     shell: bash
+     run: |
+      set -euo pipefail
+      export PATH="${ANDROID_HOME}/platform-tools:${PATH}"
+      adb shell dumpsys webviewupdate | tee "$RUNNER_TEMP/webview-provider.txt"
+      adb shell pm list packages -f | grep -Ei 'webview|chromium' | tee -a "$RUNNER_TEMP/webview-provider.txt" || true
    - name: Verify official Gradle Wrapper JAR checksum
      shell: bash
-     run: echo "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+     run: |
+      python3 - <<'PY'
+      import hashlib
+      from pathlib import Path
+
+      expected = "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7"
+      actual = hashlib.sha256(Path("gradle/wrapper/gradle-wrapper.jar").read_bytes()).hexdigest()
+      if actual != expected:
+          raise SystemExit("Gradle Wrapper JAR checksum mismatch")
+      print("Gradle Wrapper JAR checksum verified")
+      PY
 
    - name: Independently verify current official SYNTAX baseline signer
      shell: bash
@@ -70,7 +142,7 @@ jobs:
       for attempt in 1 2 3; do
        echo "::group::Gradle validation attempt ${attempt}/3"
        set +e
-       ./gradlew --no-daemon --stacktrace clean testDebugUnitTest assembleDebug 2>&1 | tee "$log_file"
+       ./gradlew --no-daemon --stacktrace clean testDebugUnitTest connectedDebugAndroidTest assembleDebug 2>&1 | tee "$log_file"
        gradle_status=${PIPESTATUS[0]}
        set -e
        echo "::endgroup::"
@@ -88,6 +160,9 @@ jobs:
        echo "::warning::Transient repository/network failure; retrying in ${delay}s."
        sleep "$delay"
       done
+   - name: Verify API 35 instrumentation executed with no failures or skips
+     shell: bash
+     run: python3 tools/verify_syntax_android_instrumentation.py app/build/outputs/androidTest-results/connected/debug
    - name: Verify APK package metadata and debug signature
      shell: bash
      run: |
@@ -102,5 +177,7 @@ jobs:
       path: |
        app/build/outputs/apk/debug/app-debug.apk
        app/build/test-results/testDebugUnitTest/*.xml
-      if-no-files-found: error
+       app/build/outputs/androidTest-results/connected/**
+       app/build/reports/androidTests/connected/**
+      if-no-files-found: warn
       retention-days: 7

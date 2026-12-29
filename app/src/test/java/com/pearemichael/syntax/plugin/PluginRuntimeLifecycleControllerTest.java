@@ -67,7 +67,7 @@ public final class PluginRuntimeLifecycleControllerTest {
         PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
                 repo, permissions, (id, reason) -> events.add("stop:" + reason));
         assertTrue(controller.revoke(ID, CAP));
-        assertEquals(Arrays.asList("permission:revoked", "stop:permission_revoked"), events);
+        assertEquals(Arrays.asList("metadata:INSTALLED_DISABLED", "permission:revoked", "stop:permission_revoked"), events);
     }
 
     @Test public void explicitDenialPersistsBeforeStoppingRuntime() throws Exception {
@@ -77,7 +77,10 @@ public final class PluginRuntimeLifecycleControllerTest {
         PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
                 repo, permissions, (id, reason) -> events.add("stop:" + reason));
         controller.recordExplicitDecision(ID, CAP, false);
-        assertEquals(Arrays.asList("permission:false", "stop:permission_revoked"), events);
+        assertEquals(Arrays.asList("metadata:INSTALLED_DISABLED", "permission:false",
+                "metadata:INSTALLED_DISABLED", "stop:permission_revoked"), events);
+        assertFalse(repo.record.isCapabilityInvalidated(CAP));
+        assertFalse(permissions.decision.granted);
     }
 
     @Test public void removeStopsRuntimeBeforeRemovingPermissionsAndMetadata() throws Exception {
@@ -88,7 +91,7 @@ public final class PluginRuntimeLifecycleControllerTest {
         PluginRuntimeLifecycleController controller = new PluginRuntimeLifecycleController(
                 repo, permissions, (id, reason) -> events.add("stop:" + reason));
         assertTrue(controller.remove(ID));
-        assertEquals(Arrays.asList("stop:uninstall", "permission:removeAll", "metadata:removed"), events);
+        assertEquals(Arrays.asList("stop:uninstall", "metadata:INSTALLED_DISABLED", "permission:removeAll", "metadata:removed"), events);
     }
 
 
@@ -125,8 +128,8 @@ public final class PluginRuntimeLifecycleControllerTest {
                 new PluginRuntimeLifecycleController(repo, permissions, stopper);
 
         assertTrue(controller.revoke(ID, CAP));
-        assertEquals(Arrays.asList("transition:begin", "permission:revoked",
-                "stop:permission_revoked", "transition:end"), events);
+        assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                "permission:revoked", "stop:permission_revoked", "transition:end"), events);
     }
 
     @Test public void revokeStopsRuntimeAndReleasesStartFenceWhenPermissionRemovalFails() throws Exception {
@@ -145,8 +148,8 @@ public final class PluginRuntimeLifecycleControllerTest {
                 new PluginRuntimeLifecycleController(repo, permissions, stopper);
 
         assertThrows(java.io.IOException.class, () -> controller.revoke(ID, CAP));
-        assertEquals(Arrays.asList("transition:begin", "stop:permission_revoked",
-                "transition:end"), events);
+        assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                "stop:permission_revoked", "transition:end"), events);
     }
 
     @Test public void explicitDenialStopsRuntimeAndReleasesStartFenceWhenPersistenceFails()
@@ -154,6 +157,7 @@ public final class PluginRuntimeLifecycleControllerTest {
         List<String> events = new ArrayList<>();
         Repo repo = new Repo(events); repo.record = enabled();
         Permissions permissions = new Permissions(events);
+        permissions.decision = new PluginPermissionStore.Decision(ID, CAP, true, 1L);
         permissions.failPut = true;
         PluginRuntimeLifecycleController.RuntimeStopper stopper =
                 new PluginRuntimeLifecycleController.RuntimeStopper() {
@@ -166,8 +170,20 @@ public final class PluginRuntimeLifecycleControllerTest {
 
         assertThrows(java.io.IOException.class,
                 () -> controller.recordExplicitDecision(ID, CAP, false));
-        assertEquals(Arrays.asList("transition:begin", "stop:permission_revoked",
-                "transition:end"), events);
+        assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                "stop:permission_revoked", "transition:end"), events);
+        assertTrue(permissions.decision.granted);
+        assertTrue(repo.record.isCapabilityInvalidated(CAP));
+        PluginPermissionManager manager = new PluginPermissionManager(repo, permissions);
+        assertFalse("Old durable Allow cannot override the tombstone", manager.isGranted(ID, CAP));
+        assertFalse("The plugin cannot be re-enabled with the stale Allow",
+                new PluginLifecycle(repo, permissions).enable(ID));
+
+        permissions.failPut = false;
+        manager.recordExplicitDecision(ID, CAP, true);
+        assertFalse(repo.record.isCapabilityInvalidated(CAP));
+        assertTrue(manager.isGranted(ID, CAP));
+        assertTrue(new PluginLifecycle(repo, permissions).enable(ID));
     }
 
     @Test public void grantingCapabilityDoesNotStopOrExecutePlugin() throws Exception {
@@ -202,5 +218,77 @@ public final class PluginRuntimeLifecycleControllerTest {
         long nextStart = gate.beginStart(ID);
         assertTrue("failed persistence must not leave future explicit starts permanently fenced",
                 gate.isCurrent(ID, nextStart));
+    }
+
+    @Test public void revokeClosesActiveBrokerSessionAndCancelsInflightHostOperation()
+            throws Exception {
+        List<String> events = new ArrayList<>();
+        Repo repo = new Repo(events);
+        repo.record = enabled();
+        Permissions permissions = new Permissions(events);
+        permissions.decision = new PluginPermissionStore.Decision(ID, CAP, true, 1L);
+
+        PluginCapabilityEnforcer enforcer = new PluginCapabilityEnforcer(repo, permissions,
+                Collections.singletonMap(CAP, 1), record -> true);
+        PluginCapabilityEnforcer.Session session = enforcer.openSession(ID);
+        assertNotNull(session);
+
+        java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
+        PluginHostOperationBroker broker = new PluginHostOperationBroker(enforcer,
+                Collections.singletonMap(CAP, (pluginId, params, cancellation) -> {
+                    entered.countDown();
+                    while (true) {
+                        cancellation.throwIfCancelled();
+                        try {
+                            Thread.sleep(5L);
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                            cancellation.throwIfCancelled();
+                            throw interrupted;
+                        }
+                    }
+                }));
+        java.util.concurrent.ExecutorService worker =
+                java.util.concurrent.Executors.newSingleThreadExecutor();
+        PluginRuntimeStartGate gate = new PluginRuntimeStartGate();
+        PluginRuntimeLifecycleController.RuntimeStopper stopper =
+                new PluginRuntimeLifecycleController.RuntimeStopper() {
+            @Override public void beginTransition(String id) {
+                events.add("transition:begin");
+                gate.beginLifecycleTransition(id);
+            }
+            @Override public void stop(String id, String reason) {
+                events.add("stop:" + reason);
+                broker.closeSession(session);
+            }
+            @Override public void endTransition(String id) {
+                gate.endLifecycleTransition(id);
+                events.add("transition:end");
+            }
+        };
+
+        try {
+            java.util.concurrent.Future<PluginHostOperationBroker.Response> pending =
+                    worker.submit(() -> broker.dispatch(session, "in-flight-revoke",
+                            CAP, Collections.emptyMap()));
+            assertTrue("Host operation did not start", entered.await(5,
+                    java.util.concurrent.TimeUnit.SECONDS));
+
+            PluginRuntimeLifecycleController controller =
+                    new PluginRuntimeLifecycleController(repo, permissions, stopper);
+            assertTrue(controller.revoke(ID, CAP));
+
+            PluginHostOperationBroker.Response response =
+                    pending.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            assertFalse(response.ok);
+            assertEquals("REQUEST_TIMEOUT", response.errorCode);
+            assertTrue("Revocation must close the authenticated runtime session", session.isClosed());
+            assertEquals(PluginRecord.State.INSTALLED_DISABLED, repo.record.state);
+            assertEquals(Arrays.asList("transition:begin", "metadata:INSTALLED_DISABLED",
+                    "permission:revoked", "stop:permission_revoked", "transition:end"), events);
+        } finally {
+            broker.closeSession(session);
+            worker.shutdownNow();
+        }
     }
 }

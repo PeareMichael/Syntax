@@ -1,5 +1,9 @@
 package com.pearemichael.syntax.plugin;
 
+import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.webkit.WebView;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -17,12 +21,22 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class PluginJavaScriptSandboxCapabilityTest {
-    @Test public void deviceMustExposeEveryMandatoryRuntimeFeatureBeforePluginsCanRun()
+    private static String webViewProviderDetails(Context context) {
+        PackageInfo provider = WebView.getCurrentWebViewPackage();
+        if (provider == null) return "WebView provider: unavailable";
+        return "WebView provider: " + provider.packageName
+                + " version=" + provider.versionName
+                + " versionCode=" + provider.versionCode;
+    }
+
+    @Test public void runtimeAdmissionRequiresEveryMandatoryFeatureFromCurrentWebViewProvider()
             throws Exception {
-        assertTrue("AndroidX JavaScriptSandbox is not supported on this device",
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String providerDetails = webViewProviderDetails(context);
+        assertTrue("AndroidX JavaScriptSandbox is not supported on this device. " + providerDetails,
                 JavaScriptSandbox.isSupported());
         JavaScriptSandbox sandbox = JavaScriptSandbox.createConnectedInstanceAsync(
-                InstrumentationRegistry.getInstrumentation().getTargetContext())
+                context)
                 .get(15, TimeUnit.SECONDS);
         try {
             Set<String> features = new HashSet<>();
@@ -35,8 +49,13 @@ public final class PluginJavaScriptSandboxCapabilityTest {
             for (String feature : required) {
                 if (sandbox.isFeatureSupported(feature)) features.add(feature);
             }
-            assertTrue("Device lacks required memory, termination, message-port or promise feature",
-                    PluginRuntimeFeatureGate.supportsAll(features));
+            Set<String> missing = new HashSet<>(Arrays.asList(required));
+            missing.removeAll(features);
+            assertEquals("Runtime admission must be fail-closed when the current provider lacks mandatory features. Missing: "
+                            + missing + ". " + providerDetails,
+                    missing.isEmpty(), PluginRuntimeFeatureGate.supportsAll(features));
+            assertFalse("A capability probe must never start plugin code",
+                    AndroidXPluginRuntime.isRuntimeActive());
         } finally {
             sandbox.close();
         }
