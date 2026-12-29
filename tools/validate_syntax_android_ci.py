@@ -7,6 +7,8 @@ DEBUG = (ROOT / ".github/workflows/android-browser-build.yml").read_text(encodin
 UNIT = (ROOT / ".github/workflows/android-browser-unit-tests.yml").read_text(encoding="utf-8")
 RELEASE = (ROOT / ".github/workflows/syntax-auto-release.yml").read_text(encoding="utf-8")
 CHECKER = (ROOT / "tools/verify_syntax_android_instrumentation.py").read_text(encoding="utf-8")
+ANDROIDX_RUNTIME = (ROOT / "app/src/main/java/com/pearemichael/syntax/plugin/AndroidXPluginRuntime.java").read_text(encoding="utf-8")
+BOOTSTRAP_TEST = (ROOT / "app/src/test/java/com/pearemichael/syntax/plugin/AndroidXPluginRuntimeBootstrapTest.java").read_text(encoding="utf-8")
 WEBVIEW_UPDATER = (ROOT / "tools/update_webview_from_play_store.py").read_text(encoding="utf-8")
 BROWSER_TESTS = (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/BrowserEngineSmokeTest.java").read_text(encoding="utf-8")
 PMS_TESTS = (ROOT / "app/src/androidTest/java/com/pearemichael/syntax/PluginManagementActivityTest.java").read_text(encoding="utf-8")
@@ -75,6 +77,10 @@ def main() -> None:
           and DEBUG.index("Probe official API 37.2 Google Play WebView provider")
               < DEBUG.index("Enforce WebView 160 and successful production runtime acceptance"),
           "API 35 tests continue after Play Store blockage; official API 37.2 Google Play is probed and final acceptance remains gated")
+    check('catch(_){ }}}}),' not in ANDROIDX_RUNTIME
+          and "events.set(event,handler)" in ANDROIDX_RUNTIME
+          and 'bootstrap.contains("}}}),")' in BOOTSTRAP_TEST,
+          "production JavaScript host-bridge bootstrap has balanced callback delimiters with a JVM regression guard")
     check("SYNTAX_PMS_FEATURE_PROBE" in COMPOSITION_ROOT_TESTS
           and "RESULT=FAIL_CLOSED" in COMPOSITION_ROOT_TESTS
           and "RESULT=PRODUCTION_RUNTIME_STARTED" in COMPOSITION_ROOT_TESTS
