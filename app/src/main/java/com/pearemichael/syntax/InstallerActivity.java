@@ -597,7 +597,7 @@ public final class InstallerActivity extends Activity {
             : pendingUri != null ? "Previously verified. A final integrity recheck is required before Android confirmation."
             : "Waiting for a signed update to be selected.");
         card("FINAL PRE-INSTALL RECHECK",
-            "Final digest, package identity and signer checks run again before Android confirmation");
+            "Final digest, package identity and signer are rechecked before Android confirmation");
         Button install = button("Continue to Android installer", true);
         addAction(install);
         setButtonEnabled(install, pendingUri != null && !busy);
