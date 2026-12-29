@@ -3,6 +3,7 @@ package com.pearemichael.syntax.plugin;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.webkit.WebView;
+import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -47,11 +48,17 @@ public final class PluginJavaScriptSandboxCapabilityTest {
                     {JavaScriptSandbox.JS_FEATURE_PROMISE_RETURN, PluginRuntimeFeatureGate.PROMISE_RETURN}
             };
             Set<String> missing = new HashSet<>();
+            StringBuilder featureResults = new StringBuilder();
             for (String[] feature : required) {
-                if (sandbox.isFeatureSupported(feature[0])) features.add(feature[1]);
+                boolean supported = sandbox.isFeatureSupported(feature[0]);
+                if (supported) features.add(feature[1]);
                 else missing.add(feature[1]);
+                if (featureResults.length() > 0) featureResults.append(", ");
+                featureResults.append(feature[1]).append("=").append(supported);
             }
             missing.removeAll(features);
+            Log.i("SYNTAX_PMS_CAPABILITIES", providerDetails
+                    + "; requiredFeatures={" + featureResults + "}; missing=" + missing);
             assertEquals("Runtime admission must be fail-closed when the current provider lacks mandatory features. Missing: "
                             + missing + ". " + providerDetails,
                     missing.isEmpty(), PluginRuntimeFeatureGate.supportsAll(features));
