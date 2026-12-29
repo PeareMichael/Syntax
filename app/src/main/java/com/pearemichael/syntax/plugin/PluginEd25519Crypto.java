@@ -8,6 +8,8 @@ import java.security.Provider;
 import java.security.Security;
 import java.security.Signature;
 import java.security.spec.InvalidKeySpecException;
+import java.util.ArrayList;
+import java.util.List;
 import java.security.spec.X509EncodedKeySpec;
 
 /**
@@ -54,8 +56,10 @@ final class PluginEd25519Crypto {
     }
 
     private static Provider[] softwareProviders() {
-        return java.util.Arrays.stream(Security.getProviders())
-                .filter(provider -> !provider.getName().startsWith("AndroidKeyStore"))
-                .toArray(Provider[]::new);
+        List<Provider> providers = new ArrayList<>();
+        for (Provider provider : Security.getProviders()) {
+            if (!provider.getName().startsWith("AndroidKeyStore")) providers.add(provider);
+        }
+        return providers.toArray(new Provider[0]);
     }
 }
