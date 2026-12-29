@@ -891,3 +891,15 @@ The release metadata states that the assets were automatically built, signed and
 - Milestone 1 (Universal Diagnostics) remains gated until explicit Milestone 0 acceptance. This release does not start or accept a later milestone.
 
 Authoritative release: https://github.com/PeareMichael/Syntax/releases/tag/v0.2.8 . Authoritative workflow: https://github.com/PeareMichael/Syntax/actions/runs/52434686602 .
+
+
+### Additional release-job log verification (29 December 2026)
+
+After the workflow completed, its full release-job log was retrieved and inspected. This adds the following exact verification detail to the publication record above:
+
+- The production APK verification step ran `zipalign -c -v 4` and `apksigner verify --verbose --print-certs`, required exactly one signer certificate, and compared that certificate's SHA-256 digest with the existing expected production certificate digest. It computed the APK's SHA-256 and byte size for the signed update metadata.
+- The update-verification step downloaded the currently published APK and checked its SHA-256 against the manifest's APK digest. It verified the update-manifest signature using the public key pinned in the application resources.
+- The publication/read-back step fetched the created release by tag, checked the tag target and exact three-asset set, downloaded all three published assets, and compared each downloaded asset's SHA-256 against the corresponding local pre-upload output. Its final summary assertion states that the release tag target and all three downloaded assets matched SHA-256.
+- The full Actions run #52434686602 subsequently reached `completed / success`, including all post-job cleanup steps.
+
+Therefore, although a separate download and re-hash was not performed in the assistant's local session, the production GitHub Actions runner did perform and pass an independent post-publication download/read-back and SHA-256 comparison for all three release assets. The earlier wording about the local-session limitation must not be read as a claim that the workflow omitted this check.
